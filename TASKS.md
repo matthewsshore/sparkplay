@@ -8,7 +8,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - packages `spec`, `sdk` and `qa`, plus the `games/reference` folder
   - TypeScript strict mode, ESLint, Prettier, Vitest
   - scripts: `pnpm test`, `pnpm build`
-- [ ] Add Phaser 3 (exact pinned version) and Vite. Make `pnpm dev --game <name>` run a blank game in the browser.
+- [x] Add Phaser 3 (exact pinned version) and Vite. Make `pnpm dev --game <name>` run a blank game in the browser.
 - [ ] `packages/spec`: zod schema for the **Game Spec**.
   - core, flavor and freeform fields
   - each field carries `source` (kid/assumed) and `locked`
@@ -63,6 +63,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).
 - [ ] Layer 3b — Random-input fuzzing with a time limit. Record the seed and inputs on failure.
 - [ ] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
+- [ ] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
 - [ ] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
 - [ ] Mutation testing:
   - script that breaks reference games in 30+ ways (removed win condition, crash in update, unreachable goal, invisible player, etc.)

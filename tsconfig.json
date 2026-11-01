@@ -4,7 +4,9 @@
     "noEmit": true,
     "allowJs": true,
     "checkJs": true,
-    "types": ["node"]
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["*.js", "*.ts"]
+  "include": ["*.js", "*.ts", "scripts"]
 }

@@ -209,3 +209,7 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Purchases only in parent accounts | Regulatory and app store expectations for kids' products |
 | 2026-11-01 | UI targets ages 5–12 (dark launcher style, Lexend + Space Grotesk) | First mocks felt too young |
 | 2026-11-01 | SDK + QA agent built first, with a built-in test API | Generation reliability is the biggest risk |
+| 2026-11-01 | Pin Phaser 3.90.0 (last 3.x; npm `latest` is now Phaser 4) | Plan specifies Phaser 3; revisit Phaser 4 after Phase 0 |
+| 2026-11-01 | Pin TypeScript 6.0.x and Vitest 4.x (not TS 7 / Vitest 5) | typescript-eslint supports TS < 6.1; Vitest 5 doesn't support Node 25 |
+| 2026-11-01 | Workspace packages export a `source` condition; games resolve SDK source directly in dev and build | No pre-build step, and one SDK bundle per game |
+| 2026-11-01 | `createGame` returns a `SparkGame` handle, not the Phaser game | Games only use what the SDK exposes |
