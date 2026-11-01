@@ -76,3 +76,10 @@ export {
   type LoseReason,
   type SceneProgress,
 } from './runtime/rules.js';
+export {
+  COYOTE_STEPS,
+  FLYING_DEFAULTS,
+  JUMP_BUFFER_STEPS,
+  MAX_FALL_SPEED,
+  PLATFORMER_DEFAULTS,
+} from './runtime/movement.js';

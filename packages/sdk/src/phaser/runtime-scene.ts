@@ -63,8 +63,10 @@ export class RuntimeScene extends Phaser.Scene {
     this.sync();
   }
 
-  override update(_time: number, deltaMs: number): void {
-    this.onFrame(deltaMs);
+  override update(): void {
+    // Phaser's `delta` argument is smoothed and capped, which slows the game down on slow
+    // devices. The fixed-step loop needs the real frame time.
+    this.onFrame(this.game.loop.rawDelta);
     this.sync();
   }
 

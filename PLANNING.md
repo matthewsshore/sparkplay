@@ -233,3 +233,6 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Asset packs map slot id → URL; only relative paths and `data:` URLs are accepted; missing or broken files fall back to placeholders | Packs stay swappable, no external hosts (lockdown), a bad asset never breaks a game |
 | 2026-11-01 | Rules run in the world each step: contacts → hooks → win/lose; collected counts are per scene, score and lives per game; winning a scene loads the next; the world freezes when won or lost | Simple, deterministic, and matches the spec's win/lose types |
 | 2026-11-01 | 1.5 s of invulnerability after losing a life | Standing in a hazard shouldn't drain all lives at once; fair for young kids |
+| 2026-11-01 | Player movement and solid collisions are our own simple physics (axis-separated boxes, sub-stepped), in the world | Deterministic; small enough to test fully |
+| 2026-11-01 | Touch controls: flying taps fly toward the finger; platformer jumps on a tap above the hero and walks toward a held finger | Every game works on phones without on-screen buttons |
+| 2026-11-01 | The fixed-step loop uses Phaser's raw frame time and Phaser's frame-time smoothing is off | Smoothed time made games run at 1/3 speed at 20 fps |

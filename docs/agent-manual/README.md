@@ -151,6 +151,34 @@ standard **actions**; read them with `context.input` (blocks read them too).
 - Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
   (and iOS only asks for motion permission) when `controls` is `"tilt"`.
 
+### Movement blocks
+
+The player has exactly one movement behavior. It reads the standard input actions, so it works
+with keys, touch and gamepad without any script. The player always stays inside the scene,
+and the scene's bottom edge counts as ground.
+
+**`flying`** (tap to flap): `flapStrength` (default 420), `gravity` (900), `speed` (240).
+
+- Gravity pulls the player down (falling speed tops out at 1200).
+- Each `primary` or `up` press flaps: the upward speed becomes `flapStrength`.
+- Left/right keys steer at `speed`. On touch, a flap also flies toward the finger, and that
+  sideways drift slows down gently afterwards. So tapping where you want to go works.
+
+**`platformer`**: `speed` (260), `jumpStrength` (650), `gravity` (1500), `doubleJump` (false).
+
+- Walk with left/right, or hold a finger to the left or right of the hero.
+- Jump with `up` or `primary` on keys or gamepad, a swipe up, or a tap above the hero.
+- Jumps still work for a moment after walking off a ledge, and a press just before landing
+  is remembered. `doubleJump` allows one extra jump in mid-air.
+- How high a jump goes: `jumpStrength² / (2 × gravity)` pixels. The defaults reach about 140
+  pixels. Make sure every platform a kid must reach is lower than that above the one below it.
+
+**Solids.** Entities with a `solid` behavior block the player. With `"oneWay": true` they are
+platforms the player can jump up through and land on. `getState().grounded` says whether the
+player is standing on something.
+
+`top-down`, `auto-runner` and `tap-to-move` don't move the player yet.
+
 ### Game rules
 
 The SDK runs the rules from the manifest; no script is needed for them.

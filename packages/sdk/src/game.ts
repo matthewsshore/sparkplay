@@ -67,6 +67,8 @@ export function createGame(options: GameOptions): SparkGame {
     height: resolved.height,
     backgroundColor: resolved.backgroundColor,
     banner: false,
+    // Real frame times go to the fixed-step loop (see RuntimeScene.update).
+    fps: { smoothStep: false },
     // The SDK's input layer handles all input; Phaser's would compete with it.
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     scale: {

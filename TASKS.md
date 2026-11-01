@@ -27,8 +27,9 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**. Split into:
   - [x] Part 1, game rules: collisions, collectibles (score, counts, `collect` hook), hazard contact (lives, invulnerable time, `invincible` cheat), win/lose conditions and game status, scene progression, `collide`/`life-lost`/`win`/`lose` hooks, all in `getState()`
-  - [ ] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
+  - [x] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
   - [ ] Part 3, HUD: score, lives, timer, win/lose screens and play again
+  - [ ] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
 
 ## Week 2 — Remaining blocks + agent manual
@@ -90,6 +91,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 ## Week 5 — QA layers 4–5 + benchmark
 
 - [ ] Layer 4 — Win and fairness:
+  - check platforms are reachable for the jump height (the Jelly Jump example first shipped with platforms too high for its jump)
   - cheats-on run confirms the win triggers
   - cheats-off bot run confirms real progress
   - flags games that are impossible or over in seconds

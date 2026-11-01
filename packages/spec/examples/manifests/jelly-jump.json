@@ -62,8 +62,8 @@
         {
           "type": "platformer",
           "speed": 240,
-          "jumpStrength": 620,
-          "gravity": 1400
+          "jumpStrength": 1000,
+          "gravity": 1500
         }
       ]
     },

@@ -16,6 +16,15 @@ import {
 import { overlaps, type Body } from './collision.js';
 import { STEP_SECONDS } from './loop.js';
 import {
+  afterMove,
+  flyingVelocity,
+  newMoverState,
+  platformerVelocity,
+  type MoveInput,
+  type MoverState,
+} from './movement.js';
+import { moveAndCollide, type SolidBox } from './physics.js';
+import {
   HIT_INVULNERABLE_SECONDS,
   isWinMet,
   loseReason,
@@ -71,6 +80,8 @@ export interface WorldState {
   lives: number | null;
   /** True while the player can't be hurt (just after losing a life). */
   invulnerable: boolean;
+  /** True while the player stands on the ground or a solid (platformer, flying). */
+  grounded: boolean;
   /** Copies collected in this scene, by entity name. */
   collected: Record<string, number>;
   /** Copies defeated in this scene, by entity name. */
@@ -193,6 +204,7 @@ export class World {
   private collected: Record<string, number> = {};
   private defeated: Record<string, number> = {};
   private goalReached = false;
+  private mover: MoverState = newMoverState();
   /** Pairs touching during the last step, per collide hook, to fire only on first contact. */
   private contacts = new Set<string>();
   private readonly context: ScriptContext = this.createContext();
@@ -252,6 +264,7 @@ export class World {
     this.goalReached = false;
     this.contacts = new Set();
     this.invulnerableUntilStep = 0;
+    this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     this.runHooks('start');
   }
@@ -357,15 +370,17 @@ export class World {
   }
 
   /**
-   * Advances the game by one fixed step, in this order: apply input, move entities by their
-   * velocity, player contacts (collect, hazards, goal), `collide` hooks, due timers, `update`
+   * Advances the game by one fixed step, in this order: apply input, move the player (its
+   * movement block, solids, scene edges), move other entities by their velocity, player contacts (collect, hazards, goal), `collide` hooks, due timers, `update`
    * hooks, `every` hooks, then win/lose checks. Does nothing once the game is won or lost.
    */
   step(): void {
     if (this.gameStatus !== 'playing') return;
     this.stepCount++;
     this.applyPending();
+    const moved = this.movePlayer();
     for (const e of this.entities) {
+      if (e === moved) continue;
       e.x += e.vx * STEP_SECONDS;
       e.y += e.vy * STEP_SECONDS;
     }
@@ -376,6 +391,59 @@ export class World {
     this.runHooks('update');
     this.runHooks('every');
     this.checkEnd();
+  }
+
+  /**
+   * Runs the player's movement block and moves the player, stopping at solids and the scene
+   * edges. Returns the player (already moved), or undefined if it isn't in the scene.
+   */
+  private movePlayer(): EntityState | undefined {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    if (!player) return undefined;
+    const pressed = (a: string) => this.held.has(a) && !this.previouslyHeld.has(a);
+    const input: MoveInput = {
+      left: this.held.has('left'),
+      right: this.held.has('right'),
+      upPressed: pressed('up'),
+      primaryPressed: pressed('primary'),
+      // Screen pixels equal world pixels until the camera can scroll.
+      pointer: this.pointer,
+    };
+    const flying = this.behaviorOf(player, 'flying');
+    const platformer = this.behaviorOf(player, 'platformer');
+    if (flying) {
+      ({ vx: player.vx, vy: player.vy } = flyingVelocity(flying, player, input));
+    } else if (platformer) {
+      const next = platformerVelocity(platformer, player, input, this.mover);
+      player.vx = next.vx;
+      player.vy = next.vy;
+      this.mover = next.state;
+    }
+    const solids: SolidBox[] = [];
+    for (const e of this.entities) {
+      const solid = e === player ? undefined : this.behaviorOf(e, 'solid');
+      if (solid)
+        solids.push({
+          x: e.x,
+          y: e.y,
+          width: e.width,
+          height: e.height,
+          oneWay: solid.oneWay ?? false,
+        });
+    }
+    const result = moveAndCollide(
+      player,
+      player.vx * STEP_SECONDS,
+      player.vy * STEP_SECONDS,
+      solids,
+      this.sceneSize,
+    );
+    player.x = result.x;
+    player.y = result.y;
+    if ((result.onGround && player.vy > 0) || (result.hitCeiling && player.vy < 0)) player.vy = 0;
+    if (result.hitWall) player.vx = 0;
+    this.mover = afterMove(this.mover, result.onGround);
+    return player;
   }
 
   private bodyOf(e: EntityState): Body {
@@ -549,6 +617,7 @@ export class World {
       score: this.currentScore,
       lives: this.livesLeft,
       invulnerable: this.stepCount < this.invulnerableUntilStep,
+      grounded: this.mover.grounded,
       collected: { ...this.collected },
       defeated: { ...this.defeated },
       entities: this.entities.map((e) => ({ ...e })),
