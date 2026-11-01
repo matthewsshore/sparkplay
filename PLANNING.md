@@ -236,3 +236,5 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Player movement and solid collisions are our own simple physics (axis-separated boxes, sub-stepped), in the world | Deterministic; small enough to test fully |
 | 2026-11-01 | Touch controls: flying taps fly toward the finger; platformer jumps on a tap above the hero and walks toward a held finger | Every game works on phones without on-screen buttons |
 | 2026-11-01 | The fixed-step loop uses Phaser's raw frame time and Phaser's frame-time smoothing is off | Smoothed time made games run at 1/3 speed at 20 fps |
+| 2026-11-01 | The SDK draws the HUD and end screen from the manifest's rules (no per-game HUD code) | Consistent, readable for pre-readers (icons + numbers), nothing for the coder agent to get wrong |
+| 2026-11-01 | Play again swaps in a fresh World (new seed unless createGame got one); restart needs a new press after ~0.75 s | No state leaks between runs; kids still tapping don't skip the end screen |

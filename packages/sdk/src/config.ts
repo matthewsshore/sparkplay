@@ -39,7 +39,7 @@ export const DEFAULT_GAME_HEIGHT = DEFAULT_DISPLAY.height;
 export const DEFAULT_BACKGROUND_COLOR = '#1b1a2e';
 
 /** A fresh seed for a normal play. Uses the platform's random source (SDK only, never games). */
-function randomSeed(): number {
+export function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]! % (MAX_SEED + 1);
 }
 

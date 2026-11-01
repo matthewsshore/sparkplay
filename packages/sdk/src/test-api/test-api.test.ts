@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { InputMapper } from '../input/mapper.js';
 import { FixedStepLoop } from '../runtime/loop.js';
 import { minimalManifest } from '../runtime/test-manifests.js';
-import { replay, World, type ScriptFn } from '../runtime/world.js';
+import { replay, type ScriptFn } from '../runtime/world.js';
+import { GameSession } from '../session.js';
 import { createTestApi, installTestApi, MAX_STEPS_PER_CALL, TEST_API_VERSION } from './test-api.js';
 import { TestInput } from './test-input.js';
 
@@ -10,18 +11,18 @@ import { TestInput } from './test-input.js';
 function setup(scripts: Record<string, ScriptFn> = {}) {
   const manifest = minimalManifest();
   manifest.hooks = Object.keys(scripts).map((script) => ({ on: 'update' as const, script }));
-  const world = new World(manifest, { seed: 42, scripts });
+  const session = new GameSession(manifest, scripts, 42);
   const device = new InputMapper();
   const testInput = new TestInput();
   const runStep = () => {
     const sample = testInput.merge(device.sample());
-    world.setInput(sample.actions, sample.pointer);
-    world.step();
+    session.world.setInput(sample.actions, sample.pointer);
+    session.world.step();
   };
   const loop = new FixedStepLoop(runStep);
   const screenshot = vi.fn(() => Promise.resolve('data:image/png;base64,AAAA'));
-  const api = createTestApi({ world, loop, testInput, runStep, screenshot });
-  return { api, world, device, loop, manifest, scripts };
+  const api = createTestApi({ session, loop, testInput, runStep, screenshot });
+  return { api, session, device, loop, manifest, scripts };
 }
 
 describe('window.__spark', () => {
@@ -132,6 +133,20 @@ describe('window.__spark', () => {
 
   it('takes screenshots', async () => {
     await expect(setup().api.screenshot()).resolves.toMatch(/^data:image\/png/);
+  });
+
+  it('restarts with the same seed, or a new one', () => {
+    const { api, session } = setup();
+    api.step(100);
+    api.setCheat('invincible', true);
+    api.step();
+    const restarted = api.restart();
+    expect(restarted).toMatchObject({ step: 0, seed: 42, cheats: { invincible: false } });
+    expect(api.getInputLog()).toEqual([]);
+    expect(session.generation).toBe(1);
+    expect(api.restart(7)).toMatchObject({ seed: 7, step: 0 });
+    expect(api.seed).toBe(7);
+    expect(() => api.restart(-1)).toThrow(/__spark\.restart: "seed" must be a whole number/);
   });
 
   it('is frozen', () => {

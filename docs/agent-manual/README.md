@@ -199,6 +199,23 @@ The SDK runs the rules from the manifest; no script is needed for them.
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
 
+### HUD and end screen
+
+The SDK draws the HUD from the manifest's rules; games don't build their own.
+
+- **Score** (top left): always shown.
+- **Hearts** (top right): only if `rules.lives` is set. Lost lives show as empty hearts.
+- **Goal progress** (top middle): for `collect` and `defeat` goals, the target's own picture
+  and "done / target" (e.g. 12 / 50); for `score` goals, "done / target pts".
+- **Countdown** (under the goal): whole seconds left of `timeLimit`, or until a `survive`
+  goal is reached.
+- **Level** (under the hearts): "1 / 3" when the game has more than one scene.
+- **End screen**: "You did it!" or "Oh no!" with the reason (out of lives, time's up), the
+  score and a big Play again button. A tap, Space, Enter or gamepad A starts a new game after
+  a short pause (so a kid still tapping doesn't skip it). Each new game gets a new seed.
+
+Keep the top 180 pixels of the screen free of important things; the HUD sits there.
+
 ### Asset slots and placeholder art
 
 All art and sound comes through the manifest's named asset slots, never file paths. Until the

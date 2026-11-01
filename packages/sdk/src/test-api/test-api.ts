@@ -9,9 +9,10 @@ import {
   type EntityState,
   type InputLogEntry,
   type Point,
-  type World,
   type WorldState,
 } from '../runtime/world.js';
+import { checkSeed } from '../runtime/rng.js';
+import type { GameSession } from '../session.js';
 import type { TestInput } from './test-input.js';
 
 /** Bumped when the test API changes in a way QA must know about. */
@@ -59,10 +60,12 @@ export interface SparkTestApi {
   getInputLog(): InputLogEntry[];
   /** A PNG data URL of the current frame. */
   screenshot(): Promise<string>;
+  /** Starts the game over from the first scene, with the same seed or the one given. */
+  restart(seed?: number): TestState;
 }
 
 export interface TestApiDeps {
-  world: World;
+  session: GameSession;
   loop: FixedStepLoop;
   testInput: TestInput;
   /** Runs one game step exactly like the game loop does (input, then world step). */
@@ -87,9 +90,10 @@ function checkPoint(what: string, x: unknown, y: unknown): Point {
 }
 
 export function createTestApi(deps: TestApiDeps): SparkTestApi {
-  const { world, loop, testInput, runStep } = deps;
+  const { session, loop, testInput, runStep } = deps;
 
   const getState = (): TestState => {
+    const world = session.world;
     const state = world.getState();
     const player = world.player;
     return { ...state, timeScale: loop.timeScale, player: player ? { ...player } : null };
@@ -97,7 +101,9 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
 
   return Object.freeze({
     version: TEST_API_VERSION,
-    seed: world.seed,
+    get seed() {
+      return session.world.seed;
+    },
     getState,
     sendInput(input: TestInputRequest) {
       if (typeof input !== 'object' || input === null) {
@@ -144,15 +150,27 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
         fail(`setCheat: unknown cheat ${JSON.stringify(name)}. Cheats: ${CHEAT_NAMES.join(', ')}.`);
       }
       if (typeof on !== 'boolean') fail(`setCheat: "on" must be true or false.`);
-      world.setCheat(name, on);
+      session.world.setCheat(name, on);
     },
     teleport(x: number, y: number) {
       const p = checkPoint('teleport', x, y);
-      if (!world.player) fail('teleport: the player is not in the current scene.');
-      world.teleportPlayer(p.x, p.y);
+      if (!session.world.player) fail('teleport: the player is not in the current scene.');
+      session.world.teleportPlayer(p.x, p.y);
     },
-    getInputLog: () => world.inputLog,
+    getInputLog: () => session.world.inputLog,
     screenshot: () => deps.screenshot(),
+    restart(seed?: number) {
+      let next = session.world.seed;
+      if (seed !== undefined) {
+        try {
+          next = checkSeed(seed);
+        } catch (error) {
+          fail(`restart: ${(error as Error).message}`);
+        }
+      }
+      session.restart(next);
+      return getState();
+    },
   });
 }
 

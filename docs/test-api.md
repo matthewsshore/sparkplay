@@ -28,6 +28,7 @@ All methods throw an `Error` starting with `__spark.<method>:` and saying what w
 | `teleport(x, y)`                    | Moves the player to world position (`x`, `y`) on the next step                                                                    |
 | `getInputLog()`                     | Every input change, cheat and teleport, by step                                                                                   |
 | `screenshot()`                      | Promise of a PNG data URL of the current frame                                                                                    |
+| `restart(seed?)`                    | Starts the game over from the first scene, with the same seed (or the one given); returns the new state                           |
 
 Tips for QA:
 

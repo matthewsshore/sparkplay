@@ -18,7 +18,10 @@ import {
   shapePoints,
   textureSizeFor,
 } from '../assets/placeholders.js';
+import { hudModel } from '../hud/hud-model.js';
 import type { World } from '../runtime/world.js';
+import type { GameSession } from '../session.js';
+import { Hud } from './hud.js';
 
 /** Texture key for an image slot. */
 export const slotTexture = (slot: string) => `slot:${slot}`;
@@ -34,13 +37,20 @@ export class RuntimeScene extends Phaser.Scene {
   private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
   private backgrounds: BackgroundLayer[] = [];
   private shownSceneIndex = -1;
+  private shownGeneration = -1;
+  private hud: Hud | undefined;
 
   constructor(
-    private readonly world: World,
+    private readonly session: GameSession,
     private readonly onFrame: (deltaMs: number) => void,
     private readonly slots: readonly ResolvedSlot[],
   ) {
     super('sparkplay-runtime');
+  }
+
+  /** The current world (replaced when the kid plays again). */
+  private get world(): World {
+    return this.session.world;
   }
 
   preload(): void {
@@ -60,6 +70,10 @@ export class RuntimeScene extends Phaser.Scene {
       }
       this.makePlaceholder(slot);
     }
+    this.hud = new Hud(this, (entity) => {
+      const asset = this.world.manifest.entities[entity]?.asset;
+      return asset === undefined ? undefined : slotTexture(asset);
+    });
     this.sync();
   }
 
@@ -134,6 +148,13 @@ export class RuntimeScene extends Phaser.Scene {
   }
 
   private sync(): void {
+    if (this.shownGeneration !== this.session.generation) {
+      // Play again: a new world whose entity ids start over.
+      this.shownGeneration = this.session.generation;
+      for (const sprite of this.sprites.values()) sprite.destroy();
+      this.sprites.clear();
+      this.shownSceneIndex = -1;
+    }
     if (this.shownSceneIndex !== this.world.sceneIndex) {
       this.shownSceneIndex = this.world.sceneIndex;
       const { width, height } = this.world.sceneSize;
@@ -164,5 +185,6 @@ export class RuntimeScene extends Phaser.Scene {
         this.sprites.delete(id);
       }
     }
+    this.hud?.update(hudModel(this.world.getState(), this.world.manifest));
   }
 }

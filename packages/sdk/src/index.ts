@@ -83,3 +83,6 @@ export {
   MAX_FALL_SPEED,
   PLATFORMER_DEFAULTS,
 } from './runtime/movement.js';
+export { hudModel, type HudModel } from './hud/hud-model.js';
+export { RESTART_DELAY_STEPS } from './hud/restart-gate.js';
+export { GameSession } from './session.js';

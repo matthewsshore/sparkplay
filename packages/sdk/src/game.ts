@@ -1,10 +1,11 @@
 import * as Phaser from 'phaser';
-import { resolveGameOptions, type GameOptions } from './config.js';
+import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
 import { InputMapper } from './input/mapper.js';
 import { RuntimeScene } from './phaser/runtime-scene.js';
 import { FixedStepLoop } from './runtime/loop.js';
-import { World } from './runtime/world.js';
+import { RestartGate } from './hud/restart-gate.js';
+import { GameSession } from './session.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
 import { TestInput } from './test-api/test-input.js';
 
@@ -22,7 +23,7 @@ const TEST_BUILD = typeof __SPARK_TEST__ !== 'undefined' && __SPARK_TEST__;
 
 /** A running game. Games never get the underlying Phaser objects. */
 export interface SparkGame {
-  /** The seed this run uses. With the same inputs, the same seed replays the same game. */
+  /** The seed of the current run. With the same inputs, the same seed replays the same game. */
   readonly seed: number;
   /** Stops the game and removes its canvas from the page. */
   destroy(): void;
@@ -45,15 +46,22 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
  */
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
-  const world = new World(resolved.manifest, { seed: resolved.seed, scripts: resolved.scripts });
+  const session = new GameSession(resolved.manifest, resolved.scripts, resolved.seed);
+  // Play again keeps a seed given to createGame (QA); otherwise each game gets a fresh one.
+  const nextSeed = () => (options.seed === undefined ? randomSeed() : resolved.seed);
+  const restartGate = new RestartGate();
   const input = new InputMapper();
   let testInput: TestInput | undefined;
   const runStep = () => {
     // Input is sampled once per step, so it is stamped with the step it applies to.
     const device = input.sample();
     const sample = testInput ? testInput.merge(device) : device;
+    const world = session.world;
     world.setInput(sample.actions, sample.pointer);
     world.step();
+    if (restartGate.update(world.status === 'playing', sample.actions.includes('primary'))) {
+      session.restart(nextSeed());
+    }
   };
   const loop = new FixedStepLoop(runStep);
   const onFrame = (deltaMs: number) => {
@@ -75,7 +83,7 @@ export function createGame(options: GameOptions): SparkGame {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: new RuntimeScene(world, onFrame, resolved.slots),
+    scene: new RuntimeScene(session, onFrame, resolved.slots),
   });
 
   let detachInput: (() => void) | undefined;
@@ -85,7 +93,7 @@ export function createGame(options: GameOptions): SparkGame {
   if (TEST_BUILD) {
     testInput = new TestInput();
     const api = createTestApi({
-      world,
+      session,
       loop,
       testInput,
       runStep,
@@ -108,7 +116,9 @@ export function createGame(options: GameOptions): SparkGame {
   });
 
   return {
-    seed: resolved.seed,
+    get seed() {
+      return session.world.seed;
+    },
     destroy: () => {
       destroyed = true;
       detachInput?.();
