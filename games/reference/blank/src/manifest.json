@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 1,
+  "title": "Blank",
+  "assets": {
+    "hero": { "kind": "hero", "placeholder": { "shape": "rect", "color": "#4dabf7" } },
+    "star": { "kind": "collectible", "placeholder": { "shape": "star", "color": "#ffd43b" } }
+  },
+  "entities": {
+    "hero": { "asset": "hero", "behaviors": [{ "type": "top-down" }] },
+    "star": {
+      "asset": "star",
+      "size": { "width": 40, "height": 40 },
+      "behaviors": [{ "type": "collectible" }]
+    }
+  },
+  "player": "hero",
+  "rules": { "win": { "type": "collect", "entity": "star", "count": 5 } },
+  "scenes": [
+    {
+      "id": "main",
+      "spawns": [
+        { "place": "at", "entity": "hero", "x": 360, "y": 640 },
+        {
+          "place": "scatter",
+          "entity": "star",
+          "count": 5,
+          "area": { "x": 60, "y": 160, "width": 600, "height": 960 }
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

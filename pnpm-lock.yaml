@@ -50,6 +50,9 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@sparkplay/spec':
+        specifier: workspace:*
+        version: link:../spec
       phaser:
         specifier: 3.90.0
         version: 3.90.0

@@ -2,7 +2,7 @@
   "name": "@sparkplay/game-blank",
   "version": "0.0.0",
   "private": true,
-  "description": "Blank reference game: boots the SDK and shows an empty scene.",
+  "description": "Blank reference game: the smallest valid manifest (a hero and five stars).",
   "type": "module",
   "scripts": {
     "build": "vite build",

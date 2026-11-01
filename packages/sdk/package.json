@@ -19,6 +19,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@sparkplay/spec": "workspace:*",
     "phaser": "3.90.0"
   }
 }

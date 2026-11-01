@@ -219,3 +219,6 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Manifest validation includes cross-reference checks, which run only after the shape is valid; errors are one line with path, problem and fix ("did you mean") | The coder agent fixes errors from the message alone; shorter error lists |
 | 2026-11-01 | Added a `terrain` asset slot kind (ground, walls, platforms) to the standard slots | Platforms didn't fit any existing kind |
 | 2026-11-01 | Rules are `lives`, `timeLimit` and one `win` rule; scenes are levels played in order and can override `win` | Simple enough for the coder agent; covers every win/lose type in the spec |
+| 2026-11-01 | The simulation (`World`, fixed 60 Hz steps) is plain TypeScript with no Phaser; Phaser only draws it. Blocks implement their own simple physics rather than Phaser Arcade | Determinism independent of frame rate, runs headless in Node for unit tests and fast QA |
+| 2026-11-01 | `createGame` takes a manifest and validates it at load (zod ships in the game bundle) | Invalid manifests fail early with readable errors in smoke tests; cost ~32 KB gzip |
+| 2026-11-01 | Script functions are passed to `createGame` by name; missing ones fail at load | Hooks never point at files; static QA can check names |

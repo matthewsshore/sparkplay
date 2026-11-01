@@ -1,0 +1,237 @@
+/**
+ * The game simulation: scenes, entities and hooks, stepped at a fixed rate.
+ *
+ * The world has no Phaser and no real clock in it. Given the same manifest, seed and inputs
+ * it always ends in the same state, which is what makes QA failures replayable.
+ */
+import {
+  DEFAULT_DISPLAY,
+  type GameManifest,
+  type Hook,
+  type Scene,
+  type Spawn,
+} from '@sparkplay/spec';
+import { STEP_SECONDS, STEPS_PER_SECOND } from './loop.js';
+import { Rng } from './rng.js';
+
+/** Size used for entities whose manifest entry has no `size`. */
+export const DEFAULT_ENTITY_SIZE = { width: 64, height: 64 } as const;
+
+/** One entity in the world. Positions are the entity's center, in world pixels. */
+export interface EntityState {
+  /** Unique within a run; never reused. */
+  id: number;
+  /** The manifest entity (template) this was made from. */
+  entity: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Velocity in pixels per second. */
+  vx: number;
+  vy: number;
+}
+
+/** A snapshot of the whole world. Changing it doesn't change the game. */
+export interface WorldState {
+  seed: number;
+  sceneIndex: number;
+  sceneId: string;
+  /** Steps since the game started. */
+  step: number;
+  /** Game seconds since the game started. */
+  time: number;
+  /** Game seconds since the current scene started. */
+  sceneTime: number;
+  entities: EntityState[];
+}
+
+/** What a script function receives when its hook fires. */
+export interface ScriptContext {
+  readonly sceneId: string;
+  /** Game seconds since the game started. */
+  readonly time: number;
+  /** Game seconds since the current scene started. */
+  readonly sceneTime: number;
+}
+
+/** A custom script function, registered by name and called from the manifest's `hooks`. */
+export type ScriptFn = (context: ScriptContext) => void;
+
+export interface WorldOptions {
+  seed: number;
+  /** Script functions by name. Every script named in the manifest's hooks must be here. */
+  scripts?: Readonly<Record<string, ScriptFn>>;
+}
+
+/** Hook events the runtime fires so far. The others fire once their blocks exist. */
+type SceneHook = Extract<Hook, { on: 'start' | 'update' | 'every' }>;
+
+export class World {
+  readonly manifest: GameManifest;
+  readonly seed: number;
+  /** Seeded random numbers for everything in this run. */
+  readonly rng: Rng;
+
+  private readonly scripts: Readonly<Record<string, ScriptFn>>;
+  private entities: EntityState[] = [];
+  private nextId = 1;
+  private stepCount = 0;
+  private sceneStartStep = 0;
+  private currentSceneIndex = 0;
+
+  /** Validated manifest in, first scene loaded. Throws if a hook's script is missing. */
+  constructor(manifest: GameManifest, options: WorldOptions) {
+    this.manifest = manifest;
+    this.seed = options.seed;
+    this.rng = new Rng(options.seed);
+    this.scripts = options.scripts ?? {};
+    checkScripts(manifest, this.scripts);
+    this.loadScene(0);
+  }
+
+  get scene(): Scene {
+    return this.manifest.scenes[this.currentSceneIndex]!;
+  }
+
+  get sceneIndex(): number {
+    return this.currentSceneIndex;
+  }
+
+  /** World size of the current scene (defaults to the display size). */
+  get sceneSize(): { width: number; height: number } {
+    return this.scene.size ?? displaySize(this.manifest);
+  }
+
+  /** Game seconds since the game started. */
+  get time(): number {
+    return this.stepCount * STEP_SECONDS;
+  }
+
+  /** Game seconds since the current scene started. */
+  get sceneTime(): number {
+    return (this.stepCount - this.sceneStartStep) * STEP_SECONDS;
+  }
+
+  /** The live entities. Read-only: use the world's methods to change them. */
+  get liveEntities(): readonly Readonly<EntityState>[] {
+    return this.entities;
+  }
+
+  /** Removes every entity and starts scene `index`: spawns its entities, then runs `start` hooks. */
+  loadScene(index: number): void {
+    if (!Number.isInteger(index) || index < 0 || index >= this.manifest.scenes.length) {
+      throw new Error(
+        `Scene index must be 0 to ${this.manifest.scenes.length - 1}, got ${String(index)}.`,
+      );
+    }
+    this.currentSceneIndex = index;
+    this.sceneStartStep = this.stepCount;
+    this.entities = [];
+    for (const spawn of this.scene.spawns) this.applySpawn(spawn);
+    this.runHooks('start');
+  }
+
+  /** Creates one copy of a manifest entity centered at (`x`, `y`). */
+  spawn(entity: string, x: number, y: number): EntityState {
+    const template = this.manifest.entities[entity];
+    if (!template) throw new Error(`Unknown entity ${JSON.stringify(entity)}.`);
+    const size = template.size ?? DEFAULT_ENTITY_SIZE;
+    const state: EntityState = {
+      id: this.nextId++,
+      entity,
+      x,
+      y,
+      width: size.width,
+      height: size.height,
+      vx: 0,
+      vy: 0,
+    };
+    this.entities.push(state);
+    return state;
+  }
+
+  /** Removes an entity. Returns false if it was already gone. */
+  despawn(id: number): boolean {
+    const index = this.entities.findIndex((e) => e.id === id);
+    if (index < 0) return false;
+    this.entities.splice(index, 1);
+    return true;
+  }
+
+  /** Advances the game by one fixed step. */
+  step(): void {
+    this.stepCount++;
+    for (const e of this.entities) {
+      e.x += e.vx * STEP_SECONDS;
+      e.y += e.vy * STEP_SECONDS;
+    }
+    this.runHooks('update');
+    this.runHooks('every');
+  }
+
+  /** A deep copy of the current state. */
+  getState(): WorldState {
+    return {
+      seed: this.seed,
+      sceneIndex: this.currentSceneIndex,
+      sceneId: this.scene.id,
+      step: this.stepCount,
+      time: this.time,
+      sceneTime: this.sceneTime,
+      entities: this.entities.map((e) => ({ ...e })),
+    };
+  }
+
+  private applySpawn(spawn: Spawn): void {
+    if (spawn.place === 'at') {
+      this.spawn(spawn.entity, spawn.x, spawn.y);
+      return;
+    }
+    const { width, height } = this.sceneSize;
+    const area = spawn.area ?? { x: 0, y: 0, width, height };
+    for (let i = 0; i < spawn.count; i++) {
+      const x = this.rng.range(area.x, area.x + area.width);
+      const y = this.rng.range(area.y, area.y + area.height);
+      this.spawn(spawn.entity, x, y);
+    }
+  }
+
+  private runHooks(on: SceneHook['on']): void {
+    const sceneSteps = this.stepCount - this.sceneStartStep;
+    for (const hook of this.manifest.hooks) {
+      if (hook.on !== on) continue;
+      if (hook.scene !== undefined && hook.scene !== this.scene.id) continue;
+      if (hook.on === 'every') {
+        const interval = Math.max(1, Math.round(hook.seconds * STEPS_PER_SECOND));
+        if (sceneSteps === 0 || sceneSteps % interval !== 0) continue;
+      }
+      this.scripts[hook.script]!({
+        sceneId: this.scene.id,
+        time: this.time,
+        sceneTime: this.sceneTime,
+      });
+    }
+  }
+}
+
+function displaySize(manifest: GameManifest): { width: number; height: number } {
+  return {
+    width: manifest.display?.width ?? DEFAULT_DISPLAY.width,
+    height: manifest.display?.height ?? DEFAULT_DISPLAY.height,
+  };
+}
+
+/** Throws a readable error if a hook names a script function that wasn't provided. */
+function checkScripts(manifest: GameManifest, scripts: Readonly<Record<string, ScriptFn>>): void {
+  const missing = [...new Set(manifest.hooks.map((h) => h.script))].filter(
+    (name) => !Object.hasOwn(scripts, name) || typeof scripts[name] !== 'function',
+  );
+  if (missing.length > 0) {
+    const list = missing.map((m) => JSON.stringify(m)).join(', ');
+    throw new Error(
+      `The manifest's hooks use script functions that weren't provided: ${list}. ` +
+        `Pass them to createGame, e.g. createGame({ ..., scripts: { ${missing[0]!} } }).`,
+    );
+  }
+}

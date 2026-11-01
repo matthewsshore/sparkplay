@@ -14,15 +14,16 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - each field carries `source` (kid/assumed) and `locked`
   - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)
 - [x] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
-- [ ] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
+- [x] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
 - [ ] Determinism:
-  - seeded RNG, SDK clock and timers
+  - seeded RNG (done: `Rng`, used for `scatter`), SDK clock and timers
   - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
   - a test showing the same seed and inputs produce an identical state
 - [ ] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
 - [ ] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
+- [ ] Script API: what script functions can read and change (entities, score, spawning), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
 - [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
@@ -65,7 +66,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).
 - [ ] Layer 3b — Random-input fuzzing with a time limit. Record the seed and inputs on failure.
 - [ ] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
-- [ ] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
+- [ ] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip); runtime manifest validation (zod) adds ~110 KB (~32 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
 - [ ] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
 - [ ] Mutation testing:
   - script that breaks reference games in 30+ ways (removed win condition, crash in update, unreachable goal, invisible player, etc.)
