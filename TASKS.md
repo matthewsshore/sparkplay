@@ -13,7 +13,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - core, flavor and freeform fields
   - each field carries `source` (kid/assumed) and `locked`
   - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)
-- [ ] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
+- [x] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
 - [ ] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
 - [ ] Determinism:
   - seeded RNG, SDK clock and timers
@@ -32,6 +32,8 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Blocks: top-down movement, auto-runner, tap-to-move.
 - [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
 - [ ] Blocks: hazards; enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups.
+- [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
+- [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
 - [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
 - [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.

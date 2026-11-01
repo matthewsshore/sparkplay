@@ -1,0 +1,430 @@
+{
+  "manifestVersion": 1,
+  "title": "Jelly Jump",
+  "display": {
+    "backgroundColor": "#fbe3f0"
+  },
+  "assets": {
+    "jelly": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#7ddf8a"
+      }
+    },
+    "candy-platform": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#f7a8c8"
+      }
+    },
+    "giant-cupcake": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#ff7eb6"
+      }
+    },
+    "sprinkle": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ffe066"
+      }
+    },
+    "spring-candy": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#9b8cff"
+      }
+    },
+    "candy-tower": {
+      "kind": "background"
+    },
+    "boing": {
+      "kind": "sfx"
+    },
+    "pastel-tune": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "jelly": {
+      "asset": "jelly",
+      "size": {
+        "width": 64,
+        "height": 56
+      },
+      "behaviors": [
+        {
+          "type": "platformer",
+          "speed": 240,
+          "jumpStrength": 620,
+          "gravity": 1400
+        }
+      ]
+    },
+    "floor": {
+      "asset": "candy-platform",
+      "size": {
+        "width": 720,
+        "height": 40
+      },
+      "behaviors": [
+        {
+          "type": "solid"
+        }
+      ]
+    },
+    "candy-platform": {
+      "asset": "candy-platform",
+      "size": {
+        "width": 220,
+        "height": 32
+      },
+      "behaviors": [
+        {
+          "type": "solid",
+          "oneWay": true
+        }
+      ]
+    },
+    "giant-cupcake": {
+      "asset": "giant-cupcake",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "behaviors": []
+    },
+    "sprinkle": {
+      "asset": "sprinkle",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1
+        }
+      ]
+    },
+    "spring-candy": {
+      "asset": "spring-candy",
+      "size": {
+        "width": 48,
+        "height": 48
+      },
+      "behaviors": [
+        {
+          "type": "power-up",
+          "effect": "big-jump",
+          "seconds": 8,
+          "sfx": "boing"
+        }
+      ]
+    }
+  },
+  "player": "jelly",
+  "rules": {
+    "win": {
+      "type": "reach-goal",
+      "entity": "giant-cupcake"
+    }
+  },
+  "scenes": [
+    {
+      "id": "tower-1",
+      "size": {
+        "width": 720,
+        "height": 1800
+      },
+      "background": [
+        {
+          "slot": "candy-tower",
+          "parallax": 0.5
+        }
+      ],
+      "music": "pastel-tune",
+      "camera": {
+        "follow": "jelly"
+      },
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "jelly",
+          "x": 360,
+          "y": 1680
+        },
+        {
+          "place": "at",
+          "entity": "floor",
+          "x": 360,
+          "y": 1780
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 1500
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 1240
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 980
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 720
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 460
+        },
+        {
+          "place": "at",
+          "entity": "giant-cupcake",
+          "x": 520,
+          "y": 300
+        },
+        {
+          "place": "scatter",
+          "entity": "sprinkle",
+          "count": 8,
+          "area": {
+            "x": 40,
+            "y": 300,
+            "width": 640,
+            "height": 1300
+          }
+        },
+        {
+          "place": "at",
+          "entity": "spring-candy",
+          "x": 200,
+          "y": 1460
+        }
+      ]
+    },
+    {
+      "id": "tower-2",
+      "size": {
+        "width": 720,
+        "height": 2400
+      },
+      "background": [
+        {
+          "slot": "candy-tower",
+          "parallax": 0.5
+        }
+      ],
+      "music": "pastel-tune",
+      "camera": {
+        "follow": "jelly"
+      },
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "jelly",
+          "x": 360,
+          "y": 2280
+        },
+        {
+          "place": "at",
+          "entity": "floor",
+          "x": 360,
+          "y": 2380
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 2100
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 1840
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 1580
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 1320
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 1060
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 800
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 540
+        },
+        {
+          "place": "at",
+          "entity": "giant-cupcake",
+          "x": 520,
+          "y": 380
+        },
+        {
+          "place": "scatter",
+          "entity": "sprinkle",
+          "count": 12,
+          "area": {
+            "x": 40,
+            "y": 380,
+            "width": 640,
+            "height": 1820
+          }
+        },
+        {
+          "place": "at",
+          "entity": "spring-candy",
+          "x": 200,
+          "y": 2060
+        }
+      ]
+    },
+    {
+      "id": "tower-3",
+      "size": {
+        "width": 720,
+        "height": 3000
+      },
+      "background": [
+        {
+          "slot": "candy-tower",
+          "parallax": 0.5
+        }
+      ],
+      "music": "pastel-tune",
+      "camera": {
+        "follow": "jelly"
+      },
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "jelly",
+          "x": 360,
+          "y": 2880
+        },
+        {
+          "place": "at",
+          "entity": "floor",
+          "x": 360,
+          "y": 2980
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 2700
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 2440
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 2180
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 1920
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 1660
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 1400
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 1140
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 520,
+          "y": 880
+        },
+        {
+          "place": "at",
+          "entity": "candy-platform",
+          "x": 200,
+          "y": 620
+        },
+        {
+          "place": "at",
+          "entity": "giant-cupcake",
+          "x": 520,
+          "y": 460
+        },
+        {
+          "place": "scatter",
+          "entity": "sprinkle",
+          "count": 16,
+          "area": {
+            "x": 40,
+            "y": 460,
+            "width": 640,
+            "height": 2340
+          }
+        },
+        {
+          "place": "at",
+          "entity": "spring-candy",
+          "x": 200,
+          "y": 2660
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

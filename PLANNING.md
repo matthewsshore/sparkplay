@@ -132,7 +132,7 @@ Once all three hold, Pixel offers to build and states its assumptions to the kid
 - **Sneak-peek mode:** time cap, first level only, sketch art, end card.
 - **Crash and error reporting.**
 - **Network lockdown.**
-- **Standard asset slots:** hero, enemies, collectibles, hazards, background layers, sfx, music and UI. Slots are designed so future **asset packs** (purchasable themed art and sound sets) drop into any game. The asset agent can also generate custom pieces in a pack's style.
+- **Standard asset slots:** hero, enemies, collectibles, hazards, terrain, background layers, sfx, music and UI. Slots are designed so future **asset packs** (purchasable themed art and sound sets) drop into any game. The asset agent can also generate custom pieces in a pack's style.
 
 **Assets.**
 - `assets-source/kenney/` holds individual Kenney packs (CC0 license, free for commercial use).
@@ -215,3 +215,7 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | `createGame` returns a `SparkGame` handle, not the Phaser game | Games only use what the SDK exposes |
 | 2026-11-01 | Game Spec core uses enums for movement/controls and typed win/lose conditions; flavor adds title, difficulty, collectibles and hazards | A valid spec only asks for what the SDK can build; Pixel's readiness check can be code |
 | 2026-11-01 | Two spec schemas: complete (`GameSpec`) and draft (`GameSpecDraft`, core optional) | Pixel's living spec is incomplete until the readiness check passes |
+| 2026-11-01 | Manifest refers to everything by id (asset slots, entities, scenes, script function names); no file paths anywhere | Asset packs stay swappable; scripts are registered functions, so static QA can check them |
+| 2026-11-01 | Manifest validation includes cross-reference checks, which run only after the shape is valid; errors are one line with path, problem and fix ("did you mean") | The coder agent fixes errors from the message alone; shorter error lists |
+| 2026-11-01 | Added a `terrain` asset slot kind (ground, walls, platforms) to the standard slots | Platforms didn't fit any existing kind |
+| 2026-11-01 | Rules are `lives`, `timeLimit` and one `win` rule; scenes are levels played in order and can override `win` | Simple enough for the coder agent; covers every win/lose type in the spec |

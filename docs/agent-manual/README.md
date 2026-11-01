@@ -4,8 +4,9 @@ This manual is everything the coder agent knows about building Sparkplay games.
 If it isn't written here, assume it doesn't exist. Keep it in sync with the SDK:
 any change to a public SDK API updates this manual in the same task.
 
-> Status: early. Only the bootstrap API exists so far. The manifest format, building
-> blocks, rules and annotated examples are added as the SDK grows (see `TASKS.md`).
+> Status: early. The bootstrap API and the manifest format exist. The SDK can't load a
+> manifest yet; building blocks, rules and annotated examples are added as the SDK grows
+> (see `TASKS.md`).
 
 ## Game folder layout
 
@@ -22,6 +23,24 @@ package.json      Depends on "@sparkplay/sdk": "workspace:*"
 Games import **only** from `@sparkplay/sdk`. Never import `phaser` or any other package directly.
 
 Run a game locally with `pnpm dev --game <name>`.
+
+## Game manifest
+
+A game is described by a **manifest** (JSON) plus a few small script functions. The full
+format is in [`packages/spec/README.md`](../../packages/spec/README.md#game-manifest-manifestversion-1),
+and `packages/spec/examples/manifests/` has three complete manifests.
+
+Rules for writing one:
+
+- Art and sound come only from named **asset slots** in `assets`. Never write file paths.
+- Build entities from SDK **behaviors** (`flying`, `collectible`, `hazard`, `patrol`, ...).
+  The player has exactly one movement behavior; no other entity has one.
+- Spawn the player exactly once per scene with `"place": "at"`.
+- Make sure every scene can be won: its win target must be spawned or created by a spawner.
+- Put logic the behaviors don't cover in script functions and connect them with `hooks`.
+- Validate with `validateGameManifest` from `@sparkplay/spec`. Each error names the path, the
+  problem and the fix (often "Did you mean ...?"). Fix shape errors first; reference errors
+  appear once the shape is valid.
 
 ## API reference
 
