@@ -138,6 +138,42 @@ describe('input', () => {
     expect(seen).toEqual(['DP', 'D-', '--']);
   });
 
+  it('applies and records the pointer, and replays it', () => {
+    const manifest = minimalManifest();
+    manifest.hooks = [{ on: 'update', script: 'follow' }];
+    const seen: string[] = [];
+    const scripts = {
+      follow: (ctx: Parameters<ScriptFn>[0]) => {
+        const p = ctx.input.pointer;
+        seen.push(p ? `${p.x},${p.y}` : '-');
+      },
+    };
+    const world = new World(manifest, { seed: 1, scripts });
+    world.setInput(['primary'], { x: 10, y: 20 });
+    world.step();
+    world.setInput(['primary'], { x: 10, y: 20 });
+    world.step();
+    world.setInput(['primary'], { x: 30, y: 20 });
+    world.step();
+    world.setInput([]);
+    world.step();
+    expect(seen).toEqual(['10,20', '10,20', '30,20', '-']);
+    expect(world.getState().pointer).toBeNull();
+    expect(world.inputLog).toEqual([
+      { step: 1, actions: ['primary'], pointer: { x: 10, y: 20 } },
+      { step: 3, actions: ['primary'], pointer: { x: 30, y: 20 } },
+      { step: 4, actions: [] },
+    ]);
+    seen.length = 0;
+    replay(manifest, { seed: 1, scripts }, world.inputLog, 4);
+    expect(seen).toEqual(['10,20', '10,20', '30,20', '-']);
+  });
+
+  it('rejects a bad pointer', () => {
+    const world = new World(minimalManifest(), { seed: 1 });
+    expect(() => world.setInput([], { x: Number.NaN, y: 0 })).toThrow(/Input pointer must have/);
+  });
+
   it('rejects bad action names', () => {
     const world = new World(minimalManifest(), { seed: 1 });
     expect(() => world.setInput([''])).toThrow(/Input actions must be names/);

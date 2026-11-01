@@ -82,15 +82,16 @@ times are seconds of SDK game time. Unknown keys are errors.
 
 ### Sections
 
-| Key        | What it is                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `display`  | Optional screen `width`, `height` (default 720 x 1280) and `backgroundColor`               |
-| `assets`   | Named asset slots: `{ kind, placeholder? }`. No file paths; the asset pipeline fills slots |
-| `entities` | Templates: `{ asset?, size?, body?, behaviors }`. No `asset` = invisible (e.g. a spawner)  |
-| `player`   | The entity the kid controls                                                                |
-| `rules`    | `lives?` (run out = lose), `timeLimit?` (seconds per scene; run out = lose), `win`         |
-| `scenes`   | Levels, played in order: `{ id, size?, background?, music?, camera?, spawns, win? }`       |
-| `hooks`    | When to call the game's script functions: `{ on, script, ... }`                            |
+| Key        | What it is                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `display`  | Optional screen `width`, `height` (default 720 x 1280) and `backgroundColor`                                   |
+| `controls` | Optional main touch control, as in the spec: `tap` `swipe` `tilt` `drag` `buttons`. Tilt is only on for `tilt` |
+| `assets`   | Named asset slots: `{ kind, placeholder? }`. No file paths; the asset pipeline fills slots                     |
+| `entities` | Templates: `{ asset?, size?, body?, behaviors }`. No `asset` = invisible (e.g. a spawner)                      |
+| `player`   | The entity the kid controls                                                                                    |
+| `rules`    | `lives?` (run out = lose), `timeLimit?` (seconds per scene; run out = lose), `win`                             |
+| `scenes`   | Levels, played in order: `{ id, size?, background?, music?, camera?, spawns, win? }`                           |
+| `hooks`    | When to call the game's script functions: `{ on, script, ... }`                                                |
 
 **Asset slot kinds.** Images: `hero` `enemy` `collectible` `hazard` `terrain` `background` `ui`.
 Sounds: `sfx` `music`. Placeholder shapes: `rect` `circle` `triangle` `star` `diamond`.

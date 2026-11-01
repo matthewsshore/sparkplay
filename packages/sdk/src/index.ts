@@ -8,6 +8,21 @@ export {
 } from './config.js';
 export { createGame, type SparkGame } from './game.js';
 export {
+  attachDomInput,
+  readGamepads,
+  type DomInputOptions,
+  type InputCanvas,
+} from './input/dom.js';
+export {
+  DEFAULT_KEY_MAP,
+  INPUT_ACTIONS,
+  InputMapper,
+  type GamepadSnapshot,
+  type InputAction,
+  type InputMapperOptions,
+  type InputSample,
+} from './input/mapper.js';
+export {
   FixedStepLoop,
   MAX_FRAME_MS,
   MAX_TIME_SCALE,
@@ -30,6 +45,7 @@ export {
   type EntityState,
   type InputApi,
   type InputLogEntry,
+  type Point,
   type ScriptContext,
   type ScriptFn,
   type WorldOptions,

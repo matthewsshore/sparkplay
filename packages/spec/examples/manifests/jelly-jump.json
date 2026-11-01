@@ -1,6 +1,7 @@
 {
   "manifestVersion": 1,
   "title": "Jelly Jump",
+  "controls": "buttons",
   "display": {
     "backgroundColor": "#fbe3f0"
   },

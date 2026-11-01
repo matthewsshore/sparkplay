@@ -19,8 +19,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - seeded RNG, SDK clock and timers
   - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
   - a test showing the same seed and inputs produce an identical state
-- [ ] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
-  - feed actions into `world.setInput` stamped with the step they apply to (the input log already records them); add pointer/tap positions to the log
+- [x] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
 - [ ] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
@@ -33,6 +32,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 - [ ] Blocks: top-down movement, auto-runner, tap-to-move.
 - [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
+  - camera scroll must live in the world (deterministic); convert `input.pointer` from screen to world pixels
 - [ ] Blocks: hazards; enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups.
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.

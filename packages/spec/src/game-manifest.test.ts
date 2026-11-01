@@ -94,6 +94,14 @@ describe('shape errors', () => {
     );
   });
 
+  it('accepts the spec control schemes and rejects others', () => {
+    const m = dragon();
+    m.controls = 'tilt';
+    expect(validateGameManifest(m).ok).toBe(true);
+    (m as { controls: string }).controls = 'joystick';
+    expect(errorsOf(m)[0]).toMatch(/^controls: Invalid value "joystick"\. Expected one of: "tap"/);
+  });
+
   it('requires kebab-case ids', () => {
     const m = dragon();
     m.scenes[0]!.id = 'Night Sky';

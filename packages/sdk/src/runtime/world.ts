@@ -46,22 +46,38 @@ export interface WorldState {
   sceneTime: number;
   /** Input actions held during the last step, sorted. */
   actions: string[];
+  /** Where the finger or mouse was during the last step (screen pixels), or null. */
+  pointer: Point | null;
   entities: EntityState[];
 }
 
-/** One change in held input actions. They stay held from `step` until the next entry. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * One change in input. The actions and pointer stay as given from `step` until the next entry.
+ */
 export interface InputLogEntry {
   step: number;
   /** Actions held from this step on, sorted. Empty = nothing held. */
   actions: string[];
+  /** Pointer position (screen pixels) from this step on. Omitted = no pointer. */
+  pointer?: Point;
 }
 
-/** Reads the input actions for the current step. */
+/** Reads the input for the current step. */
 export interface InputApi {
   /** True while `action` is held. */
   isDown(action: string): boolean;
   /** True only on the step `action` started being held. */
   wasPressed(action: string): boolean;
+  /**
+   * Where the finger or mouse is, in screen pixels (0 to the display size), or null when
+   * nothing is touching. Until the camera can scroll, screen pixels equal world pixels.
+   */
+  readonly pointer: Readonly<Point> | null;
 }
 
 /**
@@ -116,7 +132,8 @@ export class World {
   private readonly timers = new Timers<ScriptContext>();
   private held = new Set<string>();
   private previouslyHeld = new Set<string>();
-  private pendingInput: string[] | undefined;
+  private pointer: Point | null = null;
+  private pendingInput: { actions: string[]; pointer: Point | null } | undefined;
   private readonly log: InputLogEntry[] = [];
   private readonly context: ScriptContext = this.createContext();
 
@@ -204,10 +221,16 @@ export class World {
   }
 
   /**
-   * Sets the input actions held from the next step on (e.g. `["left", "jump"]`). The input
-   * layer calls this; changes are recorded in {@link inputLog} for replays.
+   * Sets the input from the next step on: the actions held (e.g. `["left", "primary"]`) and
+   * the pointer position in screen pixels (null = nothing touching). The input layer calls
+   * this once per step; changes are recorded in {@link inputLog} for replays.
    */
-  setInput(actions: Iterable<string>): void {
+  setInput(actions: Iterable<string>, pointer: Readonly<Point> | null = null): void {
+    if (pointer !== null && (!Number.isFinite(pointer.x) || !Number.isFinite(pointer.y))) {
+      throw new Error(
+        `Input pointer must have number x and y, got (${String(pointer.x)}, ${String(pointer.y)}).`,
+      );
+    }
     const list = [...new Set(actions)].sort();
     for (const action of list) {
       if (typeof action !== 'string' || action.length === 0 || action.length > 40) {
@@ -216,12 +239,16 @@ export class World {
         );
       }
     }
-    this.pendingInput = list;
+    this.pendingInput = { actions: list, pointer: pointer && { x: pointer.x, y: pointer.y } };
   }
 
   /** Every change in held input so far. With the seed, this replays the run exactly. */
   get inputLog(): InputLogEntry[] {
-    return this.log.map((e) => ({ step: e.step, actions: [...e.actions] }));
+    return this.log.map((e) => ({
+      step: e.step,
+      actions: [...e.actions],
+      ...(e.pointer && { pointer: { ...e.pointer } }),
+    }));
   }
 
   /**
@@ -232,11 +259,12 @@ export class World {
     this.stepCount++;
     this.previouslyHeld = this.held;
     if (this.pendingInput !== undefined) {
-      const next = this.pendingInput;
+      const { actions, pointer } = this.pendingInput;
       this.pendingInput = undefined;
-      if (!sameActions(next, this.held)) {
-        this.held = new Set(next);
-        this.log.push({ step: this.stepCount, actions: next });
+      if (!sameActions(actions, this.held) || !samePoint(pointer, this.pointer)) {
+        this.held = new Set(actions);
+        this.pointer = pointer;
+        this.log.push({ step: this.stepCount, actions, ...(pointer && { pointer }) });
       }
     }
     for (const e of this.entities) {
@@ -258,6 +286,7 @@ export class World {
       time: this.time,
       sceneTime: this.sceneTime,
       actions: [...this.held].sort(),
+      pointer: this.pointer && { ...this.pointer },
       entities: this.entities.map((e) => ({ ...e })),
     };
   }
@@ -317,6 +346,9 @@ export class World {
       input: {
         isDown: (action) => world.held.has(action),
         wasPressed: (action) => world.held.has(action) && !world.previouslyHeld.has(action),
+        get pointer() {
+          return world.pointer && { ...world.pointer };
+        },
       },
       spawn: (entity, x, y) => world.spawn(entity, x, y).id,
       despawn: (id) => world.despawn(id),
@@ -357,6 +389,10 @@ function checkScripts(manifest: GameManifest, scripts: Readonly<Record<string, S
   }
 }
 
+function samePoint(a: Point | null, b: Point | null): boolean {
+  return a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y);
+}
+
 function sameActions(list: readonly string[], set: ReadonlySet<string>): boolean {
   return list.length === set.size && list.every((a) => set.has(a));
 }
@@ -372,10 +408,10 @@ export function replay(
   steps: number,
 ): World {
   const world = new World(manifest, options);
-  const byStep = new Map(log.map((e) => [e.step, e.actions]));
+  const byStep = new Map(log.map((e) => [e.step, e]));
   for (let step = 1; step <= steps; step++) {
-    const actions = byStep.get(step);
-    if (actions) world.setInput(actions);
+    const entry = byStep.get(step);
+    if (entry) world.setInput(entry.actions, entry.pointer ?? null);
     world.step();
   }
   return world;

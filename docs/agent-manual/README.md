@@ -110,16 +110,37 @@ by the manifest's `hooks`. Timer callbacks get the same `context`.
 | `timers.cancel(id)`         | Stops a timer                                                          |
 | `input.isDown(action)`      | True while an input action (e.g. `"left"`) is held                     |
 | `input.wasPressed(action)`  | True only on the step the action started being held                    |
+| `input.pointer`             | `{ x, y }` where the finger or mouse is (screen pixels), or `null`     |
 | `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id |
 | `despawn(id)`               | Removes an entity                                                      |
 | `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                         |
 
 Timers run on exact game steps, are cleared when the scene changes, and max out at 600
-seconds and 500 waiting at once. Input action names come from the input layer (coming soon).
+seconds and 500 waiting at once.
 
 Hooks that fire so far: `start` (scene start), `update` (every step) and `every` (each
 `seconds`). `collide`, `collect`, `life-lost`, `win` and `lose` fire once their blocks exist.
 More of the script API (reading entities, score) is coming.
+
+### Input
+
+Every game works with touch, mouse, keyboard and gamepad. The SDK turns all of them into five
+standard **actions**; read them with `context.input` (blocks read them too).
+
+| Action    | Touch                     | Keyboard       | Gamepad                 | Tilt (if `controls: "tilt"`) |
+| --------- | ------------------------- | -------------- | ----------------------- | ---------------------------- |
+| `left`    | swipe left (one step)     | Left arrow, A  | d-pad left, left stick  | tilt left                    |
+| `right`   | swipe right (one step)    | Right arrow, D | d-pad right, left stick | tilt right                   |
+| `up`      | swipe up (one step)       | Up arrow, W    | d-pad up, left stick    |                              |
+| `down`    | swipe down (one step)     | Down arrow, S  | d-pad down, left stick  |                              |
+| `primary` | held while touching (tap) | Space, Enter   | A / cross               |                              |
+
+- `input.pointer` gives the touch or mouse position for drag and tap-to-move controls. A quick
+  tap still shows up for one step, with its position.
+- A press that starts and ends between two game steps still counts for one step.
+- Only the first finger counts. Swipes must be at least 40 screen pixels within 600 ms.
+- Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
+  (and iOS only asks for motion permission) when `controls` is `"tilt"`.
 
 ### How the game runs
 

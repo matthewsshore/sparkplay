@@ -1,9 +1,9 @@
 /**
- * Draws the world with Phaser. The world is stepped by the fixed-step loop; this scene
- * only feeds it real frame time and mirrors entity positions onto display objects.
+ * Draws the world with Phaser. Each frame it hands real frame time to `onFrame` (which
+ * polls input and runs the fixed-step loop), then mirrors entity positions onto display
+ * objects.
  */
 import * as Phaser from 'phaser';
-import type { FixedStepLoop } from '../runtime/loop.js';
 import type { World } from '../runtime/world.js';
 
 /** Fill color for image slots with no placeholder color, by slot kind. */
@@ -24,7 +24,7 @@ export class RuntimeScene extends Phaser.Scene {
 
   constructor(
     private readonly world: World,
-    private readonly loop: FixedStepLoop,
+    private readonly onFrame: (deltaMs: number) => void,
   ) {
     super('sparkplay-runtime');
   }
@@ -34,7 +34,7 @@ export class RuntimeScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
-    this.loop.advance(deltaMs);
+    this.onFrame(deltaMs);
     this.sync();
   }
 

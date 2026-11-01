@@ -20,7 +20,7 @@ import {
   validateWith,
   type ValidationResult,
 } from './errors.js';
-import { PowerUpEffectSchema } from './game-spec.js';
+import { ControlSchemeSchema, PowerUpEffectSchema } from './game-spec.js';
 
 /** Current Game Manifest schema version. Bump on breaking changes and add a migration. */
 export const MANIFEST_VERSION = 1;
@@ -394,6 +394,11 @@ const ManifestShapeSchema = z.strictObject({
   manifestVersion: z.literal(MANIFEST_VERSION),
   title: z.string().trim().min(1).max(40),
   display: DisplaySchema.optional(),
+  /**
+   * The main touch control, as in the Game Spec. Keyboard and gamepad always work. Tilt is
+   * only switched on (and motion permission only asked for) when this is `tilt`.
+   */
+  controls: ControlSchemeSchema.optional(),
   assets: z.record(IdSchema, AssetSlotSchema),
   entities: z.record(IdSchema, EntitySchema),
   /** The entity the kid controls. */

@@ -1,36 +1,100 @@
 {
   "manifestVersion": 1,
   "title": "Dragon Star Dash",
-  "display": { "width": 720, "height": 1280, "backgroundColor": "#141433" },
+  "controls": "tap",
+  "display": {
+    "width": 720,
+    "height": 1280,
+    "backgroundColor": "#141433"
+  },
   "assets": {
-    "dragon": { "kind": "hero", "placeholder": { "shape": "circle", "color": "#a66cff" } },
-    "star": { "kind": "collectible", "placeholder": { "shape": "star", "color": "#ffd84d" } },
-    "storm-cloud": { "kind": "hazard", "placeholder": { "shape": "rect", "color": "#5b6b8c" } },
-    "night-sky": { "kind": "background" },
-    "hills": { "kind": "background" },
-    "star-chime": { "kind": "sfx" },
-    "zap": { "kind": "sfx" },
-    "dreamy-tune": { "kind": "music" }
+    "dragon": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#a66cff"
+      }
+    },
+    "star": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#ffd84d"
+      }
+    },
+    "storm-cloud": {
+      "kind": "hazard",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#5b6b8c"
+      }
+    },
+    "night-sky": {
+      "kind": "background"
+    },
+    "hills": {
+      "kind": "background"
+    },
+    "star-chime": {
+      "kind": "sfx"
+    },
+    "zap": {
+      "kind": "sfx"
+    },
+    "dreamy-tune": {
+      "kind": "music"
+    }
   },
   "entities": {
     "dragon": {
       "asset": "dragon",
-      "size": { "width": 80, "height": 80 },
+      "size": {
+        "width": 80,
+        "height": 80
+      },
       "body": "circle",
-      "behaviors": [{ "type": "flying", "flapStrength": 420, "gravity": 900, "speed": 260 }]
+      "behaviors": [
+        {
+          "type": "flying",
+          "flapStrength": 420,
+          "gravity": 900,
+          "speed": 260
+        }
+      ]
     },
     "star": {
       "asset": "star",
-      "size": { "width": 48, "height": 48 },
+      "size": {
+        "width": 48,
+        "height": 48
+      },
       "body": "circle",
-      "behaviors": [{ "type": "collectible", "points": 1, "sfx": "star-chime" }]
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1,
+          "sfx": "star-chime"
+        }
+      ]
     },
     "storm-cloud": {
       "asset": "storm-cloud",
-      "size": { "width": 140, "height": 80 },
+      "size": {
+        "width": 140,
+        "height": 80
+      },
       "behaviors": [
-        { "type": "hazard", "effect": "lose-life", "sfx": "zap" },
-        { "type": "patrol", "axis": "x", "distance": 360, "speed": 120 }
+        {
+          "type": "hazard",
+          "effect": "lose-life",
+          "sfx": "zap"
+        },
+        {
+          "type": "patrol",
+          "axis": "x",
+          "distance": 360,
+          "speed": 120
+        }
       ]
     },
     "star-spawner": {
@@ -40,7 +104,12 @@
           "entity": "star",
           "every": 1.5,
           "max": 8,
-          "area": { "x": 40, "y": 160, "width": 640, "height": 960 }
+          "area": {
+            "x": 40,
+            "y": 160,
+            "width": 640,
+            "height": 960
+          }
         }
       ]
     }
@@ -48,29 +117,70 @@
   "player": "dragon",
   "rules": {
     "lives": 3,
-    "win": { "type": "collect", "entity": "star", "count": 50 }
+    "win": {
+      "type": "collect",
+      "entity": "star",
+      "count": 50
+    }
   },
   "scenes": [
     {
       "id": "night-sky",
       "background": [
-        { "slot": "night-sky", "parallax": 0 },
-        { "slot": "hills", "parallax": 0.3 }
+        {
+          "slot": "night-sky",
+          "parallax": 0
+        },
+        {
+          "slot": "hills",
+          "parallax": 0.3
+        }
       ],
       "music": "dreamy-tune",
       "spawns": [
-        { "place": "at", "entity": "dragon", "x": 180, "y": 640 },
+        {
+          "place": "at",
+          "entity": "dragon",
+          "x": 180,
+          "y": 640
+        },
         {
           "place": "scatter",
           "entity": "star",
           "count": 6,
-          "area": { "x": 40, "y": 160, "width": 640, "height": 960 }
+          "area": {
+            "x": 40,
+            "y": 160,
+            "width": 640,
+            "height": 960
+          }
         },
-        { "place": "at", "entity": "storm-cloud", "x": 360, "y": 400 },
-        { "place": "at", "entity": "storm-cloud", "x": 360, "y": 900 },
-        { "place": "at", "entity": "star-spawner", "x": 0, "y": 0 }
+        {
+          "place": "at",
+          "entity": "storm-cloud",
+          "x": 360,
+          "y": 400
+        },
+        {
+          "place": "at",
+          "entity": "storm-cloud",
+          "x": 360,
+          "y": 900
+        },
+        {
+          "place": "at",
+          "entity": "star-spawner",
+          "x": 0,
+          "y": 0
+        }
       ]
     }
   ],
-  "hooks": [{ "on": "collect", "entity": "star", "script": "sneezeRainbow" }]
+  "hooks": [
+    {
+      "on": "collect",
+      "entity": "star",
+      "script": "sneezeRainbow"
+    }
+  ]
 }
