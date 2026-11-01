@@ -9,7 +9,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - TypeScript strict mode, ESLint, Prettier, Vitest
   - scripts: `pnpm test`, `pnpm build`
 - [x] Add Phaser 3 (exact pinned version) and Vite. Make `pnpm dev --game <name>` run a blank game in the browser.
-- [ ] `packages/spec`: zod schema for the **Game Spec**.
+- [x] `packages/spec`: zod schema for the **Game Spec**.
   - core, flavor and freeform fields
   - each field carries `source` (kid/assumed) and `locked`
   - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)

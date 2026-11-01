@@ -2,7 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    // Node types are for tests (reading example files); the build turns them off.
+    "types": ["node"]
   },
   "include": ["src"]
 }

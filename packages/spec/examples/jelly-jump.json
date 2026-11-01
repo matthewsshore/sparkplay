@@ -1,0 +1,51 @@
+{
+  "specVersion": 1,
+  "core": {
+    "hero": {
+      "role": {
+        "value": "a wobbly jelly who jumps up to the top of a candy tower",
+        "source": "kid",
+        "locked": false
+      },
+      "look": {
+        "value": "green and see-through, wobbles when it lands",
+        "source": "kid",
+        "locked": false
+      }
+    },
+    "goal": {
+      "value": "jump from platform to platform to reach the giant cupcake at the top",
+      "source": "kid",
+      "locked": false
+    },
+    "movement": { "value": "platformer", "source": "assumed", "locked": false },
+    "controls": { "value": "buttons", "source": "assumed", "locked": false },
+    "win": {
+      "value": { "type": "reach-goal", "target": "giant cupcake" },
+      "source": "kid",
+      "locked": false
+    },
+    "lose": { "value": { "type": "none" }, "source": "assumed", "locked": false }
+  },
+  "flavor": {
+    "title": { "value": "Jelly Jump", "source": "kid", "locked": false },
+    "setting": { "value": "a tall tower made of candy", "source": "kid", "locked": false },
+    "artStyle": { "value": "soft pastel colors", "source": "assumed", "locked": false },
+    "collectibles": {
+      "value": [{ "name": "sprinkle", "points": 1 }],
+      "source": "assumed",
+      "locked": false
+    },
+    "powerUps": {
+      "value": [{ "name": "spring candy", "effect": "big-jump" }],
+      "source": "kid",
+      "locked": false
+    },
+    "levels": {
+      "value": { "count": 3, "progression": "the tower gets taller each level" },
+      "source": "assumed",
+      "locked": false
+    }
+  },
+  "notes": []
+}

@@ -213,3 +213,5 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Pin TypeScript 6.0.x and Vitest 4.x (not TS 7 / Vitest 5) | typescript-eslint supports TS < 6.1; Vitest 5 doesn't support Node 25 |
 | 2026-11-01 | Workspace packages export a `source` condition; games resolve SDK source directly in dev and build | No pre-build step, and one SDK bundle per game |
 | 2026-11-01 | `createGame` returns a `SparkGame` handle, not the Phaser game | Games only use what the SDK exposes |
+| 2026-11-01 | Game Spec core uses enums for movement/controls and typed win/lose conditions; flavor adds title, difficulty, collectibles and hazards | A valid spec only asks for what the SDK can build; Pixel's readiness check can be code |
+| 2026-11-01 | Two spec schemas: complete (`GameSpec`) and draft (`GameSpecDraft`, core optional) | Pixel's living spec is incomplete until the readiness check passes |
