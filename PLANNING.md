@@ -238,3 +238,5 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | The fixed-step loop uses Phaser's raw frame time and Phaser's frame-time smoothing is off | Smoothed time made games run at 1/3 speed at 20 fps |
 | 2026-11-01 | The SDK draws the HUD and end screen from the manifest's rules (no per-game HUD code) | Consistent, readable for pre-readers (icons + numbers), nothing for the coder agent to get wrong |
 | 2026-11-01 | Play again swaps in a fresh World (new seed unless createGame got one); restart needs a new press after ~0.75 s | No state leaks between runs; kids still tapping don't skip the end screen |
+| 2026-11-01 | `@sparkplay/sdk/headless` entry: everything but Phaser and `createGame` | Games, QA bots and replays run in Node; a test proves it never imports Phaser |
+| 2026-11-01 | Spawner and patrol were pulled forward from week 2 | Dragon Star Dash needs them to be playable as specced |

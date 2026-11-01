@@ -281,5 +281,27 @@ createGame({
 });
 ```
 
-See `games/reference/blank` for the complete minimal game. Add `"resolveJsonModule": true` to
+See `games/reference/blank` for the complete minimal game, and the example below for a
+full one. Add `"resolveJsonModule": true` to
 the game's `tsconfig.json` (already set in the blank game) to import `manifest.json`.
+
+## Example games
+
+### Dragon Star Dash (`games/reference/dragon-star-dash`)
+
+Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives. A good model for any
+"fly around and collect" idea.
+
+- `src/manifest.json`: everything is blocks.
+  - `dragon`: the player, with `flying`. A `circle` body feels fair for a round hero.
+  - `star`: `collectible`. Six are scattered at the start; an invisible `star-spawner`
+    (a `spawner` with `every: 1.2`, `max: 8`) keeps the sky topped up, so 50 can be reached.
+  - `storm-cloud`: `hazard` plus `patrol`, so the clouds drift and the dragon has to dodge.
+  - `rules`: `lives: 3` and a `collect` win of 50 stars. The HUD shows stars and hearts.
+  - Stars only appear below y = 240, out of the way of the HUD.
+- `src/scripts.ts`: the kid's idea "the dragon sneezes rainbows when it gets 10 stars in a
+  row". The `collect` hook counts a streak; every 10th star it spawns a `rainbow` entity at
+  `context.player`, floats it up with `setVelocity` and removes it with `timers.after`. The
+  `start` and `life-lost` hooks reset the streak (so playing again starts from 0).
+- `src/dragon-star-dash.test.ts`: plays the game headless (`@sparkplay/sdk/headless`),
+  including a bot that wins by flying with input only.

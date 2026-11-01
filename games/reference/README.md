@@ -6,3 +6,11 @@ here and is a pnpm workspace package.
 
 Each game has `build` (production, `dist/`) and `build:test` (test build with the
 `window.__spark` test API, `dist-test/`; see `docs/test-api.md`).
+
+| Game               | What it shows                                                           |
+| ------------------ | ----------------------------------------------------------------------- |
+| `blank`            | The smallest valid manifest                                             |
+| `dragon-star-dash` | Flying, collectibles, spawner, patrolling hazards, lives, a script hook |
+
+Run one with `pnpm dev --game <name>`. Each game has a headless test in `src/*.test.ts`
+that plays it with `@sparkplay/sdk/headless`.

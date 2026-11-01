@@ -31,7 +31,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - [x] Part 3, HUD: score, lives, timer, win/lose screens and play again
   - [ ] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
 - [x] Blocks pulled forward from week 2 for Dragon Star Dash: **spawner** and **patrol** (plus removing entities that drift far outside the scene).
-- [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
+- [x] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
   - needs a working `spawner` (only 6 of the 50 stars are placed at the start) and `patrol` for drifting clouds; both are week-2 blocks, so build those two first (or start the reference game with stars placed by hand)
 - [ ] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
 
