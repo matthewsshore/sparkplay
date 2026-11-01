@@ -24,7 +24,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
 - [ ] Script API: what script functions can read and change (entities, score; spawn/despawn/setVelocity exist), where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
-- [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
+- [x] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
   - add score, lives and win/lose status to `getState()` (test API) and honor the `invincible` cheat in hazards
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
@@ -40,6 +40,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
 - [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
 - [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
+- [ ] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
 - [ ] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
 - [ ] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
 - [ ] Reference games 2–5, each using different blocks:

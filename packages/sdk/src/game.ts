@@ -73,7 +73,7 @@ export function createGame(options: GameOptions): SparkGame {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: new RuntimeScene(world, onFrame),
+    scene: new RuntimeScene(world, onFrame, resolved.slots),
   });
 
   let detachInput: (() => void) | undefined;

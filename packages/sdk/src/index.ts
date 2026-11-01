@@ -54,3 +54,16 @@ export {
   type WorldState,
 } from './runtime/world.js';
 export type { SparkTestApi, TestInputRequest, TestState } from './test-api/test-api.js';
+export {
+  isAllowedAssetUrl,
+  resolveAssets,
+  type AssetPack,
+  type ResolvedSlot,
+} from './assets/asset-pack.js';
+export {
+  DEFAULT_SHAPES,
+  PALETTES,
+  placeholderFor,
+  type Placeholder,
+  type PlaceholderShape,
+} from './assets/placeholders.js';

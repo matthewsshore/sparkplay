@@ -73,12 +73,13 @@ Rules for writing one:
 Validates the manifest, then starts the game inside the page: it loads the first scene,
 spawns its entities and runs the game loop at a fixed 60 steps per second.
 
-| Option     | Type                         | Default        | Notes                                            |
-| ---------- | ---------------------------- | -------------- | ------------------------------------------------ |
-| `parent`   | `string \| HTMLElement`      | required       | Element or element id to mount into              |
-| `manifest` | manifest object              | required       | Usually `import manifest from './manifest.json'` |
-| `scripts`  | `Record<string, ScriptFn>`   | `{}`           | Script functions named in the manifest's `hooks` |
-| `seed`     | whole number 0 to 4294967295 | picked per run | Fix it to replay a run exactly                   |
+| Option     | Type                         | Default        | Notes                                                                             |
+| ---------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------- |
+| `parent`   | `string \| HTMLElement`      | required       | Element or element id to mount into                                               |
+| `manifest` | manifest object              | required       | Usually `import manifest from './manifest.json'`                                  |
+| `scripts`  | `Record<string, ScriptFn>`   | `{}`           | Script functions named in the manifest's `hooks`                                  |
+| `seed`     | whole number 0 to 4294967295 | picked per run | Fix it to replay a run exactly                                                    |
+| `assets`   | slot id → file URL           | `{}`           | Asset pack from the platform (not game code). Relative paths or `data:` URLs only |
 
 The display size and background color come from the manifest's `display` (default 720 x 1280,
 9:16 portrait). The canvas keeps its logical size and scales to fit the screen, centered.
@@ -148,6 +149,31 @@ standard **actions**; read them with `context.input` (blocks read them too).
 - Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
   (and iOS only asks for motion permission) when `controls` is `"tilt"`.
 
+### Asset slots and placeholder art
+
+All art and sound comes through the manifest's named asset slots, never file paths. Until the
+asset pipeline fills a slot, the SDK draws a **placeholder**, so every game runs with no
+generated assets:
+
+| Slot kind      | Default placeholder                    |
+| -------------- | -------------------------------------- |
+| `hero`         | circle                                 |
+| `enemy`        | triangle                               |
+| `collectible`  | star                                   |
+| `hazard`       | diamond                                |
+| `terrain`      | rounded rectangle                      |
+| `ui`           | rounded rectangle                      |
+| `background`   | full-screen tiled layer with soft dots |
+| `sfx`, `music` | silent (until the sound block exists)  |
+
+- Set a slot's `placeholder` (`shape` and `color`) to choose the look; otherwise the color is
+  picked from a bright palette for the kind, different for each slot id.
+- Each entity is drawn at its own `size` (the shape fills it, with a darker outline).
+- The first background layer of a scene is solid; later layers only draw their dots, so they
+  stay see-through. `parallax` sets how much each layer moves with the camera.
+- Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,
+  or whose file fails to load, falls back to its placeholder. Game code never passes packs.
+
 ### How the game runs
 
 - Each step runs in this order: apply input, move entities by their velocity, run due timers,
@@ -157,7 +183,6 @@ standard **actions**; read them with `context.input` (blocks read them too).
 - Positions are entity centers in world pixels; velocities are pixels per second.
 - Entities without a `size` are 64 x 64. Entities without an `asset` are invisible.
 - `scatter` spawns use the seeded random numbers, so a seed always gives the same layout.
-- Until real art exists, each entity is drawn as a rectangle in its slot's placeholder color.
 
 ### Example
 

@@ -1,35 +1,65 @@
 /**
  * Draws the world with Phaser. Each frame it hands real frame time to `onFrame` (which
- * polls input and runs the fixed-step loop), then mirrors entity positions onto display
- * objects.
+ * polls input and runs the fixed-step loop), then mirrors entity positions onto sprites.
+ *
+ * Every image slot becomes a texture named `slot:<id>`: real art from the asset pack when
+ * there is some, otherwise a placeholder shape (see `assets/placeholders.ts`).
  */
 import * as Phaser from 'phaser';
+import type { ResolvedSlot } from '../assets/asset-pack.js';
+import {
+  BACKGROUND_TILE,
+  backgroundDots,
+  colorToNumber,
+  darken,
+  isImageSlot,
+  lighten,
+  placeholderFor,
+  shapePoints,
+  textureSizeFor,
+} from '../assets/placeholders.js';
 import type { World } from '../runtime/world.js';
 
-/** Fill color for image slots with no placeholder color, by slot kind. */
-const KIND_COLORS: Readonly<Record<string, number>> = {
-  hero: 0x4dabf7,
-  enemy: 0xff6b6b,
-  collectible: 0xffd43b,
-  hazard: 0x845ef7,
-  terrain: 0x8d6e63,
-  background: 0x343a40,
-  ui: 0xdee2e6,
-};
-const FALLBACK_COLOR = 0xadb5bd;
+/** Texture key for an image slot. */
+export const slotTexture = (slot: string) => `slot:${slot}`;
+/** Texture key for a placeholder background's see-through pattern (layers after the first). */
+const patternTexture = (slot: string) => `slot:${slot}:pattern`;
+
+interface BackgroundLayer {
+  sprite: Phaser.GameObjects.TileSprite;
+  parallax: number;
+}
 
 export class RuntimeScene extends Phaser.Scene {
-  private readonly sprites = new Map<number, Phaser.GameObjects.Rectangle>();
+  private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
+  private backgrounds: BackgroundLayer[] = [];
   private shownSceneIndex = -1;
 
   constructor(
     private readonly world: World,
     private readonly onFrame: (deltaMs: number) => void,
+    private readonly slots: readonly ResolvedSlot[],
   ) {
     super('sparkplay-runtime');
   }
 
+  preload(): void {
+    for (const resolved of this.slots) {
+      if (resolved.source === 'image') this.load.image(slotTexture(resolved.slot), resolved.url);
+    }
+  }
+
   create(): void {
+    for (const resolved of this.slots) {
+      const slot = resolved.slot;
+      if (!isImageSlot(this.world.manifest.assets[slot]!)) continue;
+      if (this.textures.exists(slotTexture(slot))) continue;
+      // Missing art (none in the pack, or it failed to load or decode) falls back to a placeholder.
+      if (resolved.source === 'image') {
+        console.warn(`Sparkplay: couldn't load art for slot "${slot}"; using a placeholder.`);
+      }
+      this.makePlaceholder(slot);
+    }
     this.sync();
   }
 
@@ -38,11 +68,79 @@ export class RuntimeScene extends Phaser.Scene {
     this.sync();
   }
 
+  private makePlaceholder(slot: string): void {
+    const def = this.world.manifest.assets[slot]!;
+    const { shape, color } = placeholderFor(slot, def);
+    const g = this.make.graphics({}, false);
+
+    if (def.kind === 'background') {
+      // Solid tile with soft dots for the back layer...
+      g.fillStyle(colorToNumber(color));
+      g.fillRect(0, 0, BACKGROUND_TILE, BACKGROUND_TILE);
+      this.drawDots(g, slot, lighten(color, 0.25), 0.5);
+      g.generateTexture(slotTexture(slot), BACKGROUND_TILE, BACKGROUND_TILE);
+      // ...and dots only, so layers in front stay see-through.
+      g.clear();
+      this.drawDots(g, slot, lighten(color, 0.45), 0.8);
+      g.generateTexture(patternTexture(slot), BACKGROUND_TILE, BACKGROUND_TILE);
+      g.destroy();
+      return;
+    }
+
+    const { width, height } = textureSizeFor(this.world.manifest, slot);
+    const outline = Math.max(2, Math.round(Math.min(width, height) * 0.06));
+    const inset = outline / 2;
+    const w = width - outline;
+    const h = height - outline;
+    g.fillStyle(colorToNumber(color));
+    g.lineStyle(outline, colorToNumber(darken(color, 0.35)));
+    if (shape === 'circle') {
+      g.fillEllipse(width / 2, height / 2, w, h);
+      g.strokeEllipse(width / 2, height / 2, w, h);
+    } else if (shape === 'rect') {
+      const radius = Math.min(w, h) * 0.15;
+      g.fillRoundedRect(inset, inset, w, h, radius);
+      g.strokeRoundedRect(inset, inset, w, h, radius);
+    } else {
+      const points = shapePoints(shape, w, h).map((p) => ({ x: p.x + inset, y: p.y + inset }));
+      g.fillPoints(points, true);
+      g.strokePoints(points, true);
+    }
+    g.generateTexture(slotTexture(slot), width, height);
+    g.destroy();
+  }
+
+  private drawDots(g: Phaser.GameObjects.Graphics, slot: string, color: string, alpha: number) {
+    g.fillStyle(colorToNumber(color), alpha);
+    for (const dot of backgroundDots(slot)) g.fillCircle(dot.x, dot.y, dot.r);
+  }
+
+  /** Builds the current scene's background layers, back to front. */
+  private showBackground(): void {
+    for (const layer of this.backgrounds) layer.sprite.destroy();
+    const { width, height } = this.scale;
+    this.backgrounds = (this.world.scene.background ?? []).map((layer, index) => {
+      const usePattern = index > 0 && this.textures.exists(patternTexture(layer.slot));
+      const key = usePattern ? patternTexture(layer.slot) : slotTexture(layer.slot);
+      const sprite = this.add
+        .tileSprite(0, 0, width, height, key)
+        .setOrigin(0)
+        .setScrollFactor(0)
+        .setDepth(-1000 + index);
+      return { sprite, parallax: layer.parallax ?? (index === 0 ? 0 : 0.5) };
+    });
+  }
+
   private sync(): void {
     if (this.shownSceneIndex !== this.world.sceneIndex) {
       this.shownSceneIndex = this.world.sceneIndex;
       const { width, height } = this.world.sceneSize;
       this.cameras.main.setBounds(0, 0, width, height);
+      this.showBackground();
+    }
+    const camera = this.cameras.main;
+    for (const { sprite, parallax } of this.backgrounds) {
+      sprite.setTilePosition(camera.scrollX * parallax, camera.scrollY * parallax);
     }
 
     const alive = new Set<number>();
@@ -52,17 +150,11 @@ export class RuntimeScene extends Phaser.Scene {
       alive.add(entity.id);
       let sprite = this.sprites.get(entity.id);
       if (!sprite) {
-        sprite = this.add.rectangle(
-          0,
-          0,
-          entity.width,
-          entity.height,
-          this.colorOf(template.asset),
-        );
+        sprite = this.add.image(0, 0, slotTexture(template.asset));
         this.sprites.set(entity.id, sprite);
       }
       sprite.setPosition(entity.x, entity.y);
-      sprite.setSize(entity.width, entity.height);
+      sprite.setDisplaySize(entity.width, entity.height);
     }
     for (const [id, sprite] of this.sprites) {
       if (!alive.has(id)) {
@@ -70,13 +162,5 @@ export class RuntimeScene extends Phaser.Scene {
         this.sprites.delete(id);
       }
     }
-  }
-
-  private colorOf(slotId: string): number {
-    const slot = this.world.manifest.assets[slotId];
-    if (slot && 'placeholder' in slot && slot.placeholder) {
-      return Number.parseInt(slot.placeholder.color.slice(1), 16);
-    }
-    return (slot && KIND_COLORS[slot.kind]) ?? FALLBACK_COLOR;
   }
 }

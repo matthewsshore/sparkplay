@@ -1,4 +1,5 @@
 import { DEFAULT_DISPLAY, type GameManifest } from '@sparkplay/spec';
+import { resolveAssets, type AssetPack, type ResolvedSlot } from './assets/asset-pack.js';
 import { loadManifest } from './runtime/manifest.js';
 import { checkSeed, MAX_SEED } from './runtime/rng.js';
 import type { ScriptFn } from './runtime/world.js';
@@ -13,6 +14,11 @@ export interface GameOptions {
   scripts?: Readonly<Record<string, ScriptFn>>;
   /** Seed for all randomness. The SDK picks one if omitted (see `SparkGame.seed`). */
   seed?: number;
+  /**
+   * Real art and sound by slot id, supplied by the platform's asset pipeline. Slots without
+   * an entry are drawn as placeholder shapes (or stay silent).
+   */
+  assets?: AssetPack;
 }
 
 export interface ResolvedGameOptions {
@@ -20,6 +26,8 @@ export interface ResolvedGameOptions {
   manifest: GameManifest;
   scripts: Readonly<Record<string, ScriptFn>>;
   seed: number;
+  /** How each asset slot is drawn or played. */
+  slots: ResolvedSlot[];
   width: number;
   height: number;
   backgroundColor: string;
@@ -56,6 +64,7 @@ export function resolveGameOptions(options: GameOptions): ResolvedGameOptions {
     manifest,
     scripts: options.scripts ?? {},
     seed,
+    slots: resolveAssets(manifest, options.assets),
     width: manifest.display?.width ?? DEFAULT_GAME_WIDTH,
     height: manifest.display?.height ?? DEFAULT_GAME_HEIGHT,
     backgroundColor: manifest.display?.backgroundColor ?? DEFAULT_BACKGROUND_COLOR,
