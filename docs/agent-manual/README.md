@@ -121,13 +121,15 @@ by the manifest's `hooks`. Timer callbacks get the same `context`.
 | `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id |
 | `despawn(id)`               | Removes an entity                                                      |
 | `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                         |
+| `score`, `lives`, `status`  | Total score; lives left (or `null`); `playing`, `won` or `lost`        |
 
 Timers run on exact game steps, are cleared when the scene changes, and max out at 600
 seconds and 500 waiting at once.
 
-Hooks that fire so far: `start` (scene start), `update` (every step) and `every` (each
-`seconds`). `collide`, `collect`, `life-lost`, `win` and `lose` fire once their blocks exist.
-More of the script API (reading entities, score) is coming.
+Every hook fires: `start` (scene start), `update` (every step), `every` (each `seconds`),
+`collide` (once when an `a` starts touching a `b`), `collect` (the player collects that
+entity), `life-lost`, `win` and `lose`. Scripts can't yet tell which entities were involved.
+More of the script API is coming.
 
 ### Input
 
@@ -148,6 +150,26 @@ standard **actions**; read them with `context.input` (blocks read them too).
 - Only the first finger counts. Swipes must be at least 40 screen pixels within 600 ms.
 - Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
   (and iOS only asks for motion permission) when `controls` is `"tilt"`.
+
+### Game rules
+
+The SDK runs the rules from the manifest; no script is needed for them.
+
+- **Collisions.** Entities touch when their bodies overlap: `rect` is the entity's box,
+  `circle` the largest circle inside it, `none` never touches.
+- **Collectibles.** When the player touches an entity with a `collectible` behavior, it is
+  removed, its `points` (default 1) are added to the score, and it counts toward `collect`.
+- **Hazards.** Touching a `hazard` costs a life (`lose-life`) or ends the game (`lose-game`).
+  After losing a life the player can't be hurt for 1.5 seconds.
+- **Lives** last the whole game. Losing the last one loses the game.
+- **`timeLimit`** is per scene. Running out loses the game.
+- **Win rules** are checked every step for the current scene (`scene.win`, else `rules.win`):
+  `collect` (copies collected in this scene), `reach-goal` (touch the entity), `survive`,
+  `score` (total score). Winning a scene loads the next one; winning the last scene wins the
+  game. `defeat` can't be met yet: the player has no way to defeat enemies.
+- When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
+  once).
+- Score and lives carry over between scenes. Collected counts start again at 0.
 
 ### Asset slots and placeholder art
 

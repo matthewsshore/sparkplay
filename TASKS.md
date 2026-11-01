@@ -23,10 +23,12 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
-- [ ] Script API: what script functions can read and change (entities, score; spawn/despawn/setVelocity exist), where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
+- [ ] Script API: what script functions can read and change (entities, changing score/lives; spawn/despawn/setVelocity and reading score/lives/status exist), which entities a `collide`/`collect` hook was about, and where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page).
 - [x] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
-- [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
-  - add score, lives and win/lose status to `getState()` (test API) and honor the `invincible` cheat in hazards
+- [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**. Split into:
+  - [x] Part 1, game rules: collisions, collectibles (score, counts, `collect` hook), hazard contact (lives, invulnerable time, `invincible` cheat), win/lose conditions and game status, scene progression, `collide`/`life-lost`/`win`/`lose` hooks, all in `getState()`
+  - [ ] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
+  - [ ] Part 3, HUD: score, lives, timer, win/lose screens and play again
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
 
 ## Week 2 — Remaining blocks + agent manual
@@ -34,7 +36,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Blocks: top-down movement, auto-runner, tap-to-move.
 - [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
   - camera scroll must live in the world (deterministic); convert `input.pointer` from screen to world pixels
-- [ ] Blocks: hazards; enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups.
+- [ ] Blocks: hazards (contact damage done in week 1); enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups (not collected yet: touching one does nothing).
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.

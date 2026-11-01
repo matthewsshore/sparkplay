@@ -231,3 +231,5 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Test API adds synchronous `step(n)`; cheats and teleports apply on the next step and are recorded in the input log | QA runs as fast as possible and every test run, cheats included, replays exactly |
 | 2026-11-01 | Placeholder art is generated at runtime from slot kind + slot id (shape per kind, palette color by hash), overridable by the manifest's `placeholder` | Games run with zero assets; similar slots still look different |
 | 2026-11-01 | Asset packs map slot id → URL; only relative paths and `data:` URLs are accepted; missing or broken files fall back to placeholders | Packs stay swappable, no external hosts (lockdown), a bad asset never breaks a game |
+| 2026-11-01 | Rules run in the world each step: contacts → hooks → win/lose; collected counts are per scene, score and lives per game; winning a scene loads the next; the world freezes when won or lost | Simple, deterministic, and matches the spec's win/lose types |
+| 2026-11-01 | 1.5 s of invulnerability after losing a life | Standing in a hazard shouldn't drain all lives at once; fair for young kids |

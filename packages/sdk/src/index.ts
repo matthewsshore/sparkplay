@@ -67,3 +67,12 @@ export {
   type Placeholder,
   type PlaceholderShape,
 } from './assets/placeholders.js';
+export { overlaps, type Body, type BodyShape } from './runtime/collision.js';
+export {
+  HIT_INVULNERABLE_SECONDS,
+  isWinMet,
+  loseReason,
+  type GameStatus,
+  type LoseReason,
+  type SceneProgress,
+} from './runtime/rules.js';

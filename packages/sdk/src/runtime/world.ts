@@ -6,12 +6,23 @@
  */
 import {
   DEFAULT_DISPLAY,
+  type Behavior,
   type GameManifest,
   type Hook,
   type Scene,
   type Spawn,
+  type WinRule,
 } from '@sparkplay/spec';
+import { overlaps, type Body } from './collision.js';
 import { STEP_SECONDS } from './loop.js';
+import {
+  HIT_INVULNERABLE_SECONDS,
+  isWinMet,
+  loseReason,
+  type GameStatus,
+  type LoseReason,
+  type SceneProgress,
+} from './rules.js';
 import { Rng } from './rng.js';
 import { secondsToSteps, Timers, type TimerApi } from './timers.js';
 
@@ -50,6 +61,20 @@ export interface WorldState {
   pointer: Point | null;
   /** Test cheats in effect (always off in normal play). */
   cheats: Cheats;
+  /** `playing` until the game is won or lost; then the world stops changing. */
+  status: GameStatus;
+  /** Why the game was lost, or null. */
+  loseReason: LoseReason | null;
+  /** Total score (lasts the whole game). */
+  score: number;
+  /** Lives left, or null if the game has no lives. */
+  lives: number | null;
+  /** True while the player can't be hurt (just after losing a life). */
+  invulnerable: boolean;
+  /** Copies collected in this scene, by entity name. */
+  collected: Record<string, number>;
+  /** Copies defeated in this scene, by entity name. */
+  defeated: Record<string, number>;
   entities: EntityState[];
 }
 
@@ -119,6 +144,12 @@ export interface ScriptContext {
   despawn(id: number): boolean;
   /** Sets an entity's velocity in pixels per second. Returns false if it doesn't exist. */
   setVelocity(id: number, vx: number, vy: number): boolean;
+  /** Total score so far. */
+  readonly score: number;
+  /** Lives left, or null if the game has no lives. */
+  readonly lives: number | null;
+  /** `playing`, `won` or `lost`. */
+  readonly status: GameStatus;
 }
 
 /** A custom script function, registered by name and called from the manifest's `hooks`. */
@@ -130,8 +161,8 @@ export interface WorldOptions {
   scripts?: Readonly<Record<string, ScriptFn>>;
 }
 
-/** Hook events the runtime fires so far. The others fire once their blocks exist. */
 type SceneHook = Extract<Hook, { on: 'start' | 'update' | 'every' }>;
+type EventHook = Extract<Hook, { on: 'life-lost' | 'win' | 'lose' }>;
 
 export class World {
   readonly manifest: GameManifest;
@@ -154,6 +185,16 @@ export class World {
   private cheatState: Cheats = { invincible: false };
   private pendingCheats: Partial<Cheats> = {};
   private pendingTeleport: Point | undefined;
+  private gameStatus: GameStatus = 'playing';
+  private lostBecause: LoseReason | null = null;
+  private currentScore = 0;
+  private livesLeft: number | null;
+  private invulnerableUntilStep = 0;
+  private collected: Record<string, number> = {};
+  private defeated: Record<string, number> = {};
+  private goalReached = false;
+  /** Pairs touching during the last step, per collide hook, to fire only on first contact. */
+  private contacts = new Set<string>();
   private readonly context: ScriptContext = this.createContext();
 
   /** Validated manifest in, first scene loaded. Throws if a hook's script is missing. */
@@ -162,6 +203,7 @@ export class World {
     this.seed = options.seed;
     this.rng = new Rng(options.seed);
     this.scripts = options.scripts ?? {};
+    this.livesLeft = manifest.rules.lives ?? null;
     checkScripts(manifest, this.scripts);
     this.loadScene(0);
   }
@@ -205,6 +247,11 @@ export class World {
     this.sceneStartStep = this.stepCount;
     this.entities = [];
     this.timers.clear();
+    this.collected = {};
+    this.defeated = {};
+    this.goalReached = false;
+    this.contacts = new Set();
+    this.invulnerableUntilStep = 0;
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     this.runHooks('start');
   }
@@ -299,20 +346,149 @@ export class World {
     return this.entities.find((e) => e.entity === this.manifest.player);
   }
 
+  /** `playing`, `won` or `lost`. */
+  get status(): GameStatus {
+    return this.gameStatus;
+  }
+
+  /** The win rule for the current scene (its own, or the game's). */
+  get winRule(): WinRule {
+    return this.scene.win ?? this.manifest.rules.win;
+  }
+
   /**
    * Advances the game by one fixed step, in this order: apply input, move entities by their
-   * velocity, run due timers, run `update` hooks, run `every` hooks.
+   * velocity, player contacts (collect, hazards, goal), `collide` hooks, due timers, `update`
+   * hooks, `every` hooks, then win/lose checks. Does nothing once the game is won or lost.
    */
   step(): void {
+    if (this.gameStatus !== 'playing') return;
     this.stepCount++;
     this.applyPending();
     for (const e of this.entities) {
       e.x += e.vx * STEP_SECONDS;
       e.y += e.vy * STEP_SECONDS;
     }
+    this.playerContacts();
+    this.collideHooks();
+    if (this.gameStatus !== 'playing') return;
     this.timers.run(this.stepCount, this.context);
     this.runHooks('update');
     this.runHooks('every');
+    this.checkEnd();
+  }
+
+  private bodyOf(e: EntityState): Body {
+    const shape = this.manifest.entities[e.entity]?.body ?? 'rect';
+    return { x: e.x, y: e.y, width: e.width, height: e.height, shape };
+  }
+
+  private behaviorOf<T extends Behavior['type']>(
+    e: EntityState,
+    type: T,
+  ): Extract<Behavior, { type: T }> | undefined {
+    return this.manifest.entities[e.entity]?.behaviors.find(
+      (b): b is Extract<Behavior, { type: T }> => b.type === type,
+    );
+  }
+
+  /** What the player touches this step: collectibles, hazards and the goal. */
+  private playerContacts(): void {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    if (!player) return;
+    const playerBody = this.bodyOf(player);
+    const win = this.winRule;
+    // Copy: collecting removes entities while we loop.
+    for (const other of [...this.entities]) {
+      if (other === player || !overlaps(playerBody, this.bodyOf(other))) continue;
+      if (win.type === 'reach-goal' && other.entity === win.entity) this.goalReached = true;
+      const collectible = this.behaviorOf(other, 'collectible');
+      if (collectible) this.collect(other, collectible.points ?? 1);
+      const hazard = this.behaviorOf(other, 'hazard');
+      if (hazard) this.hurtPlayer(hazard.effect ?? 'lose-life');
+      if (this.gameStatus !== 'playing') return;
+    }
+  }
+
+  private collect(entity: EntityState, points: number): void {
+    if (!this.despawn(entity.id)) return;
+    this.currentScore += points;
+    this.collected[entity.entity] = (this.collected[entity.entity] ?? 0) + 1;
+    for (const hook of this.manifest.hooks) {
+      if (hook.on === 'collect' && hook.entity === entity.entity) {
+        this.scripts[hook.script]!(this.context);
+      }
+    }
+  }
+
+  private hurtPlayer(effect: 'lose-life' | 'lose-game'): void {
+    if (this.cheatState.invincible || this.stepCount < this.invulnerableUntilStep) return;
+    if (effect === 'lose-game' || this.livesLeft === null) {
+      this.end('lost', 'hazard');
+      return;
+    }
+    this.livesLeft--;
+    this.invulnerableUntilStep = this.stepCount + secondsToSteps(HIT_INVULNERABLE_SECONDS);
+    this.runEventHooks('life-lost');
+    if (this.livesLeft <= 0) this.end('lost', 'out-of-lives');
+  }
+
+  /** Fires each `collide` hook once when a pair starts touching. */
+  private collideHooks(): void {
+    const now = new Set<string>();
+    this.manifest.hooks.forEach((hook, index) => {
+      if (hook.on !== 'collide') return;
+      for (const a of this.entities) {
+        if (a.entity !== hook.a) continue;
+        for (const b of this.entities) {
+          if (b === a || b.entity !== hook.b || !overlaps(this.bodyOf(a), this.bodyOf(b))) continue;
+          const key = `${index}:${a.id}:${b.id}`;
+          now.add(key);
+          if (!this.contacts.has(key)) this.scripts[hook.script]!(this.context);
+        }
+      }
+    });
+    this.contacts = now;
+  }
+
+  private progress(): SceneProgress {
+    return {
+      sceneSteps: this.stepCount - this.sceneStartStep,
+      score: this.currentScore,
+      collected: this.collected,
+      defeated: this.defeated,
+      goalReached: this.goalReached,
+    };
+  }
+
+  /** Loses on time/lives; otherwise a met win rule moves to the next scene or wins the game. */
+  private checkEnd(): void {
+    if (this.gameStatus !== 'playing') return;
+    const progress = this.progress();
+    const reason = loseReason(this.manifest.rules, progress, this.livesLeft);
+    if (reason) {
+      this.end('lost', reason);
+      return;
+    }
+    if (!isWinMet(this.winRule, progress)) return;
+    if (this.currentSceneIndex + 1 < this.manifest.scenes.length) {
+      this.loadScene(this.currentSceneIndex + 1);
+    } else {
+      this.end('won', null);
+    }
+  }
+
+  private end(status: 'won' | 'lost', reason: LoseReason | null): void {
+    if (this.gameStatus !== 'playing') return;
+    this.gameStatus = status;
+    this.lostBecause = reason;
+    this.runEventHooks(status === 'won' ? 'win' : 'lose');
+  }
+
+  private runEventHooks(on: EventHook['on']): void {
+    for (const hook of this.manifest.hooks) {
+      if (hook.on === on) this.scripts[hook.script]!(this.context);
+    }
   }
 
   /** Applies input, cheats and teleports set since the last step, and logs any change. */
@@ -368,6 +544,13 @@ export class World {
       actions: [...this.held].sort(),
       pointer: this.pointer && { ...this.pointer },
       cheats: { ...this.cheatState },
+      status: this.gameStatus,
+      loseReason: this.lostBecause,
+      score: this.currentScore,
+      lives: this.livesLeft,
+      invulnerable: this.stepCount < this.invulnerableUntilStep,
+      collected: { ...this.collected },
+      defeated: { ...this.defeated },
       entities: this.entities.map((e) => ({ ...e })),
     };
   }
@@ -430,6 +613,15 @@ export class World {
         get pointer() {
           return world.pointer && { ...world.pointer };
         },
+      },
+      get score() {
+        return world.currentScore;
+      },
+      get lives() {
+        return world.livesLeft;
+      },
+      get status() {
+        return world.gameStatus;
       },
       spawn: (entity, x, y) => world.spawn(entity, x, y).id,
       despawn: (id) => world.despawn(id),

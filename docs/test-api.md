@@ -35,4 +35,7 @@ Tips for QA:
   The run is then fully deterministic and as fast as the machine allows.
 - Cheats and teleports are recorded in the input log, so `replay(manifest, { seed, scripts },
 log, steps)` from `@sparkplay/sdk` reproduces cheat runs too.
-- Score, lives and win/lose status are added to `getState()` with their blocks.
+- `getState()` also has `status` (`playing` / `won` / `lost`), `loseReason` (`out-of-lives`,
+  `time-up`, `hazard`), `score`, `lives`, `invulnerable`, and `collected` / `defeated` counts
+  for the current scene.
+- Once the game is won or lost, `step()` changes nothing.
