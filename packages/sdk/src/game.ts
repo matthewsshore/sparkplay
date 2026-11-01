@@ -5,6 +5,20 @@ import { InputMapper } from './input/mapper.js';
 import { RuntimeScene } from './phaser/runtime-scene.js';
 import { FixedStepLoop } from './runtime/loop.js';
 import { World } from './runtime/world.js';
+import { createTestApi, installTestApi } from './test-api/test-api.js';
+import { TestInput } from './test-api/test-input.js';
+
+/**
+ * Build flag set by each game's vite.config.ts: true only in test builds
+ * (`vite build --mode test`). Undefined anywhere else (unit tests, plain tsc output).
+ */
+declare const __SPARK_TEST__: boolean | undefined;
+
+/**
+ * True only in test builds. Production builds replace `__SPARK_TEST__` with `false`, so the
+ * bundler drops every test-API branch and module.
+ */
+const TEST_BUILD = typeof __SPARK_TEST__ !== 'undefined' && __SPARK_TEST__;
 
 /** A running game. Games never get the underlying Phaser objects. */
 export interface SparkGame {
@@ -33,12 +47,15 @@ export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
   const world = new World(resolved.manifest, { seed: resolved.seed, scripts: resolved.scripts });
   const input = new InputMapper();
-  const loop = new FixedStepLoop(() => {
+  let testInput: TestInput | undefined;
+  const runStep = () => {
     // Input is sampled once per step, so it is stamped with the step it applies to.
-    const sample = input.sample();
+    const device = input.sample();
+    const sample = testInput ? testInput.merge(device) : device;
     world.setInput(sample.actions, sample.pointer);
     world.step();
-  });
+  };
+  const loop = new FixedStepLoop(runStep);
   const onFrame = (deltaMs: number) => {
     input.gamepads(readGamepads(navigator));
     loop.advance(deltaMs);
@@ -60,7 +77,23 @@ export function createGame(options: GameOptions): SparkGame {
   });
 
   let detachInput: (() => void) | undefined;
+  let removeTestApi: (() => void) | undefined;
   let destroyed = false;
+
+  if (TEST_BUILD) {
+    testInput = new TestInput();
+    const api = createTestApi({
+      world,
+      loop,
+      testInput,
+      runStep,
+      screenshot: () =>
+        new Promise<string>((resolve) => {
+          game.renderer.snapshot((image) => resolve((image as HTMLImageElement).src));
+        }),
+    });
+    removeTestApi = installTestApi(window, api);
+  }
   game.events.once(Phaser.Core.Events.READY, () => {
     if (destroyed) return;
     const tiltRequest = tiltPermissionRequest();
@@ -77,6 +110,7 @@ export function createGame(options: GameOptions): SparkGame {
     destroy: () => {
       destroyed = true;
       detachInput?.();
+      removeTestApi?.();
       game.destroy(true);
     },
   };

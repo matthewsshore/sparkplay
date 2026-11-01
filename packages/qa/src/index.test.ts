@@ -1,6 +1,6 @@
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { DETERMINISM_RULES } from './index.js';
+import { GAME_LINT_RULES } from './index.js';
 
 const linter = new Linter();
 
@@ -14,13 +14,13 @@ function lint(code: string): string[] {
           sourceType: 'module',
           globals: { window: 'readonly', crypto: 'readonly', performance: 'readonly' },
         },
-        rules: DETERMINISM_RULES,
+        rules: GAME_LINT_RULES,
       },
     ])
     .map((m) => m.message);
 }
 
-describe('determinism lint rules', () => {
+describe('game lint rules', () => {
   it.each([
     ['Math.random()', /context\.rng\.next\(\)/],
     ['const { random } = Math;', /context\.rng/],
@@ -53,6 +53,13 @@ describe('determinism lint rules', () => {
     `;
     expect(lint(code)).toEqual([]);
   });
+
+  it.each(['window.__spark.getState()', '__spark.step(1)', 'globalThis.__spark'])(
+    'bans the test API in game code: %s',
+    (code) => {
+      expect(lint(code).join('\n')).toMatch(/window\.__spark is the QA test API/);
+    },
+  );
 
   it('does not flag local names that shadow the globals', () => {
     expect(lint('const setTimeout = (f) => f(); setTimeout(() => {});')).toEqual([]);

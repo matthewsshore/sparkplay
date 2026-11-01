@@ -16,7 +16,7 @@ Every game is a folder (reference games live in `games/reference/<name>`):
 index.html        Page with a <div id="game"> and <script type="module" src="/src/main.ts">
 src/manifest.json The game manifest
 src/main.ts       Entry point: createGame with the manifest and any script functions
-vite.config.ts    Copy from games/reference/blank unchanged
+vite.config.ts    Copy from games/reference/blank unchanged (it controls test builds)
 tsconfig.json     Copy from games/reference/blank unchanged
 package.json      Depends on "@sparkplay/sdk": "workspace:*"
 ```
@@ -41,6 +41,12 @@ Lint fails the build if game code uses any of these:
 | `requestAnimationFrame`                                       | an `update` hook                     |
 
 The same applies through `window.`, `globalThis.` and `self.`.
+
+### Never use the test API
+
+`window.__spark` is QA's test API. It only exists in test builds and lint fails if game code
+touches it. Keep `vite.config.ts` exactly as in `games/reference/blank`: its `__SPARK_TEST__`
+setting is what removes the test API from production builds.
 
 ## Game manifest
 

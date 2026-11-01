@@ -6,7 +6,13 @@ import { gameLintConfig } from './packages/qa/src/game-lint-rules.ts';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', 'assets-source/**'],
+    ignores: [
+      '**/dist/**',
+      '**/dist-test/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      'assets-source/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
@@ -19,6 +25,6 @@ export default tseslint.config(
     },
   },
   prettier,
-  // Games must be deterministic: no Math.random, Date.now, setTimeout, ... (see packages/qa).
+  // Game code rules: deterministic (no Math.random, Date.now, setTimeout, ...) and no test API.
   gameLintConfig,
 );

@@ -4,6 +4,7 @@ assets-source/
 # Dependencies and build output
 node_modules/
 dist/
+dist-test/
 coverage/
 *.tsbuildinfo
 

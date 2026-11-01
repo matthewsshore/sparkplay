@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:test": "vite build --mode test --outDir dist-test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

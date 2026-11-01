@@ -52,10 +52,15 @@ const BANNED_PROPERTIES: readonly { object: string; property: string; use: strin
   ),
 ];
 
-export const DETERMINISM_RULES: Linter.RulesRecord = {
+const TEST_API_MESSAGE =
+  'window.__spark is the QA test API. It only exists in test builds; games must never use it.';
+
+/** Rules for game code: determinism, and no use of the test API. */
+export const GAME_LINT_RULES: Linter.RulesRecord = {
   'no-restricted-globals': [
     'error',
     ...Object.entries(BANNED_GLOBALS).map(([name, use]) => ({ name, message: `${WHY} ${use}` })),
+    { name: '__spark', message: TEST_API_MESSAGE },
   ],
   'no-restricted-properties': [
     'error',
@@ -63,6 +68,11 @@ export const DETERMINISM_RULES: Linter.RulesRecord = {
       object,
       property,
       message: `${WHY} ${use}`,
+    })),
+    ...['window', 'globalThis', 'self'].map((object) => ({
+      object,
+      property: '__spark',
+      message: TEST_API_MESSAGE,
     })),
   ],
   'no-restricted-syntax': [
@@ -78,9 +88,9 @@ export const DETERMINISM_RULES: Linter.RulesRecord = {
   ],
 };
 
-/** A flat-config entry that applies {@link DETERMINISM_RULES} to game code. */
+/** A flat-config entry that applies {@link GAME_LINT_RULES} to game code. */
 export const gameLintConfig: Linter.Config = {
-  name: 'sparkplay/game-determinism',
+  name: 'sparkplay/game-rules',
   files: GAME_FILES,
-  rules: DETERMINISM_RULES,
+  rules: GAME_LINT_RULES,
 };

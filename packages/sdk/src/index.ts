@@ -44,6 +44,8 @@ export {
   World,
   type EntityState,
   type InputApi,
+  CHEAT_NAMES,
+  type Cheats,
   type InputLogEntry,
   type Point,
   type ScriptContext,
@@ -51,3 +53,4 @@ export {
   type WorldOptions,
   type WorldState,
 } from './runtime/world.js';
+export type { SparkTestApi, TestInputRequest, TestState } from './test-api/test-api.js';

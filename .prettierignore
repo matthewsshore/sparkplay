@@ -1,4 +1,5 @@
 dist/
+dist-test/
 coverage/
 assets-source/
 pnpm-lock.yaml

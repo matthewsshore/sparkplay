@@ -20,12 +20,13 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
   - a test showing the same seed and inputs produce an identical state
 - [x] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
-- [ ] Test API `window.__spark`:
+- [x] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
 - [ ] Script API: what script functions can read and change (entities, score; spawn/despawn/setVelocity exist), where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
 - [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
+  - add score, lives and win/lose status to `getState()` (test API) and honor the `invincible` cheat in hazards
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
 
 ## Week 2 — Remaining blocks + agent manual
@@ -58,6 +59,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
 - [ ] Layer 1 — Static:
   - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
+  - check the game's `vite.config.ts` still defines `__SPARK_TEST__` as `mode === 'test'` (otherwise the test API may not be stripped)
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit

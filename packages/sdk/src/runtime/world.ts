@@ -48,8 +48,18 @@ export interface WorldState {
   actions: string[];
   /** Where the finger or mouse was during the last step (screen pixels), or null. */
   pointer: Point | null;
+  /** Test cheats in effect (always off in normal play). */
+  cheats: Cheats;
   entities: EntityState[];
 }
+
+/** Test-only cheats, switched on through the test API. Blocks read them. */
+export interface Cheats {
+  /** Hazards and enemies can't hurt the player. */
+  invincible: boolean;
+}
+
+export const CHEAT_NAMES = ['invincible'] as const satisfies readonly (keyof Cheats)[];
 
 export interface Point {
   x: number;
@@ -57,7 +67,9 @@ export interface Point {
 }
 
 /**
- * One change in input. The actions and pointer stay as given from `step` until the next entry.
+ * One change in input, applied at the start of `step`. The actions and pointer stay as given
+ * until the next entry. Test API cheats and teleports are recorded here too, so test runs
+ * replay exactly.
  */
 export interface InputLogEntry {
   step: number;
@@ -65,6 +77,10 @@ export interface InputLogEntry {
   actions: string[];
   /** Pointer position (screen pixels) from this step on. Omitted = no pointer. */
   pointer?: Point;
+  /** Cheats changed at this step. */
+  cheats?: Partial<Cheats>;
+  /** The player was teleported to this world position at this step. */
+  teleport?: Point;
 }
 
 /** Reads the input for the current step. */
@@ -135,6 +151,9 @@ export class World {
   private pointer: Point | null = null;
   private pendingInput: { actions: string[]; pointer: Point | null } | undefined;
   private readonly log: InputLogEntry[] = [];
+  private cheatState: Cheats = { invincible: false };
+  private pendingCheats: Partial<Cheats> = {};
+  private pendingTeleport: Point | undefined;
   private readonly context: ScriptContext = this.createContext();
 
   /** Validated manifest in, first scene loaded. Throws if a hook's script is missing. */
@@ -242,13 +261,42 @@ export class World {
     this.pendingInput = { actions: list, pointer: pointer && { x: pointer.x, y: pointer.y } };
   }
 
-  /** Every change in held input so far. With the seed, this replays the run exactly. */
+  /** Every change in input (and test cheats) so far. With the seed, this replays the run. */
   get inputLog(): InputLogEntry[] {
     return this.log.map((e) => ({
       step: e.step,
       actions: [...e.actions],
       ...(e.pointer && { pointer: { ...e.pointer } }),
+      ...(e.cheats && { cheats: { ...e.cheats } }),
+      ...(e.teleport && { teleport: { ...e.teleport } }),
     }));
+  }
+
+  /** Test cheats in effect. */
+  get cheats(): Readonly<Cheats> {
+    return this.cheatState;
+  }
+
+  /** Switches a test cheat on or off from the next step on. Recorded in the input log. */
+  setCheat(name: keyof Cheats, on: boolean): void {
+    if (!(CHEAT_NAMES as readonly string[]).includes(name)) {
+      throw new Error(`Unknown cheat ${JSON.stringify(name)}. Cheats: ${CHEAT_NAMES.join(', ')}.`);
+    }
+    if (typeof on !== 'boolean') throw new Error(`Cheat ${name} must be true or false.`);
+    this.pendingCheats[name] = on;
+  }
+
+  /** Moves the player to world position (`x`, `y`) at the next step. Recorded in the input log. */
+  teleportPlayer(x: number, y: number): void {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new Error(`teleport: x and y must be numbers, got (${String(x)}, ${String(y)}).`);
+    }
+    this.pendingTeleport = { x, y };
+  }
+
+  /** The player's entity in the current scene, if it is alive. */
+  get player(): Readonly<EntityState> | undefined {
+    return this.entities.find((e) => e.entity === this.manifest.player);
   }
 
   /**
@@ -257,16 +305,7 @@ export class World {
    */
   step(): void {
     this.stepCount++;
-    this.previouslyHeld = this.held;
-    if (this.pendingInput !== undefined) {
-      const { actions, pointer } = this.pendingInput;
-      this.pendingInput = undefined;
-      if (!sameActions(actions, this.held) || !samePoint(pointer, this.pointer)) {
-        this.held = new Set(actions);
-        this.pointer = pointer;
-        this.log.push({ step: this.stepCount, actions, ...(pointer && { pointer }) });
-      }
-    }
+    this.applyPending();
     for (const e of this.entities) {
       e.x += e.vx * STEP_SECONDS;
       e.y += e.vy * STEP_SECONDS;
@@ -274,6 +313,47 @@ export class World {
     this.timers.run(this.stepCount, this.context);
     this.runHooks('update');
     this.runHooks('every');
+  }
+
+  /** Applies input, cheats and teleports set since the last step, and logs any change. */
+  private applyPending(): void {
+    this.previouslyHeld = this.held;
+    let changed = false;
+    if (this.pendingInput !== undefined) {
+      const { actions, pointer } = this.pendingInput;
+      this.pendingInput = undefined;
+      if (!sameActions(actions, this.held) || !samePoint(pointer, this.pointer)) {
+        this.held = new Set(actions);
+        this.pointer = pointer;
+        changed = true;
+      }
+    }
+    const cheats: Partial<Cheats> = {};
+    for (const name of CHEAT_NAMES) {
+      const on = this.pendingCheats[name];
+      if (on !== undefined && on !== this.cheatState[name]) cheats[name] = on;
+    }
+    this.pendingCheats = {};
+    const hasCheats = Object.keys(cheats).length > 0;
+    if (hasCheats) this.cheatState = { ...this.cheatState, ...cheats };
+    const teleport = this.pendingTeleport;
+    this.pendingTeleport = undefined;
+    if (teleport) {
+      const player = this.entities.find((e) => e.entity === this.manifest.player);
+      if (player) {
+        player.x = teleport.x;
+        player.y = teleport.y;
+      }
+    }
+    if (changed || hasCheats || teleport) {
+      this.log.push({
+        step: this.stepCount,
+        actions: [...this.held].sort(),
+        ...(this.pointer && { pointer: { ...this.pointer } }),
+        ...(hasCheats && { cheats }),
+        ...(teleport && { teleport }),
+      });
+    }
   }
 
   /** A deep copy of the current state. */
@@ -287,6 +367,7 @@ export class World {
       sceneTime: this.sceneTime,
       actions: [...this.held].sort(),
       pointer: this.pointer && { ...this.pointer },
+      cheats: { ...this.cheatState },
       entities: this.entities.map((e) => ({ ...e })),
     };
   }
@@ -411,7 +492,13 @@ export function replay(
   const byStep = new Map(log.map((e) => [e.step, e]));
   for (let step = 1; step <= steps; step++) {
     const entry = byStep.get(step);
-    if (entry) world.setInput(entry.actions, entry.pointer ?? null);
+    if (entry) {
+      world.setInput(entry.actions, entry.pointer ?? null);
+      for (const [name, on] of Object.entries(entry.cheats ?? {})) {
+        world.setCheat(name as keyof Cheats, on);
+      }
+      if (entry.teleport) world.teleportPlayer(entry.teleport.x, entry.teleport.y);
+    }
     world.step();
   }
   return world;
