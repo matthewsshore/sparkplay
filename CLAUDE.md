@@ -1,0 +1,85 @@
+# CLAUDE.md — Sparkplay
+
+Sparkplay lets kids aged 5–12 create their own games by talking to an AI game designer ("Pixel"). AI agents then build, test and host the game. This repo starts with the two foundations everything else depends on: the **game SDK** and the **QA agent**.
+
+## Start of every session
+
+1. Read `PLANNING.md` (what we're building and why) and `TASKS.md` (what to do next).
+2. Work on the **first unchecked task** in `TASKS.md` unless told otherwise. Do one task at a time.
+3. When a task is done, check it off in `TASKS.md`. If you discovered new work, add it as a new task in the right place.
+4. If a decision changes the design, add it to the Decisions log in `PLANNING.md`.
+
+## Stack
+
+- TypeScript (strict mode) everywhere
+- Phaser 3 for the game runtime (pin an exact version; no ranges)
+- Vite for builds, Vitest for unit tests, Playwright (headless Chromium) for game QA
+- pnpm workspaces (monorepo)
+
+## Repo layout (target)
+
+```
+packages/
+  spec/          Game spec + manifest schemas (zod), validation, versioning
+  sdk/           Game runtime: building blocks, input layer, determinism, test API
+  qa/            QA agent: static, smoke, play, win/fairness, spec-match checks
+  coder-agent/   Spec -> game code loop (added in week 4)
+games/
+  reference/     Hand-built reference games (also used as agent examples)
+benchmark/
+  ideas/         50 kid-style game ideas used to measure the whole pipeline
+docs/
+  agent-manual/  The coder agent's manual: API reference, rules, examples
+```
+
+## Commands (create these as the repo grows; keep this list accurate)
+
+- `pnpm install`: install everything
+- `pnpm test`: unit tests for all packages
+- `pnpm build`: build all packages and reference games
+- `pnpm dev --game <name>`: run a game locally in the browser
+- `pnpm qa --game <path>`: run the full QA agent on one game and print the report
+- `pnpm bench`: run the benchmark set and summarize results
+
+## Rules that must always hold
+
+**Games must be deterministic.**
+- Game code never calls `Math.random`, `Date.now`, `performance.now` or `setTimeout` directly.
+- It uses the SDK's seeded RNG, clock and timers instead, so any QA failure can be replayed from a seed and an input log.
+
+**Games are locked down.**
+- No network requests, external links, cookies, local storage of personal data, or `eval`.
+- Games can only use what the SDK exposes. Static QA enforces this, so keep the allow-list in `packages/qa` up to date.
+
+**The test API never ships enabled.**
+- `window.__spark` (state, inputs, time scale, cheats) exists only in test builds.
+- Production builds must strip it. Add a test that proves this.
+
+**Child safety comes first.**
+- No free-text chat between players.
+- No personal data inside games.
+- No real people's names or likenesses.
+- No content imitating well-known franchises.
+- When unsure, flag it rather than allow it.
+
+**Keep the agent manual in sync.**
+- Any change to a public SDK API must update `docs/agent-manual` in the same task.
+- The coder agent only knows what the manual says.
+
+**Asset slots are standard.**
+- Every game loads art and sound through the SDK's named asset slots (hero, enemies, collectibles, hazards, background layers, sfx, music, ui), never hard-coded paths. This keeps asset packs swappable.
+
+**Secrets live in environment variables** and are never committed.
+
+## Definition of done for a task
+
+- Code builds with no TypeScript errors and passes lint.
+- New behavior has unit tests. SDK blocks also have a working example in a reference game.
+- `pnpm test` passes. If QA code changed, `pnpm qa` still passes on all reference games.
+- Docs and `TASKS.md` are updated.
+
+## Working style
+
+- Prefer small, reviewable changes. Explain what you changed and how you tested it at the end of each task.
+- Ask before adding a new dependency, changing a schema in a breaking way, or deviating from `PLANNING.md`.
+- If a task is bigger than expected, split it in `TASKS.md` and do the first part.

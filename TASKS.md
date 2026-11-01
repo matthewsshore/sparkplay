@@ -1,0 +1,137 @@
+# TASKS.md — Phase 0: SDK + QA agent
+
+Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discovered tasks under the right week. Each task should fit in one session; split it if not.
+
+## Week 1 — SDK core
+
+- [ ] Set up the pnpm monorepo:
+  - packages `spec`, `sdk` and `qa`, plus the `games/reference` folder
+  - TypeScript strict mode, ESLint, Prettier, Vitest
+  - scripts: `pnpm test`, `pnpm build`
+- [ ] Add Phaser 3 (exact pinned version) and Vite. Make `pnpm dev --game <name>` run a blank game in the browser.
+- [ ] `packages/spec`: zod schema for the **Game Spec**.
+  - core, flavor and freeform fields
+  - each field carries `source` (kid/assumed) and `locked`
+  - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)
+- [ ] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
+- [ ] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
+- [ ] Determinism:
+  - seeded RNG, SDK clock and timers
+  - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
+  - a test showing the same seed and inputs produce an identical state
+- [ ] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
+- [ ] Test API `window.__spark`:
+  - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
+  - test builds only, plus a test proving production builds strip it
+- [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
+- [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
+- [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
+
+## Week 2 — Remaining blocks + agent manual
+
+- [ ] Blocks: top-down movement, auto-runner, tap-to-move.
+- [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
+- [ ] Blocks: hazards; enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups.
+- [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
+- [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
+- [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
+- [ ] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
+- [ ] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
+- [ ] Reference games 2–5, each using different blocks:
+  - top-down collector
+  - auto-runner
+  - platformer with patrol enemies
+  - wave survival
+- [ ] `docs/agent-manual`:
+  - API reference for every block
+  - rules (determinism, lockdown, asset slots)
+  - manifest guide
+  - the 5 reference games as annotated examples
+- [ ] Add 5 more small example games to the manual (target: ~10 total examples).
+
+## Week 3 — QA agent, layers 1–3
+
+- [ ] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
+- [ ] Layer 1 — Static:
+  - type-check and lint
+  - allowed-SDK-only check
+  - no network/eval
+  - bundle size limit
+- [ ] Layer 2 — Smoke:
+  - Playwright headless Chromium at a phone viewport
+  - loads, no console errors, FPS threshold, responds to input
+- [ ] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).
+- [ ] Layer 3b — Random-input fuzzing with a time limit. Record the seed and inputs on failure.
+- [ ] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
+- [ ] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
+- [ ] Mutation testing:
+  - script that breaks reference games in 30+ ways (removed win condition, crash in update, unreachable goal, invisible player, etc.)
+  - measures the QA catch rate
+
+## Week 4 — Coder agent + build loop
+
+- [ ] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
+- [ ] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
+- [ ] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
+- [ ] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
+- [ ] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.
+- [ ] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
+
+## Week 5 — QA layers 4–5 + benchmark
+
+- [ ] Layer 4 — Win and fairness:
+  - cheats-on run confirms the win triggers
+  - cheats-off bot run confirms real progress
+  - flags games that are impossible or over in seconds
+- [ ] Layer 5 — Spec match: checkpoint screenshots plus the spec go to a vision model, which flags blank, broken or off-concept screens.
+- [ ] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
+- [ ] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
+  - Vary them across genres, age styles (5-year-old vs. 12-year-old phrasing), vague vs. detailed, and a few that are out of scope or need redirecting.
+- [ ] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).
+
+## Week 6 — Measure and harden
+
+- [ ] Run the full benchmark and record the results in `benchmark/RESULTS.md`.
+- [ ] Human review of results: does each game match its idea? Is it playable and fun enough?
+- [ ] Fix the weakest area (likely SDK gaps, manual clarity, or QA false fails). Re-run.
+- [ ] Turn common custom-code patterns from the benchmark into new SDK blocks.
+- [ ] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
+
+## Success criteria for Phase 0
+
+- QA catches **≥95%** of planted bugs (mutation testing).
+- QA wrongly fails good games **<10%** of the time.
+- **≥80%** of benchmark ideas produce a passing, on-concept game within 3 attempts.
+- A sneak peek builds in **≤ about 3 minutes**.
+- Cost per sneak peek and per launch is measured and recorded.
+
+## QA report format (reference)
+
+```json
+{
+  "gameId": "string",
+  "version": 1,
+  "pass": false,
+  "failures": [
+    {
+      "layer": "static|smoke|play|fairness|spec-match",
+      "severity": "blocker|major|minor",
+      "message": "string",
+      "suspectedArea": "file/path or block name",
+      "replay": { "seed": 12345, "inputLog": "path" },
+      "screenshots": ["path"]
+    }
+  ],
+  "metrics": { "fps": 0, "bundleKb": 0, "durationMs": 0 }
+}
+```
+
+## Later (not Phase 0)
+
+- Pixel designer agent with voice, living spec and readiness check
+- Orchestrator (Temporal or Inngest), asset generation agent, safety agent
+- Hosting: storage + CDN, separate game domain, version pointer, rollback
+- Web app, parent dashboard, admin console, Stripe + RevenueCat
+- Mobile host app (WebView player, offline cache)
+- Sharing, friends, preset reactions
+- Asset packs, multiplayer, premium graphics

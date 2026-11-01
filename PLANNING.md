@@ -1,0 +1,211 @@
+# PLANNING.md — Sparkplay
+
+Working names: **Sparkplay** (platform) and **Pixel** (the AI game designer). Both may change.
+
+## 1. Product in one paragraph
+
+Kids aged 5–12 describe a game to Pixel by voice or text. Pixel asks the essential questions, keeps a living game plan, and decides when it has enough to build. AI agents then build a short **sneak peek**, and the kid can tweak it or **launch** the full game. Launched games can be played on the web and in the Sparkplay mobile app, and shared with parent-approved friends. Parents manage accounts, approvals and payments. The whole create → build → test → host pipeline is run by AI. Humans are only involved for major issues and child-safety escalations.
+
+## 2. Users
+
+- **Kids (5–12).** The UI must work for pre-readers (icons with labels, voice first, large touch targets) without feeling babyish to 12-year-olds. Pixel adapts its vocabulary and tone to the age the parent entered at signup.
+- **Parents.** They own the kid accounts, give consent (COPPA/GDPR-K), approve friends, make all purchases, and set controls.
+- **Admins.** They handle moderation escalations, subscriptions and refunds, and monitor build health and AI cost.
+
+## 3. Game lifecycle
+
+| Stage | What happens | Changes allowed |
+|---|---|---|
+| Draft | Conversation with Pixel builds the spec | Anything |
+| Sneak peek | Short playable slice: core loop, first level, ~60–90 s cap, sketch art, not shareable | Anything; 3–5 previews per draft |
+| Launched | Full game: all levels, final art, music, win screen, share link | Small edits only; core idea locked |
+
+**Quotas.** Only launches count toward the monthly game quota. Sneak peeks don't, but they're capped per draft.
+
+**Locked at launch:** the core action, how you win or lose, controls, and the main character's role.
+
+**Editable after launch:**
+- Colors and art style tweaks, speed, difficulty, lives, names, text, music and sound, and a character's look.
+- Adding enemies or items that use existing mechanics.
+- Gray zone (likely premium): extra levels and power-ups that use existing mechanics.
+
+**Edit classifier.**
+- Every post-launch request is classified as minor, extension, or new-game.
+- Drift is measured against the spec as it was at launch, not the previous version, so many small edits can't add up to a different game.
+- Each launched game gets an edit allowance per tier.
+
+**Big change = new game.** Pixel redirects the kid to "start a new game", carrying over characters, world and sounds. The original stays untouched and playable.
+
+**Versioning.** Every change creates a new version. Undo moves the "current" pointer back.
+
+**Purchases.** When a kid is out of launches, they send an "ask a parent" request. Kids never see a purchase screen.
+
+## 4. Platform architecture
+
+```
+Kid app (web + iOS/Android host app)
+   │  voice/text
+   ▼
+Pixel (designer agent) ──► Game Spec (validated) ──► Orchestrator (durable workflow)
+                                                        │
+        ┌───────────────┬───────────────┬───────────────┼───────────────┐
+        ▼               ▼               ▼               ▼               ▼
+     Planner         Assets          Coder            QA            Safety
+     (spec→plan)   (gen + check)   (sandboxed)   (5 layers, report)  (final review)
+                                        ▲               │
+                                        └── fix loop ───┘  (retry limit)
+                                                        │
+                                                        ▼
+                                   Deploy (plain code): versioned static bundle
+                                   → object storage + CDN → update DB pointer
+```
+
+**Orchestrator.**
+- A durable workflow engine (Temporal or Inngest; decision pending).
+- Handles retries, timeouts, resuming after crashes, and per-build cost caps.
+
+**Coder sandbox.** An isolated container with no internet and no access to platform systems.
+
+**Hosting.**
+- The platform (web app, APIs, parent and admin dashboards) runs on Vercel.
+- Games are static bundles on object storage plus a CDN (Cloudflare R2 or S3 + CloudFront). Never one Vercel project per game.
+- Each version is immutable, so rollback is instant.
+
+**Separate game domain.** Games are served from a separate domain (e.g. sparkplay-games.com) in a sandboxed iframe or WebView, so game code can never touch sessions or account data.
+
+**Where kids play.**
+- **Mobile:** one host app on iOS and Android runs games in a sandboxed WebView, with bundles cached for offline play. There are no per-game app store submissions.
+- **Web:** a play page with a sandboxed frame.
+
+**Shared games.** A friend opens the link or code, which opens in the app if installed, otherwise on the web. They must be logged in and parent-approved as a friend.
+
+**Self-healing.**
+- Fallback models if a provider is down.
+- Crash telemetry from real plays feeds a repair agent, which pushes a fix through QA.
+- Automatic rollback if a launched version's error rate spikes.
+
+**Escalations queue (admin console).** Pages a human only for repeated build failures, outages, cost spikes, and uncertain high-severity safety cases.
+
+## 5. Game spec (the contract between agents)
+
+The spec is a structured, versioned object (zod schema in `packages/spec`).
+- **Core fields** are required to build: hero, core action/goal, controls, and win/lose conditions.
+- **Flavor fields** are optional: setting, enemies, art style, music, power-ups, and levels.
+- **Freeform notes** capture unexpected ideas, like "the dragon sneezes rainbows".
+- **Every field records** its source (`kid` or `assumed`) and whether it is `locked` after launch.
+
+**Readiness check (Pixel's "I have what I need" moment).** Every turn, Pixel checks three things:
+- All core fields are filled.
+- There are no contradictions.
+- The design is buildable with the available blocks.
+
+Once all three hold, Pixel offers to build and states its assumptions to the kid.
+
+## 6. SDK design
+
+**Engine.** TypeScript on Phaser 3, built with Vite.
+
+**Games are a manifest plus small scripts.**
+- The manifest describes scenes, entities, behaviors, rules and asset slots.
+- Custom scripts use hooks for logic the blocks don't cover.
+- This limits what the coder agent can get wrong, and it makes post-launch edits small patches.
+
+**Determinism.** Seeded RNG, a fixed timestep, and SDK-provided clock and timers. A bug is reproducible from a seed plus an input log.
+
+**Input layer.** Maps tap, swipe, tilt, keyboard and gamepad to game actions, so every game works on phone and desktop.
+
+**Test API.** `window.__spark`, available in test builds only:
+- read state (score, lives, entity positions, win/lose status)
+- send inputs
+- set the time scale (up to 10x)
+- toggle cheats (invincibility, teleport)
+- capture screenshots at checkpoints
+
+**v0 building blocks (~15):**
+- **Movement:** platformer, top-down, flying (tap to flap), auto-runner, tap-to-move
+- **World:** physics and collisions, camera, tile maps, simple level generation
+- **Things:** collectibles, hazards, enemies (patrol, chase, shoot, waves), spawners, power-ups
+- **Rules:** score, lives, timers, win/lose conditions
+- **Presentation:** HUD, text and dialogue, sound, particles
+
+**Platform features built into the SDK:**
+- **Sneak-peek mode:** time cap, first level only, sketch art, end card.
+- **Crash and error reporting.**
+- **Network lockdown.**
+- **Standard asset slots:** hero, enemies, collectibles, hazards, background layers, sfx, music and UI. Slots are designed so future **asset packs** (purchasable themed art and sound sets) drop into any game. The asset agent can also generate custom pieces in a pack's style.
+
+**Assets.**
+- `assets-source/kenney/` holds individual Kenney packs (CC0 license, free for commercial use).
+- Sonniss GDC sound effects will be added later (`assets-source/sonniss/`).
+- Every pack keeps its license file alongside its contents.
+- Games only use assets through the SDK's standard asset slots, never direct paths.
+- `assets-source/` is large and kept out of git (see `.gitignore`).
+
+**Agent manual (`docs/agent-manual`).** The API reference, rules and around 10 complete example games. The coder agent's quality depends on it.
+
+## 7. QA agent
+
+Most checks are plain code. AI is used only where judgment is needed. The QA agent uses a different prompt and context from the coder, so it never grades its own work.
+
+1. **Static (code):** type-check, lint, allowed SDK features only, no network/eval, bundle size limit.
+2. **Smoke (code):** loads in headless Chromium at a phone viewport, no console errors, acceptable FPS, responds to input.
+3. **Play (code bots + AI-written scenarios):**
+   - generic bots per movement style that seek goals and avoid hazards via the test API
+   - random-input fuzzing to find crashes
+   - scenario tests written from the spec (e.g. "collecting a star increases score")
+4. **Win and fairness:**
+   - With cheats on, the win condition triggers.
+   - With cheats off, the bot makes real progress: the game is not impossible and not over instantly.
+5. **Matches the idea (AI vision):** checkpoint screenshots are compared to the spec, and blank, broken or off-concept screens are flagged.
+
+**Report.** Structured JSON containing:
+- pass/fail
+- each failure, with its layer and severity
+- replay seed and input log
+- the suspected code area
+- screenshots
+
+The report goes straight back to the coder agent.
+
+## 8. Safety and compliance
+
+- **Parent accounts own child accounts.** Verifiable parental consent (COPPA, GDPR-K) and data minimization. Get a children's privacy lawyer involved at the start of Phase 1.
+- **Moderation at every layer:** each conversation turn, each generated asset, in-game text, titles, and shared content.
+- **Redirect, don't refuse.** Pixel steers borderline ideas toward kid-appropriate versions. Clearly inappropriate requests get a firm, friendly no and are logged for review.
+- **Social features are limited:** friend codes with parent approval, and preset reactions only. No free chat.
+- **Human review** for uncertain, high-severity cases, which can be an outsourced trust & safety service.
+- **App stores:** follow Apple Kids Category rules (analytics, external links, parental gates). Games run inside the host app as HTML5 mini-games.
+
+## 9. Monetization (pricing TBD)
+
+- **Subscription tiers** set the number of launches per month and the edit allowance per game.
+- **Upsells:** better graphics, multiplayer, extra levels, larger edit allowances, and asset packs.
+- **Payments:** Stripe on web and in-app purchases on mobile, unified through RevenueCat. All purchases happen in the parent account.
+- **Track AI cost per sneak peek, launch and edit from day one.** Quotas must map to real cost.
+
+## 10. Roadmap
+
+- **Phase 0 (≈6 weeks, this repo's first goal):** SDK + QA agent + coder loop + benchmark. See `TASKS.md`.
+- **Phase 1:** web MVP and closed beta (50–100 families). Covers accounts and consent, Pixel v1 with voice, full game lifecycle, moderation, Stripe, admin console v1.
+- **Phase 2:** mobile host app, sharing and friends, parent dashboard, app store review, public launch.
+- **Phase 3:** async then real-time multiplayer, premium graphics, asset packs, remixing others' shared games, and growing the SDK from patterns in custom code.
+
+## 11. Open decisions
+
+- Orchestrator: Temporal vs. Inngest
+- Sandbox provider for the coder agent
+- Image and sound generation providers
+- Exact sneak-peek limits and edit allowances per tier
+- Final product and agent names
+
+## 12. Decisions log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-01 | One host app runs all games; no per-game app store builds | App store spam rules, review delays, one build runs everywhere |
+| 2026-11-01 | Games are static bundles on storage + CDN, served from a separate domain | Cheap, instant rollback, isolates game code from accounts |
+| 2026-11-01 | Only launches count toward quota; sneak peeks are capped partial slices | Encourages experimenting, controls cost, prevents free full games |
+| 2026-11-01 | Core idea locks at launch; big changes become new games | Fair quota model, protects shared games |
+| 2026-11-01 | Purchases only in parent accounts | Regulatory and app store expectations for kids' products |
+| 2026-11-01 | UI targets ages 5–12 (dark launcher style, Lexend + Space Grotesk) | First mocks felt too young |
+| 2026-11-01 | SDK + QA agent built first, with a built-in test API | Generation reliability is the biggest risk |
