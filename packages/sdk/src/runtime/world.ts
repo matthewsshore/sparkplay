@@ -11,8 +11,9 @@ import {
   type Scene,
   type Spawn,
 } from '@sparkplay/spec';
-import { STEP_SECONDS, STEPS_PER_SECOND } from './loop.js';
+import { STEP_SECONDS } from './loop.js';
 import { Rng } from './rng.js';
+import { secondsToSteps, Timers, type TimerApi } from './timers.js';
 
 /** Size used for entities whose manifest entry has no `size`. */
 export const DEFAULT_ENTITY_SIZE = { width: 64, height: 64 } as const;
@@ -43,16 +44,49 @@ export interface WorldState {
   time: number;
   /** Game seconds since the current scene started. */
   sceneTime: number;
+  /** Input actions held during the last step, sorted. */
+  actions: string[];
   entities: EntityState[];
 }
 
-/** What a script function receives when its hook fires. */
+/** One change in held input actions. They stay held from `step` until the next entry. */
+export interface InputLogEntry {
+  step: number;
+  /** Actions held from this step on, sorted. Empty = nothing held. */
+  actions: string[];
+}
+
+/** Reads the input actions for the current step. */
+export interface InputApi {
+  /** True while `action` is held. */
+  isDown(action: string): boolean;
+  /** True only on the step `action` started being held. */
+  wasPressed(action: string): boolean;
+}
+
+/**
+ * What a script function (or timer callback) receives. Everything a script needs for time,
+ * randomness and input comes from here, never from `Date.now`, `Math.random` or the DOM.
+ */
 export interface ScriptContext {
   readonly sceneId: string;
+  /** Steps since the game started. */
+  readonly step: number;
   /** Game seconds since the game started. */
   readonly time: number;
   /** Game seconds since the current scene started. */
   readonly sceneTime: number;
+  /** Seeded random numbers. Use instead of `Math.random`. */
+  readonly rng: Rng;
+  /** Game-time timers, cleared when the scene changes. Use instead of `setTimeout`. */
+  readonly timers: TimerApi<ScriptContext>;
+  readonly input: InputApi;
+  /** Creates a copy of a manifest entity centered at (`x`, `y`). Returns its id. */
+  spawn(entity: string, x: number, y: number): number;
+  /** Removes an entity. Returns false if it was already gone. */
+  despawn(id: number): boolean;
+  /** Sets an entity's velocity in pixels per second. Returns false if it doesn't exist. */
+  setVelocity(id: number, vx: number, vy: number): boolean;
 }
 
 /** A custom script function, registered by name and called from the manifest's `hooks`. */
@@ -79,6 +113,12 @@ export class World {
   private stepCount = 0;
   private sceneStartStep = 0;
   private currentSceneIndex = 0;
+  private readonly timers = new Timers<ScriptContext>();
+  private held = new Set<string>();
+  private previouslyHeld = new Set<string>();
+  private pendingInput: string[] | undefined;
+  private readonly log: InputLogEntry[] = [];
+  private readonly context: ScriptContext = this.createContext();
 
   /** Validated manifest in, first scene loaded. Throws if a hook's script is missing. */
   constructor(manifest: GameManifest, options: WorldOptions) {
@@ -128,6 +168,7 @@ export class World {
     this.currentSceneIndex = index;
     this.sceneStartStep = this.stepCount;
     this.entities = [];
+    this.timers.clear();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     this.runHooks('start');
   }
@@ -136,6 +177,9 @@ export class World {
   spawn(entity: string, x: number, y: number): EntityState {
     const template = this.manifest.entities[entity];
     if (!template) throw new Error(`Unknown entity ${JSON.stringify(entity)}.`);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new Error(`spawn: x and y must be numbers, got (${String(x)}, ${String(y)}).`);
+    }
     const size = template.size ?? DEFAULT_ENTITY_SIZE;
     const state: EntityState = {
       id: this.nextId++,
@@ -159,13 +203,47 @@ export class World {
     return true;
   }
 
-  /** Advances the game by one fixed step. */
+  /**
+   * Sets the input actions held from the next step on (e.g. `["left", "jump"]`). The input
+   * layer calls this; changes are recorded in {@link inputLog} for replays.
+   */
+  setInput(actions: Iterable<string>): void {
+    const list = [...new Set(actions)].sort();
+    for (const action of list) {
+      if (typeof action !== 'string' || action.length === 0 || action.length > 40) {
+        throw new Error(
+          `Input actions must be names of 1 to 40 characters, got ${JSON.stringify(action)}.`,
+        );
+      }
+    }
+    this.pendingInput = list;
+  }
+
+  /** Every change in held input so far. With the seed, this replays the run exactly. */
+  get inputLog(): InputLogEntry[] {
+    return this.log.map((e) => ({ step: e.step, actions: [...e.actions] }));
+  }
+
+  /**
+   * Advances the game by one fixed step, in this order: apply input, move entities by their
+   * velocity, run due timers, run `update` hooks, run `every` hooks.
+   */
   step(): void {
     this.stepCount++;
+    this.previouslyHeld = this.held;
+    if (this.pendingInput !== undefined) {
+      const next = this.pendingInput;
+      this.pendingInput = undefined;
+      if (!sameActions(next, this.held)) {
+        this.held = new Set(next);
+        this.log.push({ step: this.stepCount, actions: next });
+      }
+    }
     for (const e of this.entities) {
       e.x += e.vx * STEP_SECONDS;
       e.y += e.vy * STEP_SECONDS;
     }
+    this.timers.run(this.stepCount, this.context);
     this.runHooks('update');
     this.runHooks('every');
   }
@@ -179,6 +257,7 @@ export class World {
       step: this.stepCount,
       time: this.time,
       sceneTime: this.sceneTime,
+      actions: [...this.held].sort(),
       entities: this.entities.map((e) => ({ ...e })),
     };
   }
@@ -203,15 +282,57 @@ export class World {
       if (hook.on !== on) continue;
       if (hook.scene !== undefined && hook.scene !== this.scene.id) continue;
       if (hook.on === 'every') {
-        const interval = Math.max(1, Math.round(hook.seconds * STEPS_PER_SECOND));
+        const interval = secondsToSteps(hook.seconds);
         if (sceneSteps === 0 || sceneSteps % interval !== 0) continue;
       }
-      this.scripts[hook.script]!({
-        sceneId: this.scene.id,
-        time: this.time,
-        sceneTime: this.sceneTime,
-      });
+      this.scripts[hook.script]!(this.context);
     }
+  }
+
+  /** One context object per world; its getters always read the live state. */
+  private createContext(): ScriptContext {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- getters need the world.
+    const world = this;
+    return {
+      get sceneId() {
+        return world.scene.id;
+      },
+      get step() {
+        return world.stepCount;
+      },
+      get time() {
+        return world.time;
+      },
+      get sceneTime() {
+        return world.sceneTime;
+      },
+      get rng() {
+        return world.rng;
+      },
+      timers: {
+        after: (seconds, callback) => world.timers.after(seconds, callback),
+        every: (seconds, callback) => world.timers.every(seconds, callback),
+        cancel: (id) => world.timers.cancel(id),
+      },
+      input: {
+        isDown: (action) => world.held.has(action),
+        wasPressed: (action) => world.held.has(action) && !world.previouslyHeld.has(action),
+      },
+      spawn: (entity, x, y) => world.spawn(entity, x, y).id,
+      despawn: (id) => world.despawn(id),
+      setVelocity: (id, vx, vy) => {
+        const entity = world.entities.find((e) => e.id === id);
+        if (!Number.isFinite(vx) || !Number.isFinite(vy)) {
+          throw new Error(
+            `setVelocity: vx and vy must be numbers, got (${String(vx)}, ${String(vy)}).`,
+          );
+        }
+        if (!entity) return false;
+        entity.vx = vx;
+        entity.vy = vy;
+        return true;
+      },
+    };
   }
 }
 
@@ -234,4 +355,28 @@ function checkScripts(manifest: GameManifest, scripts: Readonly<Record<string, S
         `Pass them to createGame, e.g. createGame({ ..., scripts: { ${missing[0]!} } }).`,
     );
   }
+}
+
+function sameActions(list: readonly string[], set: ReadonlySet<string>): boolean {
+  return list.length === set.size && list.every((a) => set.has(a));
+}
+
+/**
+ * Re-runs a game from its seed and input log for `steps` steps. Given the same manifest,
+ * scripts, seed and log, the result is always the same as the original run.
+ */
+export function replay(
+  manifest: GameManifest,
+  options: WorldOptions,
+  log: readonly InputLogEntry[],
+  steps: number,
+): World {
+  const world = new World(manifest, options);
+  const byStep = new Map(log.map((e) => [e.step, e.actions]));
+  for (let step = 1; step <= steps; step++) {
+    const actions = byStep.get(step);
+    if (actions) world.setInput(actions);
+    world.step();
+  }
+  return world;
 }

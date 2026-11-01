@@ -222,3 +222,6 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | The simulation (`World`, fixed 60 Hz steps) is plain TypeScript with no Phaser; Phaser only draws it. Blocks implement their own simple physics rather than Phaser Arcade | Determinism independent of frame rate, runs headless in Node for unit tests and fast QA |
 | 2026-11-01 | `createGame` takes a manifest and validates it at load (zod ships in the game bundle) | Invalid manifests fail early with readable errors in smoke tests; cost ~32 KB gzip |
 | 2026-11-01 | Script functions are passed to `createGame` by name; missing ones fail at load | Hooks never point at files; static QA can check names |
+| 2026-11-01 | Input reaches the simulation only as named actions applied at a step (`world.setInput`); the world records changes into an input log, and `replay` re-runs seed + log | A run is fully described by seed + input log, independent of frame timing |
+| 2026-11-01 | Timers are step-based and cleared on scene change; scripts get time, RNG, timers and input only through the script context | One deterministic source for each; nothing for game code to reach around |
+| 2026-11-01 | Determinism lint rules live in `packages/qa` (`gameLintConfig`) and apply to `games/**/src` | Same rules for reference games and static QA of generated games |

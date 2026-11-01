@@ -25,6 +25,23 @@ Games import **only** from `@sparkplay/sdk`. Never import `phaser` or any other 
 
 Run a game locally with `pnpm dev --game <name>`.
 
+## Rules
+
+### Games must be deterministic
+
+The same seed and inputs must always give the same game, so any QA failure can be replayed.
+Lint fails the build if game code uses any of these:
+
+| Never use                                                     | Use instead                          |
+| ------------------------------------------------------------- | ------------------------------------ |
+| `Math.random`, `crypto.getRandomValues`, `crypto.randomUUID`  | `context.rng`                        |
+| `Date.now`, `new Date()`, `performance.now`                   | `context.time` / `context.sceneTime` |
+| `setTimeout`, `setInterval`, `setImmediate`, `queueMicrotask` | `context.timers.after` / `.every`    |
+| `clearTimeout`, `clearInterval`                               | `context.timers.cancel`              |
+| `requestAnimationFrame`                                       | an `update` hook                     |
+
+The same applies through `window.`, `globalThis.` and `self.`.
+
 ## Game manifest
 
 A game is described by a **manifest** (JSON) plus a few small script functions. The full
@@ -77,20 +94,37 @@ Returns a `SparkGame`:
 ### Script functions
 
 A script is a plain function `(context) => void`, registered by name in `scripts` and called
-by the manifest's `hooks`. So far the context is read-only:
+by the manifest's `hooks`. Timer callbacks get the same `context`.
 
-| Field       | Meaning                               |
-| ----------- | ------------------------------------- |
-| `sceneId`   | Id of the current scene               |
-| `time`      | Game seconds since the game started   |
-| `sceneTime` | Game seconds since this scene started |
+| Field / method              | Meaning                                                                |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `sceneId`                   | Id of the current scene                                                |
+| `step`                      | Game steps since the game started (60 per game second)                 |
+| `time`                      | Game seconds since the game started                                    |
+| `sceneTime`                 | Game seconds since this scene started                                  |
+| `rng.next()`                | Seeded random number from 0 (inclusive) to 1 (exclusive)               |
+| `rng.range(min, max)`       | Seeded random number from `min` (inclusive) to `max` (exclusive)       |
+| `rng.int(min, max)`         | Seeded random whole number, both ends inclusive                        |
+| `timers.after(seconds, fn)` | Calls `fn(context)` once after `seconds` of game time; returns an id   |
+| `timers.every(seconds, fn)` | Calls `fn(context)` every `seconds` of game time; returns an id        |
+| `timers.cancel(id)`         | Stops a timer                                                          |
+| `input.isDown(action)`      | True while an input action (e.g. `"left"`) is held                     |
+| `input.wasPressed(action)`  | True only on the step the action started being held                    |
+| `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id |
+| `despawn(id)`               | Removes an entity                                                      |
+| `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                         |
+
+Timers run on exact game steps, are cleared when the scene changes, and max out at 600
+seconds and 500 waiting at once. Input action names come from the input layer (coming soon).
 
 Hooks that fire so far: `start` (scene start), `update` (every step) and `every` (each
 `seconds`). `collide`, `collect`, `life-lost`, `win` and `lose` fire once their blocks exist.
-What scripts can change is coming with the script API.
+More of the script API (reading entities, score) is coming.
 
 ### How the game runs
 
+- Each step runs in this order: apply input, move entities by their velocity, run due timers,
+  run `update` hooks, run `every` hooks.
 - The game advances in fixed steps of 1/60 second of game time, whatever the frame rate.
   Very long frames (e.g. a tab in the background) are cut to 250 ms so the game doesn't jump.
 - Positions are entity centers in world pixels; velocities are pixels per second.

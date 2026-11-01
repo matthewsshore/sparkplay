@@ -1,0 +1,86 @@
+/**
+ * ESLint rules for game code. Games must be deterministic: every source of time, randomness
+ * and delay comes from the SDK (the script context), so a QA failure replays from a seed and
+ * an input log. Used by the repo's ESLint config and, later, by static QA on generated games.
+ */
+import type { Linter } from 'eslint';
+
+/** Files the game rules apply to. */
+export const GAME_FILES = ['games/**/src/**/*.{ts,js}'];
+
+const WHY = 'Games must be deterministic:';
+
+/** Banned name → what to use instead. */
+const BANNED_GLOBALS: Readonly<Record<string, string>> = {
+  setTimeout: 'use context.timers.after(seconds, callback) instead of setTimeout.',
+  setInterval: 'use context.timers.every(seconds, callback) instead of setInterval.',
+  clearTimeout: 'use context.timers.cancel(id) instead of clearTimeout.',
+  clearInterval: 'use context.timers.cancel(id) instead of clearInterval.',
+  setImmediate: 'use context.timers.after(seconds, callback) instead of setImmediate.',
+  queueMicrotask: 'run the code directly or use context.timers.after(seconds, callback).',
+  requestAnimationFrame:
+    'use an "update" hook (runs every game step) instead of requestAnimationFrame.',
+  cancelAnimationFrame: 'use an "update" hook instead of requestAnimationFrame.',
+  performance: 'use context.time (game seconds) instead of performance.',
+};
+
+const BANNED_PROPERTIES: readonly { object: string; property: string; use: string }[] = [
+  {
+    object: 'Math',
+    property: 'random',
+    use: 'use context.rng.next() (or rng.range / rng.int) instead of Math.random.',
+  },
+  { object: 'Date', property: 'now', use: 'use context.time (game seconds) instead of Date.now.' },
+  {
+    object: 'performance',
+    property: 'now',
+    use: 'use context.time (game seconds) instead of performance.now.',
+  },
+  {
+    object: 'crypto',
+    property: 'getRandomValues',
+    use: 'use context.rng instead of crypto.getRandomValues.',
+  },
+  {
+    object: 'crypto',
+    property: 'randomUUID',
+    use: 'use context.rng instead of crypto.randomUUID.',
+  },
+  // The same globals reached through window / globalThis / self.
+  ...['window', 'globalThis', 'self'].flatMap((object) =>
+    Object.entries(BANNED_GLOBALS).map(([property, use]) => ({ object, property, use })),
+  ),
+];
+
+export const DETERMINISM_RULES: Linter.RulesRecord = {
+  'no-restricted-globals': [
+    'error',
+    ...Object.entries(BANNED_GLOBALS).map(([name, use]) => ({ name, message: `${WHY} ${use}` })),
+  ],
+  'no-restricted-properties': [
+    'error',
+    ...BANNED_PROPERTIES.map(({ object, property, use }) => ({
+      object,
+      property,
+      message: `${WHY} ${use}`,
+    })),
+  ],
+  'no-restricted-syntax': [
+    'error',
+    {
+      selector: "NewExpression[callee.name='Date']",
+      message: `${WHY} new Date() reads the real clock. Use context.time (game seconds).`,
+    },
+    {
+      selector: "CallExpression[callee.name='Date']",
+      message: `${WHY} Date() reads the real clock. Use context.time (game seconds).`,
+    },
+  ],
+};
+
+/** A flat-config entry that applies {@link DETERMINISM_RULES} to game code. */
+export const gameLintConfig: Linter.Config = {
+  name: 'sparkplay/game-determinism',
+  files: GAME_FILES,
+  rules: DETERMINISM_RULES,
+};

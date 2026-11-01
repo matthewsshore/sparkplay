@@ -17,9 +17,19 @@ export {
 export { loadManifest, ManifestError } from './runtime/manifest.js';
 export { checkSeed, MAX_SEED, Rng } from './runtime/rng.js';
 export {
+  MAX_TIMER_SECONDS,
+  MAX_TIMERS,
+  secondsToSteps,
+  Timers,
+  type TimerApi,
+} from './runtime/timers.js';
+export {
   DEFAULT_ENTITY_SIZE,
+  replay,
   World,
   type EntityState,
+  type InputApi,
+  type InputLogEntry,
   type ScriptContext,
   type ScriptFn,
   type WorldOptions,

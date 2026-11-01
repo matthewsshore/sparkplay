@@ -2,6 +2,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
+import { gameLintConfig } from './packages/qa/src/game-lint-rules.ts';
 
 export default tseslint.config(
   {
@@ -18,4 +19,6 @@ export default tseslint.config(
     },
   },
   prettier,
+  // Games must be deterministic: no Math.random, Date.now, setTimeout, ... (see packages/qa).
+  gameLintConfig,
 );

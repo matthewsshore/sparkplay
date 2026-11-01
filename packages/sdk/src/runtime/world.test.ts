@@ -121,14 +121,15 @@ describe('script hooks', () => {
   });
 
   it('runs start hooks on scene start, filtered by scene', () => {
-    const all = vi.fn<ScriptFn>();
+    const seen: string[] = [];
+    const all = vi.fn<ScriptFn>((ctx) => seen.push(`${ctx.sceneId}@${ctx.time}`));
     const meadowOnly = vi.fn<ScriptFn>();
     const manifest = withHooks([
       { on: 'start', script: 'all' },
       { on: 'start', script: 'meadowOnly', scene: 'meadow' },
     ]);
     const world = new World(manifest, { seed: 1, scripts: { all, meadowOnly } });
-    expect(all).toHaveBeenCalledWith({ sceneId: 'field', time: 0, sceneTime: 0 });
+    expect(seen).toEqual(['field@0']);
     expect(meadowOnly).not.toHaveBeenCalled();
     world.loadScene(1);
     expect(all).toHaveBeenCalledTimes(2);
@@ -137,7 +138,8 @@ describe('script hooks', () => {
 
   it('runs update hooks every step and every-hooks on their interval', () => {
     const tick = vi.fn<ScriptFn>();
-    const halfSecond = vi.fn<ScriptFn>();
+    const times: number[] = [];
+    const halfSecond = vi.fn<ScriptFn>((ctx) => times.push(ctx.sceneTime));
     const manifest = withHooks([
       { on: 'update', script: 'tick' },
       { on: 'every', seconds: 0.5, script: 'halfSecond' },
@@ -145,7 +147,7 @@ describe('script hooks', () => {
     run(new World(manifest, { seed: 1, scripts: { tick, halfSecond } }), STEPS_PER_SECOND * 2);
     expect(tick).toHaveBeenCalledTimes(120);
     expect(halfSecond).toHaveBeenCalledTimes(4);
-    expect(halfSecond.mock.calls[0]![0].sceneTime).toBeCloseTo(0.5);
+    expect(times[0]).toBeCloseTo(0.5);
   });
 });
 

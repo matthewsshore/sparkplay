@@ -1,2 +1,1 @@
-/** Name of this workspace package. Placeholder export until real code lands. */
-export const PACKAGE_NAME = '@sparkplay/qa';
+export { DETERMINISM_RULES, GAME_FILES, gameLintConfig } from './game-lint-rules.js';

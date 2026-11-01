@@ -15,15 +15,16 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)
 - [x] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
 - [x] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
-- [ ] Determinism:
-  - seeded RNG (done: `Rng`, used for `scatter`), SDK clock and timers
+- [x] Determinism:
+  - seeded RNG, SDK clock and timers
   - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
   - a test showing the same seed and inputs produce an identical state
 - [ ] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
+  - feed actions into `world.setInput` stamped with the step they apply to (the input log already records them); add pointer/tap positions to the log
 - [ ] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
-- [ ] Script API: what script functions can read and change (entities, score, spawning), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
+- [ ] Script API: what script functions can read and change (entities, score; spawn/despawn/setVelocity exist), where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page), plus firing the `collide`, `collect`, `life-lost`, `win` and `lose` hooks once their blocks exist.
 - [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
@@ -56,7 +57,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 - [ ] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
 - [ ] Layer 1 — Static:
-  - type-check and lint
+  - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit
