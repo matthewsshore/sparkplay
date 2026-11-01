@@ -86,3 +86,5 @@ export {
 export { hudModel, type HudModel } from './hud/hud-model.js';
 export { RESTART_DELAY_STEPS } from './hud/restart-gate.js';
 export { GameSession } from './session.js';
+export { PATROL_DEFAULT_SPEED } from './runtime/patrol.js';
+export { SPAWNER_DEFAULT_MAX, STRAY_MARGIN } from './runtime/world.js';

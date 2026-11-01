@@ -190,4 +190,19 @@ describe('script context', () => {
     moveTo(w, 300, 100);
     expect(seen).toEqual(['5/2/playing']);
   });
+
+  it('reads a copy of the player', () => {
+    const manifest = arenaManifest();
+    manifest.hooks = [{ on: 'update', script: 'read' }];
+    const seen: string[] = [];
+    const w = world(manifest, {
+      read: (ctx) => {
+        const p = ctx.player!;
+        seen.push(`${p.entity}@${p.x},${p.y}`);
+        (p as { x: number }).x = 9999; // A copy: changing it does nothing.
+      },
+    });
+    run(w, 2);
+    expect(seen).toEqual(['hero@100,100', 'hero@100,100']);
+  });
 });

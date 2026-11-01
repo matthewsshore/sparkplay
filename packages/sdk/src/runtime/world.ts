@@ -24,6 +24,7 @@ import {
   type MoverState,
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
+import { patrolVelocity, type PatrolState } from './patrol.js';
 import {
   HIT_INVULNERABLE_SECONDS,
   isWinMet,
@@ -34,6 +35,11 @@ import {
 } from './rules.js';
 import { Rng } from './rng.js';
 import { secondsToSteps, Timers, type TimerApi } from './timers.js';
+
+/** Most copies a spawner keeps alive when its `max` isn't set. */
+export const SPAWNER_DEFAULT_MAX = 10;
+/** Entities this far (pixels) outside the scene are removed. */
+export const STRAY_MARGIN = 200;
 
 /** Size used for entities whose manifest entry has no `size`. */
 export const DEFAULT_ENTITY_SIZE = { width: 64, height: 64 } as const;
@@ -161,6 +167,8 @@ export interface ScriptContext {
   readonly lives: number | null;
   /** `playing`, `won` or `lost`. */
   readonly status: GameStatus;
+  /** A copy of the player's entity (position, size, velocity), or null if not in the scene. */
+  readonly player: Readonly<EntityState> | null;
 }
 
 /** A custom script function, registered by name and called from the manifest's `hooks`. */
@@ -205,6 +213,10 @@ export class World {
   private defeated: Record<string, number> = {};
   private goalReached = false;
   private mover: MoverState = newMoverState();
+  /** Patrol memory per entity id. */
+  private patrols = new Map<number, PatrolState>();
+  /** Spawner memory per entity id: when it next spawns, and the copies it made. */
+  private spawners = new Map<number, { nextStep: number; made: number[] }>();
   /** Pairs touching during the last step, per collide hook, to fire only on first contact. */
   private contacts = new Set<string>();
   private readonly context: ScriptContext = this.createContext();
@@ -258,6 +270,8 @@ export class World {
     this.currentSceneIndex = index;
     this.sceneStartStep = this.stepCount;
     this.entities = [];
+    this.patrols = new Map();
+    this.spawners = new Map();
     this.timers.clear();
     this.collected = {};
     this.defeated = {};
@@ -288,6 +302,16 @@ export class World {
       vy: 0,
     };
     this.entities.push(state);
+    for (const behavior of template.behaviors) {
+      if (behavior.type === 'patrol') {
+        this.patrols.set(state.id, { origin: behavior.axis === 'y' ? y : x, dir: 1 });
+      } else if (behavior.type === 'spawner') {
+        this.spawners.set(state.id, {
+          nextStep: this.stepCount + secondsToSteps(behavior.every),
+          made: [],
+        });
+      }
+    }
     return state;
   }
 
@@ -296,6 +320,8 @@ export class World {
     const index = this.entities.findIndex((e) => e.id === id);
     if (index < 0) return false;
     this.entities.splice(index, 1);
+    this.patrols.delete(id);
+    this.spawners.delete(id);
     return true;
   }
 
@@ -371,19 +397,24 @@ export class World {
 
   /**
    * Advances the game by one fixed step, in this order: apply input, move the player (its
-   * movement block, solids, scene edges), move other entities by their velocity, player contacts (collect, hazards, goal), `collide` hooks, due timers, `update`
-   * hooks, `every` hooks, then win/lose checks. Does nothing once the game is won or lost.
+   * movement block, solids, scene edges), patrols, move other entities by their velocity,
+   * remove strays far outside the scene, spawners, player contacts (collect, hazards, goal),
+   * `collide` hooks, due timers, `update` hooks, `every` hooks, then win/lose checks.
+   * Does nothing once the game is won or lost.
    */
   step(): void {
     if (this.gameStatus !== 'playing') return;
     this.stepCount++;
     this.applyPending();
     const moved = this.movePlayer();
+    this.runPatrols();
     for (const e of this.entities) {
       if (e === moved) continue;
       e.x += e.vx * STEP_SECONDS;
       e.y += e.vy * STEP_SECONDS;
     }
+    this.removeStrays();
+    this.runSpawners();
     this.playerContacts();
     this.collideHooks();
     if (this.gameStatus !== 'playing') return;
@@ -444,6 +475,56 @@ export class World {
     if (result.hitWall) player.vx = 0;
     this.mover = afterMove(this.mover, result.onGround);
     return player;
+  }
+
+  /** Sets each patrolling entity's velocity for this step. */
+  private runPatrols(): void {
+    for (const e of this.entities) {
+      const state = this.patrols.get(e.id);
+      const patrol = state && this.behaviorOf(e, 'patrol');
+      if (!state || !patrol) continue;
+      const alongY = patrol.axis === 'y';
+      const next = patrolVelocity(patrol, alongY ? e.y : e.x, state);
+      this.patrols.set(e.id, next.state);
+      if (alongY) e.vy = next.velocity;
+      else e.vx = next.velocity;
+    }
+  }
+
+  /** Spawners make a copy every `every` seconds while fewer than `max` of theirs are alive. */
+  private runSpawners(): void {
+    // Copy: spawning adds entities while we loop.
+    for (const e of [...this.entities]) {
+      const state = this.spawners.get(e.id);
+      const spawner = state && this.behaviorOf(e, 'spawner');
+      if (!state || !spawner || this.stepCount < state.nextStep) continue;
+      state.nextStep = this.stepCount + secondsToSteps(spawner.every);
+      const alive = new Set(this.entities.map((other) => other.id));
+      state.made = state.made.filter((id) => alive.has(id));
+      if (state.made.length >= (spawner.max ?? SPAWNER_DEFAULT_MAX)) continue;
+      const area = spawner.area;
+      const x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
+      const y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      const copy = this.spawn(spawner.entity, x, y);
+      copy.vx = spawner.velocity?.x ?? 0;
+      copy.vy = spawner.velocity?.y ?? 0;
+      state.made.push(copy.id);
+    }
+  }
+
+  /** Removes entities (never the player) that drifted far outside the scene. */
+  private removeStrays(): void {
+    const { width, height } = this.sceneSize;
+    const m = STRAY_MARGIN;
+    const strays = this.entities.filter(
+      (e) =>
+        e.entity !== this.manifest.player &&
+        (e.x + e.width / 2 < -m ||
+          e.x - e.width / 2 > width + m ||
+          e.y + e.height / 2 < -m ||
+          e.y - e.height / 2 > height + m),
+    );
+    for (const e of strays) this.despawn(e.id);
   }
 
   private bodyOf(e: EntityState): Body {
@@ -691,6 +772,10 @@ export class World {
       },
       get status() {
         return world.gameStatus;
+      },
+      get player() {
+        const player = world.player;
+        return player ? { ...player } : null;
       },
       spawn: (entity, x, y) => world.spawn(entity, x, y).id,
       despawn: (id) => world.despawn(id),

@@ -103,25 +103,26 @@ Returns a `SparkGame`:
 A script is a plain function `(context) => void`, registered by name in `scripts` and called
 by the manifest's `hooks`. Timer callbacks get the same `context`.
 
-| Field / method              | Meaning                                                                |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `sceneId`                   | Id of the current scene                                                |
-| `step`                      | Game steps since the game started (60 per game second)                 |
-| `time`                      | Game seconds since the game started                                    |
-| `sceneTime`                 | Game seconds since this scene started                                  |
-| `rng.next()`                | Seeded random number from 0 (inclusive) to 1 (exclusive)               |
-| `rng.range(min, max)`       | Seeded random number from `min` (inclusive) to `max` (exclusive)       |
-| `rng.int(min, max)`         | Seeded random whole number, both ends inclusive                        |
-| `timers.after(seconds, fn)` | Calls `fn(context)` once after `seconds` of game time; returns an id   |
-| `timers.every(seconds, fn)` | Calls `fn(context)` every `seconds` of game time; returns an id        |
-| `timers.cancel(id)`         | Stops a timer                                                          |
-| `input.isDown(action)`      | True while an input action (e.g. `"left"`) is held                     |
-| `input.wasPressed(action)`  | True only on the step the action started being held                    |
-| `input.pointer`             | `{ x, y }` where the finger or mouse is (screen pixels), or `null`     |
-| `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id |
-| `despawn(id)`               | Removes an entity                                                      |
-| `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                         |
-| `score`, `lives`, `status`  | Total score; lives left (or `null`); `playing`, `won` or `lost`        |
+| Field / method              | Meaning                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `sceneId`                   | Id of the current scene                                                             |
+| `step`                      | Game steps since the game started (60 per game second)                              |
+| `time`                      | Game seconds since the game started                                                 |
+| `sceneTime`                 | Game seconds since this scene started                                               |
+| `rng.next()`                | Seeded random number from 0 (inclusive) to 1 (exclusive)                            |
+| `rng.range(min, max)`       | Seeded random number from `min` (inclusive) to `max` (exclusive)                    |
+| `rng.int(min, max)`         | Seeded random whole number, both ends inclusive                                     |
+| `timers.after(seconds, fn)` | Calls `fn(context)` once after `seconds` of game time; returns an id                |
+| `timers.every(seconds, fn)` | Calls `fn(context)` every `seconds` of game time; returns an id                     |
+| `timers.cancel(id)`         | Stops a timer                                                                       |
+| `input.isDown(action)`      | True while an input action (e.g. `"left"`) is held                                  |
+| `input.wasPressed(action)`  | True only on the step the action started being held                                 |
+| `input.pointer`             | `{ x, y }` where the finger or mouse is (screen pixels), or `null`                  |
+| `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id              |
+| `despawn(id)`               | Removes an entity                                                                   |
+| `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                                      |
+| `score`, `lives`, `status`  | Total score; lives left (or `null`); `playing`, `won` or `lost`                     |
+| `player`                    | A read-only copy of the player (`x`, `y`, `width`, `height`, `vx`, `vy`), or `null` |
 
 Timers run on exact game steps, are cleared when the scene changes, and max out at 600
 seconds and 500 waiting at once.
@@ -198,6 +199,18 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
+
+### Enemy and world blocks
+
+- **`patrol`**: moves back and forth along `axis` (`x` default, or `y`), `distance` pixels in
+  total, centered on where it spawned, at `speed` (default 100). Starts moving right/down.
+- **`spawner`**: put it on an invisible entity (no `asset`) placed in the scene. Every `every`
+  seconds it creates a copy of `entity` at a random (seeded) point in `area`, or at its own
+  position without one, with starting `velocity`. It keeps at most `max` (default 10) of its
+  copies alive; collected or removed copies are replaced.
+- Entities (never the player) that drift more than 200 pixels outside the scene are removed.
+
+`chase`, `shoot`, `waves` and `power-up` don't do anything yet.
 
 ### HUD and end screen
 

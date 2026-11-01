@@ -30,6 +30,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - [x] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
   - [x] Part 3, HUD: score, lives, timer, win/lose screens and play again
   - [ ] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
+- [x] Blocks pulled forward from week 2 for Dragon Star Dash: **spawner** and **patrol** (plus removing entities that drift far outside the scene).
 - [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
   - needs a working `spawner` (only 6 of the 50 stars are placed at the start) and `patrol` for drifting clouds; both are week-2 blocks, so build those two first (or start the reference game with stars placed by hand)
 - [ ] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
@@ -39,7 +40,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Blocks: top-down movement, auto-runner, tap-to-move.
 - [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
   - camera scroll must live in the world (deterministic); convert `input.pointer` from screen to world pixels
-- [ ] Blocks: hazards (contact damage done in week 1); enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups (not collected yet: touching one does nothing).
+- [ ] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups (not collected yet: touching one does nothing).
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
