@@ -1,0 +1,6 @@
+dist/
+coverage/
+assets-source/
+pnpm-lock.yaml
+# Hand-written planning docs at the repo root
+/*.md

@@ -4,7 +4,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 ## Week 1 — SDK core
 
-- [ ] Set up the pnpm monorepo:
+- [x] Set up the pnpm monorepo:
   - packages `spec`, `sdk` and `qa`, plus the `games/reference` folder
   - TypeScript strict mode, ESLint, Prettier, Vitest
   - scripts: `pnpm test`, `pnpm build`

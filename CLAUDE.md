@@ -35,8 +35,11 @@ docs/
 ## Commands (create these as the repo grows; keep this list accurate)
 
 - `pnpm install`: install everything
-- `pnpm test`: unit tests for all packages
+- `pnpm test`: unit tests for all packages (Vitest; `pnpm test:watch` for watch mode)
 - `pnpm build`: build all packages and reference games
+- `pnpm typecheck`: type-check all packages, including test files
+- `pnpm lint`: ESLint (type-aware) across the repo
+- `pnpm format` / `pnpm format:check`: Prettier (root planning docs are excluded)
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm qa --game <path>`: run the full QA agent on one game and print the report
 - `pnpm bench`: run the benchmark set and summarize results
