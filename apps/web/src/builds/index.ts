@@ -9,7 +9,8 @@ import type { Builder } from './builder';
 import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
 import { BuildRunner } from './runner';
-import { localBundleStore } from './store';
+import { singleton } from '@/singleton';
+import { localBundleStore, type BundleStore } from './store';
 
 export type BuilderChoice = { name: 'fake' | 'real'; reason: string };
 
@@ -35,20 +36,24 @@ export function createBuilder(choice: BuilderChoice = chooseBuilder()): Builder 
     : fakeBuilder({ referenceRoot: REFERENCE_GAMES_DIR, delayMs: 600 });
 }
 
-let shared: Promise<BuildRunner> | undefined;
+/** Where the app keeps built games. */
+export function getBundleStore(): BundleStore {
+  return singleton('bundle-store', () =>
+    localBundleStore(process.env.SPARKPLAY_BUNDLES_DIR ?? BUNDLES_DIR),
+  );
+}
 
 /** The app's build runner (one per server process); resumes queued builds on start. */
 export function getBuildRunner(): Promise<BuildRunner> {
-  shared ??= (async () => {
+  return singleton('build-runner', async () => {
     const choice = chooseBuilder();
     console.log(`[builds] using the ${choice.name} builder: ${choice.reason}`);
     const runner = new BuildRunner({
       db: await getDb(),
       builder: createBuilder(choice),
-      store: localBundleStore(process.env.SPARKPLAY_BUNDLES_DIR ?? BUNDLES_DIR),
+      store: getBundleStore(),
     });
     await runner.recover();
     return runner;
-  })();
-  return shared;
+  });
 }

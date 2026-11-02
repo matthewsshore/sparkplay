@@ -59,6 +59,9 @@ importers:
       '@sparkplay/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@sparkplay/pixel':
+        specifier: workspace:*
+        version: link:../../packages/pixel
       '@sparkplay/spec':
         specifier: workspace:*
         version: link:../../packages/spec

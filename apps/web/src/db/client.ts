@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { singleton } from '@/singleton';
 import * as schema from './schema';
 
 export type Db = PgliteDatabase<typeof schema> & { $client: PGlite };
@@ -30,12 +31,11 @@ export async function openDb(dataDir?: string): Promise<Db> {
   return db;
 }
 
-let shared: Promise<Db> | undefined;
-
 /** The app's database (one per server process). */
 export function getDb(): Promise<Db> {
-  shared ??= openDb(process.env.SPARKPLAY_DB_DIR ?? join(APP_DIR, '.data', 'db'));
-  return shared;
+  return singleton('db', () =>
+    openDb(process.env.SPARKPLAY_DB_DIR ?? join(APP_DIR, '.data', 'db')),
+  );
 }
 
 export { schema };

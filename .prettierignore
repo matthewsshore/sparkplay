@@ -14,3 +14,5 @@ games/generated/
 # Next.js build output
 **/.next/
 apps/web/next-env.d.ts
+# Web app local data (PGlite database, built game bundles)
+apps/web/.data/

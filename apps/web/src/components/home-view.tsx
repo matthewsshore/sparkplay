@@ -1,4 +1,5 @@
 import { pickKidAction, switchPlayerAction } from '@/app/actions';
+import { createGameAction } from '@/app/games/actions';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 
@@ -37,7 +38,9 @@ export function HomeView({
             ready.
           </p>
           <div className="flex flex-wrap gap-4">
-            <KidButton href="/create" icon="plus" label="Make a game" size="large" />
+            <form action={createGameAction}>
+              <KidButton type="submit" icon="plus" label="Make a game" size="large" />
+            </form>
             <KidButton href="/games" icon="play" label="My games" variant="sky" size="large" />
           </div>
         </section>

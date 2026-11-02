@@ -32,17 +32,20 @@ export interface RealBuilderOptions {
 
 export function realBuilder(options: RealBuilderOptions = {}): Builder {
   const agent =
-    options.agent ?? (async (): Promise<CoderAgent> => import('@sparkplay/coder-agent'));
+    options.agent ??
+    (async (): Promise<CoderAgent> => import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'));
   const model =
     options.model ??
     (async () => {
-      const { AnthropicModelClient } = await import('@sparkplay/model');
+      const { AnthropicModelClient } = await import(/* turbopackIgnore: true */ '@sparkplay/model');
       return new AnthropicModelClient();
     });
   const bundle =
     options.bundle ??
     (async (gameDir: string, outDir: string) => {
-      const root = options.repoRoot ?? (await import('@sparkplay/coder-agent')).repoRoot;
+      const root =
+        options.repoRoot ??
+        (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent')).repoRoot;
       await run(
         process.execPath,
         [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', outDir, '--emptyOutDir'],

@@ -17,6 +17,7 @@
     "@fontsource-variable/space-grotesk": "5.3.0",
     "@sparkplay/coder-agent": "workspace:*",
     "@sparkplay/model": "workspace:*",
+    "@sparkplay/pixel": "workspace:*",
     "@sparkplay/spec": "workspace:*",
     "drizzle-orm": "0.45.4",
     "next": "16.4.4",

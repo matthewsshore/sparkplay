@@ -163,7 +163,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
   - `apps/web/src/builds`: `Builder` interface, `fakeBuilder` (closest reference game by movement/win; needs `pnpm build`), `realBuilder` (coder agent build loop / edit mode + production `vite build`), `localBundleStore` (`.data/bundles`), `BuildRunner` (in-process queue, versions, game status, restart recovery) and `requestBuild` (state rules; one active build per game, also a unique index)
   - real builds are opt-in: `SPARKPLAY_BUILDER=real` plus a key. **Not run live yet** (adapter tested with a fake coder agent); real mode loads the built `@sparkplay/coder-agent` package at runtime
-- [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
+- [x] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
+  - `apps/web/src/kid` (games service), `/games`, `/games/[id]`, `/bundles/...` (sandboxed game files), `/api/builds/[id]` (progress). Pixel runs on a scripted dev model by default (`apps/web/src/pixel/dev-model.ts`); `SPARKPLAY_PIXEL=real` + key uses Claude. Checked end to end in a browser: the reference game runs in the sneak peek frame
 - [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
 - [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.
 - [ ] Parent area: kid profiles, approve launches (stub), see games and build history.
