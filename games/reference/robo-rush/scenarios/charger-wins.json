@@ -1,0 +1,24 @@
+{
+  "name": "reaching the charger wins",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "charger"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.1
+    },
+    {
+      "expect": "status",
+      "op": "==",
+      "value": "won"
+    }
+  ]
+}

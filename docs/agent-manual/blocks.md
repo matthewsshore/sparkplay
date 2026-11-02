@@ -1,0 +1,259 @@
+# Blocks reference
+
+Every behavior a manifest can use, what it does, and its defaults. The exact JSON shape of each
+is in `packages/spec/README.md` and `packages/spec/schema/game-manifest.schema.json`.
+
+## All behaviors at a glance
+
+| Behavior      | Put it on                | Does                                | Main settings (default)                                                     |
+| ------------- | ------------------------ | ----------------------------------- | --------------------------------------------------------------------------- |
+| `flying`      | player                   | Tap to flap; gravity pulls down     | `flapStrength` (420), `gravity` (900), `speed` (240)                        |
+| `platformer`  | player                   | Walk and jump; solids block         | `speed` (260), `jumpStrength` (650), `gravity` (1500), `doubleJump` (false) |
+| `top-down`    | player                   | 8-way movement, drag to walk        | `speed` (260)                                                               |
+| `auto-runner` | player                   | Runs right on its own, tap to jump  | `speed` (300), `jumpStrength` (650), `gravity` (1500)                       |
+| `tap-to-move` | player                   | Walks to where you tap              | `speed` (300)                                                               |
+| `blaster`     | player                   | Auto-fires projectiles              | `projectile` (required), `every` (0.4), `speed` (600), `aim` (`up`)         |
+| `collectible` | items                    | Picked up on touch, adds points     | `points` (1), `sfx`                                                         |
+| `power-up`    | items                    | Picked up on touch, gives an effect | `effect` (required), `seconds` (6), `sfx`                                   |
+| `hazard`      | dangers                  | Hurts the player on touch           | `effect` (`lose-life`), `sfx`                                               |
+| `defeatable`  | enemies                  | Can be stomped and/or shot          | `by` (both), `points` (1), `sfx`                                            |
+| `solid`       | ground, walls, platforms | Blocks the player                   | `oneWay` (false)                                                            |
+| `patrol`      | enemies, hazards         | Back and forth                      | `distance` (required), `axis` (`x`), `speed` (100)                          |
+| `chase`       | enemies                  | Heads for the player                | `speed` (120), `range` (always)                                             |
+| `shoot`       | enemies                  | Fires projectiles                   | `projectile`, `every` (required), `speed` (300), `aim` (`player`)           |
+| `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `velocity`                |
+| `waves`       | invisible entity         | Sends groups in waves               | `entity`, `waves` (required), `pause` (3), `area`, `repeat`                 |
+
+The player has exactly one movement behavior (`flying`, `platformer`, `top-down`,
+`auto-runner`, `tap-to-move`); no other entity has one.
+
+## Input
+
+Every game works with touch, mouse, keyboard and gamepad. The SDK turns all of them into five
+standard **actions**; read them with `context.input` (blocks read them too).
+
+| Action    | Touch                     | Keyboard       | Gamepad                 | Tilt (if `controls: "tilt"`) |
+| --------- | ------------------------- | -------------- | ----------------------- | ---------------------------- |
+| `left`    | swipe left (one step)     | Left arrow, A  | d-pad left, left stick  | tilt left                    |
+| `right`   | swipe right (one step)    | Right arrow, D | d-pad right, left stick | tilt right                   |
+| `up`      | swipe up (one step)       | Up arrow, W    | d-pad up, left stick    |                              |
+| `down`    | swipe down (one step)     | Down arrow, S  | d-pad down, left stick  |                              |
+| `primary` | held while touching (tap) | Space, Enter   | A / cross               |                              |
+
+- `input.pointer` gives the touch or mouse position for drag and tap-to-move controls. A quick
+  tap still shows up for one step, with its position.
+- A press that starts and ends between two game steps still counts for one step.
+- Only the first finger counts. Swipes must be at least 40 screen pixels within 600 ms.
+- Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
+  (and iOS only asks for motion permission) when `controls` is `"tilt"`.
+- With `"controls": "buttons"`, touch screens show see-through on-screen buttons: ◀ ▶ and a
+  big action button (`primary`) for platformer and flying, just the action button for
+  auto-runner, and a 4-way pad for top-down and tap-to-move. They sit in the bottom 200
+  pixels, so keep that area clear (and don't combine them with `"hud": { "at": "bottom" }`).
+
+## Movement blocks
+
+The player has exactly one movement behavior. It reads the standard input actions, so it works
+with keys, touch and gamepad without any script. The player always stays inside the scene,
+and the scene's bottom edge counts as ground.
+
+**`flying`** (tap to flap): `flapStrength` (default 420), `gravity` (900), `speed` (240).
+
+- Gravity pulls the player down (falling speed tops out at 1200).
+- Each `primary` or `up` press flaps: the upward speed becomes `flapStrength`.
+- Left/right keys steer at `speed`. On touch, a flap also flies toward the finger, and that
+  sideways drift slows down gently afterwards. So tapping where you want to go works.
+
+**`platformer`**: `speed` (260), `jumpStrength` (650), `gravity` (1500), `doubleJump` (false).
+
+- Walk with left/right, or hold a finger to the left or right of the hero.
+- Jump with `up` or `primary` on keys or gamepad, a swipe up, or a tap above the hero.
+- Jumps still work for a moment after walking off a ledge, and a press just before landing
+  is remembered. `doubleJump` allows one extra jump in mid-air.
+- How high a jump goes: `jumpStrength² / (2 × gravity)` pixels. The defaults reach about 140
+  pixels. Make sure every platform a kid must reach is lower than that above the one below it.
+
+**Solids.** Entities with a `solid` behavior block the player. With `"oneWay": true` they are
+platforms the player can jump up through and land on. `getState().grounded` says whether the
+player is standing on something.
+
+**`top-down`**: `speed` (260). No gravity.
+
+- Moves in 8 directions with arrow keys/WASD, d-pad or stick (diagonals are not faster).
+- On touch, holding a finger walks the hero toward it (drag), stopping right under it.
+
+**`tap-to-move`**: `speed` (300). No gravity.
+
+- A tap sets a spot; the hero walks there in a straight line and stops exactly on it. Holding
+  and moving a finger keeps updating the spot. Keys move the hero directly and cancel the spot.
+
+**`auto-runner`**: `speed` (300), `jumpStrength` (650), `gravity` (1500).
+
+- Always runs right at `speed`. Any tap, `up`, `primary` or a swipe up jumps (with the same
+  coyote time and jump buffer as the platformer). Solids in front stop it.
+- Make the scene wide (`size.width`) and set `camera.follow` to the player.
+
+## Game rules
+
+The SDK runs the rules from the manifest; no script is needed for them.
+
+- **Collisions.** Entities touch when their bodies overlap: `rect` is the entity's box,
+  `circle` the largest circle inside it, `none` never touches.
+- **Collectibles.** When the player touches an entity with a `collectible` behavior, it is
+  removed, its `points` (default 1) are added to the score, and it counts toward `collect`.
+- **Hazards.** Touching a `hazard` costs a life (`lose-life`) or ends the game (`lose-game`).
+  After losing a life the player can't be hurt for 1.5 seconds.
+- **Lives** last the whole game. Losing the last one loses the game.
+- **`timeLimit`** is per scene. Running out loses the game.
+- **Win rules** are checked every step for the current scene (`scene.win`, else `rules.win`):
+  `collect` (copies collected in this scene), `reach-goal` (touch the entity), `survive`,
+  `score` (total score). Winning a scene loads the next one; winning the last scene wins the
+  game. `defeat` needs a `defeatable` target (stomp it or use a `blaster`).
+- When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
+  once).
+- Score and lives carry over between scenes. Collected counts start again at 0.
+
+## Enemy and world blocks
+
+- **`patrol`**: moves back and forth along `axis` (`x` default, or `y`), `distance` pixels in
+  total, centered on where it spawned, at `speed` (default 100). Starts moving right/down.
+- **`spawner`**: put it on an invisible entity (no `asset`) placed in the scene. Every `every`
+  seconds it creates a copy of `entity` at a random (seeded) point in `area`, or at its own
+  position without one, with starting `velocity`. It keeps at most `max` (default 10) of its
+  copies alive; collected or removed copies are replaced.
+- Entities (never the player) that drift more than 200 pixels outside the scene are removed.
+
+- **`chase`**: flies straight at the player at `speed` (default 120), only while the player is
+  within `range` pixels if set. With `patrol` too, it patrols until the player comes close.
+- **`shoot`**: every `every` seconds fires a copy of `projectile` (make it a `hazard`) at
+  `speed` (default 300), `aim`ed at the player (default) or `left`/`right`/`up`/`down`.
+  Projectiles vanish when they hit the player and are removed when they leave the scene.
+- **`waves`**: put it on an invisible entity. After `pause` seconds (default 3) it sends each
+  wave: `count` copies of `entity`, one every `every` seconds (default 0.5), at random points
+  in `area` (or its own position), then pauses again. `repeat: true` loops forever.
+  Give the sent entity `chase` to make it come for the player.
+- **`power-up`**: the player picks it up on touch (it fires `collect` hooks but adds no
+  score). Effects last `seconds` (default 6): `speed` (1.5x movement), `big-jump` (1.3x jump
+  or flap), `shield` (hazards can't hurt), `magnet` (collectibles within 240 px fly to the
+  player), `double-points` (collectibles score double). `extra-life` adds a life at once (up
+  to 10). `getState().powerUps` lists active effects with seconds left.
+- **`defeatable`**: the player can defeat it: `by` `stomp` (landing on it from above, which
+  bounces the player up) and/or `shot` (hit by a blaster shot); default both. Adds `points`
+  (default 1) and counts toward `defeat` goals. Touching it from the side still hurts if it is
+  also a `hazard`. A `defeat` hook fires for that entity.
+- **`blaster`** (player only): fires `projectile` on its own every `every` seconds (default
+  0.4) at `speed` (default 600), `aim`ed `up` (default), `down`, `left`, `right` or at the
+  `nearest` defeatable enemy. Shots defeat what they hit and never hurt the player. Auto-fire
+  means no extra button for kids.
+
+## Camera
+
+- A scene bigger than the screen must set `"camera": { "follow": "<entity>" }` (usually the
+  player); validation fails otherwise.
+- The camera centers on that entity, eases after it, and never shows outside the scene.
+  Scenes that fit the screen don't scroll.
+- `context.input.pointer` is in world pixels, so it lines up with entity positions even when
+  the camera has scrolled. The HUD stays fixed on screen.
+
+## Tile maps
+
+Draw a level as text instead of listing coordinates. In a scene:
+
+```json
+"tiles": {
+  "size": 64,
+  "legend": { "#": "ground", "=": "platform", "*": "star", "^": "spike" },
+  "rows": [
+    "...........",
+    "....*.*....",
+    "...=====...",
+    "...........",
+    "*....^....*",
+    "###########"
+  ]
+}
+```
+
+- Each legend character places one copy of its entity in the middle of its cell. Row 0 is the
+  top. `.` and spaces are empty. `origin` moves the whole grid (default 0, 0).
+- Give tile entities the same `size` as the cells (e.g. 64 x 64) so they line up.
+- The grid must fit inside the scene (`size`), at most 2000 tiles, and the player is still
+  spawned in `spawns`, never by tiles.
+
+## Level generation
+
+A scene can generate parts of its level when it loads (`"generate": [...]`, up to 4). It uses
+the seed, so a seed always gives the same level, and gaps come from the player's own jump, so
+generated levels can always be finished. The player must be `platformer` or `auto-runner`.
+
+- `{ "type": "platforms", "platform": "<solid>", "count": 12, "collectible": "...", "goal": "..." }`:
+  a tower going up from the bottom of the scene. Each platform is less than a jump above the
+  last and within reach sideways. A collectible floats above each platform; the goal sits on
+  the top one. Make the scene tall (e.g. 720 x 3000) and follow the player with the camera.
+- `{ "type": "obstacles", "obstacle": "<hazard>", "count": 15, "collectible": "...", "goal": "..." }`:
+  hazards on the ground, each further from the last than one jump (the first after about 2.5
+  seconds of running), with collectibles floating in between at jump height and the goal at
+  the end. Make the scene wide (e.g. 8000 x 1280).
+- Generators place as many as fit (up to `count`) and keep the top 200 pixels free for the HUD.
+
+## Text, sound and sparkles
+
+- **Scene intro**: `"intro": ["Fly, little dragon!", "Collect 50 stars!"]` (up to 5 lines, 80
+  characters each) shows each line for 2.5 seconds when the scene starts, in a banner under
+  the HUD. Scripts can show a message with `context.say(text)`. All text comes from the
+  manifest or scripts; players can never type text.
+- **Sound**: `sfx` set on `collectible`, `power-up`, `hazard` (when it really hurts),
+  `defeatable` and `blaster` plays automatically; scripts can `playSound(slot)`. A scene's
+  `music` loops. Until the asset pipeline fills a slot, sfx slots play a short beep (a
+  different pitch per slot) and music slots are silent. Sound starts after the first tap or
+  key press (browser rule).
+- **Sparkles**: collecting (gold), defeating (red) and losing a life (white) show a little
+  burst automatically; scripts can add `burst(x, y, color)`.
+- **Timers**: use `context.timers`, `every` hooks, or `rules.timeLimit` (the HUD shows the
+  countdown).
+
+## HUD and end screen
+
+The SDK draws the HUD from the manifest's rules; games don't build their own.
+
+- **Score** (top left): always shown.
+- **Hearts** (top right): only if `rules.lives` is set. Lost lives show as empty hearts.
+- **Goal progress** (top middle): for `collect` and `defeat` goals, the target's own picture
+  and "done / target" (e.g. 12 / 50); for `score` goals, "done / target pts".
+- **Countdown** (under the goal): whole seconds left of `timeLimit`, or until a `survive`
+  goal is reached.
+- **Level** (under the hearts): "1 / 3" when the game has more than one scene.
+- **End screen**: "You did it!" or "Oh no!" with the reason (out of lives, time's up), the
+  score and a big Play again button. A tap, Space, Enter or gamepad A starts a new game after
+  a short pause (so a kid still tapping doesn't skip it). Each new game gets a new seed.
+
+- **Power-ups**: active ones show as colored dots with seconds left, under the level.
+- **Position**: the HUD sits at the top. Keep the top 180 pixels free of important things, or
+  set `"hud": { "at": "bottom" }` to move it to the bottom (then keep the bottom 180 free).
+- **Art**: declare `ui` slots named `hud-heart`, `hud-clock` and `hud-flag` to let asset packs
+  restyle the HUD icons. Without real art the HUD keeps its own drawn icons.
+
+## Asset slots and placeholder art
+
+All art and sound comes through the manifest's named asset slots, never file paths. Until the
+asset pipeline fills a slot, the SDK draws a **placeholder**, so every game runs with no
+generated assets:
+
+| Slot kind      | Default placeholder                    |
+| -------------- | -------------------------------------- |
+| `hero`         | circle                                 |
+| `enemy`        | triangle                               |
+| `collectible`  | star                                   |
+| `hazard`       | diamond                                |
+| `terrain`      | rounded rectangle                      |
+| `ui`           | rounded rectangle                      |
+| `background`   | full-screen tiled layer with soft dots |
+| `sfx`, `music` | silent (until the sound block exists)  |
+
+- Set a slot's `placeholder` (`shape` and `color`) to choose the look; otherwise the color is
+  picked from a bright palette for the kind, different for each slot id.
+- Each entity is drawn at its own `size` (the shape fills it, with a darker outline).
+- The first background layer of a scene is solid; later layers only draw their dots, so they
+  stay see-through. `parallax` sets how much each layer moves with the camera.
+- Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,
+  or whose file fails to load, falls back to its placeholder. Game code never passes packs.

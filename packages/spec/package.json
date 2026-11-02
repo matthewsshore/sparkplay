@@ -16,7 +16,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "schema": "SPARK_WRITE_SCHEMAS=1 vitest run --root ../.. packages/spec/src/json-schema.test.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

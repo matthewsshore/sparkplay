@@ -1,0 +1,75 @@
+/// <reference path="spark-window.d.ts" />
+/** Opens a game's test build in headless Chromium (building it once per QA run). */
+import { join } from 'node:path';
+import { chromium, type Browser, type Page } from 'playwright';
+import type { QaContext } from './layers/layer.js';
+import { serveDir } from './serve.js';
+
+/** Phone viewport (portrait), with touch so on-screen buttons show where used. */
+export const PHONE = { width: 390, height: 844 };
+
+/** Builds the game in test mode (with window.__spark) into the work folder, once. */
+export async function testBuild(context: QaContext): Promise<string> {
+  if (context.testBuildDir) return context.testBuildDir;
+  const outDir = join(context.workDir, 'build-test');
+  const { build } = await import('vite');
+  await build({
+    root: context.gameDir,
+    configFile: join(context.gameDir, 'vite.config.ts'),
+    mode: 'test',
+    logLevel: 'silent',
+    build: { outDir, emptyOutDir: true },
+  });
+  context.testBuildDir = outDir;
+  return outDir;
+}
+
+export interface GameSession {
+  page: Page;
+  /** Page errors and console errors seen so far. */
+  errors: string[];
+  /** True once window.__spark is ready. */
+  started: boolean;
+  close(): Promise<void>;
+}
+
+/** Opens the game and waits (up to `timeoutMs`) for it to start. */
+export async function openGame(
+  context: QaContext,
+  browser?: Browser,
+  timeoutMs = 15_000,
+): Promise<GameSession> {
+  const dir = await testBuild(context);
+  const server = await serveDir(dir);
+  const ownBrowser = !browser;
+  const b = browser ?? (await chromium.launch());
+  const page = await b.newPage({ viewport: PHONE, hasTouch: true, isMobile: true });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto(server.url);
+  let started = true;
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('canvas') !== null && window.__spark !== undefined,
+      null,
+      {
+        timeout: timeoutMs,
+      },
+    );
+  } catch {
+    started = false;
+  }
+  return {
+    page,
+    errors,
+    started,
+    close: async () => {
+      await page.close();
+      if (ownBrowser) await b.close();
+      await server.close();
+    },
+  };
+}

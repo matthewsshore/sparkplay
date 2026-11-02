@@ -1,0 +1,25 @@
+{
+  "name": "collecting a star adds 1 to the score",
+  "steps": [
+    {
+      "save": "score",
+      "as": "before"
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "star"
+      }
+    },
+    {
+      "expect": "score",
+      "op": ">",
+      "value": "$before"
+    },
+    {
+      "expect": "collected.star",
+      "op": ">=",
+      "value": 1
+    }
+  ]
+}

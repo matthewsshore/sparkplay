@@ -1,0 +1,16 @@
+{
+  "name": "a cone costs a life",
+  "steps": [
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "cone"
+      }
+    },
+    {
+      "expect": "lives",
+      "op": "==",
+      "value": 2
+    }
+  ]
+}

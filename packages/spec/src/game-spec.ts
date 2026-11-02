@@ -12,6 +12,7 @@
  * and {@link missingCoreFields}.
  */
 import { z } from 'zod';
+import { validateWith, type ValidationResult } from './errors.js';
 
 /** Current Game Spec schema version. Bump on breaking changes and add a migration. */
 export const GAME_SPEC_VERSION = 1;
@@ -180,28 +181,12 @@ export function missingCoreFields(draft: GameSpecDraft): string[] {
   return missing;
 }
 
-export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
-
-/** Formats zod issues as one readable line each, e.g. `core.win.value.count: Too small...`. */
-export function formatIssues(error: z.ZodError): string[] {
-  return error.issues.map((issue) => {
-    const path = issue.path.length > 0 ? issue.path.join('.') : '(root)';
-    return `${path}: ${issue.message}`;
-  });
-}
-
 /** Validates a complete Game Spec. */
 export function validateGameSpec(input: unknown): ValidationResult<GameSpec> {
-  const result = GameSpecSchema.safeParse(input);
-  return result.success
-    ? { ok: true, value: result.data }
-    : { ok: false, errors: formatIssues(result.error) };
+  return validateWith(GameSpecSchema, input);
 }
 
 /** Validates a draft Game Spec (core fields may be missing). */
 export function validateGameSpecDraft(input: unknown): ValidationResult<GameSpecDraft> {
-  const result = GameSpecDraftSchema.safeParse(input);
-  return result.success
-    ? { ok: true, value: result.data }
-    : { ok: false, errors: formatIssues(result.error) };
+  return validateWith(GameSpecDraftSchema, input);
 }

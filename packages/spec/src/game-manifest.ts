@@ -1,0 +1,985 @@
+/**
+ * The Game Manifest: what the coder agent writes and the SDK runtime loads.
+ *
+ * A game is a manifest plus a few small scripts:
+ * - `assets`: named asset slots (never file paths), so asset packs can be swapped.
+ * - `entities`: templates built from an asset slot and SDK behaviors.
+ * - `rules`: lives, time limit and the win condition.
+ * - `scenes`: the levels, played in order, each with its spawns.
+ * - `hooks`: when to call the game's custom script functions.
+ *
+ * {@link GameManifestSchema} checks both the shape and the cross-references (every id that is
+ * used must exist and be the right kind). Use {@link validateGameManifest} to get errors that
+ * an AI agent can read and fix.
+ */
+import { z } from 'zod';
+import {
+  formatPath,
+  quoteList,
+  suggestion,
+  validateWith,
+  type ValidationResult,
+} from './errors.js';
+import { ControlSchemeSchema, PowerUpEffectSchema } from './game-spec.js';
+
+/** Current Game Manifest schema version. Bump on breaking changes and add a migration. */
+export const MANIFEST_VERSION = 1;
+
+// ---------- Primitives ----------
+
+/** Largest world size in pixels (a scrolling level can be bigger than the screen). */
+export const WORLD_MAX = 20_000;
+/** Largest screen size in pixels; matches the SDK's `createGame` limit. */
+export const DISPLAY_MAX = 4096;
+
+/** Ids for asset slots, entities and scenes: kebab-case, e.g. `storm-cloud`. */
+export const IdSchema = z
+  .string()
+  .max(40)
+  .regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, {
+    error: (issue) =>
+      `Invalid id ${JSON.stringify(issue.input)}. Ids are kebab-case: lowercase letters and digits with single dashes, starting with a letter (e.g. "storm-cloud").`,
+  });
+
+/** Script function names: camelCase, e.g. `sneezeRainbow`. */
+export const ScriptNameSchema = z
+  .string()
+  .max(40)
+  .regex(/^[a-z][a-zA-Z0-9]*$/, {
+    error: (issue) =>
+      `Invalid script name ${JSON.stringify(issue.input)}. Script names are camelCase function names (e.g. "sneezeRainbow").`,
+  });
+
+const ColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, {
+  error: (issue) => `Invalid color ${JSON.stringify(issue.input)}. Use "#rrggbb", e.g. "#ffcc00".`,
+});
+
+/** Pixels per second. */
+const speed = () => z.number().min(0).max(5000);
+/** Pixels per second squared. */
+const gravity = () => z.number().min(0).max(5000);
+/** Seconds of game time (SDK clock). */
+const seconds = () => z.number().positive().max(600);
+const coord = () => z.number().min(0).max(WORLD_MAX);
+
+export const SizeSchema = z.strictObject({
+  width: z.number().min(1).max(DISPLAY_MAX),
+  height: z.number().min(1).max(DISPLAY_MAX),
+});
+
+export const WorldSizeSchema = z.strictObject({
+  width: z.number().min(1).max(WORLD_MAX),
+  height: z.number().min(1).max(WORLD_MAX),
+});
+
+/** A rectangle in world pixels; `x`, `y` is the top-left corner. */
+export const AreaSchema = z.strictObject({
+  x: coord(),
+  y: coord(),
+  width: z.number().min(1).max(WORLD_MAX),
+  height: z.number().min(1).max(WORLD_MAX),
+});
+export type Area = z.infer<typeof AreaSchema>;
+
+export const VelocitySchema = z.strictObject({
+  x: z.number().min(-5000).max(5000),
+  y: z.number().min(-5000).max(5000),
+});
+
+// ---------- Asset slots ----------
+
+/** Slot kinds that hold an image. */
+export const IMAGE_SLOT_KINDS = [
+  'hero',
+  'enemy',
+  'collectible',
+  'hazard',
+  /** Ground, walls and platforms. */
+  'terrain',
+  'background',
+  'ui',
+] as const;
+/** Slot kinds that hold a sound. */
+export const AUDIO_SLOT_KINDS = ['sfx', 'music'] as const;
+
+export const PlaceholderShapeSchema = z.enum(['rect', 'circle', 'triangle', 'star', 'diamond']);
+
+export const ImageSlotSchema = z.strictObject({
+  kind: z.enum(IMAGE_SLOT_KINDS),
+  /** Colored shape drawn until real art fills the slot. The SDK picks one if omitted. */
+  placeholder: z.strictObject({ shape: PlaceholderShapeSchema, color: ColorSchema }).optional(),
+});
+
+export const AudioSlotSchema = z.strictObject({ kind: z.enum(AUDIO_SLOT_KINDS) });
+
+/** A named place for art or sound. The asset pipeline fills it; games never use file paths. */
+export const AssetSlotSchema = z.discriminatedUnion('kind', [ImageSlotSchema, AudioSlotSchema]);
+export type AssetSlot = z.infer<typeof AssetSlotSchema>;
+export type AssetSlotKind = AssetSlot['kind'];
+
+// ---------- Behaviors (one per SDK block) ----------
+
+/** Player movement blocks. Only the player entity may have one, and it must have exactly one. */
+export const MOVEMENT_BEHAVIORS = [
+  'flying',
+  'platformer',
+  'top-down',
+  'auto-runner',
+  'tap-to-move',
+] as const;
+
+const FlyingSchema = z.strictObject({
+  type: z.literal('flying'),
+  /** Upward speed given by each tap (flap). */
+  flapStrength: speed().optional(),
+  gravity: gravity().optional(),
+  /** Sideways speed when steering. */
+  speed: speed().optional(),
+});
+
+const PlatformerSchema = z.strictObject({
+  type: z.literal('platformer'),
+  speed: speed().optional(),
+  jumpStrength: speed().optional(),
+  gravity: gravity().optional(),
+  doubleJump: z.boolean().optional(),
+});
+
+const TopDownSchema = z.strictObject({ type: z.literal('top-down'), speed: speed().optional() });
+
+const AutoRunnerSchema = z.strictObject({
+  type: z.literal('auto-runner'),
+  speed: speed().optional(),
+  jumpStrength: speed().optional(),
+  gravity: gravity().optional(),
+});
+
+const TapToMoveSchema = z.strictObject({
+  type: z.literal('tap-to-move'),
+  speed: speed().optional(),
+});
+
+/** The player picks it up on touch. */
+const CollectibleSchema = z.strictObject({
+  type: z.literal('collectible'),
+  /** Score added when collected. */
+  points: z.int().min(0).max(1000).optional(),
+  /** `sfx` slot played when collected. */
+  sfx: IdSchema.optional(),
+});
+
+/** Hurts the player on touch. */
+const HazardSchema = z.strictObject({
+  type: z.literal('hazard'),
+  /** `lose-life` (default, needs `rules.lives`) or `lose-game` (instant loss). */
+  effect: z.enum(['lose-life', 'lose-game']).optional(),
+  /** `sfx` slot played on hit. */
+  sfx: IdSchema.optional(),
+});
+
+/** A wall or platform that blocks movement. */
+const SolidSchema = z.strictObject({
+  type: z.literal('solid'),
+  /** Platforms you can jump up through and land on. */
+  oneWay: z.boolean().optional(),
+});
+
+/** Moves back and forth from where it spawned. */
+const PatrolSchema = z.strictObject({
+  type: z.literal('patrol'),
+  axis: z.enum(['x', 'y']).optional(),
+  distance: z.number().min(1).max(WORLD_MAX),
+  speed: speed().optional(),
+});
+
+/** Moves toward the player. */
+const ChaseSchema = z.strictObject({
+  type: z.literal('chase'),
+  speed: speed().optional(),
+  /** Only chases while the player is this close (pixels). Always chases if omitted. */
+  range: z.number().min(1).max(WORLD_MAX).optional(),
+});
+
+/** Fires projectile entities. */
+const ShootSchema = z.strictObject({
+  type: z.literal('shoot'),
+  /** Entity to fire (usually a hazard). */
+  projectile: IdSchema,
+  every: seconds(),
+  speed: speed().optional(),
+  aim: z.enum(['player', 'left', 'right', 'up', 'down']).optional(),
+});
+
+/** Keeps creating copies of an entity. */
+const SpawnerSchema = z.strictObject({
+  type: z.literal('spawner'),
+  entity: IdSchema,
+  every: seconds(),
+  /** Most copies alive at once. */
+  max: z.int().min(1).max(100).optional(),
+  /** Where copies appear (random, seeded). Defaults to the spawner's position. */
+  area: AreaSchema.optional(),
+  /** Starting velocity of each copy. */
+  velocity: VelocitySchema.optional(),
+});
+
+/** Sends groups of an entity, one wave after another. */
+const WavesSchema = z.strictObject({
+  type: z.literal('waves'),
+  entity: IdSchema,
+  waves: z
+    .array(
+      z.strictObject({
+        count: z.int().min(1).max(50),
+        /** Seconds between copies within the wave. */
+        every: seconds().optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
+  /** Seconds between waves. */
+  pause: seconds().optional(),
+  area: AreaSchema.optional(),
+  /** After the last wave, start again from the first. */
+  repeat: z.boolean().optional(),
+});
+
+/** Gives the player an effect when collected. */
+const PowerUpSchema = z.strictObject({
+  type: z.literal('power-up'),
+  effect: PowerUpEffectSchema,
+  /** How long the effect lasts. Not used by `extra-life`. */
+  seconds: seconds().optional(),
+  sfx: IdSchema.optional(),
+});
+
+/** Can be defeated by the player: stomped (landed on from above) and/or hit by a blaster shot. */
+const DefeatableSchema = z.strictObject({
+  type: z.literal('defeatable'),
+  /** How it can be defeated. Default: both. */
+  by: z
+    .array(z.enum(['stomp', 'shot']))
+    .min(1)
+    .max(2)
+    .optional(),
+  /** Score added when defeated (default 1). */
+  points: z.int().min(0).max(1000).optional(),
+  sfx: IdSchema.optional(),
+});
+
+/** Player only: fires `projectile` on its own every `every` seconds. Shots defeat `defeatable` enemies. */
+const BlasterSchema = z.strictObject({
+  type: z.literal('blaster'),
+  projectile: IdSchema,
+  every: z.number().min(0.1).max(10).optional(),
+  speed: speed().optional(),
+  aim: z.enum(['up', 'down', 'left', 'right', 'nearest']).optional(),
+  sfx: IdSchema.optional(),
+});
+
+export const BehaviorSchema = z.discriminatedUnion('type', [
+  FlyingSchema,
+  PlatformerSchema,
+  TopDownSchema,
+  AutoRunnerSchema,
+  TapToMoveSchema,
+  CollectibleSchema,
+  HazardSchema,
+  SolidSchema,
+  PatrolSchema,
+  ChaseSchema,
+  ShootSchema,
+  SpawnerSchema,
+  WavesSchema,
+  PowerUpSchema,
+  DefeatableSchema,
+  BlasterSchema,
+]);
+export type Behavior = z.infer<typeof BehaviorSchema>;
+export type BehaviorType = Behavior['type'];
+
+// ---------- Entities ----------
+
+/** A template the scenes spawn copies of. */
+export const EntitySchema = z.strictObject({
+  /** Image slot to draw. Omit for an invisible entity, e.g. a spawner. */
+  asset: IdSchema.optional(),
+  /** Drawn and collision size in pixels. The SDK picks a default if omitted. */
+  size: SizeSchema.optional(),
+  /** Collision shape (default `rect`). `none` never collides. */
+  body: z.enum(['rect', 'circle', 'none']).optional(),
+  behaviors: z.array(BehaviorSchema).max(10),
+});
+export type Entity = z.infer<typeof EntitySchema>;
+
+// ---------- Rules ----------
+
+export const WinRuleSchema = z.discriminatedUnion('type', [
+  /** Collect `count` copies of a collectible entity. */
+  z.strictObject({ type: z.literal('collect'), entity: IdSchema, count: z.int().min(1).max(999) }),
+  /** Touch the goal entity. */
+  z.strictObject({ type: z.literal('reach-goal'), entity: IdSchema }),
+  /** Stay alive for this long. */
+  z.strictObject({ type: z.literal('survive'), seconds: z.int().min(5).max(600) }),
+  /** Defeat `count` copies of an entity. */
+  z.strictObject({ type: z.literal('defeat'), entity: IdSchema, count: z.int().min(1).max(999) }),
+  /** Reach this score. */
+  z.strictObject({ type: z.literal('score'), points: z.int().min(1).max(100_000) }),
+]);
+export type WinRule = z.infer<typeof WinRuleSchema>;
+
+export const RulesSchema = z.strictObject({
+  /** Starting lives. Losing them all loses the game. Omit for no lives. */
+  lives: z.int().min(1).max(10).optional(),
+  /** Seconds per scene. Running out loses the game. Omit for no time limit. */
+  timeLimit: z.int().min(5).max(600).optional(),
+  /** How to win each scene. A scene can override it. Winning the last scene wins the game. */
+  win: WinRuleSchema,
+});
+export type Rules = z.infer<typeof RulesSchema>;
+
+// ---------- Scenes ----------
+
+export const SpawnSchema = z.discriminatedUnion('place', [
+  /** One copy at a point (the entity's center). */
+  z.strictObject({ place: z.literal('at'), entity: IdSchema, x: coord(), y: coord() }),
+  /** `count` copies at random (seeded) points inside `area` (default: the whole scene). */
+  z.strictObject({
+    place: z.literal('scatter'),
+    entity: IdSchema,
+    count: z.int().min(1).max(200),
+    area: AreaSchema.optional(),
+  }),
+]);
+export type Spawn = z.infer<typeof SpawnSchema>;
+
+/** Most tiles one scene's tile map may place. */
+export const MAX_TILES = 2000;
+
+/**
+ * A tile map: a grid of characters. Each character in `legend` places one copy of its entity
+ * centered in that cell; `.` and spaces are empty. Row 0 is the top.
+ */
+export const TileMapSchema = z.strictObject({
+  /** Cell size in pixels (cells are square). */
+  size: z.int().min(8).max(512),
+  /** Character → entity id, e.g. `{ "#": "ground", "*": "star" }`. */
+  legend: z.record(
+    z.string().regex(/^[^.\s]$/u, {
+      error: (issue) =>
+        `Invalid legend key ${JSON.stringify(issue.input)}. Use a single character other than "." and space (those mean empty).`,
+    }),
+    IdSchema,
+  ),
+  rows: z.array(z.string().max(400)).min(1).max(400),
+  /** Where the grid's top-left corner is in the world. Default (0, 0). */
+  origin: z
+    .strictObject({ x: z.number().min(0).max(WORLD_MAX), y: z.number().min(0).max(WORLD_MAX) })
+    .optional(),
+});
+export type TileMap = z.infer<typeof TileMapSchema>;
+
+/** One placed tile: which legend character, its entity, and its cell center. */
+export interface TileCell {
+  char: string;
+  entity: string;
+  row: number;
+  column: number;
+  x: number;
+  y: number;
+}
+
+/** Every tile a map places, row by row (characters not in the legend are skipped). */
+export function tileCells(tiles: TileMap): TileCell[] {
+  const cells: TileCell[] = [];
+  const ox = tiles.origin?.x ?? 0;
+  const oy = tiles.origin?.y ?? 0;
+  tiles.rows.forEach((line, row) => {
+    [...line].forEach((char, column) => {
+      const entity = Object.hasOwn(tiles.legend, char) ? tiles.legend[char] : undefined;
+      if (entity === undefined) return;
+      cells.push({
+        char,
+        entity,
+        row,
+        column,
+        x: ox + (column + 0.5) * tiles.size,
+        y: oy + (row + 0.5) * tiles.size,
+      });
+    });
+  });
+  return cells;
+}
+
+/**
+ * Level generation, run when the scene loads (seeded, so a seed always gives the same level).
+ * Gaps are worked out from the player's jump, so generated levels are always reachable.
+ */
+export const GenerateSchema = z.discriminatedUnion('type', [
+  /** A tower of platforms going up from the bottom (platformer). */
+  z.strictObject({
+    type: z.literal('platforms'),
+    /** A `solid` entity (usually `oneWay`). */
+    platform: IdSchema,
+    count: z.int().min(1).max(50),
+    /** Placed just above each platform. */
+    collectible: IdSchema.optional(),
+    /** Placed on the top platform. */
+    goal: IdSchema.optional(),
+  }),
+  /** Hazards along the ground, spaced to be jumped one at a time (auto-runner, platformer). */
+  z.strictObject({
+    type: z.literal('obstacles'),
+    /** A `hazard` entity. */
+    obstacle: IdSchema,
+    count: z.int().min(1).max(100),
+    /** Floats between obstacles at jump height. */
+    collectible: IdSchema.optional(),
+    /** Placed at the end of the course. */
+    goal: IdSchema.optional(),
+  }),
+]);
+export type Generate = z.infer<typeof GenerateSchema>;
+
+/** Movement behaviors that can jump (needed by both generators). */
+export const JUMPING_MOVEMENTS = ['platformer', 'auto-runner'] as const;
+
+export const SceneSchema = z.strictObject({
+  id: IdSchema,
+  /** World size. Defaults to the display size; make it bigger for a scrolling level. */
+  size: WorldSizeSchema.optional(),
+  /** Background layers, back to front. */
+  background: z
+    .array(
+      z.strictObject({
+        slot: IdSchema,
+        /** 0 = fixed to the screen, 1 = moves with the world. */
+        parallax: z.number().min(0).max(1).optional(),
+      }),
+    )
+    .max(5)
+    .optional(),
+  /** `music` slot to loop. */
+  music: IdSchema.optional(),
+  camera: z.strictObject({ follow: IdSchema }).optional(),
+  spawns: z.array(SpawnSchema).min(1).max(200),
+  /** A tile map placed after `spawns` (ground, platforms, walls, rows of stars...). */
+  tiles: TileMapSchema.optional(),
+  /** Level generation, run after `spawns` and `tiles`. */
+  generate: z.array(GenerateSchema).max(4).optional(),
+  /** Overrides `rules.win` for this scene. */
+  win: WinRuleSchema.optional(),
+  /** Short lines shown one after another when the scene starts (about 2.5 s each). */
+  intro: z.array(z.string().trim().min(1).max(80)).max(5).optional(),
+});
+export type Scene = z.infer<typeof SceneSchema>;
+
+// ---------- Script hooks ----------
+
+/** Limit hooks to one scene. All scenes if omitted. */
+const sceneFilter = () => IdSchema.optional();
+
+export const HookSchema = z.discriminatedUnion('on', [
+  /** When a scene starts. */
+  z.strictObject({ on: z.literal('start'), script: ScriptNameSchema, scene: sceneFilter() }),
+  /** Every fixed game step. Keep it cheap. */
+  z.strictObject({ on: z.literal('update'), script: ScriptNameSchema, scene: sceneFilter() }),
+  /** Every `seconds` of game time. */
+  z.strictObject({
+    on: z.literal('every'),
+    script: ScriptNameSchema,
+    seconds: seconds(),
+    scene: sceneFilter(),
+  }),
+  /** When an `a` touches a `b`. */
+  z.strictObject({ on: z.literal('collide'), script: ScriptNameSchema, a: IdSchema, b: IdSchema }),
+  /** When the player collects this collectible entity. */
+  z.strictObject({ on: z.literal('collect'), script: ScriptNameSchema, entity: IdSchema }),
+  /** When the player defeats this entity (stomp or blaster shot). */
+  z.strictObject({ on: z.literal('defeat'), script: ScriptNameSchema, entity: IdSchema }),
+  /** When the player loses a life. */
+  z.strictObject({ on: z.literal('life-lost'), script: ScriptNameSchema }),
+  z.strictObject({ on: z.literal('win'), script: ScriptNameSchema }),
+  z.strictObject({ on: z.literal('lose'), script: ScriptNameSchema }),
+]);
+export type Hook = z.infer<typeof HookSchema>;
+
+// ---------- Manifest ----------
+
+export const DisplaySchema = z.strictObject({
+  width: z.int().min(1).max(DISPLAY_MAX).optional(),
+  height: z.int().min(1).max(DISPLAY_MAX).optional(),
+  backgroundColor: ColorSchema.optional(),
+});
+
+/** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */
+export const DEFAULT_DISPLAY = { width: 720, height: 1280 } as const;
+
+/** The manifest's shape without cross-reference checks (see GameManifestSchema). */
+export const ManifestShapeSchema = z.strictObject({
+  manifestVersion: z.literal(MANIFEST_VERSION),
+  title: z.string().trim().min(1).max(40),
+  display: DisplaySchema.optional(),
+  /**
+   * The main touch control, as in the Game Spec. Keyboard and gamepad always work. Tilt is
+   * only switched on (and motion permission only asked for) when this is `tilt`.
+   */
+  controls: ControlSchemeSchema.optional(),
+  /** Where the HUD sits (default `top`). Use `bottom` when the top of the screen matters. */
+  hud: z.strictObject({ at: z.enum(['top', 'bottom']).optional() }).optional(),
+  assets: z.record(IdSchema, AssetSlotSchema),
+  entities: z.record(IdSchema, EntitySchema),
+  /** The entity the kid controls. */
+  player: IdSchema,
+  rules: RulesSchema,
+  /** Levels, played in order. */
+  scenes: z.array(SceneSchema).min(1).max(20),
+  hooks: z.array(HookSchema).max(50),
+});
+
+export type GameManifest = z.infer<typeof ManifestShapeSchema>;
+
+/** One problem found by {@link checkManifestReferences}. */
+export interface ManifestIssue {
+  path: (string | number)[];
+  message: string;
+}
+
+/**
+ * Checks what the shape alone can't: every referenced id exists and has the right kind, the
+ * player is set up correctly, and the rules fit together. Returns an empty list if all is well.
+ */
+export function checkManifestReferences(manifest: GameManifest): ManifestIssue[] {
+  const issues: ManifestIssue[] = [];
+  const add = (path: (string | number)[], message: string) => issues.push({ path, message });
+
+  const slotIds = Object.keys(manifest.assets);
+  const entityIds = Object.keys(manifest.entities);
+  const sceneIds = manifest.scenes.map((s) => s.id);
+  const hasLives = manifest.rules.lives !== undefined;
+
+  /** Checks that `id` names a slot of one of `kinds`. */
+  const checkSlot = (path: (string | number)[], id: string, kinds: readonly AssetSlotKind[]) => {
+    const slot = manifest.assets[id];
+    const wanted = kinds.length === 1 ? `a ${kinds[0]} slot` : `an image slot`;
+    if (!slot) {
+      const matching = slotIds.filter((s) => kinds.includes(manifest.assets[s]!.kind));
+      add(
+        path,
+        `Unknown asset slot ${JSON.stringify(id)}. ${suggestion(id, slotIds)}Add it to "assets" or use ${wanted}: ${quoteList(matching)}.`,
+      );
+    } else if (!kinds.includes(slot.kind)) {
+      add(
+        path,
+        `Asset slot ${JSON.stringify(id)} is a ${slot.kind} slot, but this needs ${wanted} (${kinds.join(', ')}).`,
+      );
+    }
+  };
+
+  /** Checks that `id` names an entity. Returns the entity if it exists. */
+  const checkEntity = (path: (string | number)[], id: string): Entity | undefined => {
+    const entity = manifest.entities[id];
+    if (!entity) {
+      add(
+        path,
+        `Unknown entity ${JSON.stringify(id)}. ${suggestion(id, entityIds)}Known entities: ${quoteList(entityIds)}.`,
+      );
+    }
+    return entity;
+  };
+
+  const hasBehavior = (entity: Entity, type: BehaviorType) =>
+    entity.behaviors.some((b) => b.type === type);
+
+  // --- Player ---
+  const player = checkEntity(['player'], manifest.player);
+  if (player) {
+    const moves = player.behaviors.filter((b) => isMovement(b.type));
+    if (moves.length === 0) {
+      add(
+        ['entities', manifest.player, 'behaviors'],
+        `The player needs exactly one movement behavior. Add one of: ${quoteList(MOVEMENT_BEHAVIORS)}.`,
+      );
+    }
+  }
+
+  // --- Entities and behaviors ---
+  for (const [id, entity] of Object.entries(manifest.entities)) {
+    const base = ['entities', id];
+    if (entity.asset !== undefined) checkSlot([...base, 'asset'], entity.asset, IMAGE_SLOT_KINDS);
+
+    const seen = new Set<BehaviorType>();
+    const moves = entity.behaviors.filter((b) => isMovement(b.type)).map((b) => b.type);
+    entity.behaviors.forEach((behavior, i) => {
+      const path = [...base, 'behaviors', i];
+      if (seen.has(behavior.type)) {
+        add(
+          path,
+          `Duplicate behavior ${JSON.stringify(behavior.type)}. Each entity can have each behavior once.`,
+        );
+      }
+      seen.add(behavior.type);
+
+      if (isMovement(behavior.type)) {
+        if (id !== manifest.player) {
+          add(
+            path,
+            `Only the player (${JSON.stringify(manifest.player)}) can have a movement behavior like ${JSON.stringify(behavior.type)}. To move other entities use "patrol", "chase", or a spawner's "velocity".`,
+          );
+        } else if (moves.length > 1 && moves.indexOf(behavior.type) > 0) {
+          add(
+            path,
+            `The player has more than one movement behavior (${moves.join(', ')}). Keep exactly one.`,
+          );
+        }
+      }
+
+      switch (behavior.type) {
+        case 'collectible':
+        case 'power-up':
+          if (id === manifest.player)
+            add(
+              path,
+              `The player can't be ${behavior.type === 'collectible' ? 'a collectible' : 'a power-up'}.`,
+            );
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          if (behavior.type === 'power-up' && behavior.effect === 'extra-life') {
+            if (!hasLives)
+              add(
+                [...path, 'effect'],
+                `"extra-life" needs lives. Set "rules.lives" or pick another effect.`,
+              );
+            if (behavior.seconds !== undefined)
+              add([...path, 'seconds'], `"extra-life" is instant; remove "seconds".`);
+          }
+          break;
+        case 'hazard':
+          if (id === manifest.player) add(path, `The player can't be a hazard.`);
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          if ((behavior.effect ?? 'lose-life') === 'lose-life' && !hasLives) {
+            add(
+              [...path, 'effect'],
+              `This hazard costs a life (the default "effect"), but the game has no lives. Set "rules.lives" or use "effect": "lose-game".`,
+            );
+          }
+          break;
+        case 'shoot':
+          checkSpawned([...path, 'projectile'], behavior.projectile);
+          break;
+        case 'blaster':
+          if (id !== manifest.player) {
+            add(path, `Only the player (${JSON.stringify(manifest.player)}) can have a "blaster".`);
+          }
+          checkSpawned([...path, 'projectile'], behavior.projectile);
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          break;
+        case 'defeatable':
+          if (id === manifest.player) add(path, `The player can't be "defeatable".`);
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          break;
+        case 'spawner':
+        case 'waves':
+          checkSpawned([...path, 'entity'], behavior.entity);
+          break;
+      }
+    });
+  }
+
+  /** Entities created by behaviors must exist and must not be the player. */
+  function checkSpawned(path: (string | number)[], target: string) {
+    if (target === manifest.player) {
+      add(path, `The player can't be spawned by a behavior; spawn it once per scene in "spawns".`);
+    } else {
+      checkEntity(path, target);
+    }
+  }
+
+  // --- Rules ---
+  const { rules } = manifest;
+  if (rules.timeLimit !== undefined && rules.win.type === 'survive') {
+    add(
+      ['rules', 'timeLimit'],
+      `"timeLimit" loses the game when time runs out, but the win rule is "survive". Remove one of them.`,
+    );
+  }
+
+  /** Checks a win rule against the entities a scene can produce. */
+  const checkWin = (path: (string | number)[], win: WinRule, scene: Scene) => {
+    if (win.type === 'survive' && rules.timeLimit !== undefined && path[0] === 'scenes') {
+      add(path, `"survive" can't be combined with "rules.timeLimit". Remove one of them.`);
+    }
+    if (win.type !== 'collect' && win.type !== 'reach-goal' && win.type !== 'defeat') return;
+    const entity = checkEntity([...path, 'entity'], win.entity);
+    if (!entity) return;
+    if (win.entity === manifest.player) {
+      add([...path, 'entity'], `The win target can't be the player.`);
+      return;
+    }
+    if (win.type === 'defeat' && !hasBehavior(entity, 'defeatable')) {
+      add(
+        [...path, 'entity'],
+        `To win by defeating ${JSON.stringify(win.entity)}, that entity needs a "defeatable" behavior (stomp or blaster shots).`,
+      );
+    }
+    if (win.type === 'collect' && !hasBehavior(entity, 'collectible')) {
+      add(
+        [...path, 'entity'],
+        `To win by collecting ${JSON.stringify(win.entity)}, that entity needs a "collectible" behavior.`,
+      );
+    }
+    if (!producedEntities(manifest, scene).has(win.entity)) {
+      add(
+        [...path, 'entity'],
+        `Scene ${JSON.stringify(scene.id)} can never be won: it has no ${JSON.stringify(win.entity)}. Spawn it in the scene or add a spawner for it.`,
+      );
+    }
+  };
+
+  // --- Scenes ---
+  const seenScenes = new Set<string>();
+  const display = {
+    width: manifest.display?.width ?? DEFAULT_DISPLAY.width,
+    height: manifest.display?.height ?? DEFAULT_DISPLAY.height,
+  };
+  manifest.scenes.forEach((scene, si) => {
+    const base = ['scenes', si];
+    if (seenScenes.has(scene.id))
+      add(
+        [...base, 'id'],
+        `Duplicate scene id ${JSON.stringify(scene.id)}. Scene ids must be unique.`,
+      );
+    seenScenes.add(scene.id);
+
+    const world = scene.size ?? display;
+    scene.background?.forEach((layer, li) =>
+      checkSlot([...base, 'background', li, 'slot'], layer.slot, ['background']),
+    );
+    if (scene.music !== undefined) checkSlot([...base, 'music'], scene.music, ['music']);
+
+    if (scene.tiles) {
+      const tiles = scene.tiles;
+      const tbase = [...base, 'tiles'];
+      for (const [char, entity] of Object.entries(tiles.legend)) {
+        const path = [...tbase, 'legend', char];
+        if (entity === manifest.player) {
+          add(
+            path,
+            `The player can't be placed by tiles; spawn it once in "spawns" with "place": "at".`,
+          );
+        } else {
+          checkEntity(path, entity);
+        }
+      }
+      const cells = tileCells(tiles);
+      if (cells.length > MAX_TILES) {
+        add(
+          [...tbase, 'rows'],
+          `The tile map places ${cells.length} tiles; the most is ${MAX_TILES}. Use bigger tiles or fewer of them.`,
+        );
+      }
+      const ox = tiles.origin?.x ?? 0;
+      const oy = tiles.origin?.y ?? 0;
+      const columns = Math.max(...tiles.rows.map((r) => [...r].length));
+      const gridW = ox + columns * tiles.size;
+      const gridH = oy + tiles.rows.length * tiles.size;
+      if (cells.length > 0 && (gridW > world.width || gridH > world.height)) {
+        add(
+          [...tbase, 'rows'],
+          `The tile map is ${gridW} x ${gridH} pixels (with its origin) but the scene is ${world.width} x ${world.height}. Make the scene bigger ("size") or the map smaller.`,
+        );
+      }
+      const used = new Set(cells.map((c) => c.char));
+      const unknown = [...new Set(tiles.rows.join('').replace(/[.\s]/gu, ''))].filter(
+        (c) => !used.has(c),
+      );
+      if (unknown.length > 0) {
+        add(
+          [...tbase, 'legend'],
+          `Characters ${quoteList(unknown)} appear in "rows" but not in "legend". Add them to the legend or use "." for empty.`,
+        );
+      }
+    }
+
+    scene.generate?.forEach((gen, gi) => {
+      const gpath = [...base, 'generate', gi];
+      const playerMove = manifest.entities[manifest.player]?.behaviors.find((b) =>
+        (JUMPING_MOVEMENTS as readonly string[]).includes(b.type),
+      );
+      if (!playerMove) {
+        add(
+          gpath,
+          `"${gen.type}" generation needs a player that can jump: use ${quoteList(JUMPING_MOVEMENTS)} movement.`,
+        );
+      }
+      const main = gen.type === 'platforms' ? gen.platform : gen.obstacle;
+      const mainKey = gen.type === 'platforms' ? 'platform' : 'obstacle';
+      const needs = gen.type === 'platforms' ? 'solid' : 'hazard';
+      const mainEntity = checkEntity([...gpath, mainKey], main);
+      if (mainEntity && !hasBehavior(mainEntity, needs)) {
+        add(
+          [...gpath, mainKey],
+          `${JSON.stringify(main)} needs a "${needs}" behavior to be used as a generated ${mainKey}.`,
+        );
+      }
+      if (main === manifest.player) add([...gpath, mainKey], `The player can't be generated.`);
+      for (const key of ['collectible', 'goal'] as const) {
+        const id = gen[key];
+        if (id === undefined) continue;
+        if (id === manifest.player) add([...gpath, key], `The player can't be generated.`);
+        else checkEntity([...gpath, key], id);
+      }
+    });
+
+    let playerSpawns = 0;
+    scene.spawns.forEach((spawn, pi) => {
+      const path = [...base, 'spawns', pi];
+      checkEntity([...path, 'entity'], spawn.entity);
+      if (spawn.place === 'at') {
+        if (spawn.entity === manifest.player) playerSpawns++;
+        if (spawn.x > world.width || spawn.y > world.height) {
+          add(
+            path,
+            `Spawn point (${spawn.x}, ${spawn.y}) is outside the scene (${world.width} x ${world.height}).`,
+          );
+        }
+      } else {
+        if (spawn.entity === manifest.player) {
+          add([...path, 'place'], `Spawn the player with "place": "at", not "scatter".`);
+        }
+        if (spawn.area && !areaInside(spawn.area, world)) {
+          add([...path, 'area'], `Area goes outside the scene (${world.width} x ${world.height}).`);
+        }
+      }
+    });
+    if (playerSpawns !== 1) {
+      add(
+        [...base, 'spawns'],
+        `Each scene must spawn the player (${JSON.stringify(manifest.player)}) exactly once with "place": "at"; this scene spawns it ${playerSpawns} times.`,
+      );
+    }
+
+    if (!scene.camera && (world.width > display.width || world.height > display.height)) {
+      add(
+        [...base, 'size'],
+        `Scene ${JSON.stringify(scene.id)} (${world.width} x ${world.height}) is bigger than the screen (${display.width} x ${display.height}) but has no camera, so part of it can never be seen. Add "camera": { "follow": ${JSON.stringify(manifest.player)} }.`,
+      );
+    }
+    if (scene.camera) {
+      const follow = scene.camera.follow;
+      if (
+        checkEntity([...base, 'camera', 'follow'], follow) &&
+        !scene.spawns.some((s) => s.entity === follow)
+      ) {
+        add(
+          [...base, 'camera', 'follow'],
+          `The camera follows ${JSON.stringify(follow)}, but this scene doesn't spawn it.`,
+        );
+      }
+    }
+
+    if (scene.win) checkWin([...base, 'win'], scene.win, scene);
+    else checkWin(['rules', 'win'], rules.win, scene);
+  });
+
+  // --- Hooks ---
+  manifest.hooks.forEach((hook, hi) => {
+    const path = ['hooks', hi];
+    switch (hook.on) {
+      case 'start':
+      case 'update':
+      case 'every':
+        if (hook.scene !== undefined && !sceneIds.includes(hook.scene)) {
+          add(
+            [...path, 'scene'],
+            `Unknown scene ${JSON.stringify(hook.scene)}. ${suggestion(hook.scene, sceneIds)}Known scenes: ${quoteList(sceneIds)}.`,
+          );
+        }
+        break;
+      case 'collide':
+        checkEntity([...path, 'a'], hook.a);
+        checkEntity([...path, 'b'], hook.b);
+        break;
+      case 'collect': {
+        const entity = checkEntity([...path, 'entity'], hook.entity);
+        if (entity && !hasBehavior(entity, 'collectible') && !hasBehavior(entity, 'power-up')) {
+          add(
+            [...path, 'entity'],
+            `${JSON.stringify(hook.entity)} can't be collected: it needs a "collectible" or "power-up" behavior.`,
+          );
+        }
+        break;
+      }
+      case 'defeat': {
+        const entity = checkEntity([...path, 'entity'], hook.entity);
+        if (entity && !hasBehavior(entity, 'defeatable')) {
+          add(
+            [...path, 'entity'],
+            `${JSON.stringify(hook.entity)} can't be defeated: it needs a "defeatable" behavior.`,
+          );
+        }
+        break;
+      }
+      case 'life-lost':
+        if (!hasLives)
+          add(
+            path,
+            `"life-lost" never fires because the game has no lives. Set "rules.lives" or remove this hook.`,
+          );
+        break;
+    }
+  });
+
+  return issues;
+}
+
+function isMovement(type: BehaviorType): boolean {
+  return (MOVEMENT_BEHAVIORS as readonly string[]).includes(type);
+}
+
+function areaInside(area: Area, world: { width: number; height: number }): boolean {
+  return area.x + area.width <= world.width && area.y + area.height <= world.height;
+}
+
+/** Entities a scene can contain: its spawns, plus anything their behaviors create. */
+function producedEntities(manifest: GameManifest, scene: Scene): Set<string> {
+  const found = new Set<string>();
+  const queue = [
+    ...scene.spawns.map((s) => s.entity),
+    ...(scene.tiles ? Object.values(scene.tiles.legend) : []),
+    ...(scene.generate ?? []).flatMap((g) => [
+      g.type === 'platforms' ? g.platform : g.obstacle,
+      ...(g.collectible ? [g.collectible] : []),
+      ...(g.goal ? [g.goal] : []),
+    ]),
+  ];
+  while (queue.length > 0) {
+    const id = queue.pop()!;
+    if (found.has(id)) continue;
+    found.add(id);
+    for (const b of manifest.entities[id]?.behaviors ?? []) {
+      if (b.type === 'shoot' || b.type === 'blaster') queue.push(b.projectile);
+      if (b.type === 'spawner' || b.type === 'waves') queue.push(b.entity);
+    }
+  }
+  return found;
+}
+
+/** A complete Game Manifest: valid shape and valid cross-references. */
+export const GameManifestSchema = ManifestShapeSchema.superRefine((manifest, ctx) => {
+  // Reference checks assume a well-formed manifest, and fixing the shape first gives
+  // the agent a shorter, clearer error list.
+  if (ctx.issues.length > 0) return;
+  for (const issue of checkManifestReferences(manifest)) {
+    ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+  }
+});
+
+/** Validates a Game Manifest. Each error is one line: `<path>: <problem>. <how to fix>`. */
+export function validateGameManifest(input: unknown): ValidationResult<GameManifest> {
+  return validateWith(GameManifestSchema, input);
+}
+
+/** Formats a {@link ManifestIssue} as one line, like {@link validateGameManifest} errors. */
+export function formatManifestIssue(issue: ManifestIssue): string {
+  return `${formatPath(issue.path)}: ${issue.message}`;
+}

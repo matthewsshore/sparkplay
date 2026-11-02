@@ -1,0 +1,29 @@
+{
+  "name": "collecting carrots adds to the score",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "save": "score",
+      "as": "before"
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "carrot"
+      }
+    },
+    {
+      "expect": "collected.carrot",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "expect": "score",
+      "op": ">",
+      "value": "$before"
+    }
+  ]
+}

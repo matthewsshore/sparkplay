@@ -1,0 +1,222 @@
+{
+  "manifestVersion": 1,
+  "title": "Birdie Balloons",
+  "controls": "tap",
+  "display": {
+    "backgroundColor": "#4dabf7"
+  },
+  "assets": {
+    "birdie": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ffe066"
+      }
+    },
+    "balloon": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ff6b6b"
+      }
+    },
+    "crow": {
+      "kind": "enemy",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#343a40"
+      }
+    },
+    "pebble": {
+      "kind": "hazard",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#868e96"
+      }
+    },
+    "golden-seed": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#fab005"
+      }
+    },
+    "sky": {
+      "kind": "background"
+    },
+    "clouds": {
+      "kind": "background"
+    }
+  },
+  "entities": {
+    "birdie": {
+      "asset": "birdie",
+      "size": {
+        "width": 60,
+        "height": 60
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "flying",
+          "flapStrength": 400,
+          "gravity": 850,
+          "speed": 260
+        }
+      ]
+    },
+    "balloon": {
+      "asset": "balloon",
+      "size": {
+        "width": 48,
+        "height": 60
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1
+        }
+      ]
+    },
+    "crow": {
+      "asset": "crow",
+      "size": {
+        "width": 70,
+        "height": 50
+      },
+      "behaviors": [
+        {
+          "type": "patrol",
+          "axis": "x",
+          "distance": 400,
+          "speed": 90
+        },
+        {
+          "type": "shoot",
+          "projectile": "pebble",
+          "every": 2.5,
+          "speed": 260,
+          "aim": "player"
+        }
+      ]
+    },
+    "pebble": {
+      "asset": "pebble",
+      "size": {
+        "width": 20,
+        "height": 20
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard"
+        }
+      ]
+    },
+    "golden-seed": {
+      "asset": "golden-seed",
+      "size": {
+        "width": 44,
+        "height": 44
+      },
+      "behaviors": [
+        {
+          "type": "power-up",
+          "effect": "double-points",
+          "seconds": 8
+        }
+      ]
+    }
+  },
+  "player": "birdie",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "collect",
+      "entity": "balloon",
+      "count": 10
+    }
+  },
+  "scenes": [
+    {
+      "id": "meadow-sky",
+      "background": [
+        {
+          "slot": "sky",
+          "parallax": 0
+        },
+        {
+          "slot": "clouds",
+          "parallax": 0.3
+        }
+      ],
+      "intro": ["Pop 10 balloons!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "birdie",
+          "x": 150,
+          "y": 700
+        },
+        {
+          "place": "scatter",
+          "entity": "balloon",
+          "count": 12,
+          "area": {
+            "x": 60,
+            "y": 300,
+            "width": 600,
+            "height": 800
+          }
+        },
+        {
+          "place": "at",
+          "entity": "golden-seed",
+          "x": 560,
+          "y": 1000
+        }
+      ]
+    },
+    {
+      "id": "windy-sky",
+      "background": [
+        {
+          "slot": "sky",
+          "parallax": 0
+        },
+        {
+          "slot": "clouds",
+          "parallax": 0.3
+        }
+      ],
+      "intro": ["Watch out for the crow!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "birdie",
+          "x": 150,
+          "y": 900
+        },
+        {
+          "place": "scatter",
+          "entity": "balloon",
+          "count": 14,
+          "area": {
+            "x": 60,
+            "y": 400,
+            "width": 600,
+            "height": 800
+          }
+        },
+        {
+          "place": "at",
+          "entity": "crow",
+          "x": 360,
+          "y": 280
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

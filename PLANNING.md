@@ -132,7 +132,7 @@ Once all three hold, Pixel offers to build and states its assumptions to the kid
 - **Sneak-peek mode:** time cap, first level only, sketch art, end card.
 - **Crash and error reporting.**
 - **Network lockdown.**
-- **Standard asset slots:** hero, enemies, collectibles, hazards, background layers, sfx, music and UI. Slots are designed so future **asset packs** (purchasable themed art and sound sets) drop into any game. The asset agent can also generate custom pieces in a pack's style.
+- **Standard asset slots:** hero, enemies, collectibles, hazards, terrain, background layers, sfx, music and UI. Slots are designed so future **asset packs** (purchasable themed art and sound sets) drop into any game. The asset agent can also generate custom pieces in a pack's style.
 
 **Assets.**
 - `assets-source/kenney/` holds individual Kenney packs (CC0 license, free for commercial use).
@@ -190,10 +190,73 @@ The report goes straight back to the coder agent.
 - **Phase 2:** mobile host app, sharing and friends, parent dashboard, app store review, public launch.
 - **Phase 3:** async then real-time multiplayer, premium graphics, asset packs, remixing others' shared games, and growing the SDK from patterns in custom code.
 
+## 10a. Phase 0 summary (2026-11-02)
+
+Phase 0 is built end to end and tested with fake models. What still needs a live run is listed
+below; nothing in this summary comes from a real model call yet.
+
+**What works**
+
+- **SDK:** deterministic fixed-step world (seeded RNG, step timers, input log and replay); movement
+  blocks (flying, platformer, top-down, tap-to-move, auto-runner); collisions and tiles; hazards,
+  enemies (patrol, chase, shoot, waves), spawners, power-ups, blasters and stomping; win and lose
+  rules, lives and time limits; HUD, sneak-peek mode with sketch art; asset slots and packs;
+  lockdown (CSP, no network); test API only in test builds; a custom Phaser build (~235 KB gzip
+  per game). The agent manual is checked against the SDK by a test.
+- **QA agent:** five layers (static, smoke, play, fairness, spec match) with replayable failures,
+  QA-written scenario tests from the spec, and a vision judge for checkpoint screenshots.
+- **Coder agent:** spec → manifest + scripts with a validation fix loop; the build loop (coder →
+  sandboxed QA → fix, at most 3 attempts) with cost and time per attempt; sneak-peek and launch
+  modes (launch extends the approved peek); edit mode (JSON Patch, locked-core guard); the edit
+  classifier with drift from the launch spec; a network-isolated sandbox.
+- **Benchmark:** 50 kid ideas and `pnpm bench` (drafter → peek → launch → summary).
+
+**Metrics**
+
+| Metric | Result | Target |
+| --- | --- | --- |
+| QA catches planted bugs (mutation testing) | **36 / 36 (100%)** | ≥ 95% |
+| QA wrongly fails good games | **0 / 30** QA runs on known-good games (6 reference games × 4 runs, plus a sneak-peek build of each), after fixing one false fail found this way (scenarios on sneak peeks) | < 10% |
+| QA time per game, all five layers | 12–15 s | - |
+| Benchmark ideas passing within 3 attempts | **not run** (needs `ANTHROPIC_API_KEY`) | ≥ 80% |
+| Sneak-peek build time | **not run**; QA's share is ~15 s per attempt | ≤ ~3 min |
+| Cost per sneak peek and per launch | **not run**; logged per attempt and summarized by `pnpm bench` | measured |
+| Unit and browser tests | 590+ passing (`pnpm check`) | - |
+
+**Risks**
+
+- **The model is unmeasured.** Pass rate, build time and cost are the core business numbers and
+  none is measured yet. The manual and prompts were written without a live model's feedback, so
+  expect a round of manual fixes after the first benchmark.
+- **The QA bots are simple.** Fairness thresholds were calibrated on 6 reference games and 36
+  mutations. New genres may produce false fails (the bot loses because it plays badly) or misses.
+  The "all three runs lost within 10 s" rule is deliberately conservative.
+- **Spec match is shallow offline.** Without the vision judge, "on-concept" isn't checked at all.
+  Placeholder art limits how much any judge can tell.
+- **Sandbox.** Network namespaces share the host's kernel and filesystem. That's fine for Phase 0
+  and not for production.
+- **Pixel doesn't exist yet.** The benchmark's one-shot drafter stands in, so redirect accuracy and
+  spec quality will change when Pixel is built.
+- **Two dependencies were added while the owner was offline** (`@anthropic-ai/sdk`; Playwright was
+  already planned), plus decisions in the log marked for review.
+
+**Recommendations for Phase 1**
+
+1. Run `pnpm bench` first and fix what it shows (manual clarity, SDK gaps, QA false fails) before
+   building new features. Repeat until ≥ 80% pass.
+2. Mine the benchmark's generated scripts for repeated patterns and turn them into SDK blocks.
+3. Choose a hosted sandbox (microVMs) before any untrusted traffic.
+4. Build Pixel with the edit classifier and redirect rules from day one. Tune drift weights on real
+   kid requests.
+5. Keep cost tracking per sneak peek, launch and edit (already logged) and set quotas from the
+   measured numbers.
+6. Add human review of a sample of passing games to calibrate the vision judge and the fairness
+   thresholds.
+
 ## 11. Open decisions
 
 - Orchestrator: Temporal vs. Inngest
-- Sandbox provider for the coder agent
+- Sandbox provider for the coder agent in production (Phase 0 uses Linux network namespaces; see the decisions log)
 - Image and sound generation providers
 - Exact sneak-peek limits and edit allowances per tier
 - Final product and agent names
@@ -215,3 +278,54 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | `createGame` returns a `SparkGame` handle, not the Phaser game | Games only use what the SDK exposes |
 | 2026-11-01 | Game Spec core uses enums for movement/controls and typed win/lose conditions; flavor adds title, difficulty, collectibles and hazards | A valid spec only asks for what the SDK can build; Pixel's readiness check can be code |
 | 2026-11-01 | Two spec schemas: complete (`GameSpec`) and draft (`GameSpecDraft`, core optional) | Pixel's living spec is incomplete until the readiness check passes |
+| 2026-11-01 | Manifest refers to everything by id (asset slots, entities, scenes, script function names); no file paths anywhere | Asset packs stay swappable; scripts are registered functions, so static QA can check them |
+| 2026-11-01 | Manifest validation includes cross-reference checks, which run only after the shape is valid; errors are one line with path, problem and fix ("did you mean") | The coder agent fixes errors from the message alone; shorter error lists |
+| 2026-11-01 | Added a `terrain` asset slot kind (ground, walls, platforms) to the standard slots | Platforms didn't fit any existing kind |
+| 2026-11-01 | Rules are `lives`, `timeLimit` and one `win` rule; scenes are levels played in order and can override `win` | Simple enough for the coder agent; covers every win/lose type in the spec |
+| 2026-11-01 | The simulation (`World`, fixed 60 Hz steps) is plain TypeScript with no Phaser; Phaser only draws it. Blocks implement their own simple physics rather than Phaser Arcade | Determinism independent of frame rate, runs headless in Node for unit tests and fast QA |
+| 2026-11-01 | `createGame` takes a manifest and validates it at load (zod ships in the game bundle) | Invalid manifests fail early with readable errors in smoke tests; cost ~32 KB gzip |
+| 2026-11-01 | Script functions are passed to `createGame` by name; missing ones fail at load | Hooks never point at files; static QA can check names |
+| 2026-11-01 | Input reaches the simulation only as named actions applied at a step (`world.setInput`); the world records changes into an input log, and `replay` re-runs seed + log | A run is fully described by seed + input log, independent of frame timing |
+| 2026-11-01 | Timers are step-based and cleared on scene change; scripts get time, RNG, timers and input only through the script context | One deterministic source for each; nothing for game code to reach around |
+| 2026-11-01 | Determinism lint rules live in `packages/qa` (`gameLintConfig`) and apply to `games/**/src` | Same rules for reference games and static QA of generated games |
+| 2026-11-01 | Five standard input actions (`left` `right` `up` `down` `primary`) plus a pointer position, sampled once per step; swipes are one-step direction presses; Phaser's input is disabled | Every game works on phone and desktop with no per-game input code; blocks only read actions |
+| 2026-11-01 | Manifest gets an optional `controls` field (spec's control schemes); tilt is only enabled for `tilt` | Avoids an iOS motion-permission prompt in games that don't tilt; additive, non-breaking |
+| 2026-11-01 | Test API is gated by a build-time `__SPARK_TEST__` define (true only for `vite build --mode test`); a test builds a real game both ways and checks the production bundle has none of it | Bundler drops the code entirely; proof runs with `pnpm test` |
+| 2026-11-01 | Test API adds synchronous `step(n)`; cheats and teleports apply on the next step and are recorded in the input log | QA runs as fast as possible and every test run, cheats included, replays exactly |
+| 2026-11-01 | Placeholder art is generated at runtime from slot kind + slot id (shape per kind, palette color by hash), overridable by the manifest's `placeholder` | Games run with zero assets; similar slots still look different |
+| 2026-11-01 | Asset packs map slot id → URL; only relative paths and `data:` URLs are accepted; missing or broken files fall back to placeholders | Packs stay swappable, no external hosts (lockdown), a bad asset never breaks a game |
+| 2026-11-01 | Rules run in the world each step: contacts → hooks → win/lose; collected counts are per scene, score and lives per game; winning a scene loads the next; the world freezes when won or lost | Simple, deterministic, and matches the spec's win/lose types |
+| 2026-11-01 | 1.5 s of invulnerability after losing a life | Standing in a hazard shouldn't drain all lives at once; fair for young kids |
+| 2026-11-01 | Player movement and solid collisions are our own simple physics (axis-separated boxes, sub-stepped), in the world | Deterministic; small enough to test fully |
+| 2026-11-01 | Touch controls: flying taps fly toward the finger; platformer jumps on a tap above the hero and walks toward a held finger | Every game works on phones without on-screen buttons |
+| 2026-11-01 | The fixed-step loop uses Phaser's raw frame time and Phaser's frame-time smoothing is off | Smoothed time made games run at 1/3 speed at 20 fps |
+| 2026-11-01 | The SDK draws the HUD and end screen from the manifest's rules (no per-game HUD code) | Consistent, readable for pre-readers (icons + numbers), nothing for the coder agent to get wrong |
+| 2026-11-01 | Play again swaps in a fresh World (new seed unless createGame got one); restart needs a new press after ~0.75 s | No state leaks between runs; kids still tapping don't skip the end screen |
+| 2026-11-01 | `@sparkplay/sdk/headless` entry: everything but Phaser and `createGame` | Games, QA bots and replays run in Node; a test proves it never imports Phaser |
+| 2026-11-01 | Spawner and patrol were pulled forward from week 2 | Dragon Star Dash needs them to be playable as specced |
+| 2026-11-02 | The camera lives in the world (eased follow, clamped to the scene); Phaser only shows its view; touches are converted to world pixels with it; scenes bigger than the screen must have a camera | Deterministic replays; the coder agent can't make unreachable areas |
+| 2026-11-02 | Tile maps (text grids) and seeded level generators (platform towers, obstacle courses) with gaps derived from the player's jump | Easier for the coder agent to write levels; generated levels are always reachable |
+| 2026-11-02 | Defeating enemies: `defeatable` (stomp from above and/or blaster shots) and a player `blaster` that auto-fires | No extra button for kids; makes `defeat` goals winnable |
+| 2026-11-02 | Sounds, sparkle bursts and music changes are world "events" the renderer drains each frame (outputs, not state); sfx slots without files beep; text only from the manifest (`intro`) or scripts (`say`) | Determinism unaffected; feedback with zero assets; no free text |
+| 2026-11-02 | Script memory lives in `context.state` (per run); lint bans top-level let/var in games | Play again and replays always start clean |
+| 2026-11-02 | Sneak peek is a createGame option (not a manifest field): first scene only, time cap 30–120 s, sketch art, `peek-over` status, host notified by callback + postMessage | The same manifest builds both the peek and the launch |
+| 2026-11-02 | Audio pipeline uses the system ffmpeg: OGG (Vorbis) + M4A (AAC) at -16 LUFS, license files copied, audio-index.json | No npm dependency; M4A covers Safari; even loudness across packs |
+| 2026-11-02 | Error reports leave the game only via postMessage to the host frame (plus console and an `onError` callback); script errors are skipped so the game keeps running; stop after 50 | Respects network lockdown; kids keep playing; reports are replayable (seed + input log) |
+| 2026-11-02 | Lockdown = runtime shims (own-origin + data:/blob: only for fetch/XHR; WebSocket, EventSource, WebRTC, sendBeacon, window.open blocked) + a CSP meta tag in every game page | Phaser can still load asset packs; the browser enforces it even if JS is bypassed |
+| 2026-11-02 | Agent manual split into README, rules, manifest guide, blocks, API and examples; a test checks every block/hook/option/context member is documented | The coder agent reads it in order; the manual can't silently fall behind the SDK |
+| 2026-11-02 | Asset packs are bundled: the asset pipeline writes `src/asset-pack.json` (slot → relative file) and `main.ts` passes it to `createGame` | No runtime fetch (no 404 console errors, works offline), and the pack is part of each immutable version |
+| 2026-11-02 | `pnpm qa` builds the QA package (tsc) and runs it from dist; layers are modules with run(context); a manifest check runs first; a crashing layer becomes a blocker | No TS runner dependency; QA never crashes silently |
+| 2026-11-02 | Smoke QA: test build served locally, Playwright Chromium at 390x844 with touch; errors grouped and listed first; speed judged by game steps per second (software rendering makes fps low); input judged by comparing player paths with and without held keys | Reliable in CI; root causes first; catches brief effects like a runner's jump |
+| 2026-11-02 | Play bots run inside the page through window.__spark (synchronous step()), with real scripts; one real run and one invincible run per game; runs are kept for the fairness layer | Fast (a 90 s game in seconds), exercises the shipped build, one source of truth for fairness |
+| 2026-11-02 | Scenario tests are JSON step lists (do / expect / save) run in the page, validated per step with readable errors | Safe for the QA agent to write (no code execution); easy to read and replay |
+| 2026-11-02 | Custom Phaser build vendored in the SDK (phaser-core + the SDK's game objects; types from the phaser package); static-QA bundle limit 300 KB gzip | Games went from ~362 KB to ~242 KB gzip; the limit leaves ~25% for game code |
+| 2026-11-02 | Coder agent uses the official `@anthropic-ai/sdk` 0.135.0 (newest release older than two weeks), model `claude-opus-5-5`, adaptive thinking, server-side refusal fallbacks; answers are fenced JSON + TS parsed and validated locally with a fix loop | Official SDK per Anthropic guidance; the manifest schema is too rich for strict structured outputs, and the readable validation errors make the fix loop work. **New dependency added while the owner was offline: please review.** |
+| 2026-11-02 | Sandbox for Phase 0: Linux network namespaces (`unshare -rn`, loopback only), an env allow-list that never passes keys or tokens, and a time limit that kills the whole process group. The build and the whole QA run (Vite, Playwright) run inside it. A `Sandbox` interface lets a hosted provider replace it (recommendation for production: Firecracker microVMs, e.g. via a managed sandbox service, so untrusted builds don't share a kernel or filesystem with the host) | No new dependency or account needed; proven to block the internet while QA serves the game to its own browser. Shared filesystem and kernel are acceptable for Phase 0 (our own agent's output, run on dev machines/CI), not for production. **Production provider still needs the owner's choice.** |
+| 2026-11-02 | Spec scenarios: the QA agent writes 3–8 JSON scenarios from the Game Spec plus a short "game facts" list (entity ids, scenes, rules; no scripts, no coder conversation), validated against the manifest's entity ids with one fix round. Written once per build, rewritten only if a rebuild renames an entity they use; a writer failure doesn't block the build. The writer lives in `packages/qa` and takes any model client, so QA has no model SDK dependency | Tests check the kid's promises, not the coder's choices; JSON keeps QA-written tests safe; stable tests across fix attempts make retries comparable |
+| 2026-11-02 | Edit mode answers are a JSON Patch (RFC 6902, own ~100-line implementation, no dependency) against the launched manifest, at most 40 operations, plus a full scripts.ts only when scripts change. A guard rejects changes to the locked core (player, movement, controls, win types, presence of lives/time limit). Fixes are complete patches against the launched manifest, so every edit is one reviewable patch | Small, auditable edits; the locked core is enforced in code, not just in the prompt; one patch per version fits versioning and undo |
+| 2026-11-02 | Edit classifier: a model only translates the kid's request into a Game Spec patch (or flags it, or says "different game"); the category is decided in code from the changed fields. Drift = weighted share of the spec that differs from the launch spec (setting, characters and items weigh most); drift ≥ 0.5 or any locked-core change = new game. Unparseable requests are flagged for a person | Deterministic and testable; the model can't talk its way past the locked core; follows "when unsure, flag it". Weights and threshold are first guesses to tune with real requests |
+| 2026-11-02 | Fairness layer: static checks from the manifest (target counts vs. spawners, platformer jump reachability, runner obstacles vs. jump), a cheats-on run that must win, a no-input run that must not win within 3 s, and cheats-off runs on 3 seeds that must not *all* be lost within 10 s | Static checks give exact, fixable messages; "all runs within 10 s" separates broken games (lose the same way every time) from hard ones (Dragon Star Dash's bot loses after 8–19 s); catches the original Jelly Jump bug |
+| 2026-11-02 | Spec match is split: deterministic checks inside QA (invisible entities, blank screens, player/things contrast measured on the inner box so placeholder outlines don't count) and a vision judge run by the build loop outside the sandbox (the sandbox has no network or secrets). Unreadable verdicts are minor, never a fail | Blank and invisible games are caught without a model; the vision model only judges what needs eyes; QA stays sandboxable |
+| 2026-11-02 | Benchmark drafts specs with a one-shot "Pixel stand-in" prompt (idea → Game Spec or redirect) because Pixel isn't built in Phase 0; ideas expected to be redirected are never built, even if the drafter misses them | Lets the benchmark measure the build pipeline end to end now; redirect accuracy is measured separately. Real Pixel conversations will be better than one shot |
+| 2026-11-02 | Phase 1 started alongside the Phase 0 benchmark (owner's call: no time to test games for a while). Stack: Next.js (App Router) + React + Tailwind in `apps/web`; Postgres + Drizzle, with embedded PGlite for dev and tests; a dev sign-in stub behind an auth interface until a real provider and parental consent are chosen | Matches the planned Vercel hosting; everything runs locally with no accounts or keys; real auth waits for the privacy lawyer |
+| 2026-11-02 | The model client reads `SPARKPLAY_ANTHROPIC_API_KEY` first (with the public API as base URL unless `SPARKPLAY_ANTHROPIC_BASE_URL` is set), then falls back to the SDK defaults (`ANTHROPIC_API_KEY`, `ant auth`) | Claude Code cloud sessions drop a user-set `ANTHROPIC_API_KEY` and point `ANTHROPIC_BASE_URL` at their own endpoint, so live runs there need our own variable names |

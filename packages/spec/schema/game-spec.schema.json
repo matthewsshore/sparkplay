@@ -1,0 +1,828 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "specVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "core": {
+      "type": "object",
+      "properties": {
+        "hero": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "kid",
+                    "assumed"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "source",
+                "locked"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "kid",
+                    "assumed"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "source",
+                "locked"
+              ],
+              "additionalProperties": false
+            },
+            "look": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "kid",
+                    "assumed"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "source",
+                "locked"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "additionalProperties": false
+        },
+        "goal": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "movement": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "flying",
+                "platformer",
+                "top-down",
+                "auto-runner",
+                "tap-to-move"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "controls": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "tap",
+                "swipe",
+                "tilt",
+                "drag",
+                "buttons"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "win": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "collect"
+                    },
+                    "target": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "target",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "reach-goal"
+                    },
+                    "target": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "survive"
+                    },
+                    "seconds": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 600
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "defeat"
+                    },
+                    "target": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "target",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "score"
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "lose": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "lives"
+                    },
+                    "lives": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "loseLifeOn": {
+                      "minItems": 1,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "lives",
+                    "loseLifeOn"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "timer"
+                    },
+                    "seconds": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 600
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "none"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hero",
+        "goal",
+        "movement",
+        "controls",
+        "win",
+        "lose"
+      ],
+      "additionalProperties": false
+    },
+    "flavor": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "setting": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "artStyle": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "music": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "difficulty": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "collectibles": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "points": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "hazards": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "enemies": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "behavior": {
+                    "type": "string",
+                    "enum": [
+                      "patrol",
+                      "chase",
+                      "shoot",
+                      "waves"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name",
+                  "behavior"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "powerUps": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "effect": {
+                    "type": "string",
+                    "enum": [
+                      "speed",
+                      "shield",
+                      "magnet",
+                      "extra-life",
+                      "double-points",
+                      "big-jump"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "effect"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
+        "levels": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "progression": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "notes": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "kid",
+              "assumed"
+            ]
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "source",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "specVersion",
+    "core",
+    "flavor",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "title": "Sparkplay Game Spec"
+}

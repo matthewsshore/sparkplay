@@ -1,0 +1,90 @@
+export { coderSystemPrompt, generateGame, type CoderOptions, type CoderResult } from './coder.js';
+export { loadManual, repoRoot } from './manual.js';
+export {
+  addUsage,
+  AnthropicModelClient,
+  costOf,
+  DEFAULT_MODEL,
+  emptyUsage,
+  FakeModelClient,
+  ModelRefusalError,
+  PRICES,
+  trackCost,
+  type ModelClient,
+  type ContentBlock,
+  type ModelMessage,
+  type ModelRequest,
+  type ModelResponse,
+  type Usage,
+} from '@sparkplay/model';
+export {
+  buildRequestText,
+  fixRequestText,
+  MAX_QA_FAILURES,
+  parseAnswer,
+  qaFixRequestText,
+  type BuildMode,
+  type ParsedAnswer,
+} from './prompt.js';
+export { gameId, writeGame, type WrittenGame } from './writer.js';
+export {
+  defaultSandbox,
+  NetnsSandbox,
+  ProcessSandbox,
+  sandboxEnv,
+  type Sandbox,
+  type SandboxResult,
+  type SandboxRunOptions,
+} from './sandbox.js';
+export {
+  qaCommand,
+  runQaInSandbox,
+  type SandboxQaOptions,
+  type SandboxQaResult,
+} from './run-qa.js';
+export {
+  buildGameFromSpec,
+  sandboxQaRunner,
+  type AttemptLog,
+  type BuildOptions,
+  type BuildResult,
+  type QaRunner,
+} from './build-loop.js';
+export {
+  checkEdit,
+  editGame,
+  editRequestText,
+  lockedChanges,
+  lockedCore,
+  MAX_EDIT_OPS,
+  parseEditAnswer,
+  type EditAttemptLog,
+  type EditOptions,
+  type EditResult,
+  type LaunchedGame,
+  type ParsedEdit,
+} from './edit.js';
+export { applyPatch, parsePointer, validatePatch, type PatchOp } from '@sparkplay/spec';
+export {
+  classifierRequestText,
+  classifyEditRequest,
+  CLASSIFIER_ROLE,
+  type RequestCategory,
+  type RequestClassification,
+} from './classifier.js';
+export { draftSpec, DRAFTER_ROLE, type DraftResult } from './drafter.js';
+export {
+  loadIdeas,
+  resultsMarkdown,
+  runBenchmark,
+  runIdea,
+  STAGES,
+  summarize,
+  type BenchOptions,
+  type BenchSummary,
+  type Idea,
+  type IdeaResult,
+  type Outcome,
+  type Stage,
+  type StageResult,
+} from './bench.js';

@@ -1,0 +1,206 @@
+{
+  "manifestVersion": 1,
+  "title": "Cat vs. Broccoli",
+  "controls": "drag",
+  "assets": {
+    "cat": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#f2a65a"
+      }
+    },
+    "broccoli": {
+      "kind": "enemy",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#3fa34d"
+      }
+    },
+    "fish-snack": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#7ec8e3"
+      }
+    },
+    "catnip": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#b5e48c"
+      }
+    },
+    "kitchen-floor": {
+      "kind": "background"
+    },
+    "eat-me": {
+      "kind": "sfx"
+    },
+    "munch": {
+      "kind": "sfx"
+    },
+    "silly-tune": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "cat": {
+      "asset": "cat",
+      "size": {
+        "width": 72,
+        "height": 72
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "top-down",
+          "speed": 280
+        }
+      ]
+    },
+    "broccoli": {
+      "asset": "broccoli",
+      "size": {
+        "width": 56,
+        "height": 64
+      },
+      "behaviors": [
+        {
+          "type": "hazard",
+          "sfx": "eat-me"
+        },
+        {
+          "type": "chase",
+          "speed": 110
+        }
+      ]
+    },
+    "fish-snack": {
+      "asset": "fish-snack",
+      "size": {
+        "width": 44,
+        "height": 44
+      },
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 5,
+          "sfx": "munch"
+        }
+      ]
+    },
+    "catnip": {
+      "asset": "catnip",
+      "size": {
+        "width": 48,
+        "height": 48
+      },
+      "behaviors": [
+        {
+          "type": "power-up",
+          "effect": "speed",
+          "seconds": 5
+        }
+      ]
+    },
+    "broccoli-waves": {
+      "behaviors": [
+        {
+          "type": "waves",
+          "entity": "broccoli",
+          "waves": [
+            {
+              "count": 3,
+              "every": 0.5
+            },
+            {
+              "count": 5,
+              "every": 0.4
+            },
+            {
+              "count": 8,
+              "every": 0.3
+            }
+          ],
+          "pause": 6,
+          "area": {
+            "x": 0,
+            "y": 0,
+            "width": 720,
+            "height": 120
+          },
+          "repeat": true
+        }
+      ]
+    },
+    "snack-spawner": {
+      "behaviors": [
+        {
+          "type": "spawner",
+          "entity": "fish-snack",
+          "every": 4,
+          "max": 3,
+          "area": {
+            "x": 60,
+            "y": 200,
+            "width": 600,
+            "height": 960
+          }
+        }
+      ]
+    }
+  },
+  "player": "cat",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "survive",
+      "seconds": 60
+    }
+  },
+  "scenes": [
+    {
+      "id": "kitchen",
+      "background": [
+        {
+          "slot": "kitchen-floor"
+        }
+      ],
+      "music": "silly-tune",
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "cat",
+          "x": 360,
+          "y": 1000
+        },
+        {
+          "place": "at",
+          "entity": "broccoli-waves",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "place": "at",
+          "entity": "snack-spawner",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "place": "at",
+          "entity": "catnip",
+          "x": 600,
+          "y": 700
+        }
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "on": "every",
+      "seconds": 8,
+      "script": "broccoliSaysEatMe"
+    }
+  ]
+}

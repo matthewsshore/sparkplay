@@ -1,0 +1,177 @@
+{
+  "manifestVersion": 1,
+  "title": "Fish Feast",
+  "controls": "tap",
+  "display": {
+    "backgroundColor": "#0c4a6e"
+  },
+  "assets": {
+    "fish": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#ff922b"
+      }
+    },
+    "bubble": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#a5d8ff"
+      }
+    },
+    "pearl": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#f8f9fa"
+      }
+    },
+    "jelly": {
+      "kind": "hazard",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#f783ac"
+      }
+    },
+    "sea": {
+      "kind": "background"
+    }
+  },
+  "entities": {
+    "fish": {
+      "asset": "fish",
+      "size": {
+        "width": 70,
+        "height": 50
+      },
+      "behaviors": [
+        {
+          "type": "tap-to-move",
+          "speed": 340
+        }
+      ]
+    },
+    "bubble": {
+      "asset": "bubble",
+      "size": {
+        "width": 36,
+        "height": 36
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1
+        }
+      ]
+    },
+    "pearl": {
+      "asset": "pearl",
+      "size": {
+        "width": 30,
+        "height": 30
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 5
+        }
+      ]
+    },
+    "jelly": {
+      "asset": "jelly",
+      "size": {
+        "width": 60,
+        "height": 60
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard",
+          "effect": "lose-game"
+        },
+        {
+          "type": "patrol",
+          "axis": "y",
+          "distance": 400,
+          "speed": 70
+        }
+      ]
+    },
+    "bubbler": {
+      "behaviors": [
+        {
+          "type": "spawner",
+          "entity": "bubble",
+          "every": 0.6,
+          "max": 10,
+          "area": {
+            "x": 60,
+            "y": 260,
+            "width": 600,
+            "height": 900
+          }
+        }
+      ]
+    }
+  },
+  "player": "fish",
+  "rules": {
+    "timeLimit": 45,
+    "win": {
+      "type": "score",
+      "points": 40
+    }
+  },
+  "scenes": [
+    {
+      "id": "reef",
+      "background": [
+        {
+          "slot": "sea"
+        }
+      ],
+      "intro": ["Tap where to swim. Score 40 before time runs out!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "fish",
+          "x": 360,
+          "y": 1100
+        },
+        {
+          "place": "at",
+          "entity": "bubbler",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "place": "scatter",
+          "entity": "pearl",
+          "count": 3,
+          "area": {
+            "x": 60,
+            "y": 260,
+            "width": 600,
+            "height": 900
+          }
+        },
+        {
+          "place": "at",
+          "entity": "jelly",
+          "x": 180,
+          "y": 700
+        },
+        {
+          "place": "at",
+          "entity": "jelly",
+          "x": 540,
+          "y": 640
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

@@ -1,0 +1,225 @@
+{
+  "manifestVersion": 1,
+  "title": "Bunny Garden Dash",
+  "controls": "drag",
+  "display": {
+    "backgroundColor": "#2f6b3a"
+  },
+  "assets": {
+    "bunny": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#f1f3f5"
+      }
+    },
+    "carrot": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#ff922b"
+      }
+    },
+    "hedgehog": {
+      "kind": "hazard",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#8d6e63"
+      }
+    },
+    "clover": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#69db7c"
+      }
+    },
+    "lawn": {
+      "kind": "background",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#2f6b3a"
+      }
+    },
+    "crunch": {
+      "kind": "sfx"
+    },
+    "ouch": {
+      "kind": "sfx"
+    },
+    "sparkle": {
+      "kind": "sfx"
+    },
+    "garden-tune": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "bunny": {
+      "asset": "bunny",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "top-down",
+          "speed": 300
+        }
+      ]
+    },
+    "carrot": {
+      "asset": "carrot",
+      "size": {
+        "width": 44,
+        "height": 44
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1,
+          "sfx": "crunch"
+        }
+      ]
+    },
+    "hedgehog": {
+      "asset": "hedgehog",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard",
+          "sfx": "ouch"
+        },
+        {
+          "type": "patrol",
+          "axis": "x",
+          "distance": 300,
+          "speed": 110
+        }
+      ]
+    },
+    "hedgehog-up": {
+      "asset": "hedgehog",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard",
+          "sfx": "ouch"
+        },
+        {
+          "type": "patrol",
+          "axis": "y",
+          "distance": 300,
+          "speed": 90
+        }
+      ]
+    },
+    "clover": {
+      "asset": "clover",
+      "size": {
+        "width": 48,
+        "height": 48
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "power-up",
+          "effect": "magnet",
+          "seconds": 8,
+          "sfx": "sparkle"
+        }
+      ]
+    },
+    "carrot-patch": {
+      "behaviors": [
+        {
+          "type": "spawner",
+          "entity": "carrot",
+          "every": 1.5,
+          "max": 6,
+          "area": {
+            "x": 100,
+            "y": 280,
+            "width": 520,
+            "height": 860
+          }
+        }
+      ]
+    }
+  },
+  "player": "bunny",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "collect",
+      "entity": "carrot",
+      "count": 20
+    }
+  },
+  "scenes": [
+    {
+      "id": "garden",
+      "background": [
+        {
+          "slot": "lawn"
+        }
+      ],
+      "music": "garden-tune",
+      "intro": ["Hop hop!", "Collect 20 carrots. Watch out for hedgehogs!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "bunny",
+          "x": 360,
+          "y": 1120
+        },
+        {
+          "place": "scatter",
+          "entity": "carrot",
+          "count": 6,
+          "area": {
+            "x": 100,
+            "y": 280,
+            "width": 520,
+            "height": 860
+          }
+        },
+        {
+          "place": "at",
+          "entity": "hedgehog",
+          "x": 360,
+          "y": 520
+        },
+        {
+          "place": "at",
+          "entity": "hedgehog-up",
+          "x": 160,
+          "y": 760
+        },
+        {
+          "place": "at",
+          "entity": "clover",
+          "x": 600,
+          "y": 320
+        },
+        {
+          "place": "at",
+          "entity": "carrot-patch",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

@@ -1,0 +1,27 @@
+{
+  "name": "surviving 60 seconds wins",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "do": "wait",
+      "seconds": 59
+    },
+    {
+      "expect": "status",
+      "op": "==",
+      "value": "playing"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "expect": "status",
+      "op": "==",
+      "value": "won"
+    }
+  ]
+}

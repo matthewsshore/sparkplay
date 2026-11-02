@@ -4,6 +4,7 @@ assets-source/
 # Dependencies and build output
 node_modules/
 dist/
+dist-test/
 coverage/
 *.tsbuildinfo
 
@@ -14,3 +15,5 @@ coverage/
 
 # OS / editor
 .DS_Store
+.qa/
+games/generated/

@@ -24,6 +24,8 @@ packages/
   sdk/           Game runtime: building blocks, input layer, determinism, test API
   qa/            QA agent: static, smoke, play, win/fairness, spec-match checks
   coder-agent/   Spec -> game code loop (added in week 4)
+  model/         Model client (Claude via the official SDK), fake for tests, cost tracking
+  pixel/         Pixel: the designer agent kids talk to (living spec, readiness, safety)
 games/
   reference/     Hand-built reference games (also used as agent examples)
 benchmark/
@@ -40,9 +42,17 @@ docs/
 - `pnpm typecheck`: type-check all packages, including test files
 - `pnpm lint`: ESLint (type-aware) across the repo
 - `pnpm format` / `pnpm format:check`: Prettier (root planning docs are excluded)
+- `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
-- `pnpm qa --game <path>`: run the full QA agent on one game and print the report
-- `pnpm bench`: run the benchmark set and summarize results
+- `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
+- `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
+- `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
+- `pnpm qa:mutation`: break reference games in 36 ways and measure QA's catch rate (writes `docs/qa/mutation-results.md`)
+- `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`). Output in `games/generated/`
+- `pnpm coder --edit <game> --request "<edit>" [--spec <spec.json>]`: edit mode, patches a launched game and re-runs QA
+- `pnpm bench [--only id,id] [--stages sneak-peek,launch] [--parallel 2]`: run the benchmark ideas through drafter → sneak peek → launch and write `benchmark/RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
+- `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
+- `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
 ## Rules that must always hold
 
@@ -68,6 +78,7 @@ docs/
 **Keep the agent manual in sync.**
 - Any change to a public SDK API must update `docs/agent-manual` in the same task.
 - The coder agent only knows what the manual says.
+- `packages/sdk/src/manual.test.ts` fails if a behavior, hook, win rule, `createGame` option or script context member is missing from the manual.
 
 **Asset slots are standard.**
 - Every game loads art and sound through the SDK's named asset slots (hero, enemies, collectibles, hazards, background layers, sfx, music, ui), never hard-coded paths. This keeps asset packs swappable.
@@ -78,7 +89,7 @@ docs/
 
 - Code builds with no TypeScript errors and passes lint.
 - New behavior has unit tests. SDK blocks also have a working example in a reference game.
-- `pnpm test` passes. If QA code changed, `pnpm qa` still passes on all reference games.
+- `pnpm test` passes. If QA code changed, `pnpm qa:reference` still passes on all reference games.
 - Docs and `TASKS.md` are updated.
 
 ## Working style

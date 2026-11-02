@@ -1,0 +1,263 @@
+/**
+ * QA layer 3, play. 3a: a generic bot for the game's movement style plays it (once for real,
+ * once invincible to explore further). It fails the game on crashes, impossible positions,
+ * runaway entity counts, or a player the bot can't move. Runs are kept for the fairness layer.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Browser } from 'playwright';
+import { runBot, type BotOptions, type BotRun, type BotStyle } from '../bots/browser-bot.js';
+import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
+import { openGame } from '../browser-session.js';
+import { loadScenarios } from '../scenarios/load.js';
+import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
+import { gameRoles } from '../game-roles.js';
+import type { QaFailure } from '../report.js';
+import type { Layer, QaContext } from './layer.js';
+import { areaOf, groupErrors } from './smoke.js';
+
+/** More entities than this at once means something is spawning out of control. */
+export const MAX_ENTITIES = 1500;
+
+const fail = (
+  severity: QaFailure['severity'],
+  message: string,
+  suspectedArea: string,
+  replay?: QaFailure['replay'],
+): QaFailure => ({
+  layer: 'play',
+  severity,
+  message,
+  suspectedArea,
+  ...(replay && { replay }),
+});
+
+/** Saves a bot run's input log so a failure can be replayed; returns the replay reference. */
+export function saveReplay(context: QaContext, run: BotRun, name: string): QaFailure['replay'] {
+  const dir = join(context.workDir, 'replays');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${name}.json`);
+  writeFileSync(
+    file,
+    JSON.stringify(
+      {
+        gameId: context.gameId,
+        seed: run.seed,
+        steps: Math.round(run.seconds * 60),
+        inputLog: run.inputLog,
+      },
+      null,
+      2,
+    ),
+  );
+  return { seed: run.seed, inputLog: file };
+}
+
+/** Seconds of random-input fuzzing per QA run (game time). */
+export const FUZZ_SECONDS = 60;
+
+/** Layer 3b: random inputs; any error, impossible position or runaway spawning is a failure. */
+export async function fuzz(
+  context: QaContext,
+  page: import('playwright').Page,
+  seconds: number,
+): Promise<QaFailure[]> {
+  const manifest = context.manifest;
+  const screen = {
+    width: manifest?.display?.width ?? 720,
+    height: manifest?.display?.height ?? 1280,
+  };
+  const rounds: FuzzRound[] = await page.evaluate(runFuzz, {
+    fuzzSeed: 7,
+    gameSeed: 1000,
+    seconds,
+    screen,
+  });
+  const failures: QaFailure[] = [];
+  rounds.forEach((round, i) => {
+    const asRun = {
+      seed: round.gameSeed,
+      seconds: round.seconds,
+      inputLog: round.inputLog,
+    } as BotRun;
+    const replay = () => saveReplay(context, asRun, `fuzz-${i}`);
+    for (const { message, count } of groupErrors(round.errors)) {
+      failures.push(
+        fail(
+          message.startsWith('Uncaught') ? 'blocker' : 'major',
+          `Error under random input: ${message}${count > 1 ? ` (${count} times)` : ''}`,
+          areaOf(message),
+          replay(),
+        ),
+      );
+    }
+    if (round.badPosition)
+      failures.push(
+        fail(
+          'blocker',
+          `Random input put the player at an impossible position ${round.badPosition}.`,
+          'movement / physics',
+          replay(),
+        ),
+      );
+    if (round.maxEntities > MAX_ENTITIES)
+      failures.push(
+        fail(
+          'major',
+          `Random input led to ${round.maxEntities} entities at once.`,
+          'spawner / waves / shoot / scripts',
+          replay(),
+        ),
+      );
+  });
+  writeFileSync(
+    join(context.workDir, 'fuzz.json'),
+    JSON.stringify(
+      rounds.map((r) => ({ ...r, inputLog: `${r.inputLog.length} entries` })),
+      null,
+      2,
+    ),
+  );
+  return failures;
+}
+
+/** Layer 3c: runs the game's `scenarios/*.json` in the page. */
+export async function scenarios(
+  context: QaContext,
+  page: import('playwright').Page,
+): Promise<QaFailure[]> {
+  const loaded = loadScenarios(context.gameDir);
+  const failures: QaFailure[] = loaded.invalid.map(({ file, errors }) =>
+    fail('major', `Scenario file ${file} is invalid: ${errors.join('; ')}`, `scenarios/${file}`),
+  );
+  const results: ScenarioResult[] = [];
+  for (const { file, scenario } of loaded.scenarios) {
+    const result = await page.evaluate(runScenario, scenario);
+    results.push(result);
+    if (!result.pass) {
+      const run = {
+        seed: result.seed,
+        seconds: result.steps / 60,
+        inputLog: result.inputLog,
+      } as BotRun;
+      failures.push(
+        fail(
+          'major',
+          `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}`,
+          `scenarios/${file}`,
+          saveReplay(context, run, `scenario-${file.replace(/[^a-z0-9]+/gi, '-')}`),
+        ),
+      );
+    }
+  }
+  writeFileSync(
+    join(context.workDir, 'scenarios.json'),
+    JSON.stringify(
+      results.map((r) => ({ ...r, inputLog: `${r.inputLog.length} entries` })),
+      null,
+      2,
+    ),
+  );
+  return failures;
+}
+
+export async function playBots(context: QaContext, browser?: Browser): Promise<QaFailure[]> {
+  const manifest = context.manifest;
+  if (!manifest) return [];
+  const roles = gameRoles(manifest);
+  const style: BotStyle = roles.movement ?? 'idle';
+  const session = await openGame(context, browser);
+  try {
+    if (!session.started)
+      return [
+        fail(
+          'blocker',
+          "The game didn't start, so it couldn't be played.",
+          areaOf(session.errors[0] ?? ''),
+        ),
+      ];
+    const seconds = Math.min(context.budgetSeconds, 90);
+    const base: Omit<BotOptions, 'seed' | 'invincible'> = { style, seconds, roles };
+    const runs: BotRun[] = [];
+    for (const [seed, invincible] of [
+      [1, false],
+      [2, true],
+    ] as const) {
+      runs.push(await session.page.evaluate(runBot, { ...base, seed, invincible }));
+    }
+    context.botRuns = runs;
+    writeFileSync(
+      join(context.workDir, 'play.json'),
+      JSON.stringify(
+        runs.map((r) => ({ ...r, inputLog: `${r.inputLog.length} entries` })),
+        null,
+        2,
+      ),
+    );
+
+    const failures: QaFailure[] = [];
+    for (const { message, count } of groupErrors(session.errors)) {
+      failures.push(
+        fail(
+          message.startsWith('Uncaught') ? 'blocker' : 'major',
+          `Error while the bot played: ${message}${count > 1 ? ` (${count} times)` : ''}`,
+          areaOf(message),
+          saveReplay(context, runs[0]!, 'bot-errors'),
+        ),
+      );
+    }
+    for (const run of runs) {
+      const replay = () => saveReplay(context, run, `bot-${run.seed}`);
+      if (run.badPosition) {
+        failures.push(
+          fail(
+            'blocker',
+            `The player ended up at an impossible position ${run.badPosition}.`,
+            'movement / physics',
+            replay(),
+          ),
+        );
+      }
+      if (run.maxEntities > MAX_ENTITIES) {
+        failures.push(
+          fail(
+            'major',
+            `${run.maxEntities} entities at once: something spawns out of control.`,
+            'spawner / waves / shoot / scripts',
+            replay(),
+          ),
+        );
+      }
+    }
+    if (style !== 'idle' && runs.every((r) => r.travelled < 50 && r.status === 'playing')) {
+      failures.push(
+        fail(
+          'major',
+          `The ${style} bot couldn't move the player at all.`,
+          "src/manifest.json (player's movement)",
+          saveReplay(context, runs[0]!, 'bot-stuck'),
+        ),
+      );
+    }
+    // 3b: random inputs, with what's left of the budget.
+    const fuzzSeconds = Math.min(FUZZ_SECONDS, context.budgetSeconds);
+    if (fuzzSeconds > 0) failures.push(...(await fuzz(context, session.page, fuzzSeconds)));
+    // 3c: the game's scenario tests.
+    failures.push(...(await scenarios(context, session.page)));
+    return failures;
+  } finally {
+    await session.close();
+  }
+}
+
+export const playLayer: Layer = {
+  name: 'play',
+  async run(context) {
+    const failures = await playBots(context);
+    const runs = context.botRuns ?? [];
+    const note = runs
+      .map((r) => `seed ${r.seed}: ${r.status} after ${r.seconds.toFixed(0)}s, score ${r.score}`)
+      .join('; ');
+    return { failures, note };
+  },
+};

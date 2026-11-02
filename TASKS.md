@@ -13,90 +13,162 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - core, flavor and freeform fields
   - each field carries `source` (kid/assumed) and `locked`
   - include a version number and 3 example specs (dragon star collector, cat vs. broccoli, jelly jump)
-- [ ] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
-- [ ] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
-- [ ] Determinism:
+- [x] `packages/spec`: zod schema for the **Game Manifest**: scenes, entities, behaviors, rules, asset slots, script hooks. Add validation errors that are readable by an AI agent.
+- [x] SDK runtime: load a manifest, create scenes and entities, run the game loop with a fixed timestep.
+- [x] Determinism:
   - seeded RNG, SDK clock and timers
   - a lint rule that bans `Math.random` / `Date.now` / `setTimeout` in game code
   - a test showing the same seed and inputs produce an identical state
-- [ ] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
-- [ ] Test API `window.__spark`:
+- [x] Input layer: tap, swipe, tilt, keyboard and gamepad mapped to named actions. Include unit tests.
+- [x] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
-- [ ] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
-- [ ] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**.
-- [ ] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
+- [x] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
+- [x] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**. Split into:
+  - [x] Part 1, game rules: collisions, collectibles (score, counts, `collect` hook), hazard contact (lives, invulnerable time, `invincible` cheat), win/lose conditions and game status, scene progression, `collide`/`life-lost`/`win`/`lose` hooks, all in `getState()`
+  - [x] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
+  - [x] Part 3, HUD: score, lives, timer, win/lose screens and play again
+- [x] Blocks pulled forward from week 2 for Dragon Star Dash: **spawner** and **patrol** (plus removing entities that drift far outside the scene).
+- [x] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
+  - needs a working `spawner` (only 6 of the 50 stars are placed at the start) and `patrol` for drifting clouds; both are week-2 blocks, so build those two first (or start the reference game with stars placed by hand)
 
 ## Week 2 — Remaining blocks + agent manual
 
-- [ ] Blocks: top-down movement, auto-runner, tap-to-move.
-- [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
-- [ ] Blocks: hazards; enemies with patrol, chase, shoot and waves behaviors; spawners; power-ups.
-- [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
-- [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
-- [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
-- [ ] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
-- [ ] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
-- [ ] Reference games 2–5, each using different blocks:
+- [x] Blocks: top-down movement, auto-runner, tap-to-move.
+- [x] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation. Split into:
+  - [x] Camera follow (in the world, deterministic; touches converted to world pixels). Physics/collision helpers already exist (`moveAndCollide`, `overlaps`, solids).
+  - [x] Tile maps
+  - [x] Simple level generation
+- [x] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups.
+  - follow-up: show active power-ups in the HUD (done with the HUD art task)
+- [x] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
+- [x] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
+- [x] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
+- [x] Script API: what script functions can read and change (entities, changing score/lives; spawn/despawn/setVelocity and reading score/lives/status exist), which entities a `collide`/`collect` hook was about, and where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page).
+- [x] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
+- [x] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
+- [x] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
+- [x] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
+  - built and tested (`pnpm audio`); **blocked on running it for real**: the Sonniss files live only in `assets-source/` on a local machine. Pick the selection, run `pnpm audio --in assets-source/sonniss/<pack> --out <dest> --select <list>`, and decide where converted audio is stored (asset storage, not git).
+- [x] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
+- [x] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
+  - reports go to the console, `onError`, and the parent frame (`sparkplay:error`); the host app forwards them to an endpoint (games never make network requests)
+- [x] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
+- [x] Reference games 2–5, each using different blocks:
   - top-down collector
   - auto-runner
   - platformer with patrol enemies
   - wave survival
-- [ ] `docs/agent-manual`:
+- [x] `docs/agent-manual`:
   - API reference for every block
   - rules (determinism, lockdown, asset slots)
   - manifest guide
   - the 5 reference games as annotated examples
-- [ ] Add 5 more small example games to the manual (target: ~10 total examples).
+- [x] Add 5 more small example games to the manual (target: ~10 total examples).
 
 ## Week 3 — QA agent, layers 1–3
 
-- [ ] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
-- [ ] Layer 1 — Static:
-  - type-check and lint
+- [x] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
+- [x] Layer 1 — Static:
+  - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
+  - check the game's `vite.config.ts` still defines `__SPARK_TEST__` as `mode === 'test'` (otherwise the test API may not be stripped)
+  - check `index.html` carries `GAME_CSP` unchanged
+  - check `src/main.ts` passes `assets` from `./asset-pack.json`
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit
-- [ ] Layer 2 — Smoke:
+- [x] Layer 2 — Smoke:
   - Playwright headless Chromium at a phone viewport
   - loads, no console errors, FPS threshold, responds to input
-- [ ] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).
-- [ ] Layer 3b — Random-input fuzzing with a time limit. Record the seed and inputs on failure.
-- [ ] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
-- [ ] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
-- [ ] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
-- [ ] Mutation testing:
+- [x] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).
+- [x] Layer 3b — Random-input fuzzing with a time limit. Record the seed and inputs on failure.
+- [x] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
+- [x] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip); runtime manifest validation (zod) adds ~110 KB (~32 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
+- [x] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
+- [x] Mutation testing:
   - script that breaks reference games in 30+ ways (removed win condition, crash in update, unreachable goal, invisible player, etc.)
   - measures the QA catch rate
+  - first run: 29 of 36 caught (81%); static, smoke and play catch 100% of theirs; the 5 fairness and 2 spec-match mutations wait for layers 4 and 5 (`docs/qa/mutation-results.md`, re-run with `pnpm qa:mutation`)
 
 ## Week 4 — Coder agent + build loop
 
-- [ ] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
-- [ ] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
-- [ ] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
-- [ ] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
-- [ ] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.
-- [ ] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
+- [x] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
+  - built and tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile) in the environment
+- [x] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
+  - Phase 0: network namespace sandbox (`NetnsSandbox`, `runQaInSandbox`); production provider choice (hosted microVMs) left for the owner, see the decisions log
+- [x] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
+  - `buildGameFromSpec` + `pnpm coder`; tested with a fake model and fake QA; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
+  - `writeScenarios` in `packages/qa` (format doc: `docs/qa/scenarios.md`), wired into the build loop; tested with fake models; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.
+  - `editGame` + `pnpm coder --edit`: JSON Patch against the launched manifest, locked-core guard, QA re-run with one fix; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
+  - `classifyEdit` / `specDrift` in `packages/spec` (deterministic) + `classifyEditRequest` (model turns the request into a spec patch, or flags it); tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`. Drift weights and the 0.5 threshold need tuning on real requests
 
 ## Week 5 — QA layers 4–5 + benchmark
 
-- [ ] Layer 4 — Win and fairness:
+- [x] Layer 4 — Win and fairness:
+  - check platforms are reachable for the jump height (the Jelly Jump example first shipped with platforms too high for its jump)
   - cheats-on run confirms the win triggers
   - cheats-off bot run confirms real progress
   - flags games that are impossible or over in seconds
-- [ ] Layer 5 — Spec match: checkpoint screenshots plus the spec go to a vision model, which flags blank, broken or off-concept screens.
-- [ ] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
-- [ ] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
+  - done: static checks (target counts, platformer reachability, runner obstacles), cheats-on win, no-input run, cheats-off runs on 3 seeds; mutation catch rate 81% -> 100% with layer 5 (see `docs/qa/mutation-results.md`)
+- [x] Layer 5 — Spec match: checkpoint screenshots plus the spec go to a vision model, which flags blank, broken or off-concept screens.
+  - offline in QA: invisible entities, blank screens, player/things contrast; checkpoints saved; vision judge (`judgeSpecMatch`) runs in the build loop outside the sandbox; tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
+  - sneak peeks run with the SDK's peek limits and sketch art; launch builds get the approved peek's files and must keep its locked core; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
   - Vary them across genres, age styles (5-year-old vs. 12-year-old phrasing), vague vs. detailed, and a few that are out of scope or need redirecting.
-- [ ] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).
+- [x] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).
+  - drafter (one-shot Pixel stand-in) → sneak peek → launch from the peek; writes `benchmark/RESULTS.md`; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 
 ## Week 6 — Measure and harden
 
 - [ ] Run the full benchmark and record the results in `benchmark/RESULTS.md`.
+  - **blocked on a key**: everything is ready; set `SPARKPLAY_ANTHROPIC_API_KEY` (cloud sessions drop `ANTHROPIC_API_KEY`) and run `pnpm bench` (writes `benchmark/RESULTS.md`)
 - [ ] Human review of results: does each game match its idea? Is it playable and fun enough?
+  - **blocked on the benchmark run and on people**: games land in `games/generated/<idea id>`; `pnpm dev --game` runs one
 - [ ] Fix the weakest area (likely SDK gaps, manual clarity, or QA false fails). Re-run.
+  - pre-benchmark pass done: QA false-fail check on known-good games (reference games x3 runs + sneak-peek builds of each) found and fixed scenarios failing on sneak peeks; the rest is **blocked on the benchmark run**
 - [ ] Turn common custom-code patterns from the benchmark into new SDK blocks.
-- [ ] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
+  - **blocked on the benchmark run** (needs generated scripts to mine)
+- [x] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
+  - written with the metrics measurable offline; benchmark metrics to fill in after `pnpm bench`
+
+## Phase 1 — Pixel + web app (started 2026-11-02, alongside the benchmark)
+
+Built and tested without live models or game testing: fake models, a fake builder and a local
+database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY`.
+
+### Pixel (`packages/pixel`)
+
+- [x] Pixel engine: a conversation that keeps a living Game Spec draft. Each turn the model returns a kid-facing reply plus a spec patch; code applies and validates it. Age-adapted tone (5–7, 8–10, 11–12).
+- [x] Readiness check (deterministic): core fields filled, no contradictions (e.g. a win target that isn't in the game, lives with no way to lose them), buildable with the SDK's blocks. When ready, Pixel offers to build and lists its assumptions.
+- [x] Safety in Pixel: redirect, don't refuse; a firm, friendly no for clearly inappropriate requests, logged for review. Personal information (emails, phone numbers, addresses, school names) is detected, never stored in the transcript or the spec, and flagged.
+  - engine, readiness and safety tested with fake models (`packages/pixel`); **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Pixel simulator: scripted kid personas (from the benchmark ideas) talk to Pixel with fake and live models; measures turns to ready, spec validity and redirects. `pnpm pixel:sim`.
+  - tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [ ] Post-launch edits in Pixel: requests go through the edit classifier; new-game requests are steered to "start a new game".
+
+### Web app (`apps/web`, Next.js + Tailwind)
+
+- [ ] App scaffold: Next.js (App Router), Tailwind with kid-friendly design tokens (large targets, icons with labels), lint/typecheck/test wired into `pnpm check`.
+- [ ] Database: Drizzle schema (parents, kids, games, versions, builds, conversations, safety events) with PGlite for dev and tests; migrations.
+- [ ] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
+- [ ] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
+- [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
+- [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
+- [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.
+- [ ] Parent area: kid profiles, approve launches (stub), see games and build history.
+- [ ] Admin view: builds, failures, QA reports, AI cost per sneak peek / launch / edit, safety events.
+- [ ] Browser tests (Playwright) for the main kid flow against the fake builder.
+
+### Needs the owner (accounts, providers, people)
+
+- Voice for Pixel (speech-to-text and text-to-speech provider)
+- Real auth and verifiable parental consent (after the children's privacy lawyer)
+- Hosting: Vercel project, Postgres provider, object storage + CDN for game bundles, the separate game domain
+- Orchestrator (Temporal or Inngest), image and sound generation providers, Stripe + RevenueCat
 
 ## Success criteria for Phase 0
 
@@ -129,10 +201,9 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 ## Later (not Phase 0)
 
-- Pixel designer agent with voice, living spec and readiness check
 - Orchestrator (Temporal or Inngest), asset generation agent, safety agent
 - Hosting: storage + CDN, separate game domain, version pointer, rollback
-- Web app, parent dashboard, admin console, Stripe + RevenueCat
+- Stripe + RevenueCat
 - Mobile host app (WebView player, offline cache)
 - Sharing, friends, preset reactions
 - Asset packs, multiplayer, premium graphics
