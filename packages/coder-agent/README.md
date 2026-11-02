@@ -37,3 +37,23 @@ The coder's output is untrusted, so it is built and QA-ed in a sandbox:
 
 `runQaInSandbox(gameDir, { sandbox })` runs the whole QA agent (build included) inside the
 sandbox and returns its report. Build QA first: `pnpm --filter @sparkplay/qa build`.
+
+## Build loop
+
+`buildGameFromSpec({ spec, model })` runs spec → code → QA → fix → retry, at most 3 attempts:
+
+1. The coder answers with a manifest (and scripts). Invalid manifests get up to 2 quick fix rounds
+   inside the attempt. If it's still invalid, the next attempt asks it to start again.
+2. The game is written to `games/generated/<id>` and QA runs on it in the sandbox.
+3. If QA fails, the next attempt continues the same conversation with the QA failures (blockers
+   first, at most 12), so the coder can see its own earlier answer.
+
+Each attempt logs the coder's calls, tokens, cost (priced by the model that answered) and time,
+plus QA's result and time. Reports and the build log go to
+`games/generated/.builds/<id>/` (`attempt-N/report.json`, `build-log.json`).
+
+From the command line (needs `ANTHROPIC_API_KEY`):
+
+```bash
+pnpm coder --spec packages/spec/examples/dragon-star-dash.json [--mode sneak-peek] [--attempts 3]
+```

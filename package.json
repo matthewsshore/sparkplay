@@ -19,6 +19,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "qa": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js",
     "qa:reference": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js $(for g in games/reference/*/; do printf -- \"--game %s \" \"$g\"; done) > /dev/null",
+    "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/cli.js",
     "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js"
   },
   "devDependencies": {

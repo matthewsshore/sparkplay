@@ -18,7 +18,9 @@ export {
 export {
   buildRequestText,
   fixRequestText,
+  MAX_QA_FAILURES,
   parseAnswer,
+  qaFixRequestText,
   type BuildMode,
   type ParsedAnswer,
 } from './prompt.js';
@@ -38,3 +40,11 @@ export {
   type SandboxQaOptions,
   type SandboxQaResult,
 } from './run-qa.js';
+export {
+  buildGameFromSpec,
+  sandboxQaRunner,
+  type AttemptLog,
+  type BuildOptions,
+  type BuildResult,
+  type QaRunner,
+} from './build-loop.js';

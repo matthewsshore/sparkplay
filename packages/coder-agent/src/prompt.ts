@@ -1,5 +1,6 @@
 /** Prompts for the coder agent, and parsing its answers. */
 import type { GameSpec } from '@sparkplay/spec';
+import type { QaReport } from '@sparkplay/qa';
 
 export const CODER_ROLE = `You are the Sparkplay coder agent. You turn a kid's Game Spec into a game for the Sparkplay SDK: a manifest (JSON) and, only if the blocks can't express part of the idea, a small src/scripts.ts.
 
@@ -24,6 +25,22 @@ export function buildRequestText(spec: GameSpec, mode: BuildMode): string {
 
 export function fixRequestText(errors: readonly string[]): string {
   return `The manifest is not valid. Fix every error below and answer again with the complete files, in the same format.\n\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>`;
+}
+
+/** Most QA failures sent back in one fix request (blockers first). */
+export const MAX_QA_FAILURES = 12;
+
+/** A QA report turned into a fix request for the coder. */
+export function qaFixRequestText(report: QaReport): string {
+  const order = { blocker: 0, major: 1, minor: 2 } as const;
+  const failures = [...report.failures].sort((a, b) => order[a.severity] - order[b.severity]);
+  const shown = failures.slice(0, MAX_QA_FAILURES);
+  const lines = shown.map(
+    (f) =>
+      `- [${f.severity}] ${f.layer} (${f.suspectedArea}): ${f.message.length > 600 ? `${f.message.slice(0, 600)}...` : f.message}`,
+  );
+  if (failures.length > shown.length) lines.push(`- ...and ${failures.length - shown.length} more`);
+  return `The game failed QA. Fix every blocker and major problem below (minor ones too if it is easy), without changing what the kid asked for. Answer again with the complete files, in the same format.\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
 }
 
 export interface ParsedAnswer {

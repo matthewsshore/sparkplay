@@ -4,7 +4,14 @@
  */
 import { validateGameManifest, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { loadManual } from './manual.js';
-import { addUsage, emptyUsage, type ModelClient, type ModelMessage, type Usage } from './model.js';
+import {
+  addUsage,
+  costOf,
+  emptyUsage,
+  type ModelClient,
+  type ModelMessage,
+  type Usage,
+} from './model.js';
 import {
   buildRequestText,
   CODER_ROLE,
@@ -23,6 +30,10 @@ export interface CoderResult {
   /** Model calls made (1 + fix rounds). */
   calls: number;
   usage: Usage;
+  /** Cost of these calls in US dollars (priced by the model that answered each one). */
+  costUsd: number;
+  /** Models that answered (more than one after a server-side fallback). */
+  models: string[];
   /** The conversation, for later fix requests (e.g. with a QA report). */
   messages: ModelMessage[];
 }
@@ -49,11 +60,15 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
     : [{ role: 'user', content: buildRequestText(options.spec, options.mode ?? 'launch') }];
   let usage = emptyUsage();
   let calls = 0;
+  let costUsd = 0;
+  const models: string[] = [];
   const maxRounds = options.maxFixRounds ?? 2;
   for (let round = 0; ; round++) {
     const response = await options.model.generate({ system, messages: [...messages] });
     calls++;
     usage = addUsage(usage, response.usage);
+    costUsd += costOf(response.usage, response.model);
+    if (!models.includes(response.model)) models.push(response.model);
     messages.push({ role: 'assistant', content: response.text });
     const answer = parseAnswer(response.text);
     let errors = answer.errors;
@@ -72,11 +87,13 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
         errors: [],
         calls,
         usage,
+        costUsd,
+        models,
         messages,
       };
     }
     if (round >= maxRounds)
-      return { ok: false, notes: answer.notes, errors, calls, usage, messages };
+      return { ok: false, notes: answer.notes, errors, calls, usage, costUsd, models, messages };
     messages.push({ role: 'user', content: fixRequestText(errors) });
   }
 }
