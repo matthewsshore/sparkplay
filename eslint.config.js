@@ -25,6 +25,8 @@ export default tseslint.config(
       // Next.js build output and generated types.
       'apps/web/.next/**',
       'apps/web/next-env.d.ts',
+      // Local dev data (database, built game bundles).
+      'apps/web/.data/**',
     ],
   },
   js.configs.recommended,

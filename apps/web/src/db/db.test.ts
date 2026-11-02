@@ -20,9 +20,10 @@ const TABLES = (Object.values(schema) as unknown[]).filter(
 );
 
 let db: Db;
+// PGlite starts a WebAssembly Postgres: slow when several test files start at once.
 beforeAll(async () => {
   db = await openDb();
-});
+}, 60_000);
 afterAll(async () => {
   await db.$client.close();
 });
@@ -67,6 +68,8 @@ describe('database', () => {
       'games',
       'kids',
       'parents',
+      'prompt_runs',
+      'prompt_versions',
       'safety_events',
       'versions',
     ]);

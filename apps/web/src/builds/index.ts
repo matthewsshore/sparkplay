@@ -1,0 +1,59 @@
+/**
+ * The app's builder and build runner. The fake builder is the default; the real build loop
+ * only runs when explicitly asked for (`SPARKPLAY_BUILDER=real`) and a key is set, so testing
+ * the app never spends money by accident.
+ */
+import { join } from 'node:path';
+import { APP_DIR, getDb } from '@/db/client';
+import type { Builder } from './builder';
+import { fakeBuilder } from './fake';
+import { realBuilder } from './real';
+import { BuildRunner } from './runner';
+import { singleton } from '@/singleton';
+import { localBundleStore, type BundleStore } from './store';
+
+export type BuilderChoice = { name: 'fake' | 'real'; reason: string };
+
+export function chooseBuilder(
+  env: Record<string, string | undefined> = process.env,
+): BuilderChoice {
+  const wanted = env.SPARKPLAY_BUILDER ?? 'fake';
+  const hasKey = Boolean(env.SPARKPLAY_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY);
+  if (wanted === 'real' && hasKey) return { name: 'real', reason: 'SPARKPLAY_BUILDER=real' };
+  if (wanted === 'real')
+    return { name: 'fake', reason: 'SPARKPLAY_BUILDER=real but no API key is set' };
+  if (wanted !== 'fake')
+    return { name: 'fake', reason: `Unknown SPARKPLAY_BUILDER "${wanted}" (use fake or real)` };
+  return { name: 'fake', reason: 'default (set SPARKPLAY_BUILDER=real for real builds)' };
+}
+
+export const REFERENCE_GAMES_DIR = join(APP_DIR, '..', '..', 'games', 'reference');
+export const BUNDLES_DIR = join(APP_DIR, '.data', 'bundles');
+
+export function createBuilder(choice: BuilderChoice = chooseBuilder()): Builder {
+  return choice.name === 'real'
+    ? realBuilder({ repoRoot: join(APP_DIR, '..', '..') })
+    : fakeBuilder({ referenceRoot: REFERENCE_GAMES_DIR, delayMs: 600 });
+}
+
+/** Where the app keeps built games. */
+export function getBundleStore(): BundleStore {
+  return singleton('bundle-store', () =>
+    localBundleStore(process.env.SPARKPLAY_BUNDLES_DIR ?? BUNDLES_DIR),
+  );
+}
+
+/** The app's build runner (one per server process); resumes queued builds on start. */
+export function getBuildRunner(): Promise<BuildRunner> {
+  return singleton('build-runner', async () => {
+    const choice = chooseBuilder();
+    console.log(`[builds] using the ${choice.name} builder: ${choice.reason}`);
+    const runner = new BuildRunner({
+      db: await getDb(),
+      builder: createBuilder(choice),
+      store: getBundleStore(),
+    });
+    await runner.recover();
+    return runner;
+  });
+}

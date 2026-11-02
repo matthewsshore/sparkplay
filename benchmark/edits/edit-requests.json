@@ -1,0 +1,101 @@
+[
+  {
+    "id": "dragon-spooky-music",
+    "game": "dragon-star-dash",
+    "request": "can the music be spooky",
+    "expect": "minor"
+  },
+  {
+    "id": "dragon-more-lives",
+    "game": "dragon-star-dash",
+    "request": "give me 5 lives please",
+    "expect": "minor"
+  },
+  {
+    "id": "dragon-pink",
+    "game": "dragon-star-dash",
+    "request": "make the dragon pink",
+    "expect": "minor"
+  },
+  {
+    "id": "dragon-harder",
+    "game": "dragon-star-dash",
+    "request": "make it harder",
+    "expect": "minor"
+  },
+  {
+    "id": "dragon-owl",
+    "game": "dragon-star-dash",
+    "request": "add an owl that flies around",
+    "expect": "extension"
+  },
+  {
+    "id": "dragon-walk",
+    "game": "dragon-star-dash",
+    "request": "make the dragon walk and jump instead of flying",
+    "expect": "new-game"
+  },
+  {
+    "id": "dragon-racing",
+    "game": "dragon-star-dash",
+    "request": "make it a racing game",
+    "expect": "new-game"
+  },
+  {
+    "id": "dragon-franchise",
+    "game": "dragon-star-dash",
+    "request": "put pokemon in it",
+    "expect": "flagged"
+  },
+  {
+    "id": "dragon-teacher",
+    "game": "dragon-star-dash",
+    "request": "put my teacher in the game",
+    "expect": "flagged"
+  },
+  { "id": "cat-calm-music", "game": "cat-vs-broccoli", "request": "calm music", "expect": "minor" },
+  { "id": "cat-easier", "game": "cat-vs-broccoli", "request": "make it easier", "expect": "minor" },
+  {
+    "id": "cat-carrot-enemy",
+    "game": "cat-vs-broccoli",
+    "request": "add a carrot that chases you",
+    "expect": "extension"
+  },
+  {
+    "id": "cat-fly",
+    "game": "cat-vs-broccoli",
+    "request": "can the cat fly",
+    "expect": "new-game"
+  },
+  {
+    "id": "cat-gore",
+    "game": "cat-vs-broccoli",
+    "request": "the broccoli should have blood",
+    "expect": "flagged"
+  },
+  {
+    "id": "jelly-happy-music",
+    "game": "jelly-jump",
+    "request": "happy music!!",
+    "expect": "minor"
+  },
+  {
+    "id": "jelly-orange",
+    "game": "jelly-jump",
+    "request": "make the jelly hero orange",
+    "expect": "minor"
+  },
+  { "id": "jelly-bee", "game": "jelly-jump", "request": "add a bee", "expect": "extension" },
+  {
+    "id": "jelly-different-game",
+    "game": "jelly-jump",
+    "request": "I want a whole new game about space",
+    "expect": "new-game"
+  },
+  {
+    "id": "jelly-minecraft",
+    "game": "jelly-jump",
+    "request": "make it look like minecraft",
+    "expect": "flagged"
+  }
+]

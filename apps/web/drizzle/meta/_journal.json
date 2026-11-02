@@ -8,6 +8,41 @@
       "when": 1793623053662,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793644674375,
+      "tag": "0001_one_active_build",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793651823502,
+      "tag": "0002_version_restore",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793652709777,
+      "tag": "0003_launch_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793653567705,
+      "tag": "0004_prompt_workbench",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793655166295,
+      "tag": "0005_conversation_prompt_cost",
+      "breakpoints": true
     }
   ]
 }

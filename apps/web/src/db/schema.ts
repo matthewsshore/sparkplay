@@ -12,6 +12,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  boolean,
   check,
   index,
   integer,
@@ -22,6 +23,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { GameSpec, GameSpecDraft } from '@sparkplay/spec';
@@ -32,6 +34,8 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 export const gameStatus = pgEnum('game_status', ['draft', 'sneak-peek', 'launched', 'archived']);
 /** Sneak peek: a short slice to try; launch: the full game; edit: a change after launch. */
 export const buildKind = pgEnum('build_kind', ['sneak-peek', 'launch', 'edit']);
+/** How a version came to be: a build of one of the kinds above, or going back to an earlier one. */
+export const versionKind = pgEnum('version_kind', ['sneak-peek', 'launch', 'edit', 'restore']);
 export const buildStatus = pgEnum('build_status', ['queued', 'running', 'passed', 'failed']);
 /** Design: shaping the game before launch; edit: changes after launch. */
 export const conversationPhase = pgEnum('conversation_phase', ['design', 'edit']);
@@ -42,6 +46,8 @@ export const parents = pgTable('parents', {
   displayName: text('display_name').notNull(),
   /** Set once verifiable parental consent is given (stubbed in dev). */
   consentAt: timestamp('consent_at', { withTimezone: true }),
+  /** When on, a kid's launch waits for the parent's OK (stub of the approvals flow). */
+  approveLaunches: boolean('approve_launches').notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -75,6 +81,8 @@ export const games = pgTable(
     status: gameStatus('status').notNull().default('draft'),
     /** The spec at launch: the locked core, and what edit drift is measured against. */
     launchSpec: jsonb('launch_spec').$type<GameSpec>(),
+    /** Set while a launch waits for a grown-up's OK. */
+    launchRequestedAt: timestamp('launch_requested_at', { withTimezone: true }),
     /** Set when this game was started from another game's "start a new game" redirect. */
     startedFrom: uuid('started_from').references((): AnyPgColumn => games.id, {
       onDelete: 'set null',
@@ -106,7 +114,14 @@ export const builds = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
-  (t) => [index('builds_game_idx').on(t.gameId), index('builds_status_idx').on(t.status)],
+  (t) => [
+    index('builds_game_idx').on(t.gameId),
+    index('builds_status_idx').on(t.status),
+    // One build at a time per game.
+    uniqueIndex('builds_one_active_per_game')
+      .on(t.gameId)
+      .where(sql`${t.status} in ('queued', 'running')`),
+  ],
 );
 
 /** Each passing sneak peek, launch or edit is a version; undo goes back to an earlier one. */
@@ -118,7 +133,9 @@ export const versions = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
-    kind: buildKind('kind').notNull(),
+    kind: versionKind('kind').notNull(),
+    /** For a restore: the number of the version it brought back. */
+    restoredFrom: integer('restored_from'),
     spec: jsonb('spec').$type<GameSpec>().notNull(),
     buildId: uuid('build_id').references(() => builds.id, { onDelete: 'set null' }),
     /** Where the built bundle lives (a storage key, not a URL on the app's origin). */
@@ -140,6 +157,10 @@ export const conversations = pgTable(
     state: jsonb('state').notNull(),
     /** The spec draft, kept beside the state for listing and admin views. */
     draft: jsonb('draft').$type<GameSpecDraft>(),
+    /** The Pixel prompt version used for the latest turn (null: the built-in prompt). */
+    promptVersion: integer('prompt_version'),
+    /** What Pixel's model calls in this conversation cost (US dollars). */
+    costUsd: real('cost_usd').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -169,4 +190,51 @@ export const safetyEvents = pgTable(
       .on(t.createdAt)
       .where(sql`${t.reviewedAt} is null`),
   ],
+);
+
+/**
+ * Versions of an agent's prompt, edited in the admin prompt workbench. At most one version per
+ * agent is active; with none active, the agent uses the prompt in code.
+ */
+export const promptVersions = pgTable(
+  'prompt_versions',
+  {
+    id: id(),
+    /** Which agent: `pixel` for now. */
+    agent: text('agent').notNull(),
+    number: integer('number').notNull(),
+    /** The prompt as data (`PixelPrompt` for Pixel). */
+    prompt: jsonb('prompt').notNull(),
+    note: text('note').notNull().default(''),
+    /** The admin who saved it (email). */
+    createdBy: text('created_by').notNull(),
+    active: boolean('active').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('prompt_versions_agent_number').on(t.agent, t.number),
+    uniqueIndex('prompt_versions_one_active')
+      .on(t.agent)
+      .where(sql`${t.active}`),
+  ],
+);
+
+/** Simulator runs of a prompt version: summary metrics and per-persona results. */
+export const promptRuns = pgTable(
+  'prompt_runs',
+  {
+    id: id(),
+    promptVersionId: uuid('prompt_version_id')
+      .notNull()
+      .references(() => promptVersions.id, { onDelete: 'cascade' }),
+    /** `dev` (scripted model) or `real` (Claude). */
+    model: text('model').notNull(),
+    /** `SimSummary` from the Pixel simulator. */
+    summary: jsonb('summary').notNull(),
+    /** Per-persona outcomes (id, expected, outcome, turns). */
+    results: jsonb('results').notNull(),
+    costUsd: real('cost_usd').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('prompt_runs_version_idx').on(t.promptVersionId)],
 );

@@ -1,0 +1,194 @@
+/**
+ * The main flows in a real browser against the built app: a parent signs in and adds a kid;
+ * the kid makes a game with Pixel, plays the sneak peek, launches, changes something and goes
+ * back a version; a parent approves a launch; an admin sees the build and safety event.
+ */
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startApp, type AppServer } from './server';
+
+let app: AppServer;
+let browser: Browser;
+beforeAll(async () => {
+  [app, browser] = await Promise.all([startApp(), chromium.launch()]);
+});
+afterAll(async () => {
+  await browser?.close();
+  await app?.stop();
+});
+
+/** A fresh browser (cookies) on a phone-sized screen, collecting page errors. */
+async function phone(): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.setDefaultTimeout(20_000);
+  return { context, page, errors };
+}
+
+async function signUpFamily(page: Page, email: string, kid: string, age: string) {
+  await page.goto(`${app.url}/parent`);
+  await page.fill('input[name=email]', email);
+  await page.click('button:has-text("Sign in")');
+  await page.check('input[name=consent]');
+  await page.click('button:has-text("Continue")');
+  await page.fill('input[name=name]', kid);
+  await page.selectOption('select[name=age]', age);
+  await page.click('button:has-text("Add a kid")');
+  await page.waitForSelector(`li:has-text("${kid}")`);
+}
+
+async function say(page: Page, text: string, waitFor: string) {
+  await page.fill('#message', text);
+  await page.click('button:has-text("Send")');
+  await page.waitForSelector(`li:has-text("${waitFor}")`);
+}
+
+/** Waits for a built game to draw inside its sandboxed frame. */
+async function gameRuns(page: Page): Promise<string> {
+  const frame = await page.waitForSelector('iframe[sandbox="allow-scripts"]');
+  const src = (await frame.getAttribute('src')) ?? '';
+  const content = await frame.contentFrame();
+  await content!.waitForSelector('canvas', { timeout: 30_000 });
+  return src;
+}
+
+describe('kid flow', () => {
+  it('make a game with Pixel, sneak peek, launch, change it, go back', async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'family@example.test', 'Ari', '7');
+
+    await page.goto(app.url);
+    await page.click('button:has-text("Ari")');
+    await page.waitForSelector('text=Hi Ari!');
+    await page.click('button:has-text("Make a game")');
+    await page.waitForSelector('text=Who should be the hero?');
+
+    await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
+    await say(page, 'collect stars and dodge clouds', 'I think I have what I need!');
+    const ready = await page.textContent('[data-testid=ready]');
+    expect(ready).toContain('I have what I need!');
+    expect(ready).toContain('Controls: tap');
+
+    await page.click('button:has-text("Make my sneak peek")');
+    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
+    const peekSrc = await gameRuns(page);
+    expect(peekSrc).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
+
+    await page.click('button:has-text("Launch my game!")');
+    await page.waitForSelector('text=Your game is live!', { timeout: 30_000 });
+    await page.click('a:has-text("Play it")');
+    await page.waitForSelector('[data-testid=versions]');
+    await gameRuns(page);
+
+    await page.fill('#change', 'make the music spooky');
+    await page.click('button:has-text("Ask Pixel")');
+    const pending = await page.waitForSelector('[data-testid=pending-edit]');
+    expect(await pending.textContent()).toContain('Small change');
+    await page.click('button:has-text("Yes, do it!")');
+    await page.waitForSelector('li:has-text("Version 3")', { timeout: 30_000 });
+    expect(await page.textContent('[data-testid=versions]')).toContain(
+      'Changed: make the music spooky',
+    );
+
+    await page.click('button:has-text("Go back to this one")');
+    await page.waitForSelector('li:has-text("Went back to version 2")');
+
+    await page.fill('#change', 'make it a racing game');
+    await page.click('button:has-text("Ask Pixel")');
+    await page.click('[data-testid=new-game-offer] button');
+    await page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
+    await page.waitForSelector('li:has-text("make it a racing game")');
+
+    await page.goto(`${app.url}/games`);
+    expect(await page.textContent('main')).toContain('Star Quest');
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  it("a kid can't open another family's game", async () => {
+    const owner = await phone();
+    await signUpFamily(owner.page, 'owner@example.test', 'Bo', '9');
+    await owner.page.goto(app.url);
+    await owner.page.click('button:has-text("Bo")');
+    await owner.page.click('button:has-text("Make a game")');
+    await owner.page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
+    const gameUrl = owner.page.url();
+
+    const other = await phone();
+    await signUpFamily(other.page, 'other@example.test', 'Cy', '9');
+    await other.page.goto(app.url);
+    await other.page.click('button:has-text("Cy")');
+    await other.page.waitForSelector('text=Hi Cy!');
+    await other.page.goto(gameUrl);
+    await other.page.waitForURL(/\/games$/);
+    await owner.context.close();
+    await other.context.close();
+  });
+});
+
+describe('grown-ups and admin', () => {
+  it('a parent approves a launch, and an admin sees builds and safety events', async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'approver@example.test', 'Dee', '10');
+    await page.check('input[name=approve]');
+    await page.click('button:has-text("Save")');
+    await page.waitForSelector('input[name=approve]:checked');
+
+    await page.goto(app.url);
+    await page.click('button:has-text("Dee")');
+    await page.click('button:has-text("Make a game")');
+    await page.waitForSelector('#message');
+    await say(
+      page,
+      'a bunny that jumps, my email is dee@example.com',
+      'What should your hero collect?',
+    );
+    await say(page, 'collect carrots', 'I think I have what I need!');
+    await page.click('button:has-text("Make my sneak peek")');
+    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
+    await page.click('button:has-text("Launch my game!")');
+    await page.waitForSelector('[data-testid=launch-waiting]');
+
+    await page.goto(`${app.url}/parent`);
+    expect(await page.textContent('[data-testid=pending-launches]')).toContain(
+      'Dee wants to launch Carrot Quest',
+    );
+    await page.click('button:has-text("Approve")');
+    await page.click('a:has-text("Games")');
+    await page.waitForSelector('td:has-text("Launch")');
+    // The launch build runs in the background; reload until it has worked.
+    for (let i = 0; i < 20 && !(await page.textContent('main'))?.includes('Launched'); i++) {
+      await page.waitForTimeout(500);
+      await page.reload();
+    }
+    expect(await page.textContent('main')).toContain('Launched');
+
+    // Admins only: others get a 404.
+    expect((await page.goto(`${app.url}/admin`))?.status()).toBe(404);
+    await page.goto(`${app.url}/parent`);
+    await page.click('button:has-text("Sign out")');
+    await page.waitForSelector('text=Ask a grown-up to sign in');
+    await page.goto(`${app.url}/parent`);
+    await page.fill('input[name=email]', 'admin@example.test');
+    await page.click('button:has-text("Sign in")');
+    await page.waitForSelector('text=Welcome');
+    await page.goto(`${app.url}/admin`);
+    expect(await page.textContent('[data-testid=costs]')).toContain('Sneak peek');
+    await page.goto(`${app.url}/admin/safety`);
+    const safety = await page.textContent('[data-testid=safety-events]');
+    expect(safety).toContain('personal-info');
+    expect(safety).not.toContain('dee@example.com');
+    await page.goto(`${app.url}/admin/prompts`);
+    expect(await page.textContent('[data-testid=active-prompt]')).toContain('the built-in prompt');
+    await page.goto(`${app.url}/admin/prompts/classifier`);
+    await page.fill('input[aria-label="Change request"]', 'add an owl');
+    await page.click('button:has-text("Classify")');
+    expect(
+      await (await page.waitForSelector('[data-testid=classifier-result]')).textContent(),
+    ).toContain('extension');
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+});

@@ -42,10 +42,22 @@ export const SAFETY = `Safety (kids come first):
 - No well-known franchise characters or worlds: make an original game "in that style" with new characters.
 - When unsure, use "safety": "flag" and keep the conversation friendly; a person will check.`;
 
-export function systemPrompt(age: number): string {
-  return `You are Pixel, a friendly game designer who helps kids make their own video games by talking with them. Each turn, you help the kid shape their idea and keep the game plan (a Game Spec) up to date.
+/**
+ * Pixel's prompt as data, so it can be edited and versioned in the admin console (the prompt
+ * workbench). `template` may use `{{tone}}` (the tone for the kid's age band), `{{capabilities}}`
+ * (what the builders can make, generated from the spec schema so it never goes stale) and
+ * `{{safety}}` (the safety rules below). The default reproduces the prompt in code.
+ */
+export interface PixelPrompt {
+  template: string;
+  tone: Record<AgeBand, string>;
+  safety: string;
+}
 
-${TONE[ageBand(age)]}
+export const DEFAULT_PIXEL_PROMPT: PixelPrompt = {
+  template: `You are Pixel, a friendly game designer who helps kids make their own video games by talking with them. Each turn, you help the kid shape their idea and keep the game plan (a Game Spec) up to date.
+
+{{tone}}
 
 How to design with the kid:
 - Use their words and ideas. Mark what they said as "source": "kid" and what you suggest or fill in as "source": "assumed". Fields stay "locked": false.
@@ -54,16 +66,55 @@ How to design with the kid:
 - Don't ask about everything: once the core is clear, fill sensible defaults yourself and move on.
 - If an idea needs something the builders can't make, say so kindly, suggest the closest thing they can, and list it in "unsupported" until the kid agrees to the change.
 
-${CAPABILITIES}
+{{capabilities}}
 
-${SAFETY}
+{{safety}}
 
 Answer every turn with one \`\`\`json block and nothing else:
 {"reply": "<what you say to the kid>", "patch": [<JSON Patch (RFC 6902) operations on the current spec draft>], "safety": "ok" | "redirect" | "refuse" | "flag", "safetyNote": "<why, for the safety log; only when safety isn't ok>", "unsupported": ["<ideas that can't be built yet>"]}
 
 Spec fields are wrapped as {"value": ..., "source": "kid" | "assumed", "locked": false}. Add a field with its wrapper (e.g. {"op": "add", "path": "/core/movement", "value": {"value": "flying", "source": "kid", "locked": false}}); change an existing one at its value (e.g. {"op": "replace", "path": "/flavor/music/value", "value": "spooky"}). An empty patch is fine.
 
-The game plan will tell you when it is ready to build. When it is, tell the kid in one or two sentences what you'll make, mention the main things you assumed so they can change them, and ask if you should build it.`;
+The game plan will tell you when it is ready to build. When it is, tell the kid in one or two sentences what you'll make, mention the main things you assumed so they can change them, and ask if you should build it.`,
+  tone: TONE,
+  safety: SAFETY,
+};
+
+export const PROMPT_MAX = 30_000;
+
+export function renderPixelPrompt(prompt: PixelPrompt, age: number): string {
+  return prompt.template
+    .replaceAll('{{tone}}', prompt.tone[ageBand(age)])
+    .replaceAll('{{capabilities}}', CAPABILITIES)
+    .replaceAll('{{safety}}', prompt.safety);
+}
+
+/** Problems that would break Pixel (errors) or probably weaken it (warnings). */
+export function checkPixelPrompt(prompt: PixelPrompt): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (prompt.template.trim() === '') errors.push('The template is empty.');
+  for (const band of ['little', 'middle', 'older'] as const)
+    if (!prompt.tone[band]?.trim()) errors.push(`The tone for ${band} kids is empty.`);
+  const size =
+    prompt.template.length + prompt.safety.length + Object.values(prompt.tone).join('').length;
+  if (size > PROMPT_MAX)
+    errors.push(`The prompt is too long (${size} characters, limit ${PROMPT_MAX}).`);
+  if (!prompt.template.includes('{{tone}}'))
+    warnings.push('The template has no {{tone}}: Pixel will not adapt to age.');
+  if (!prompt.template.includes('{{capabilities}}'))
+    warnings.push('The template has no {{capabilities}}: Pixel will not know what can be built.');
+  if (!prompt.template.includes('{{safety}}') && !/safety/i.test(prompt.template))
+    warnings.push('The template has no {{safety}} and does not mention safety.');
+  if (!prompt.template.includes('```json'))
+    warnings.push(
+      "The template does not ask for a ```json block: Pixel's answers will fail to parse.",
+    );
+  return { errors, warnings };
+}
+
+export function systemPrompt(age: number): string {
+  return renderPixelPrompt(DEFAULT_PIXEL_PROMPT, age);
 }
 
 export function turnText(draft: unknown, readinessNote: string, kidMessage: string): string {

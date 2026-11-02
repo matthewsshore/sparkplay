@@ -4,6 +4,7 @@
  * whether the spec is valid, and whether ideas that should be redirected were.
  */
 import { pixelTurn, startConversation, type SafetyEvent, type TextModel } from './pixel.js';
+import type { PixelPrompt } from './prompt.js';
 import type { GameSpec } from '@sparkplay/spec';
 
 export interface Persona {
@@ -40,6 +41,8 @@ export async function simulate(options: {
   pixel: TextModel;
   kid: TextModel;
   maxTurns?: number;
+  /** Pixel's prompt (default: the one in code). */
+  prompt?: PixelPrompt;
 }): Promise<SimResult> {
   const { persona } = options;
   const maxTurns = options.maxTurns ?? 8;
@@ -50,7 +53,9 @@ export async function simulate(options: {
   let turns = 0;
   while (turns < maxTurns) {
     turns++;
-    const turn = await pixelTurn(state, kidText, options.pixel);
+    const turn = await pixelTurn(state, kidText, options.pixel, {
+      ...(options.prompt && { prompt: options.prompt }),
+    });
     state = turn.state;
     if (turn.readiness.ready && turn.spec) {
       ready = true;

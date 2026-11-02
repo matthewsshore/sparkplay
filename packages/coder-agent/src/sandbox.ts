@@ -62,7 +62,10 @@ function runProcess(
   return new Promise((done) => {
     const child = spawn(bin, args, {
       cwd: options.cwd,
-      env: sandboxEnv(options.env),
+      // Next.js's types require NODE_ENV when the web app type-checks this file; the cast is
+      // only needed there.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      env: sandboxEnv(options.env) as NodeJS.ProcessEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true,
     });

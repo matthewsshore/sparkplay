@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import Home from '../app/page';
+import { HomeView } from './home-view';
 import { Icon, ICON_NAMES } from './icon';
 import { KidButton } from './kid-button';
 
@@ -33,11 +33,36 @@ describe('Icon', () => {
   });
 });
 
-describe('Home', () => {
-  it('offers to make a game, see my games, and a grown-ups area', () => {
-    const html = renderToStaticMarkup(<Home />);
+describe('HomeView', () => {
+  const kids = [
+    { id: 'a', name: 'Ari' },
+    { id: 'b', name: 'Bo' },
+  ];
+
+  it('asks a grown-up to sign in when nobody is signed in', () => {
+    const html = renderToStaticMarkup(<HomeView signedIn={false} kids={[]} kid={undefined} />);
+    expect(html).toContain('Ask a grown-up to sign in');
+    expect(html).toContain('href="/parent"');
+    expect(html).not.toContain('Make a game');
+  });
+
+  it("asks who's playing when a family is signed in", () => {
+    const html = renderToStaticMarkup(<HomeView signedIn kids={kids} kid={undefined} />);
+    expect(html).toContain('Who&#x27;s playing?');
+    expect(html).toContain('Ari');
+    expect(html).toContain('Bo');
+  });
+
+  it('asks a grown-up to add a kid when the family has none', () => {
+    const html = renderToStaticMarkup(<HomeView signedIn kids={[]} kid={undefined} />);
+    expect(html).toContain('add you in the Grown-ups area');
+  });
+
+  it('greets the picked kid and offers to make a game or see their games', () => {
+    const html = renderToStaticMarkup(<HomeView signedIn kids={[]} kid={kids[0]} />);
+    expect(html).toContain('Hi Ari!');
     expect(html).toContain('Make a game');
     expect(html).toContain('href="/games"');
-    expect(html).toContain('href="/parent"');
+    expect(html).toContain('Switch player');
   });
 });

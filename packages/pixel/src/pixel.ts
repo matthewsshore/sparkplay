@@ -14,7 +14,7 @@ import {
   type PatchOp,
 } from '@sparkplay/spec';
 import { removePersonalInfo, type PersonalInfoKind } from './personal-info.js';
-import { systemPrompt, turnText } from './prompt.js';
+import { DEFAULT_PIXEL_PROMPT, renderPixelPrompt, turnText, type PixelPrompt } from './prompt.js';
 import { assumptions, checkReadiness, type Readiness } from './readiness.js';
 
 /** The part of a model client Pixel needs (the coder agent's clients fit). */
@@ -153,10 +153,16 @@ function personalInfoIn(draft: GameSpecDraft): PersonalInfoKind[] {
   return [...found];
 }
 
+export interface TurnOptions {
+  /** Pixel's prompt (default: the one in code). The admin console can supply another. */
+  prompt?: PixelPrompt;
+}
+
 export async function pixelTurn(
   state: PixelState,
   kidText: string,
   model: TextModel,
+  options: TurnOptions = {},
 ): Promise<TurnResult> {
   const turn = state.turns + 1;
   const events: SafetyEvent[] = [];
@@ -179,7 +185,7 @@ export async function pixelTurn(
     ...history,
     { role: 'user' as const, content: turnText(state.draft, readinessNote(before), clean.text) },
   ];
-  const system = systemPrompt(state.age);
+  const system = renderPixelPrompt(options.prompt ?? DEFAULT_PIXEL_PROMPT, state.age);
 
   let calls = 0;
   let accepted: { answer: Answer; draft: GameSpecDraft } | undefined;

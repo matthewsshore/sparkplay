@@ -77,6 +77,8 @@ export async function classifyEditRequest(options: {
   request: string;
   model: ModelClient;
   maxFixRounds?: number;
+  /** The classifier's instructions (default `CLASSIFIER_ROLE`; the admin console can supply others). */
+  system?: string;
 }): Promise<RequestClassification> {
   const current = options.current ?? options.launch;
   const messages: { role: 'user' | 'assistant'; content: string }[] = [
@@ -86,7 +88,7 @@ export async function classifyEditRequest(options: {
   let errors: string[] = [];
   for (let round = 0; round <= maxRounds; round++) {
     const response = await options.model.generate({
-      system: CLASSIFIER_ROLE,
+      system: options.system ?? CLASSIFIER_ROLE,
       messages: [...messages],
     });
     messages.push({ role: 'assistant', content: response.text });

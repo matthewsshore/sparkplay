@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "builds_one_active_per_game" ON "builds" USING btree ("game_id") WHERE "builds"."status" in ('queued', 'running');

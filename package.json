@@ -16,14 +16,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "audio": "node scripts/audio.ts",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e",
     "qa": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js",
     "qa:reference": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js $(for g in games/reference/*/; do printf -- \"--game %s \" \"$g\"; done) > /dev/null",
     "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/cli.js",
     "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/bench-cli.js",
     "pixel:sim": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/sim-cli.js",
     "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md",
-    "web": "pnpm --filter @sparkplay/web dev"
+    "web": "pnpm --filter @sparkplay/web dev",
+    "e2e": "vitest run --config apps/web/vitest.e2e.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
