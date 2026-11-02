@@ -22,7 +22,7 @@ import { hudModel } from '../hud/hud-model.js';
 import type { World } from '../runtime/world.js';
 import type { GameSession } from '../session.js';
 import { Effects } from './effects.js';
-import { Hud } from './hud.js';
+import { Hud, HUD_ART_SLOTS, type HudArt } from './hud.js';
 
 /** Texture key for an image slot. */
 export const slotTexture = (slot: string) => `slot:${slot}`;
@@ -73,10 +73,20 @@ export class RuntimeScene extends Phaser.Scene {
       }
       this.makePlaceholder(slot);
     }
-    this.hud = new Hud(this, (entity) => {
-      const asset = this.world.manifest.entities[entity]?.asset;
-      return asset === undefined ? undefined : slotTexture(asset);
-    });
+    // HUD icons use real art only when an asset pack filled the hud-* ui slots.
+    const art: HudArt = {};
+    for (const [key, slot] of Object.entries(HUD_ART_SLOTS) as [keyof HudArt, string][]) {
+      const filled = this.slots.some((r) => r.slot === slot && r.source === 'image');
+      if (filled && this.textures.exists(slotTexture(slot))) art[key] = slotTexture(slot);
+    }
+    this.hud = new Hud(
+      this,
+      (entity) => {
+        const asset = this.world.manifest.entities[entity]?.asset;
+        return asset === undefined ? undefined : slotTexture(asset);
+      },
+      { at: this.world.manifest.hud?.at ?? 'top', art },
+    );
     this.effects = new Effects(this);
     this.sync();
   }

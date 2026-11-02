@@ -86,6 +86,7 @@ times are seconds of SDK game time. Unknown keys are errors.
 | ---------- | -------------------------------------------------------------------------------------------------------------- |
 | `display`  | Optional screen `width`, `height` (default 720 x 1280) and `backgroundColor`                                   |
 | `controls` | Optional main touch control, as in the spec: `tap` `swipe` `tilt` `drag` `buttons`. Tilt is only on for `tilt` |
+| `hud`      | Optional `{ at: "top" \| "bottom" }`: where the HUD sits (default top)                                         |
 | `assets`   | Named asset slots: `{ kind, placeholder? }`. No file paths; the asset pipeline fills slots                     |
 | `entities` | Templates: `{ asset?, size?, body?, behaviors }`. No `asset` = invisible (e.g. a spawner)                      |
 | `player`   | The entity the kid controls                                                                                    |

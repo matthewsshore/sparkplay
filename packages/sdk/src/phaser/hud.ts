@@ -14,6 +14,30 @@ const CLOCK = 'hud:clock';
 const FLAG = 'hud:flag';
 const ICON = 44;
 
+/** Chip colors for active power-ups. */
+const POWER_UP_COLORS: Readonly<Record<string, number>> = {
+  speed: 0x4dabf7,
+  'big-jump': 0x69db7c,
+  shield: 0xffd43b,
+  magnet: 0xff6b6b,
+  'double-points': 0xcc5de8,
+};
+
+/** Real art for HUD icons (texture keys), from `ui` slots named hud-heart / hud-clock / hud-flag. */
+export interface HudArt {
+  heart?: string;
+  clock?: string;
+  flag?: string;
+}
+
+export interface HudOptions {
+  at?: 'top' | 'bottom';
+  art?: HudArt;
+}
+
+/** The `ui` slot names the HUD looks for. */
+export const HUD_ART_SLOTS = { heart: 'hud-heart', clock: 'hud-clock', flag: 'hud-flag' } as const;
+
 function drawHeart(g: Phaser.GameObjects.Graphics, size: number, fill: number, alpha: number) {
   const r = size * 0.27;
   g.fillStyle(fill, alpha);
@@ -36,15 +60,23 @@ export class Hud {
   private readonly banner: Phaser.GameObjects.Container;
   private readonly bannerText: Phaser.GameObjects.Text;
   private readonly bannerBox: Phaser.GameObjects.Graphics;
+  private readonly chips: { dot: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text }[] = [];
+  private readonly at: 'top' | 'bottom';
+  private readonly screenHeight: number;
+  private readonly art: HudArt;
   private lastKey = '';
 
   constructor(
     private readonly scene: Phaser.Scene,
     /** Texture key for an entity's image (its asset slot), or undefined if invisible. */
     private readonly entityTexture: (entity: string) => string | undefined,
+    options: HudOptions = {},
   ) {
     this.makeIcons();
     const { width, height } = scene.scale;
+    this.at = options.at ?? 'top';
+    this.screenHeight = height;
+    this.art = options.art ?? {};
     const text = (x: number, y: number, size: number, originX = 0) =>
       scene.add
         .text(x, y, '', {
@@ -61,16 +93,16 @@ export class Hud {
     const icon = (key: string) =>
       scene.add.image(0, 0, key).setDisplaySize(ICON, ICON).setScrollFactor(0).setDepth(DEPTH);
 
-    this.scoreLabel = text(24, 36, 20).setText('SCORE');
+    this.scoreLabel = text(24, this.y(36), 20).setText('SCORE');
     this.texts = {
-      score: text(24, 70, 40),
-      goal: text(width / 2 + 6, 56, 40),
-      timer: text(width / 2 + 6, 116, 36),
-      level: text(width - 24, 150, 28, 1),
+      score: text(24, this.y(70), 40),
+      goal: text(width / 2 + 6, this.y(56), 40),
+      timer: text(width / 2 + 6, this.y(116), 36),
+      level: text(width - 24, this.y(150), 28, 1),
     };
     this.goalIcon = icon(HEART).setVisible(false);
-    this.clock = icon(CLOCK).setVisible(false);
-    this.flag = icon(FLAG).setVisible(false);
+    this.clock = icon(this.art.clock ?? CLOCK).setVisible(false);
+    this.flag = icon(this.art.flag ?? FLAG).setVisible(false);
 
     // End screen: dim the game, show a card with the result and "play again".
     const shade = scene.add.rectangle(0, 0, width, height, 0x0b0a1a, 0.7).setOrigin(0);
@@ -102,12 +134,17 @@ export class Hud {
 
     // Message banner (scene intros and `say`), below the HUD.
     this.bannerBox = scene.add.graphics();
-    this.bannerText = text(width / 2, 240, 34, 0.5).setWordWrapWidth(width - 120);
+    this.bannerText = text(width / 2, this.y(240), 34, 0.5).setWordWrapWidth(width - 120);
     this.banner = scene.add
       .container(0, 0, [this.bannerBox, this.bannerText])
       .setScrollFactor(0)
       .setDepth(DEPTH)
       .setVisible(false);
+  }
+
+  /** HUD y position: measured from the top, or mirrored from the bottom. */
+  private y(fromTop: number): number {
+    return this.at === 'bottom' ? this.screenHeight - fromTop : fromTop;
   }
 
   private makeIcons(): void {
@@ -153,7 +190,7 @@ export class Hud {
     while (this.hearts.length < count) {
       this.hearts.push(
         this.scene.add
-          .image(0, 0, HEART)
+          .image(0, 0, this.art.heart ?? HEART)
           .setDisplaySize(ICON, ICON)
           .setScrollFactor(0)
           .setDepth(DEPTH),
@@ -163,8 +200,14 @@ export class Hud {
       const visible = lives !== null && i < count;
       heart.setVisible(visible);
       if (!visible || !lives) return;
-      heart.setTexture(i < lives.left ? HEART : HEART_EMPTY).setDisplaySize(ICON, ICON);
-      heart.setPosition(width - 24 - ICON / 2 - (count - 1 - i) * (ICON + 6), 56);
+      if (this.art.heart) {
+        // Real heart art: lost lives are the same picture, faded.
+        heart.setTexture(this.art.heart).setAlpha(i < lives.left ? 1 : 0.3);
+      } else {
+        heart.setTexture(i < lives.left ? HEART : HEART_EMPTY);
+      }
+      heart.setDisplaySize(ICON, ICON);
+      heart.setPosition(width - 24 - ICON / 2 - (count - 1 - i) * (ICON + 6), this.y(56));
     });
 
     // Goal progress with the target's own icon.
@@ -175,7 +218,7 @@ export class Hud {
       this.goalIcon
         .setTexture(goalTexture)
         .setDisplaySize(ICON, ICON)
-        .setPosition(width / 2 - 30, 56);
+        .setPosition(width / 2 - 30, this.y(56));
     this.texts.goal.setVisible(goal !== null);
     if (goal) {
       this.texts.goal.setText(
@@ -187,7 +230,7 @@ export class Hud {
     }
 
     // Countdown, below the goal.
-    this.clock.setVisible(model.timer !== null).setPosition(width / 2 - 30, 116);
+    this.clock.setVisible(model.timer !== null).setPosition(width / 2 - 30, this.y(116));
     this.texts.timer.setVisible(model.timer !== null);
     if (model.timer) this.texts.timer.setText(String(model.timer.seconds));
 
@@ -197,7 +240,7 @@ export class Hud {
     // The flag sits just left of the right-aligned level text.
     this.flag
       .setVisible(model.level !== null)
-      .setPosition(width - 24 - this.texts.level.width - ICON / 2 - 4, 150);
+      .setPosition(width - 24 - this.texts.level.width - ICON / 2 - 4, this.y(150));
 
     this.banner.setVisible(model.message !== null && model.end === null);
     if (model.message !== null) {
@@ -206,7 +249,44 @@ export class Hud {
       const h = this.bannerText.height + 30;
       this.bannerBox.clear();
       this.bannerBox.fillStyle(0x1b1a2e, 0.8);
-      this.bannerBox.fillRoundedRect((width - w) / 2, 240 - h / 2, w, h, 24);
+      this.bannerBox.fillRoundedRect((width - w) / 2, this.y(240) - h / 2, w, h, 24);
+    }
+
+    // Active power-ups: a colored dot and the seconds left, under the level.
+    model.powerUps.forEach((p, i) => {
+      let chip = this.chips[i];
+      if (!chip) {
+        chip = {
+          dot: this.scene.add.circle(0, 0, 14).setScrollFactor(0).setDepth(DEPTH),
+          label: this.scene.add
+            .text(0, 0, '', {
+              fontFamily: FONT,
+              fontSize: '26px',
+              fontStyle: 'bold',
+              color: '#ffffff',
+              stroke: '#1b1a2e',
+              strokeThickness: 4,
+            })
+            .setOrigin(0, 0.5)
+            .setScrollFactor(0)
+            .setDepth(DEPTH),
+        };
+        this.chips.push(chip);
+      }
+      const y = this.y(200);
+      const x = width - 24 - (model.powerUps.length - i) * 84;
+      chip.dot
+        .setPosition(x + 14, y)
+        .setFillStyle(POWER_UP_COLORS[p.effect] ?? 0xffffff)
+        .setVisible(true);
+      chip.label
+        .setPosition(x + 34, y)
+        .setText(String(p.seconds))
+        .setVisible(true);
+    });
+    for (const chip of this.chips.slice(model.powerUps.length)) {
+      chip.dot.setVisible(false);
+      chip.label.setVisible(false);
     }
 
     this.end.setVisible(model.end !== null);

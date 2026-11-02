@@ -18,6 +18,8 @@ export interface HudModel {
   timer: { seconds: number; kind: 'time-limit' | 'survive' } | null;
   /** Shown when the game has more than one scene (1-based). */
   level: { number: number; count: number } | null;
+  /** Active power-ups with whole seconds left. */
+  powerUps: { effect: string; seconds: number }[];
   /** A message from a scene intro or a script's `say`, or null. */
   message: string | null;
   /** The end screen, once the game is won or lost. */
@@ -81,6 +83,10 @@ export function hudModel(state: WorldState, manifest: GameManifest): HudModel {
       manifest.scenes.length > 1
         ? { number: state.sceneIndex + 1, count: manifest.scenes.length }
         : null,
+    powerUps: Object.entries(state.powerUps).map(([effect, seconds]) => ({
+      effect,
+      seconds: seconds ?? 0,
+    })),
     message: state.message,
     end,
   };

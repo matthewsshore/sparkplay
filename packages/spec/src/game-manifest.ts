@@ -525,6 +525,8 @@ export const ManifestShapeSchema = z.strictObject({
    * only switched on (and motion permission only asked for) when this is `tilt`.
    */
   controls: ControlSchemeSchema.optional(),
+  /** Where the HUD sits (default `top`). Use `bottom` when the top of the screen matters. */
+  hud: z.strictObject({ at: z.enum(['top', 'bottom']).optional() }).optional(),
   assets: z.record(IdSchema, AssetSlotSchema),
   entities: z.record(IdSchema, EntitySchema),
   /** The entity the kid controls. */

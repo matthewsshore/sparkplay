@@ -20,6 +20,7 @@ describe('hudModel', () => {
       goal: { kind: 'collect', entity: 'star', done: 1, target: 2 },
       timer: null,
       level: { number: 1, count: 2 },
+      powerUps: [],
       message: null,
       end: null,
     });
@@ -83,5 +84,16 @@ describe('hudModel', () => {
     const out = model(lives, 2, (w) => w.teleportPlayer(300, 100));
     expect(out.end?.subtitle).toBe('Out of lives');
     expect(out.lives).toEqual({ left: 0, max: 1 });
+  });
+
+  it('lists active power-ups with seconds left', () => {
+    const m = arenaManifest();
+    m.assets.gem = { kind: 'collectible' };
+    m.entities.gem = {
+      asset: 'gem',
+      behaviors: [{ type: 'power-up', effect: 'magnet', seconds: 4 }],
+    };
+    m.scenes[0]!.spawns.push({ place: 'at', entity: 'gem', x: 100, y: 100 });
+    expect(model(m, 1).powerUps).toEqual([{ effect: 'magnet', seconds: 4 }]);
   });
 });

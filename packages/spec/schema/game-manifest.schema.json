@@ -41,6 +41,19 @@
         "buttons"
       ]
     },
+    "hud": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "assets": {
       "type": "object",
       "propertyNames": {

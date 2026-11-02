@@ -338,7 +338,11 @@ The SDK draws the HUD from the manifest's rules; games don't build their own.
   score and a big Play again button. A tap, Space, Enter or gamepad A starts a new game after
   a short pause (so a kid still tapping doesn't skip it). Each new game gets a new seed.
 
-Keep the top 180 pixels of the screen free of important things; the HUD sits there.
+- **Power-ups**: active ones show as colored dots with seconds left, under the level.
+- **Position**: the HUD sits at the top. Keep the top 180 pixels free of important things, or
+  set `"hud": { "at": "bottom" }` to move it to the bottom (then keep the bottom 180 free).
+- **Art**: declare `ui` slots named `hud-heart`, `hud-clock` and `hud-flag` to let asset packs
+  restyle the HUD icons. Without real art the HUD keeps its own drawn icons.
 
 ### Asset slots and placeholder art
 
