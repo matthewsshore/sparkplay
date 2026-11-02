@@ -22,13 +22,16 @@
     "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/cli.js",
     "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/bench-cli.js",
     "pixel:sim": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/sim-cli.js",
-    "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md"
+    "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md",
+    "web": "pnpm --filter @sparkplay/web dev"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.4",
     "@types/node": "24.19.2",
     "eslint": "10.14.0",
     "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.9.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",

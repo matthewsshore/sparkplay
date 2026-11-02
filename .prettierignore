@@ -11,3 +11,6 @@ packages/spec/schema/
 # Generated custom Phaser build (pnpm --filter @sparkplay/sdk phaser)
 packages/sdk/src/phaser/vendor/
 games/generated/
+# Next.js build output
+**/.next/
+apps/web/next-env.d.ts
