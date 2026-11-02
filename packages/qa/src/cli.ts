@@ -12,7 +12,7 @@ import { LAYER_ORDER, runQa } from './run.js';
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
   options: {
-    game: { type: 'string' },
+    game: { type: 'string', multiple: true },
     layers: { type: 'string' },
     out: { type: 'string' },
     work: { type: 'string' },
@@ -21,7 +21,7 @@ const { values } = parseArgs({
   strict: true,
 });
 
-if (!values.game) {
+if (!values.game || values.game.length === 0) {
   console.error(
     'Usage: pnpm qa --game <path> [--layers static,smoke,...] [--out report.json] [--budget seconds]',
   );
@@ -30,13 +30,26 @@ if (!values.game) {
 
 const wanted = values.layers ? values.layers.split(',').map((l) => l.trim()) : LAYER_ORDER;
 const layers = allLayers().filter((l) => wanted.includes(l.name));
-const report = await runQa({
-  gameDir: values.game,
-  layers,
-  workDir: values.work ?? join(values.game, '.qa'),
-  ...(values.budget !== undefined && { budgetSeconds: Number(values.budget) }),
-});
-const json = JSON.stringify(report, null, 2);
+const reports = [];
+for (const game of values.game) {
+  reports.push(
+    await runQa({
+      gameDir: game,
+      layers,
+      workDir: values.work ?? join(game, '.qa'),
+      ...(values.budget !== undefined && { budgetSeconds: Number(values.budget) }),
+    }),
+  );
+}
+// One game: its report. Several: a list, plus a summary on stderr.
+const json = JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2);
 if (values.out) writeFileSync(values.out, `${json}\n`);
 console.log(json);
-process.exit(report.pass ? 0 : 1);
+if (reports.length > 1) {
+  for (const r of reports) {
+    console.error(
+      `${r.pass ? 'PASS' : 'FAIL'}  ${r.gameId}  (${r.failures.length} failures, ${r.metrics.durationMs} ms)`,
+    );
+  }
+}
+process.exit(reports.every((r) => r.pass) ? 0 : 1);

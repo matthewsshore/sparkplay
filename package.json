@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "audio": "node scripts/audio.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "qa": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js"
+    "qa": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js",
+    "qa:reference": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js $(for g in games/reference/*/; do printf -- \"--game %s \" \"$g\"; done) > /dev/null"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

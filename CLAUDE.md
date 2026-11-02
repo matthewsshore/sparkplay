@@ -43,6 +43,7 @@ docs/
 - `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
+- `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
 - `pnpm bench`: run the benchmark set and summarize results
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
@@ -81,7 +82,7 @@ docs/
 
 - Code builds with no TypeScript errors and passes lint.
 - New behavior has unit tests. SDK blocks also have a working example in a reference game.
-- `pnpm test` passes. If QA code changed, `pnpm qa` still passes on all reference games.
+- `pnpm test` passes. If QA code changed, `pnpm qa:reference` still passes on all reference games.
 - Docs and `TASKS.md` are updated.
 
 ## Working style

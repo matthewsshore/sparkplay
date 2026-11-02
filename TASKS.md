@@ -77,7 +77,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit
-- [ ] Layer 2 — Smoke:
+- [x] Layer 2 — Smoke:
   - Playwright headless Chromium at a phone viewport
   - loads, no console errors, FPS threshold, responds to input
 - [ ] Layer 3a — Generic bots for each movement style (seek goals, avoid hazards via the test API).

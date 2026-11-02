@@ -1,34 +1,13 @@
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runQa } from '../run.js';
+import { copyGame, editFile, removeCopies } from '../testing/copy-game.js';
 import { checkTemplate, lintGame, staticLayer, typecheckGame } from './static.js';
 
-const repo = join(import.meta.dirname, '..', '..', '..', '..');
-const copies: string[] = [];
-afterAll(() => {
-  for (const dir of copies) rmSync(dir, { recursive: true, force: true });
-});
+afterAll(removeCopies);
+const edit = editFile;
 let n = 0;
-
-/** A copy of a reference game inside the workspace (so it resolves @sparkplay/sdk). */
-function copyGame(name = 'dragon-star-dash'): string {
-  // Same depth as real games, so tsconfig "extends" and node_modules links still resolve.
-  const dir = join(repo, 'games', 'reference', `.qa-test-${name}-${process.pid}-${n++}`);
-  copies.push(dir);
-  cpSync(join(repo, 'games', 'reference', name), dir, {
-    recursive: true,
-    filter: (p) => !/node_modules|dist|\.qa/.test(p.slice(repo.length)),
-  });
-  cpSync(join(repo, 'games', 'reference', name, 'node_modules'), join(dir, 'node_modules'), {
-    recursive: true,
-    verbatimSymlinks: true,
-  });
-  return dir;
-}
-const edit = (dir: string, file: string, change: (s: string) => string) =>
-  writeFileSync(join(dir, file), change(readFileSync(join(dir, file), 'utf8')));
 
 describe('static layer', () => {
   it(
@@ -38,7 +17,7 @@ describe('static layer', () => {
       const report = await runQa({
         gameDir: copyGame(),
         layers: [staticLayer],
-        workDir: join(tmpdir(), `qa-static-${n}`),
+        workDir: join(tmpdir(), `qa-static-${n++}`),
       });
       expect(report.failures).toEqual([]);
       expect(report.pass).toBe(true);
