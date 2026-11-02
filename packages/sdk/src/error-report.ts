@@ -46,6 +46,11 @@ export class ErrorReporter {
 
   constructor(private readonly options: ReporterOptions = {}) {}
 
+  /** Starts counting again (a new run: play again or a test restart). */
+  reset(): void {
+    this.count = 0;
+  }
+
   /** True once too many errors were reported (the game should stop). */
   get tooMany(): boolean {
     return this.count >= MAX_ERRORS;

@@ -1,12 +1,16 @@
 /**
  * `pnpm qa --game <path> [--layers static,smoke] [--out report.json] [--budget 60]`
+ * `pnpm qa --replay <report.json> [--game <path>]`
  *
- * Runs the QA agent on one game, prints the JSON report and exits 1 if it fails.
+ * Runs the QA agent on one or more games, prints the JSON report and exits 1 if it fails.
+ * With --replay, reproduces the failures in a saved report from their seeds and input logs.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { allLayers } from './layers/index.js';
+import { replayReport } from './replay.js';
+import type { QaReport } from './report.js';
 import { LAYER_ORDER, runQa } from './run.js';
 
 const { values } = parseArgs({
@@ -17,14 +21,27 @@ const { values } = parseArgs({
     out: { type: 'string' },
     work: { type: 'string' },
     budget: { type: 'string' },
+    replay: { type: 'string' },
   },
   strict: true,
 });
+
+if (values.replay) {
+  const report = JSON.parse(readFileSync(values.replay, 'utf8')) as QaReport;
+  const results = await replayReport(report, values.game?.[0]);
+  console.log(JSON.stringify(results, null, 2));
+  for (const r of results) {
+    console.error(`${r.reproduced ? 'REPRODUCED' : 'NOT REPRODUCED'}  ${r.failure.slice(0, 100)}`);
+  }
+  if (results.length === 0) console.error('No failures with a replay in this report.');
+  process.exit(results.some((r) => r.reproduced) ? 1 : 0);
+}
 
 if (!values.game || values.game.length === 0) {
   console.error(
     'Usage: pnpm qa --game <path> [--layers static,smoke,...] [--out report.json] [--budget seconds]',
   );
+  console.error('       pnpm qa --replay <report.json> [--game <path>]');
   process.exit(2);
 }
 

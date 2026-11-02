@@ -21,6 +21,15 @@ The report format is in `TASKS.md` ("QA report format"). A game passes when no f
 
 Failures from play carry a `replay` (seed + input log file) so they can be reproduced.
 
+```bash
+pnpm qa --game <path> --out report.json
+pnpm qa --replay report.json            # replays each failure; prints REPRODUCED / NOT REPRODUCED
+```
+
+The replay opens the game's test build, restarts it with the failure's seed and feeds the input
+log back step by step (actions, pointer, cheats, teleports). Scenario failures are re-run as
+scenarios. It exits 1 if any failure reproduced.
+
 ## Scenario tests (`<game>/scenarios/*.json`)
 
 JSON scripts against the test API. A file holds one scenario or a list. The QA agent writes

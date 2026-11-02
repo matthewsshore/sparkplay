@@ -44,6 +44,7 @@ docs/
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
+- `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
 - `pnpm bench`: run the benchmark set and summarize results
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 

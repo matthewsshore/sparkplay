@@ -109,11 +109,17 @@ export function createGame(options: GameOptions): SparkGame {
   const restartGate = new RestartGate();
   const input = new InputMapper();
   let testInput: TestInput | undefined;
+  let reportedGeneration = session.generation;
   const runStep = () => {
     // Input is sampled once per step, so it is stamped with the step it applies to.
     const device = input.sample();
     const sample = testInput ? testInput.merge(device) : device;
     const world = session.world;
+    // Each run gets a fresh error budget (play again, or a test restart).
+    if (session.generation !== reportedGeneration) {
+      reportedGeneration = session.generation;
+      reporter.reset();
+    }
     if (reporter.tooMany) return; // A broken game stops instead of flooding reports.
     world.setInput(sample.actions, sample.pointer);
     try {

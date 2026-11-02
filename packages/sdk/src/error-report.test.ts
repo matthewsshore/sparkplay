@@ -47,6 +47,9 @@ describe('ErrorReporter', () => {
     for (let i = 0; i < MAX_ERRORS; i++) reporter.report(new Error('x'), 'loop', info());
     expect(reporter.tooMany).toBe(true);
     expect(reporter.report(new Error('y'), 'loop', info())).toBeUndefined();
+    reporter.reset();
+    expect(reporter.tooMany).toBe(false);
+    expect(reporter.report(new Error('z'), 'loop', info())).toBeDefined();
   });
 });
 
