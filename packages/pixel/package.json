@@ -2,7 +2,7 @@
   "name": "@sparkplay/pixel",
   "version": "0.0.0",
   "private": true,
-  "description": "Pixel, the game designer kids talk to: living Game Spec, readiness check, safety.",
+  "description": "Pixel, the game designer kids talk to: living Game Spec, readiness check, safety, post-launch edits.",
   "type": "module",
   "exports": {
     ".": {
@@ -21,5 +21,8 @@
   "dependencies": {
     "@sparkplay/model": "workspace:*",
     "@sparkplay/spec": "workspace:*"
+  },
+  "devDependencies": {
+    "@sparkplay/coder-agent": "workspace:*"
   }
 }

@@ -148,7 +148,9 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
   - engine, readiness and safety tested with fake models (`packages/pixel`); **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [x] Pixel simulator: scripted kid personas (from the benchmark ideas) talk to Pixel with fake and live models; measures turns to ready, spec validity and redirects. `pnpm pixel:sim`.
   - tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
-- [ ] Post-launch edits in Pixel: requests go through the edit classifier; new-game requests are steered to "start a new game".
+- [x] Post-launch edits in Pixel: requests go through the edit classifier; new-game requests are steered to "start a new game".
+  - `pixelEditTurn` / `answerPendingEdit` / `editLaunched` in `packages/pixel/src/edits.ts`; tested with fake classifiers and with the real classifier on a fake model
+- [ ] Make the QA smoke test's frame-rate check reliable when the whole suite runs in parallel (it reports ~5 fps on a 4-core machine during `pnpm check` and passes alone).
 
 ### Web app (`apps/web`, Next.js + Tailwind)
 

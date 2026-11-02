@@ -122,6 +122,10 @@ importers:
       '@sparkplay/spec':
         specifier: workspace:*
         version: link:../spec
+    devDependencies:
+      '@sparkplay/coder-agent':
+        specifier: workspace:*
+        version: link:../coder-agent
 
   packages/qa:
     dependencies:

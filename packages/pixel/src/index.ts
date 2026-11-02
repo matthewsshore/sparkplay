@@ -25,3 +25,17 @@ export {
   type SimResult,
   type SimSummary,
 } from './simulate.js';
+export {
+  answerPendingEdit,
+  EDIT_REPLIES,
+  editLaunched,
+  pixelEditTurn,
+  startEditing,
+  type EditCategory,
+  type EditClassification,
+  type EditClassifier,
+  type EditOutcome,
+  type EditPlan,
+  type EditState,
+  type EditTurnResult,
+} from './edits.js';
