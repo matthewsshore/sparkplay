@@ -53,3 +53,17 @@ URLs in a game. The platform fills slots with asset packs, so packs stay swappab
   characters or brands. Make original characters from the kid's idea.
 - Keep it kind: no gore, no scary or mean content. Losing is "Oh no!", never harsh.
 - When unsure, leave it out and flag it in the build notes.
+
+## What static QA checks
+
+Before a game is played, QA checks it without running it. Any of these fails the build:
+
+- Type errors (`tsc` with the game's `tsconfig.json`).
+- Lint: determinism (no `Math.random`, `Date.now`, timers...), lockdown (no `document`,
+  `window`, `localStorage`, `fetch`, `eval`, `new Function`, dynamic `import()`), imports only
+  from `@sparkplay/sdk` and the game's own files, no top-level `let`/`var`, no copying `Math` or
+  `Date` into a variable.
+- Template files unchanged: `vite.config.ts` (test API flag), `index.html` (CSP), `main.ts`
+  passing `assets` from `./asset-pack.json`, and `package.json` depending only on
+  `@sparkplay/sdk`.
+- The production build succeeds, contains no test API, and is under the size limit.

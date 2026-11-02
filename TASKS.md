@@ -69,7 +69,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 ## Week 3 — QA agent, layers 1–3
 
 - [x] `packages/qa` CLI: `pnpm qa --game <path>`, which outputs the JSON report (format below).
-- [ ] Layer 1 — Static:
+- [x] Layer 1 — Static:
   - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
   - check the game's `vite.config.ts` still defines `__SPARK_TEST__` as `mode === 'test'` (otherwise the test API may not be stripped)
   - check `index.html` carries `GAME_CSP` unchanged

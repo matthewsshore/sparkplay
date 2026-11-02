@@ -5,8 +5,36 @@
  */
 import type { Linter } from 'eslint';
 
-/** Files the game rules apply to. */
+/** Files the game rules apply to (tests are allowed to use Node and test tools). */
 export const GAME_FILES = ['games/**/src/**/*.{ts,js}'];
+export const GAME_TEST_FILES = ['**/*.test.ts'];
+
+const LOCKED =
+  'Games are locked down: they only use what @sparkplay/sdk gives them (no DOM, storage, network or eval).';
+
+/** Globals games must not touch at all (lockdown), on top of the determinism ones. */
+const LOCKED_GLOBALS = [
+  'window',
+  'document',
+  'navigator',
+  'location',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'EventSource',
+  'eval',
+  'Function',
+  'importScripts',
+  'globalThis',
+  'self',
+  'open',
+  'alert',
+  'prompt',
+  'confirm',
+];
 
 const WHY = 'Games must be deterministic:';
 
@@ -61,6 +89,7 @@ export const GAME_LINT_RULES: Linter.RulesRecord = {
     'error',
     ...Object.entries(BANNED_GLOBALS).map(([name, use]) => ({ name, message: `${WHY} ${use}` })),
     { name: '__spark', message: TEST_API_MESSAGE },
+    ...LOCKED_GLOBALS.map((name) => ({ name, message: LOCKED })),
   ],
   'no-restricted-properties': [
     'error',
@@ -88,6 +117,21 @@ export const GAME_LINT_RULES: Linter.RulesRecord = {
         'Games must be deterministic: no top-level let/var (it survives play-again and replays). Keep script memory in context.state.',
     },
     {
+      // Aliasing gets around the rules above: `const M = Math; M.random()`.
+      selector:
+        'VariableDeclarator > Identifier.init[name=/^(Math|Date|performance|crypto|window|globalThis|self|document)$/]',
+      message: `${WHY} don't copy Math, Date, crypto, window or document into a variable; use context.rng and context.time.`,
+    },
+    {
+      selector: 'ImportDeclaration[source.value!=/^(@sparkplay\\/sdk|\\.{1,2}\\/)/]',
+      message: `${LOCKED} Import only from "@sparkplay/sdk" and the game's own files.`,
+    },
+    { selector: 'ImportExpression', message: `${LOCKED} No dynamic import().` },
+    {
+      selector: "NewExpression[callee.name='Function']",
+      message: `${LOCKED} No new Function().`,
+    },
+    {
       selector: "CallExpression[callee.name='Date']",
       message: `${WHY} Date() reads the real clock. Use context.time (game seconds).`,
     },
@@ -98,5 +142,6 @@ export const GAME_LINT_RULES: Linter.RulesRecord = {
 export const gameLintConfig: Linter.Config = {
   name: 'sparkplay/game-rules',
   files: GAME_FILES,
+  ignores: GAME_TEST_FILES,
   rules: GAME_LINT_RULES,
 };

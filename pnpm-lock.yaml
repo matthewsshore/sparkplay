@@ -107,6 +107,15 @@ importers:
       eslint:
         specifier: 10.14.0
         version: 10.14.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: 8.72.1
+        version: 8.72.1(eslint@10.14.0)(typescript@6.0.3)
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@24.19.2)
 
   packages/sdk:
     dependencies:

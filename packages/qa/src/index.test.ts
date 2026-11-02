@@ -12,7 +12,13 @@ function lint(code: string): string[] {
         languageOptions: {
           ecmaVersion: 2022,
           sourceType: 'module',
-          globals: { window: 'readonly', crypto: 'readonly', performance: 'readonly' },
+          globals: {
+            window: 'readonly',
+            crypto: 'readonly',
+            performance: 'readonly',
+            document: 'readonly',
+            localStorage: 'readonly',
+          },
         },
         rules: GAME_LINT_RULES,
       },
@@ -38,7 +44,7 @@ describe('game lint rules', () => {
   ])('bans %s and says what to use instead', (code, hint) => {
     const messages = lint(code);
     expect(messages.length).toBeGreaterThan(0);
-    expect(messages[0]).toMatch(/Games must be deterministic:/);
+    expect(messages.join('\n')).toMatch(/Games must be deterministic:/);
     expect(messages.join('\n')).toMatch(hint);
   });
 
@@ -46,6 +52,24 @@ describe('game lint rules', () => {
     expect(lint('let streak = 0;').join('\n')).toMatch(/context\.state/);
     expect(lint('export var count = 1;').join('\n')).toMatch(/context\.state/);
     expect(lint('export function f() { let x = 1; return x; }')).toEqual([]);
+  });
+
+  it.each([
+    ['const M = Math; M.random();', /don't copy Math/],
+    ["import x from 'lodash';", /Import only from "@sparkplay\/sdk"/],
+    ["import('./x.js');", /No dynamic import/],
+    ['document.body.innerHTML = "";', /locked down/],
+    ['localStorage.setItem("a", "b");', /locked down/],
+    ['eval("1");', /locked down/],
+    ['new Function("return 1");', /locked down/],
+  ])('locks down %s', (code, hint) => {
+    expect(lint(code).join('\n')).toMatch(hint);
+  });
+
+  it('allows SDK and local imports', () => {
+    const code =
+      "import { createGame } from '@sparkplay/sdk';\nimport m from './manifest.json';\nimport s from '../shared/x.js';\nexport { createGame, m, s };";
+    expect(lint(code)).toEqual([]);
   });
 
   it('allows the SDK equivalents', () => {
