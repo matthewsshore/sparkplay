@@ -33,6 +33,8 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 export const gameStatus = pgEnum('game_status', ['draft', 'sneak-peek', 'launched', 'archived']);
 /** Sneak peek: a short slice to try; launch: the full game; edit: a change after launch. */
 export const buildKind = pgEnum('build_kind', ['sneak-peek', 'launch', 'edit']);
+/** How a version came to be: a build of one of the kinds above, or going back to an earlier one. */
+export const versionKind = pgEnum('version_kind', ['sneak-peek', 'launch', 'edit', 'restore']);
 export const buildStatus = pgEnum('build_status', ['queued', 'running', 'passed', 'failed']);
 /** Design: shaping the game before launch; edit: changes after launch. */
 export const conversationPhase = pgEnum('conversation_phase', ['design', 'edit']);
@@ -126,7 +128,9 @@ export const versions = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
-    kind: buildKind('kind').notNull(),
+    kind: versionKind('kind').notNull(),
+    /** For a restore: the number of the version it brought back. */
+    restoredFrom: integer('restored_from'),
     spec: jsonb('spec').$type<GameSpec>().notNull(),
     buildId: uuid('build_id').references(() => builds.id, { onDelete: 'set null' }),
     /** Where the built bundle lives (a storage key, not a URL on the app's origin). */

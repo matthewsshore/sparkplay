@@ -165,7 +165,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
   - real builds are opt-in: `SPARKPLAY_BUILDER=real` plus a key. **Not run live yet** (adapter tested with a fake coder agent); real mode loads the built `@sparkplay/coder-agent` package at runtime
 - [x] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
   - `apps/web/src/kid` (games service), `/games`, `/games/[id]`, `/bundles/...` (sandboxed game files), `/api/builds/[id]` (progress). Pixel runs on a scripted dev model by default (`apps/web/src/pixel/dev-model.ts`); `SPARKPLAY_PIXEL=real` + key uses Claude. Checked end to end in a browser: the reference game runs in the sneak peek frame
-- [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
+- [x] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
+  - `/play/[id]`, `apps/web/src/kid/versions.ts`. Undo adds a `restore` version (history only grows). `SPARKPLAY_GAME_ORIGIN` loads games from another origin (checked in a browser with `127.0.0.1` vs `localhost`); the real game domain waits on hosting
 - [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.
 - [ ] Parent area: kid profiles, approve launches (stub), see games and build history.
 - [ ] Admin view: builds, failures, QA reports, AI cost per sneak peek / launch / edit, safety events.

@@ -4,8 +4,17 @@
  * The bundle route adds the same sandbox as a header. In production, bundles move to a
  * separate game domain on top of this.
  */
-export function bundleUrl(bundleKey: string, file = 'index.html'): string {
-  return `/bundles/${bundleKey}/${file}`;
+/**
+ * Where game files are served from. Same server by default; set `SPARKPLAY_GAME_ORIGIN` (e.g.
+ * `http://127.0.0.1:3000` while the app runs on `localhost:3000`) to load games from a separate
+ * origin, as production will.
+ */
+export function bundleUrl(
+  bundleKey: string,
+  file = 'index.html',
+  origin = process.env.SPARKPLAY_GAME_ORIGIN ?? '',
+): string {
+  return `${origin.replace(/\/$/, '')}/bundles/${bundleKey}/${file}`;
 }
 
 export function GameFrame({ bundleKey, title }: { bundleKey: string; title: string }) {

@@ -15,6 +15,13 @@
       "when": 1793644674375,
       "tag": "0001_one_active_build",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793651823502,
+      "tag": "0002_version_restore",
+      "breakpoints": true
     }
   ]
 }
