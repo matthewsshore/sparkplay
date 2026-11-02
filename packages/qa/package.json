@@ -19,6 +19,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@sparkplay/sdk": "workspace:*",
+    "@sparkplay/spec": "workspace:*",
     "eslint": "10.14.0"
   }
 }

@@ -40,6 +40,7 @@ docs/
 - `pnpm typecheck`: type-check all packages, including test files
 - `pnpm lint`: ESLint (type-aware) across the repo
 - `pnpm format` / `pnpm format:check`: Prettier (root planning docs are excluded)
+- `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm qa --game <path>`: run the full QA agent on one game and print the report
 - `pnpm bench`: run the benchmark set and summarize results

@@ -1,0 +1,137 @@
+{
+  "manifestVersion": 1,
+  "title": "Gem Tower",
+  "controls": "buttons",
+  "display": {
+    "backgroundColor": "#2b1d3a"
+  },
+  "assets": {
+    "climber": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ffa94d"
+      }
+    },
+    "ledge": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#b197fc"
+      }
+    },
+    "gem": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#63e6be"
+      }
+    },
+    "crown": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#ffd43b"
+      }
+    },
+    "tower": {
+      "kind": "background"
+    }
+  },
+  "entities": {
+    "climber": {
+      "asset": "climber",
+      "size": {
+        "width": 52,
+        "height": 52
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "platformer",
+          "speed": 260,
+          "jumpStrength": 780,
+          "gravity": 1600
+        }
+      ]
+    },
+    "ledge": {
+      "asset": "ledge",
+      "size": {
+        "width": 180,
+        "height": 24
+      },
+      "behaviors": [
+        {
+          "type": "solid",
+          "oneWay": true
+        }
+      ]
+    },
+    "gem": {
+      "asset": "gem",
+      "size": {
+        "width": 32,
+        "height": 32
+      },
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 2
+        }
+      ]
+    },
+    "crown": {
+      "asset": "crown",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "behaviors": []
+    }
+  },
+  "player": "climber",
+  "rules": {
+    "win": {
+      "type": "reach-goal",
+      "entity": "crown"
+    }
+  },
+  "scenes": [
+    {
+      "id": "tower",
+      "size": {
+        "width": 720,
+        "height": 3200
+      },
+      "camera": {
+        "follow": "climber"
+      },
+      "background": [
+        {
+          "slot": "tower",
+          "parallax": 0.5
+        }
+      ],
+      "intro": ["Climb to the crown!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "climber",
+          "x": 360,
+          "y": 3170
+        }
+      ],
+      "generate": [
+        {
+          "type": "platforms",
+          "platform": "ledge",
+          "count": 18,
+          "collectible": "gem",
+          "goal": "crown"
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

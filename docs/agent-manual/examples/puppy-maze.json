@@ -1,0 +1,155 @@
+{
+  "manifestVersion": 1,
+  "title": "Puppy Maze",
+  "controls": "drag",
+  "display": {
+    "backgroundColor": "#3b2f2f"
+  },
+  "assets": {
+    "puppy": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ffd8a8"
+      }
+    },
+    "hedge": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#2f9e44"
+      }
+    },
+    "bone": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#f8f9fa"
+      }
+    },
+    "cat": {
+      "kind": "enemy",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#868e96"
+      }
+    },
+    "grass": {
+      "kind": "background"
+    }
+  },
+  "entities": {
+    "puppy": {
+      "asset": "puppy",
+      "size": {
+        "width": 52,
+        "height": 52
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "top-down",
+          "speed": 240
+        }
+      ]
+    },
+    "hedge": {
+      "asset": "hedge",
+      "size": {
+        "width": 80,
+        "height": 80
+      },
+      "behaviors": [
+        {
+          "type": "solid"
+        }
+      ]
+    },
+    "bone": {
+      "asset": "bone",
+      "size": {
+        "width": 56,
+        "height": 32
+      },
+      "behaviors": []
+    },
+    "cat": {
+      "asset": "cat",
+      "size": {
+        "width": 52,
+        "height": 52
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard"
+        },
+        {
+          "type": "chase",
+          "speed": 90,
+          "range": 260
+        }
+      ]
+    }
+  },
+  "player": "puppy",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "reach-goal",
+      "entity": "bone"
+    }
+  },
+  "scenes": [
+    {
+      "id": "maze",
+      "background": [
+        {
+          "slot": "grass"
+        }
+      ],
+      "intro": ["Find the bone in the maze!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "puppy",
+          "x": 80,
+          "y": 1160
+        },
+        {
+          "place": "at",
+          "entity": "cat",
+          "x": 600,
+          "y": 1000
+        }
+      ],
+      "tiles": {
+        "size": 80,
+        "legend": {
+          "#": "hedge",
+          "B": "bone"
+        },
+        "rows": [
+          ".........",
+          ".#######.",
+          ".#.....#.",
+          ".#.###.#.",
+          ".#.#B#.#.",
+          ".#.#.#.#.",
+          ".#...#...",
+          ".#####.#.",
+          ".......#.",
+          "########.",
+          ".........",
+          ".........",
+          "........."
+        ],
+        "origin": {
+          "x": 0,
+          "y": 200
+        }
+      }
+    }
+  ],
+  "hooks": []
+}

@@ -98,6 +98,12 @@ importers:
 
   packages/qa:
     dependencies:
+      '@sparkplay/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@sparkplay/spec':
+        specifier: workspace:*
+        version: link:../spec
       eslint:
         specifier: 10.14.0
         version: 10.14.0

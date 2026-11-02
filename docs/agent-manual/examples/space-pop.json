@@ -1,0 +1,144 @@
+{
+  "manifestVersion": 1,
+  "title": "Space Pop",
+  "controls": "drag",
+  "display": {
+    "backgroundColor": "#0b0b2b"
+  },
+  "assets": {
+    "ship": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#74c0fc"
+      }
+    },
+    "laser": {
+      "kind": "ui",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#ffe066"
+      }
+    },
+    "meteor": {
+      "kind": "enemy",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#a9746e"
+      }
+    },
+    "space": {
+      "kind": "background"
+    },
+    "pew": {
+      "kind": "sfx"
+    },
+    "pop": {
+      "kind": "sfx"
+    }
+  },
+  "entities": {
+    "ship": {
+      "asset": "ship",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "behaviors": [
+        {
+          "type": "top-down",
+          "speed": 320
+        },
+        {
+          "type": "blaster",
+          "projectile": "laser",
+          "every": 0.3,
+          "aim": "up",
+          "sfx": "pew"
+        }
+      ]
+    },
+    "laser": {
+      "asset": "laser",
+      "size": {
+        "width": 10,
+        "height": 28
+      },
+      "behaviors": []
+    },
+    "meteor": {
+      "asset": "meteor",
+      "size": {
+        "width": 60,
+        "height": 60
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "hazard"
+        },
+        {
+          "type": "defeatable",
+          "by": ["shot"],
+          "points": 1,
+          "sfx": "pop"
+        }
+      ]
+    },
+    "meteor-shower": {
+      "behaviors": [
+        {
+          "type": "spawner",
+          "entity": "meteor",
+          "every": 0.8,
+          "max": 8,
+          "area": {
+            "x": 40,
+            "y": 200,
+            "width": 640,
+            "height": 20
+          },
+          "velocity": {
+            "x": 0,
+            "y": 140
+          }
+        }
+      ]
+    }
+  },
+  "player": "ship",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "defeat",
+      "entity": "meteor",
+      "count": 25
+    }
+  },
+  "scenes": [
+    {
+      "id": "space",
+      "background": [
+        {
+          "slot": "space"
+        }
+      ],
+      "intro": ["Pop 25 meteors!"],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "ship",
+          "x": 360,
+          "y": 1150
+        },
+        {
+          "place": "at",
+          "entity": "meteor-shower",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}
