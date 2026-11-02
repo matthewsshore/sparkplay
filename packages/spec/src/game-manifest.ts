@@ -385,6 +385,39 @@ export function tileCells(tiles: TileMap): TileCell[] {
   return cells;
 }
 
+/**
+ * Level generation, run when the scene loads (seeded, so a seed always gives the same level).
+ * Gaps are worked out from the player's jump, so generated levels are always reachable.
+ */
+export const GenerateSchema = z.discriminatedUnion('type', [
+  /** A tower of platforms going up from the bottom (platformer). */
+  z.strictObject({
+    type: z.literal('platforms'),
+    /** A `solid` entity (usually `oneWay`). */
+    platform: IdSchema,
+    count: z.int().min(1).max(50),
+    /** Placed just above each platform. */
+    collectible: IdSchema.optional(),
+    /** Placed on the top platform. */
+    goal: IdSchema.optional(),
+  }),
+  /** Hazards along the ground, spaced to be jumped one at a time (auto-runner, platformer). */
+  z.strictObject({
+    type: z.literal('obstacles'),
+    /** A `hazard` entity. */
+    obstacle: IdSchema,
+    count: z.int().min(1).max(100),
+    /** Floats between obstacles at jump height. */
+    collectible: IdSchema.optional(),
+    /** Placed at the end of the course. */
+    goal: IdSchema.optional(),
+  }),
+]);
+export type Generate = z.infer<typeof GenerateSchema>;
+
+/** Movement behaviors that can jump (needed by both generators). */
+export const JUMPING_MOVEMENTS = ['platformer', 'auto-runner'] as const;
+
 export const SceneSchema = z.strictObject({
   id: IdSchema,
   /** World size. Defaults to the display size; make it bigger for a scrolling level. */
@@ -406,6 +439,8 @@ export const SceneSchema = z.strictObject({
   spawns: z.array(SpawnSchema).min(1).max(200),
   /** A tile map placed after `spawns` (ground, platforms, walls, rows of stars...). */
   tiles: TileMapSchema.optional(),
+  /** Level generation, run after `spawns` and `tiles`. */
+  generate: z.array(GenerateSchema).max(4).optional(),
   /** Overrides `rules.win` for this scene. */
   win: WinRuleSchema.optional(),
 });
@@ -715,6 +750,36 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
       }
     }
 
+    scene.generate?.forEach((gen, gi) => {
+      const gpath = [...base, 'generate', gi];
+      const playerMove = manifest.entities[manifest.player]?.behaviors.find((b) =>
+        (JUMPING_MOVEMENTS as readonly string[]).includes(b.type),
+      );
+      if (!playerMove) {
+        add(
+          gpath,
+          `"${gen.type}" generation needs a player that can jump: use ${quoteList(JUMPING_MOVEMENTS)} movement.`,
+        );
+      }
+      const main = gen.type === 'platforms' ? gen.platform : gen.obstacle;
+      const mainKey = gen.type === 'platforms' ? 'platform' : 'obstacle';
+      const needs = gen.type === 'platforms' ? 'solid' : 'hazard';
+      const mainEntity = checkEntity([...gpath, mainKey], main);
+      if (mainEntity && !hasBehavior(mainEntity, needs)) {
+        add(
+          [...gpath, mainKey],
+          `${JSON.stringify(main)} needs a "${needs}" behavior to be used as a generated ${mainKey}.`,
+        );
+      }
+      if (main === manifest.player) add([...gpath, mainKey], `The player can't be generated.`);
+      for (const key of ['collectible', 'goal'] as const) {
+        const id = gen[key];
+        if (id === undefined) continue;
+        if (id === manifest.player) add([...gpath, key], `The player can't be generated.`);
+        else checkEntity([...gpath, key], id);
+      }
+    });
+
     let playerSpawns = 0;
     scene.spawns.forEach((spawn, pi) => {
       const path = [...base, 'spawns', pi];
@@ -821,6 +886,11 @@ function producedEntities(manifest: GameManifest, scene: Scene): Set<string> {
   const queue = [
     ...scene.spawns.map((s) => s.entity),
     ...(scene.tiles ? Object.values(scene.tiles.legend) : []),
+    ...(scene.generate ?? []).flatMap((g) => [
+      g.type === 'platforms' ? g.platform : g.obstacle,
+      ...(g.collectible ? [g.collectible] : []),
+      ...(g.goal ? [g.goal] : []),
+    ]),
   ];
   while (queue.length > 0) {
     const id = queue.pop()!;

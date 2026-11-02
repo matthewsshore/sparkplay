@@ -30,6 +30,7 @@ import {
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
+import { generate } from './generate.js';
 import {
   HIT_INVULNERABLE_SECONDS,
   isWinMet,
@@ -297,6 +298,15 @@ export class World {
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     if (this.scene.tiles) {
       for (const cell of tileCells(this.scene.tiles)) this.spawn(cell.entity, cell.x, cell.y);
+    }
+    if (this.scene.generate) {
+      const player = this.entities.find((e) => e.entity === this.manifest.player);
+      const start = player ?? { x: this.sceneSize.width / 2, y: this.sceneSize.height };
+      for (const gen of this.scene.generate) {
+        for (const p of generate(gen, this.manifest, this.sceneSize, start, this.rng)) {
+          this.spawn(p.entity, p.x, p.y);
+        }
+      }
     }
     this.cam = { x: 0, y: 0 };
     this.updateCamera(true);

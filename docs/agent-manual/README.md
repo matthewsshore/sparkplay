@@ -239,6 +239,21 @@ Draw a level as text instead of listing coordinates. In a scene:
 - The grid must fit inside the scene (`size`), at most 2000 tiles, and the player is still
   spawned in `spawns`, never by tiles.
 
+### Level generation
+
+A scene can generate parts of its level when it loads (`"generate": [...]`, up to 4). It uses
+the seed, so a seed always gives the same level, and gaps come from the player's own jump, so
+generated levels can always be finished. The player must be `platformer` or `auto-runner`.
+
+- `{ "type": "platforms", "platform": "<solid>", "count": 12, "collectible": "...", "goal": "..." }`:
+  a tower going up from the bottom of the scene. Each platform is less than a jump above the
+  last and within reach sideways. A collectible floats above each platform; the goal sits on
+  the top one. Make the scene tall (e.g. 720 x 3000) and follow the player with the camera.
+- `{ "type": "obstacles", "obstacle": "<hazard>", "count": 15, "collectible": "...", "goal": "..." }`:
+  hazards on the ground, each further from the last than one jump, with collectibles floating
+  in between at jump height and the goal at the end. Make the scene wide (e.g. 8000 x 1280).
+- Generators place as many as fit (up to `count`) and keep the top 200 pixels free for the HUD.
+
 ### Camera
 
 - A scene bigger than the screen must set `"camera": { "follow": "<entity>" }` (usually the

@@ -128,6 +128,11 @@ character in `legend` places one copy of its entity centered in its `size` x `si
 at the top); `.` and spaces are empty. At most 2000 tiles; the grid must fit the scene; the
 player can't be placed by tiles.
 
+**Level generation:** a scene's optional `generate` list (max 4) runs after spawns and tiles:
+`platforms` (`platform` solid, `count`, optional `collectible`, `goal`) or `obstacles`
+(`obstacle` hazard, `count`, optional `collectible`, `goal`). Needs a jumping player
+(`platformer` or `auto-runner`).
+
 **Hooks:** `start`, `update`, `every` (`seconds`) with an optional `scene`; `collide` (`a`, `b`);
 `collect` (`entity`); `life-lost`; `win`; `lose`. A hook names a script function, never a file.
 

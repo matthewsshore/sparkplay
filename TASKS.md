@@ -35,10 +35,10 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 ## Week 2 — Remaining blocks + agent manual
 
 - [x] Blocks: top-down movement, auto-runner, tap-to-move.
-- [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation. Split into:
+- [x] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation. Split into:
   - [x] Camera follow (in the world, deterministic; touches converted to world pixels). Physics/collision helpers already exist (`moveAndCollide`, `overlaps`, solids).
   - [x] Tile maps
-  - [ ] Simple level generation
+  - [x] Simple level generation
 - [ ] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups (not collected yet: touching one does nothing).
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
