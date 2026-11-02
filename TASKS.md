@@ -54,7 +54,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
   - reports go to the console, `onError`, and the parent frame (`sparkplay:error`); the host app forwards them to an endpoint (games never make network requests)
 - [x] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
-- [ ] Reference games 2–5, each using different blocks:
+- [x] Reference games 2–5, each using different blocks:
   - top-down collector
   - auto-runner
   - platformer with patrol enemies

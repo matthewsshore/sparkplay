@@ -295,8 +295,9 @@ generated levels can always be finished. The player must be `platformer` or `aut
   last and within reach sideways. A collectible floats above each platform; the goal sits on
   the top one. Make the scene tall (e.g. 720 x 3000) and follow the player with the camera.
 - `{ "type": "obstacles", "obstacle": "<hazard>", "count": 15, "collectible": "...", "goal": "..." }`:
-  hazards on the ground, each further from the last than one jump, with collectibles floating
-  in between at jump height and the goal at the end. Make the scene wide (e.g. 8000 x 1280).
+  hazards on the ground, each further from the last than one jump (the first after about 2.5
+  seconds of running), with collectibles floating in between at jump height and the goal at
+  the end. Make the scene wide (e.g. 8000 x 1280).
 - Generators place as many as fit (up to `count`) and keep the top 200 pixels free for the HUD.
 
 ### Camera
@@ -454,3 +455,41 @@ Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives. A good model fo
   `timers.after`. The `life-lost` hook resets the streak.
 - `src/dragon-star-dash.test.ts`: plays the game headless (`@sparkplay/sdk/headless`),
   including a bot that wins by flying with input only.
+
+### Bunny Garden Dash (`games/reference/bunny-garden-dash`)
+
+Top-down collector. Drag the bunny to collect 20 carrots; hedgehogs patrol (one sideways, one
+up and down); a clover is a `magnet` power-up. No scripts.
+
+- `bunny`: `top-down` with `"controls": "drag"`, so a held finger walks it.
+- `carrot-patch`: a `spawner` (`max: 6`) keeps carrots coming in an area clear of the HUD.
+- `hedgehog` / `hedgehog-up`: `hazard` + `patrol` on different axes.
+
+### Robo Rush (`games/reference/robo-rush`)
+
+Auto-runner. The robot runs through a 6000-pixel city to its charging station.
+
+- `robot`: `auto-runner`; the scene is wide and the camera follows it.
+- The course is generated: `{ "type": "obstacles", "obstacle": "cone", "collectible": "bolt",
+"goal": "charger" }`, so cones are always jumpable and the charger is at the end.
+- `rules.win` is `reach-goal` on the charger. The test bot finishes without losing a life.
+
+### Fox Forest (`games/reference/fox-forest`)
+
+Platformer with patrolling enemies, drawn as a tile map.
+
+- `tiles`: `#` dirt (solid ground), `=` branches (one-way platforms), `*` coins.
+- `slime`: `hazard` + `defeatable` (`by: ["stomp"]`) + `patrol`: touching it from the side
+  hurts, landing on it defeats it. `doubleJump` makes the fox forgiving.
+- `"controls": "buttons"` shows on-screen buttons on phones.
+- `scripts.ts`: a `defeat` hook says "Boing!".
+
+### Cat vs. Broccoli (`games/reference/cat-vs-broccoli`)
+
+Wave survival, from example spec 2. Survive 60 seconds.
+
+- `broccoli-waves`: an invisible `waves` entity sends groups of `broccoli` from the top;
+  each broccoli has `chase`, so it comes for the cat.
+- `rules.win` is `survive` 60; the HUD counts down. `catnip` is a `speed` power-up and a
+  spawner keeps fish snacks coming for points.
+- `scripts.ts`: every 8 seconds the broccoli say "Eat me! Eat me!" (the kid's idea).

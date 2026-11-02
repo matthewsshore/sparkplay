@@ -1,0 +1,156 @@
+{
+  "manifestVersion": 1,
+  "title": "Robo Rush",
+  "controls": "tap",
+  "display": {
+    "backgroundColor": "#1b2a41"
+  },
+  "assets": {
+    "robot": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#74c0fc"
+      }
+    },
+    "cone": {
+      "kind": "hazard",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#ff6b6b"
+      }
+    },
+    "bolt": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "diamond",
+        "color": "#ffd43b"
+      }
+    },
+    "charger": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#51cf66"
+      }
+    },
+    "city": {
+      "kind": "background"
+    },
+    "skyline": {
+      "kind": "background"
+    },
+    "clink": {
+      "kind": "sfx"
+    },
+    "bonk": {
+      "kind": "sfx"
+    },
+    "robo-beat": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "robot": {
+      "asset": "robot",
+      "size": {
+        "width": 60,
+        "height": 72
+      },
+      "behaviors": [
+        {
+          "type": "auto-runner",
+          "speed": 320,
+          "jumpStrength": 700,
+          "gravity": 1600
+        }
+      ]
+    },
+    "cone": {
+      "asset": "cone",
+      "size": {
+        "width": 40,
+        "height": 50
+      },
+      "behaviors": [
+        {
+          "type": "hazard",
+          "sfx": "bonk"
+        }
+      ]
+    },
+    "bolt": {
+      "asset": "bolt",
+      "size": {
+        "width": 36,
+        "height": 36
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1,
+          "sfx": "clink"
+        }
+      ]
+    },
+    "charger": {
+      "asset": "charger",
+      "size": {
+        "width": 80,
+        "height": 120
+      },
+      "behaviors": []
+    }
+  },
+  "player": "robot",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "reach-goal",
+      "entity": "charger"
+    }
+  },
+  "scenes": [
+    {
+      "id": "city-run",
+      "size": {
+        "width": 6000,
+        "height": 1280
+      },
+      "camera": {
+        "follow": "robot"
+      },
+      "background": [
+        {
+          "slot": "city",
+          "parallax": 0
+        },
+        {
+          "slot": "skyline",
+          "parallax": 0.3
+        }
+      ],
+      "music": "robo-beat",
+      "intro": ["Go, robot, go!", "Tap to jump over the cones."],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "robot",
+          "x": 120,
+          "y": 1244
+        }
+      ],
+      "generate": [
+        {
+          "type": "obstacles",
+          "obstacle": "cone",
+          "count": 14,
+          "collectible": "bolt",
+          "goal": "charger"
+        }
+      ]
+    }
+  ],
+  "hooks": []
+}

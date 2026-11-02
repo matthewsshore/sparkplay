@@ -21,6 +21,9 @@ export interface JumpProfile {
   speed: number;
 }
 
+/** Seconds of running before the first generated obstacle. */
+export const OBSTACLE_START_SECONDS = 2.5;
+
 /** Keep generated things below the HUD. */
 export const GENERATE_TOP_MARGIN = 200;
 
@@ -83,7 +86,8 @@ export function generate(
 
   const ow = sizeOf(manifest.entities[gen.obstacle]);
   const distance = jump.speed * jump.airtime; // How far one jump carries the player.
-  let x = start.x + Math.max(300, distance);
+  // Give the player a few seconds of running (and time to read the intro) before the first one.
+  let x = start.x + Math.max(600, jump.speed * OBSTACLE_START_SECONDS, distance);
   const end = scene.width - 300;
   for (let i = 0; i < gen.count && x < end; i++) {
     out.push({ entity: gen.obstacle, x, y: scene.height - ow.height / 2 });

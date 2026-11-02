@@ -46,7 +46,47 @@ importers:
         specifier: 8.3.5
         version: 8.3.5(@types/node@24.19.2)
 
+  games/reference/bunny-garden-dash:
+    dependencies:
+      '@sparkplay/sdk':
+        specifier: workspace:*
+        version: link:../../../packages/sdk
+    devDependencies:
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@24.19.2)
+
+  games/reference/cat-vs-broccoli:
+    dependencies:
+      '@sparkplay/sdk':
+        specifier: workspace:*
+        version: link:../../../packages/sdk
+    devDependencies:
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@24.19.2)
+
   games/reference/dragon-star-dash:
+    dependencies:
+      '@sparkplay/sdk':
+        specifier: workspace:*
+        version: link:../../../packages/sdk
+    devDependencies:
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@24.19.2)
+
+  games/reference/fox-forest:
+    dependencies:
+      '@sparkplay/sdk':
+        specifier: workspace:*
+        version: link:../../../packages/sdk
+    devDependencies:
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@24.19.2)
+
+  games/reference/robo-rush:
     dependencies:
       '@sparkplay/sdk':
         specifier: workspace:*

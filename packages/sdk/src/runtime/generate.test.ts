@@ -128,7 +128,8 @@ describe('obstacles', () => {
       expect(spikes[i]!.x - spikes[i - 1]!.x).toBeGreaterThan(jump.speed * jump.airtime + 40);
     }
     for (const s of spikes) expect(s.y).toBe(1280 - 20);
-    expect(spikes[0]!.x).toBeGreaterThanOrEqual(100 + 300);
+    // At least 2.5 s of running before the first obstacle.
+    expect(spikes[0]!.x).toBeGreaterThanOrEqual(100 + jump.speed * 2.5);
   });
 
   it('floats collectibles at a reachable height and ends with the goal', () => {

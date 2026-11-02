@@ -1,0 +1,263 @@
+{
+  "manifestVersion": 1,
+  "title": "Fox Forest",
+  "controls": "buttons",
+  "display": {
+    "backgroundColor": "#1e3a2f"
+  },
+  "assets": {
+    "fox": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ff922b"
+      }
+    },
+    "slime": {
+      "kind": "enemy",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#94d82d"
+      }
+    },
+    "coin": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#ffd43b"
+      }
+    },
+    "flag": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "triangle",
+        "color": "#ff6b6b"
+      }
+    },
+    "dirt": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#8d6e63"
+      }
+    },
+    "branch": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#a9746e"
+      }
+    },
+    "trees": {
+      "kind": "background"
+    },
+    "leaves": {
+      "kind": "background"
+    },
+    "ding": {
+      "kind": "sfx"
+    },
+    "boing": {
+      "kind": "sfx"
+    },
+    "ouch": {
+      "kind": "sfx"
+    },
+    "forest-tune": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "fox": {
+      "asset": "fox",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "platformer",
+          "speed": 280,
+          "jumpStrength": 760,
+          "gravity": 1600,
+          "doubleJump": true
+        }
+      ]
+    },
+    "slime": {
+      "asset": "slime",
+      "size": {
+        "width": 56,
+        "height": 44
+      },
+      "behaviors": [
+        {
+          "type": "hazard",
+          "sfx": "ouch"
+        },
+        {
+          "type": "defeatable",
+          "by": ["stomp"],
+          "points": 5,
+          "sfx": "boing"
+        },
+        {
+          "type": "patrol",
+          "axis": "x",
+          "distance": 240,
+          "speed": 80
+        }
+      ]
+    },
+    "coin": {
+      "asset": "coin",
+      "size": {
+        "width": 32,
+        "height": 32
+      },
+      "body": "circle",
+      "behaviors": [
+        {
+          "type": "collectible",
+          "points": 1,
+          "sfx": "ding"
+        }
+      ]
+    },
+    "flag": {
+      "asset": "flag",
+      "size": {
+        "width": 64,
+        "height": 96
+      },
+      "behaviors": []
+    },
+    "dirt": {
+      "asset": "dirt",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "behaviors": [
+        {
+          "type": "solid"
+        }
+      ]
+    },
+    "branch": {
+      "asset": "branch",
+      "size": {
+        "width": 64,
+        "height": 24
+      },
+      "behaviors": [
+        {
+          "type": "solid",
+          "oneWay": true
+        }
+      ]
+    }
+  },
+  "player": "fox",
+  "rules": {
+    "lives": 3,
+    "win": {
+      "type": "reach-goal",
+      "entity": "flag"
+    }
+  },
+  "scenes": [
+    {
+      "id": "forest",
+      "size": {
+        "width": 2880,
+        "height": 1280
+      },
+      "camera": {
+        "follow": "fox"
+      },
+      "background": [
+        {
+          "slot": "trees",
+          "parallax": 0
+        },
+        {
+          "slot": "leaves",
+          "parallax": 0.4
+        }
+      ],
+      "music": "forest-tune",
+      "intro": ["Run, fox, run!", "Jump on slimes and reach the flag."],
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "fox",
+          "x": 100,
+          "y": 1188
+        },
+        {
+          "place": "at",
+          "entity": "slime",
+          "x": 900,
+          "y": 1194
+        },
+        {
+          "place": "at",
+          "entity": "slime",
+          "x": 1500,
+          "y": 1194
+        },
+        {
+          "place": "at",
+          "entity": "slime",
+          "x": 2100,
+          "y": 1194
+        },
+        {
+          "place": "at",
+          "entity": "flag",
+          "x": 2780,
+          "y": 1168
+        }
+      ],
+      "tiles": {
+        "size": 64,
+        "legend": {
+          "#": "dirt",
+          "=": "branch",
+          "*": "coin"
+        },
+        "rows": [
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".............................................",
+          ".................................*.*.........",
+          "................................=====........",
+          ".............................................",
+          "..............*.*...........*.*..............",
+          ".............=====.........=====.............",
+          ".......................................*.*...",
+          "........*.*..........*.*..............=====..",
+          ".......=====........=====....................",
+          ".............................................",
+          ".............................................",
+          "...*...*...*...*...*...*...*...*...*...*...*.",
+          "#############################################"
+        ]
+      }
+    }
+  ],
+  "hooks": [
+    {
+      "on": "defeat",
+      "entity": "slime",
+      "script": "boing"
+    }
+  ]
+}
