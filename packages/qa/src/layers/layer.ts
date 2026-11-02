@@ -1,4 +1,5 @@
 import type { GameManifest } from '@sparkplay/spec';
+import type { BotRun } from '../bots/browser-bot.js';
 import type { QaFailure, QaLayer } from '../report.js';
 
 /** What every layer gets. */
@@ -14,6 +15,10 @@ export interface QaContext {
   metrics: { fps: number; bundleKb: number };
   /** Seconds each play layer may run (game time); smaller in tests. */
   budgetSeconds: number;
+  /** The test build (made once, shared by the browser layers). */
+  testBuildDir?: string;
+  /** Bot runs from the play layer (the fairness layer reads them). */
+  botRuns?: BotRun[];
 }
 
 export interface LayerResult {

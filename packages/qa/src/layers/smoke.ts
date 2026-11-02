@@ -6,11 +6,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import type { QaFailure } from '../report.js';
+import { PHONE, testBuild } from '../browser-session.js';
 import { serveDir } from '../serve.js';
 import type { Layer, QaContext } from './layer.js';
 
-/** Phone viewport (portrait), with touch so on-screen buttons show where used. */
-export const PHONE = { width: 390, height: 844 };
+export { PHONE };
 /** Below this, the frame rate is reported (software rendering in CI is slow, so it's lenient). */
 export const MIN_FPS = 8;
 /** The fixed-step loop should keep ~60 steps per real second; below this the game is too slow. */
@@ -31,19 +31,8 @@ const fail = (
   ...(screenshots && { screenshots }),
 });
 
-/** Builds the game in test mode (with window.__spark) into the work folder. */
-export async function buildTestGame(context: QaContext): Promise<string> {
-  const outDir = join(context.workDir, 'build-test');
-  const { build } = await import('vite');
-  await build({
-    root: context.gameDir,
-    configFile: join(context.gameDir, 'vite.config.ts'),
-    mode: 'test',
-    logLevel: 'silent',
-    build: { outDir, emptyOutDir: true },
-  });
-  return outDir;
-}
+/** Builds the game in test mode (shared with the play layer). */
+export const buildTestGame = testBuild;
 
 /** Groups errors that differ only by step and seed numbers; keeps the first wording. */
 export function groupErrors(errors: readonly string[]): { message: string; count: number }[] {
