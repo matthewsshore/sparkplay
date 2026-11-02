@@ -72,3 +72,19 @@ export {
   type RequestCategory,
   type RequestClassification,
 } from './classifier.js';
+export { draftSpec, DRAFTER_ROLE, type DraftResult } from './drafter.js';
+export {
+  loadIdeas,
+  resultsMarkdown,
+  runBenchmark,
+  runIdea,
+  STAGES,
+  summarize,
+  type BenchOptions,
+  type BenchSummary,
+  type Idea,
+  type IdeaResult,
+  type Outcome,
+  type Stage,
+  type StageResult,
+} from './bench.js';

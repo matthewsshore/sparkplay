@@ -117,9 +117,10 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - offline in QA: invisible entities, blank screens, player/things contrast; checkpoints saved; vision judge (`judgeSpecMatch`) runs in the build loop outside the sandbox; tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [x] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
   - sneak peeks run with the SDK's peek limits and sketch art; launch builds get the approved peek's files and must keep its locked core; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
-- [ ] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
+- [x] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
   - Vary them across genres, age styles (5-year-old vs. 12-year-old phrasing), vague vs. detailed, and a few that are out of scope or need redirecting.
-- [ ] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).
+- [x] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).
+  - drafter (one-shot Pixel stand-in) → sneak peek → launch from the peek; writes `benchmark/RESULTS.md`; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 
 ## Week 6 — Measure and harden
 
