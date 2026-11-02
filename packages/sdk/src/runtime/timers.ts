@@ -77,7 +77,7 @@ export class Timers<C> implements TimerApi<C> {
    * Moves to `step` and runs every timer due by then, in due-step order, then creation order.
    * Timers added by a callback never run in the same step.
    */
-  run(step: number, context: C): void {
+  run(step: number, context: C, onError?: (error: unknown) => void): void {
     this.currentStep = step;
     const due = this.timers
       .filter((t) => t.dueStep <= step)
@@ -87,7 +87,15 @@ export class Timers<C> implements TimerApi<C> {
       if (!this.timers.includes(timer)) continue;
       if (timer.interval === undefined) this.cancel(timer.id);
       else timer.dueStep += timer.interval;
-      timer.callback(context);
+      if (!onError) {
+        timer.callback(context);
+        continue;
+      }
+      try {
+        timer.callback(context);
+      } catch (error) {
+        onError(error);
+      }
     }
   }
 

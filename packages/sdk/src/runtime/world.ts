@@ -276,6 +276,11 @@ export interface WorldOptions {
   scripts?: Readonly<Record<string, ScriptFn>>;
   /** Sneak-peek mode: first level only, and the game ends after `seconds`. */
   sneakPeek?: { seconds: number };
+  /**
+   * Called when a script function or timer callback throws; the game then carries on (that
+   * call is skipped). Without it, errors are thrown to the caller.
+   */
+  onScriptError?: (error: unknown, script: string) => void;
 }
 
 /** Sneak-peek time cap limits and default, in seconds. */
@@ -291,6 +296,7 @@ export class World {
   readonly rng: Rng;
 
   private readonly scripts: Readonly<Record<string, ScriptFn>>;
+  private readonly onScriptError: WorldOptions['onScriptError'];
   private entities: EntityState[] = [];
   private nextId = 1;
   private stepCount = 0;
@@ -352,6 +358,7 @@ export class World {
     this.seed = options.seed;
     this.rng = new Rng(options.seed);
     this.scripts = options.scripts ?? {};
+    this.onScriptError = options.onScriptError;
     this.livesLeft = manifest.rules.lives ?? null;
     if (options.sneakPeek) {
       const { seconds } = options.sneakPeek;
@@ -600,7 +607,11 @@ export class World {
     this.playerContacts();
     this.collideHooks();
     if (this.gameStatus !== 'playing') return;
-    this.timers.run(this.stepCount, this.context);
+    this.timers.run(
+      this.stepCount,
+      this.context,
+      this.onScriptError && ((error) => this.onScriptError!(error, '(timer)')),
+    );
     this.runHooks('update');
     this.runHooks('every');
     this.checkEnd();
@@ -1101,6 +1112,9 @@ export class World {
     this.currentEvent = event;
     try {
       this.scripts[name]!(this.context);
+    } catch (error) {
+      if (!this.onScriptError) throw error;
+      this.onScriptError(error, name);
     } finally {
       this.currentEvent = previous;
     }

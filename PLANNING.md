@@ -247,3 +247,4 @@ The report goes straight back to the coder agent.
 | 2026-11-02 | Script memory lives in `context.state` (per run); lint bans top-level let/var in games | Play again and replays always start clean |
 | 2026-11-02 | Sneak peek is a createGame option (not a manifest field): first scene only, time cap 30–120 s, sketch art, `peek-over` status, host notified by callback + postMessage | The same manifest builds both the peek and the launch |
 | 2026-11-02 | Audio pipeline uses the system ffmpeg: OGG (Vorbis) + M4A (AAC) at -16 LUFS, license files copied, audio-index.json | No npm dependency; M4A covers Safari; even loudness across packs |
+| 2026-11-02 | Error reports leave the game only via postMessage to the host frame (plus console and an `onError` callback); script errors are skipped so the game keeps running; stop after 50 | Respects network lockdown; kids keep playing; reports are replayable (seed + input log) |

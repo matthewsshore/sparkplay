@@ -98,6 +98,13 @@ Returns a `SparkGame`:
 - `seed`: the seed this run uses.
 - `destroy()`: stops the game and removes its canvas.
 
+### When a script throws
+
+If a script function or timer callback throws, the SDK reports it (console, host app, and the
+platform's error tracking), skips that call and keeps the game running. After 50 errors the
+game stops. Reports include the seed and input log so the failure can be replayed, so write
+scripts that check for `null` (e.g. `context.player` can be `null` between scenes).
+
 ### Sneak peeks
 
 The platform can start any game as a **sneak peek**:

@@ -14,12 +14,18 @@ export class GameSession {
     private readonly scripts: Readonly<Record<string, ScriptFn>>,
     seed: number,
     private readonly sneakPeek?: WorldOptions['sneakPeek'],
+    private readonly onScriptError?: WorldOptions['onScriptError'],
   ) {
     this.current = new World(manifest, this.options(seed));
   }
 
   private options(seed: number): WorldOptions {
-    return { seed, scripts: this.scripts, ...(this.sneakPeek && { sneakPeek: this.sneakPeek }) };
+    return {
+      seed,
+      scripts: this.scripts,
+      ...(this.sneakPeek && { sneakPeek: this.sneakPeek }),
+      ...(this.onScriptError && { onScriptError: this.onScriptError }),
+    };
   }
 
   get world(): World {

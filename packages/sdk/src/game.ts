@@ -6,6 +6,7 @@ import { attachDomInput, readGamepads } from './input/dom.js';
 import { InputMapper } from './input/mapper.js';
 import { RuntimeScene } from './phaser/runtime-scene.js';
 import { FixedStepLoop } from './runtime/loop.js';
+import { ErrorReporter, type GameInfo } from './error-report.js';
 import { RestartGate } from './hud/restart-gate.js';
 import { GameSession } from './session.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
@@ -49,12 +50,36 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
   const peek = resolved.sneakPeek;
+  const inFrame = typeof window !== 'undefined' && window.parent !== window;
+  const reporter = new ErrorReporter({
+    ...(options.onError && { onError: options.onError }),
+    ...(inFrame && { parent: window.parent }),
+  });
+  // Filled in once the session exists (script errors can happen while it is created).
+  let infoOf: () => GameInfo = () => ({
+    game: resolved.manifest.title,
+    sceneId: resolved.manifest.scenes[0]!.id,
+    step: 0,
+    seed: resolved.seed,
+    inputLog: [],
+  });
   const session = new GameSession(
     resolved.manifest,
     resolved.scripts,
     resolved.seed,
     peek && { seconds: peek.seconds },
+    (error, script) => reporter.report(error, 'script', infoOf(), script),
   );
+  infoOf = () => {
+    const w = session.world;
+    return {
+      game: resolved.manifest.title,
+      sceneId: w.scene.id,
+      step: w.getState().step,
+      seed: w.seed,
+      inputLog: w.inputLog,
+    };
+  };
   let peekReported = false;
   const reportPeekEnd = () => {
     const state = session.world.getState();
@@ -86,8 +111,13 @@ export function createGame(options: GameOptions): SparkGame {
     const device = input.sample();
     const sample = testInput ? testInput.merge(device) : device;
     const world = session.world;
+    if (reporter.tooMany) return; // A broken game stops instead of flooding reports.
     world.setInput(sample.actions, sample.pointer);
-    world.step();
+    try {
+      world.step();
+    } catch (error) {
+      reporter.report(error, 'loop', infoOf());
+    }
     reportPeekEnd();
     if (restartGate.update(world.status === 'playing', sample.actions.includes('primary'))) {
       session.restart(nextSeed());
@@ -135,6 +165,14 @@ export function createGame(options: GameOptions): SparkGame {
     });
     removeTestApi = installTestApi(window, api);
   }
+  // Uncaught errors and promise rejections anywhere in the page.
+  const onWindowError = (event: ErrorEvent) =>
+    reporter.report(event.error ?? event.message, 'window', infoOf());
+  const onRejection = (event: PromiseRejectionEvent) =>
+    reporter.report(event.reason, 'window', infoOf());
+  window.addEventListener('error', onWindowError);
+  window.addEventListener('unhandledrejection', onRejection);
+
   game.events.once(Phaser.Core.Events.READY, () => {
     if (destroyed) return;
     const tiltRequest = tiltPermissionRequest();
@@ -154,6 +192,8 @@ export function createGame(options: GameOptions): SparkGame {
     destroy: () => {
       destroyed = true;
       detachInput?.();
+      window.removeEventListener('error', onWindowError);
+      window.removeEventListener('unhandledrejection', onRejection);
       removeTestApi?.();
       game.destroy(true);
     },

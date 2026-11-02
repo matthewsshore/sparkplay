@@ -2,6 +2,7 @@ import { DEFAULT_DISPLAY, type GameManifest } from '@sparkplay/spec';
 import { resolveAssets, type AssetPack, type ResolvedSlot } from './assets/asset-pack.js';
 import { loadManifest } from './runtime/manifest.js';
 import { checkSeed, MAX_SEED } from './runtime/rng.js';
+import type { ErrorReport } from './error-report.js';
 import type { PeekEndReason } from './runtime/rules.js';
 import { SNEAK_PEEK_SECONDS, type ScriptFn } from './runtime/world.js';
 
@@ -26,6 +27,11 @@ export interface GameOptions {
    * `{ type: 'sparkplay:peek-end' }` message to the parent frame.
    */
   sneakPeek?: { seconds?: number; sketch?: boolean };
+  /**
+   * Called with a report for every error (script, game loop or page). Reports also go to the
+   * console and, inside a frame, to the parent as `{ type: 'sparkplay:error', report }`.
+   */
+  onError?: (report: ErrorReport) => void;
   /** Called once when a sneak peek ends. */
   onSneakPeekEnd?: (info: { reason: PeekEndReason; score: number }) => void;
 }

@@ -112,3 +112,11 @@ export {
   type TimedEffect,
 } from './runtime/powerups.js';
 export { MESSAGE_SECONDS, SNEAK_PEEK_SECONDS, type WorldEvents } from './runtime/world.js';
+export {
+  ErrorReporter,
+  MAX_ERRORS,
+  REPORT_LOG_ENTRIES,
+  type ErrorReport,
+  type ErrorSource,
+  type GameInfo,
+} from './error-report.js';
