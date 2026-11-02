@@ -170,14 +170,18 @@ export function qaFailures(
   });
 }
 
-/** What Pixel's chats cost: total, number of conversations, and the average per game designed. */
+/**
+ * What Pixel's conversations cost: designing games (Pixel's model) and change requests after
+ * launch (the edit classifier). Totals, counts and the average per conversation.
+ */
 export async function pixelChatCost(
   db: Db,
+  phase: 'design' | 'edit' = 'design',
 ): Promise<{ conversations: number; totalUsd: number; perConversationUsd: number }> {
   const [row] = await db
     .select({ n: count(), total: sum(conversations.costUsd).mapWith(Number) })
     .from(conversations)
-    .where(eq(conversations.phase, 'design'));
+    .where(eq(conversations.phase, phase));
   const n = row?.n ?? 0;
   const totalUsd = row?.total ?? 0;
   return { conversations: n, totalUsd, perConversationUsd: n > 0 ? totalUsd / n : 0 };

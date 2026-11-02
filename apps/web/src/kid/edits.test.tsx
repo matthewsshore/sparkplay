@@ -10,7 +10,9 @@ import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
 import { EditPanel } from '@/components/edit-panel';
 import { openDb, type Db } from '@/db/client';
-import { games, safetyEvents } from '@/db/schema';
+import { conversations, games, safetyEvents } from '@/db/schema';
+import type { EditClassifier } from '@sparkplay/pixel';
+import { pixelChatCost } from '@/admin/admin';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
 import { devEditClassifier, proposeChange } from '@/pixel/dev-classifier';
 import { devPixelModel } from '@/pixel/dev-model';
@@ -127,6 +129,17 @@ describe('edits after launch', () => {
     const { kid, game } = await launched();
     const result = await editChat(db, kid, game, 'make it a racing game', devEditClassifier());
     expect(result).toMatchObject({ outcome: 'new-game', newGameIdea: 'make it a racing game' });
+  });
+
+  it("adds up the classifier's cost on the edit conversation", async () => {
+    const { kid, game } = await launched();
+    const dev = devEditClassifier();
+    const priced: EditClassifier = async (options) => ({ ...(await dev(options)), costUsd: 0.03 });
+    await editChat(db, kid, game, 'make the music spooky', priced);
+    await editChat(db, kid, game, 'add an owl', priced);
+    const rows = await db.select().from(conversations).where(eq(conversations.gameId, game.id));
+    expect(rows.find((r) => r.phase === 'edit')!.costUsd).toBeCloseTo(0.06);
+    expect((await pixelChatCost(db, 'edit')).totalUsd).toBeGreaterThanOrEqual(0.06);
   });
 
   it('logs flagged requests and refuses edits before launch', async () => {

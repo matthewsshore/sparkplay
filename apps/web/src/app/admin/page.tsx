@@ -7,10 +7,11 @@ const KIND = { 'sneak-peek': 'Sneak peek', launch: 'Launch', edit: 'Edit' };
 
 export default async function AdminOverview() {
   const db = await getDb();
-  const [stats, costs, chats, failures] = await Promise.all([
+  const [stats, costs, chats, editChats, failures] = await Promise.all([
     overview(db),
     costByKind(db),
-    pixelChatCost(db),
+    pixelChatCost(db, 'design'),
+    pixelChatCost(db, 'edit'),
     recentBuilds(db, { status: 'failed', limit: 10 }),
   ]);
   const tiles = [
@@ -64,10 +65,18 @@ export default async function AdminOverview() {
               <td className="py-2 text-right">{usd(chats.totalUsd)}</td>
               <td className="py-2 text-right">{usd(chats.perConversationUsd)}</td>
             </tr>
+            <tr className="border-t border-surface-raised">
+              <td className="py-2">Change requests (per launched game)</td>
+              <td className="py-2 text-right">{editChats.conversations}</td>
+              <td className="py-2 text-right">-</td>
+              <td className="py-2 text-right">-</td>
+              <td className="py-2 text-right">{usd(editChats.totalUsd)}</td>
+              <td className="py-2 text-right">{usd(editChats.perConversationUsd)}</td>
+            </tr>
           </tbody>
         </table>
         <p className="text-ink-muted">
-          Build cost includes failed attempts. The edit classifier&apos;s cost is not tracked yet.
+          Build cost includes failed attempts. Change requests are the edit classifier&apos;s cost.
         </p>
       </section>
 

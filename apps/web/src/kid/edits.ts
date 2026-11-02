@@ -4,7 +4,7 @@
  * "start a new game". The edit conversation's `current` spec always follows the latest version,
  * so going back to an earlier version is respected.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import {
   answerPendingEdit,
   editLaunched,
@@ -46,12 +46,24 @@ export async function getEditState(db: Db, kid: Kid, game: Game): Promise<EditSt
   return (await loadEdit(db, kid, game))?.state;
 }
 
-async function save(db: Db, kid: Kid, game: Game, id: string, before: EditState, after: EditState) {
+async function save(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  id: string,
+  before: EditState,
+  after: EditState,
+  costUsd = 0,
+) {
   const events = after.safetyEvents.slice(before.safetyEvents.length);
   await db.transaction(async (tx) => {
     await tx
       .update(conversations)
-      .set({ state: after, updatedAt: new Date() })
+      .set({
+        state: after,
+        costUsd: sql`${conversations.costUsd} + ${costUsd}`,
+        updatedAt: new Date(),
+      })
       .where(eq(conversations.id, id));
     if (events.length > 0)
       await tx.insert(safetyEvents).values(
@@ -85,7 +97,16 @@ export async function editChat(
   const loaded = await loadEdit(db, kid, game);
   if (!loaded) return { error: 'Only a launched game can be changed.' };
   const result = await pixelEditTurn(loaded.state, message, classify);
-  await save(db, kid, game, loaded.id, loaded.state, result.state);
+  const cost = (result.classification as { costUsd?: unknown }).costUsd;
+  await save(
+    db,
+    kid,
+    game,
+    loaded.id,
+    loaded.state,
+    result.state,
+    typeof cost === 'number' ? cost : 0,
+  );
   return {
     outcome: result.outcome,
     ...(result.newGameIdea !== undefined && { newGameIdea: result.newGameIdea }),

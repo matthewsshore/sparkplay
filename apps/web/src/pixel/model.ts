@@ -64,7 +64,12 @@ export function getEditClassifier(): Promise<EditClassifier> {
       import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
       import(/* turbopackIgnore: true */ '@sparkplay/model'),
     ]);
-    const model = new AnthropicModelClient();
-    return (options) => classifyEditRequest({ ...options, model });
+    const { trackCost } = await import(/* turbopackIgnore: true */ '@sparkplay/model');
+    return async (options) => {
+      // A fresh cost tracker per request, so the edit conversation can add up its cost.
+      const model = trackCost(new AnthropicModelClient());
+      const result = await classifyEditRequest({ ...options, model });
+      return { ...result, costUsd: model.costUsd };
+    };
   });
 }
