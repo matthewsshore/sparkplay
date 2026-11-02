@@ -50,7 +50,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
 - [x] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
   - built and tested (`pnpm audio`); **blocked on running it for real**: the Sonniss files live only in `assets-source/` on a local machine. Pick the selection, run `pnpm audio --in assets-source/sonniss/<pack> --out <dest> --select <list>`, and decide where converted audio is stored (asset storage, not git).
-- [ ] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
+- [x] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
 - [x] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
   - reports go to the console, `onError`, and the parent frame (`sparkplay:error`); the host app forwards them to an endpoint (games never make network requests)
 - [x] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
@@ -73,6 +73,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
   - check the game's `vite.config.ts` still defines `__SPARK_TEST__` as `mode === 'test'` (otherwise the test API may not be stripped)
   - check `index.html` carries `GAME_CSP` unchanged
+  - check `src/main.ts` passes `assets` from `./asset-pack.json`
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit

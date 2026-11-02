@@ -8,16 +8,16 @@ Games call `createGame` once and write small script functions. Everything else i
 Validates the manifest, then starts the game inside the page: it loads the first scene,
 spawns its entities and runs the game loop at a fixed 60 steps per second.
 
-| Option           | Type                          | Default        | Notes                                                                             |
-| ---------------- | ----------------------------- | -------------- | --------------------------------------------------------------------------------- |
-| `parent`         | `string \| HTMLElement`       | required       | Element or element id to mount into                                               |
-| `manifest`       | manifest object               | required       | Usually `import manifest from './manifest.json'`                                  |
-| `scripts`        | `Record<string, ScriptFn>`    | `{}`           | Script functions named in the manifest's `hooks`                                  |
-| `seed`           | whole number 0 to 4294967295  | picked per run | Fix it to replay a run exactly                                                    |
-| `assets`         | slot id → file URL            | `{}`           | Asset pack from the platform (not game code). Relative paths or `data:` URLs only |
-| `sneakPeek`      | `{ seconds?, sketch? }`       | off            | Platform only: sneak-peek mode (see below)                                        |
-| `onSneakPeekEnd` | `({ reason, score }) => void` | none           | Platform only: told when a sneak peek ends                                        |
-| `onError`        | `(report) => void`            | none           | Platform only: every error report (see "When a script throws" in `rules.md`)      |
+| Option           | Type                          | Default        | Notes                                                                           |
+| ---------------- | ----------------------------- | -------------- | ------------------------------------------------------------------------------- |
+| `parent`         | `string \| HTMLElement`       | required       | Element or element id to mount into                                             |
+| `manifest`       | manifest object               | required       | Usually `import manifest from './manifest.json'`                                |
+| `scripts`        | `Record<string, ScriptFn>`    | `{}`           | Script functions named in the manifest's `hooks`                                |
+| `seed`           | whole number 0 to 4294967295  | picked per run | Fix it to replay a run exactly                                                  |
+| `assets`         | slot id → file URL            | `{}`           | Always `import assets from './asset-pack.json'` (the platform writes that file) |
+| `sneakPeek`      | `{ seconds?, sketch? }`       | off            | Platform only: sneak-peek mode (see below)                                      |
+| `onSneakPeekEnd` | `({ reason, score }) => void` | none           | Platform only: told when a sneak peek ends                                      |
+| `onError`        | `(report) => void`            | none           | Platform only: every error report (see "When a script throws" in `rules.md`)    |
 
 The display size and background color come from the manifest's `display` (default 720 x 1280,
 9:16 portrait). The canvas keeps its logical size and scales to fit the screen, centered.

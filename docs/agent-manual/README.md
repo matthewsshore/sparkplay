@@ -29,7 +29,8 @@ Every game is a folder (reference games live in `games/reference/<name>`):
 ```
 index.html        Page with a <div id="game"> and <script type="module" src="/src/main.ts">
 src/manifest.json The game manifest
-src/main.ts       Entry point: createGame with the manifest and any script functions
+src/asset-pack.json Written by the platform's asset pipeline ({} until there is art). Don't edit.
+src/main.ts       Entry point: createGame({ parent, manifest, assets, scripts })
 vite.config.ts    Copy from games/reference/blank unchanged (it controls test builds)
 tsconfig.json     Copy from games/reference/blank unchanged
 package.json      Depends on "@sparkplay/sdk": "workspace:*"
