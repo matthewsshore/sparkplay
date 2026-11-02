@@ -30,6 +30,7 @@ export default async function GamePage({
       {...(active && { activeBuild: { id: build.id, kind: build.kind } })}
       {...(build?.status === 'failed' && { failedBuild: { kind: build.kind } })}
       {...(peek && { sneakPeekKey: peek.bundleKey })}
+      launchWaiting={game.launchRequestedAt !== null}
       {...(error && { error })}
     />
   );

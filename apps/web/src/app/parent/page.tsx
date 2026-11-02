@@ -1,12 +1,16 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getAuth } from '@/auth/server';
 import { Card, ErrorNote, Field, INPUT } from '@/components/form';
 import { KidButton } from '@/components/kid-button';
 import { getDb } from '@/db/client';
 import { listKids, MAX_AGE, MAX_NAME_LENGTH, MIN_AGE } from '@/family/family';
+import { pendingLaunches } from '@/family/parent-view';
 import {
   addKidAction,
   consentAction,
+  decideLaunchAction,
+  setApprovalAction,
   removeKidAction,
   signInAction,
   signOutAction,
@@ -84,6 +88,7 @@ export default async function ParentPage({
               <KidButton type="submit" icon="plus" label="Add a kid" variant="sky" />
             </form>
           </Card>
+          <Approvals parentId={parent.id} approveLaunches={parent.approveLaunches} />
           <form action={signOutAction}>
             <KidButton type="submit" icon="back" label="Sign out" variant="quiet" />
           </form>
@@ -106,6 +111,12 @@ async function KidList({ parentId }: { parentId: string }) {
           <span className="text-lg">
             {kid.name} <span className="text-ink-muted">· age {kid.age}</span>
           </span>
+          <Link
+            href={`/parent/kids/${kid.id}`}
+            className="ml-auto flex min-h-target items-center rounded-button px-3 text-sky hover:bg-surface"
+          >
+            Games
+          </Link>
           <form action={removeKidAction}>
             <input type="hidden" name="kidId" value={kid.id} />
             <button
@@ -118,5 +129,57 @@ async function KidList({ parentId }: { parentId: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+async function Approvals({
+  parentId,
+  approveLaunches,
+}: {
+  parentId: string;
+  approveLaunches: boolean;
+}) {
+  const waiting = await pendingLaunches(await getDb(), parentId);
+  return (
+    <Card title="Launch approvals">
+      <form action={setApprovalAction} className="flex flex-wrap items-center gap-4">
+        <label className="flex min-h-target items-center gap-3">
+          <input
+            name="approve"
+            type="checkbox"
+            defaultChecked={approveLaunches}
+            className="size-6"
+          />
+          <span>Ask me before my kids launch a game</span>
+        </label>
+        <KidButton type="submit" icon="sparkle" label="Save" variant="quiet" />
+      </form>
+      {waiting.length > 0 && (
+        <ul className="flex flex-col gap-3" data-testid="pending-launches">
+          {waiting.map((w) => (
+            <li
+              key={w.gameId}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-button bg-surface-raised px-4 py-3"
+            >
+              <span>
+                <strong>{w.kidName}</strong> wants to launch <strong>{w.title}</strong>
+              </span>
+              <span className="flex gap-2">
+                <form action={decideLaunchAction}>
+                  <input type="hidden" name="gameId" value={w.gameId} />
+                  <input type="hidden" name="decision" value="approve" />
+                  <KidButton type="submit" icon="sparkle" label="Approve" />
+                </form>
+                <form action={decideLaunchAction}>
+                  <input type="hidden" name="gameId" value={w.gameId} />
+                  <input type="hidden" name="decision" value="decline" />
+                  <KidButton type="submit" icon="back" label="Not now" variant="quiet" />
+                </form>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

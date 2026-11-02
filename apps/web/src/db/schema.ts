@@ -12,6 +12,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  boolean,
   check,
   index,
   integer,
@@ -45,6 +46,8 @@ export const parents = pgTable('parents', {
   displayName: text('display_name').notNull(),
   /** Set once verifiable parental consent is given (stubbed in dev). */
   consentAt: timestamp('consent_at', { withTimezone: true }),
+  /** When on, a kid's launch waits for the parent's OK (stub of the approvals flow). */
+  approveLaunches: boolean('approve_launches').notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -78,6 +81,8 @@ export const games = pgTable(
     status: gameStatus('status').notNull().default('draft'),
     /** The spec at launch: the locked core, and what edit drift is measured against. */
     launchSpec: jsonb('launch_spec').$type<GameSpec>(),
+    /** Set while a launch waits for a grown-up's OK. */
+    launchRequestedAt: timestamp('launch_requested_at', { withTimezone: true }),
     /** Set when this game was started from another game's "start a new game" redirect. */
     startedFrom: uuid('started_from').references((): AnyPgColumn => games.id, {
       onDelete: 'set null',

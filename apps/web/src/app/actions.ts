@@ -3,7 +3,9 @@
 import { redirect } from 'next/navigation';
 import { getAuth } from '@/auth/server';
 import { getDb } from '@/db/client';
+import { getBuildRunner } from '@/builds';
 import { addKid, recordConsent, removeKid } from '@/family/family';
+import { decideLaunch, setApproveLaunches } from '@/family/parent-view';
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -65,4 +67,25 @@ export async function pickKidAction(form: FormData) {
 export async function switchPlayerAction() {
   (await getAuth()).clearKid();
   redirect('/');
+}
+
+export async function setApprovalAction(form: FormData) {
+  const parent = await (await getAuth()).parent();
+  if (!parent) redirect('/parent');
+  await setApproveLaunches(await getDb(), parent.id, form.get('approve') === 'on');
+  redirect('/parent');
+}
+
+export async function decideLaunchAction(form: FormData) {
+  const parent = await (await getAuth()).parent();
+  if (!parent) redirect('/parent');
+  const result = await decideLaunch(
+    await getDb(),
+    await getBuildRunner(),
+    parent.id,
+    text(form, 'gameId'),
+    text(form, 'decision') === 'approve',
+  );
+  if (result.error) fail('/parent', result.error);
+  redirect('/parent');
 }

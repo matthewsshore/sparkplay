@@ -16,6 +16,8 @@ export interface GameViewProps {
   /** The latest build, when it failed. */
   failedBuild?: { kind: string };
   sneakPeekKey?: string;
+  /** The launch is waiting for a grown-up's OK. */
+  launchWaiting?: boolean;
   error?: string;
 }
 
@@ -63,10 +65,19 @@ export function GameView(props: GameViewProps) {
             Try it! Want to change something? Tell Pixel below. Happy with it? Launch it!
           </p>
           <div className="flex flex-wrap gap-4">
-            <form action={launchAction}>
-              <input type="hidden" name="gameId" value={game.id} />
-              <KidButton type="submit" icon="sparkle" label="Launch my game!" size="large" />
-            </form>
+            {props.launchWaiting ? (
+              <p
+                className="rounded-button bg-surface-raised px-5 py-3 font-semibold"
+                data-testid="launch-waiting"
+              >
+                Waiting for a grown-up to say OK!
+              </p>
+            ) : (
+              <form action={launchAction}>
+                <input type="hidden" name="gameId" value={game.id} />
+                <KidButton type="submit" icon="sparkle" label="Launch my game!" size="large" />
+              </form>
+            )}
             <form action={sneakPeekAction}>
               <input type="hidden" name="gameId" value={game.id} />
               <KidButton type="submit" icon="play" label="New sneak peek" variant="quiet" />

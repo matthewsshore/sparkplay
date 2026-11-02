@@ -40,7 +40,13 @@ const clean = (word: string) =>
     .replace(/[^a-z -]/g, '')
     .trim();
 const singular = (word: string) =>
-  word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word;
+  word.length > 4 && word.endsWith('ies')
+    ? `${word.slice(0, -3)}y`
+    : word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+      ? word.slice(0, -1)
+      : word;
+const plural = (word: string) =>
+  /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : word.endsWith('s') ? word : `${word}s`;
 const titleCase = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 function guess(text: string, pattern: RegExp, fallback: string): string {
@@ -109,12 +115,12 @@ export function devPixelModel(): TextModel {
         const title = titleCase(`${item} quest`).slice(0, 40);
         return Promise.resolve(
           answer({
-            reply: `Got it! You collect ${item}s and dodge ${hazard}s. I think I have what I need!`,
+            reply: `Got it! You collect ${plural(item)} and dodge ${plural(hazard)}. I think I have what I need!`,
             patch: [
               {
                 op: 'replace',
                 path: '/core/goal/value',
-                value: `collect ${item}s and dodge ${hazard}s`,
+                value: `collect ${plural(item)} and dodge ${plural(hazard)}`,
               },
               {
                 op: 'add',

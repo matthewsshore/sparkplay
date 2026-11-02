@@ -14,7 +14,7 @@ import {
 } from '@sparkplay/pixel';
 import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
-import { builds, conversations, games, safetyEvents, versions } from '@/db/schema';
+import { builds, conversations, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 
@@ -156,15 +156,29 @@ export async function startSneakPeek(
   return requestBuild(db, runner, { gameId: game.id, kind: 'sneak-peek', spec: design.spec });
 }
 
-/** Launches the full game from the current plan, after a sneak peek. */
-export async function launchGame(
-  db: Db,
-  runner: BuildRunner,
-  game: Game,
-): Promise<StartBuildResult> {
+export type LaunchResult =
+  | { build: Build; waiting?: undefined; error?: undefined }
+  | { waiting: true; build?: undefined; error?: undefined }
+  | { error: string; build?: undefined; waiting?: undefined };
+
+/**
+ * Launches the full game from the current plan, after a sneak peek. If the family approves
+ * launches, it asks the parent instead (`waiting`).
+ */
+export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promise<LaunchResult> {
   if (game.status !== 'sneak-peek') return { error: 'Try a sneak peek first!' };
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
+  const [family] = await db
+    .select({ approveLaunches: parents.approveLaunches })
+    .from(games)
+    .innerJoin(kids, eq(kids.id, games.kidId))
+    .innerJoin(parents, eq(parents.id, kids.parentId))
+    .where(eq(games.id, game.id));
+  if (family?.approveLaunches) {
+    await db.update(games).set({ launchRequestedAt: new Date() }).where(eq(games.id, game.id));
+    return { waiting: true };
+  }
   return requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec: design.spec });
 }
 

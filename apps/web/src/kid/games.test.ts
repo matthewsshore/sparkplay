@@ -90,6 +90,14 @@ describe('dev Pixel model', () => {
     expect(result.state.draft.core.movement?.value).toBe(movement);
   });
 
+  it('makes words singular sensibly', async () => {
+    const model = devPixelModel();
+    const first = await pixelTurn(startConversation(9), 'a robot running', model);
+    const second = await pixelTurn(first.state, 'collect batteries and dodge cones', model);
+    expect(second.spec?.flavor.collectibles?.value).toEqual([{ name: 'battery', points: 1 }]);
+    expect(second.spec?.flavor.hazards?.value).toEqual([{ name: 'cone' }]);
+  });
+
   it('falls back to stars when it can not tell what to collect', async () => {
     const model = devPixelModel();
     const first = await pixelTurn(startConversation(9), 'a fox', model);
