@@ -178,7 +178,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Workbench follow-ups: record which prompt version each conversation used (`conversations.prompt_version`); track Pixel chat cost per conversation (`conversations.cost_usd`, shown in the admin cost table); per-kid transcripts for simulator runs (`/admin/prompts/runs/[id]`).
 - [x] Track the edit classifier's cost on edit conversations ("Change requests" row in the admin cost table).
 - [x] A prompt workbench for the edit classifier (`/admin/prompts/classifier`): versions of its instructions, "Make live", and a test box that classifies a request against an example game (dev keywords or Claude). `classifyEditRequest` takes `system`; the live app passes the active version.
-- [ ] Classifier evaluation set: labelled change requests (minor / extension / new game / flag) per example game, run from the workbench to compare instruction versions, like the Pixel simulator.
+- [x] Classifier evaluation set: 19 labelled change requests across the three example games (`benchmark/edits/edit-requests.json`); "Evaluate" per classifier version (dev or Claude) shows accuracy by category and the misses. The dev keyword classifier scores 19/19 (a test keeps it there).
+  - **blocked on a live run**: Claude's accuracy with the built-in instructions is unmeasured (costs money; waits for the owner's go-ahead, like the benchmark)
 - [x] Browser tests (Playwright) for the main kid flow against the fake builder.
   - `pnpm e2e` (`apps/web/e2e`): starts the built app (`next start`) with a throwaway database, fake builder, dev Pixel and games on a separate origin, then drives three flows in headless Chromium: kid (Pixel chat to ready, sneak peek game draws in the sandbox, launch, edit, go back, new-game redirect), cross-family isolation, and parent approval + admin (cost table, safety event without the email). Part of `pnpm check` after the build
 

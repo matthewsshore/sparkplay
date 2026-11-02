@@ -8,7 +8,13 @@ import {
 import { ClassifierTest } from '@/components/classifier-test';
 import { ErrorNote } from '@/components/form';
 import { getDb } from '@/db/client';
-import { activateClassifierAction, saveClassifierAction } from '../actions';
+import { classifierVersionsWithEval } from '@/admin/classifier-eval';
+import {
+  activateClassifierAction,
+  runClassifierEvalAction,
+  runningRuns,
+  saveClassifierAction,
+} from '../actions';
 
 const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
 const BUTTON = 'min-h-target rounded-button px-3 hover:bg-surface-raised';
@@ -21,9 +27,11 @@ export default async function ClassifierWorkbench({
 }) {
   const { from, error } = await searchParams;
   const db = await getDb();
-  const [versions, live] = await Promise.all([
+  const [versions, live, evals, running] = await Promise.all([
     listPromptVersions(db, CLASSIFIER),
     getActiveClassifierRole(db),
+    classifierVersionsWithEval(db),
+    runningRuns(),
   ]);
   // The built-in instructions live in the coder agent, which runs from its build.
   const builtIn = await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent').then(
@@ -70,6 +78,9 @@ export default async function ClassifierWorkbench({
             <th className="px-2 py-2">Version</th>
             <th className="px-2 py-2">Note</th>
             <th className="px-2 py-2">Saved</th>
+            <th className="px-2 py-2" title="Labelled change requests classified correctly">
+              Accuracy
+            </th>
             <th className="px-2 py-2">Actions</th>
           </tr>
         </thead>
@@ -79,6 +90,7 @@ export default async function ClassifierWorkbench({
               Built-in {!live.version && <span className="text-spark">● live</span>}
             </td>
             <td className="px-2 py-2 text-ink-muted">The instructions in code</td>
+            <td />
             <td />
             <td className="px-2 py-2">
               {live.version && (
@@ -98,6 +110,12 @@ export default async function ClassifierWorkbench({
               <td className="px-2 py-2 text-sm text-ink-muted">
                 {v.createdBy} · {time.format(v.createdAt)}
               </td>
+              <td className="px-2 py-2 text-sm" data-testid="accuracy">
+                <Accuracy
+                  running={running.includes(v.id)}
+                  run={evals.find((e) => e.version.id === v.id)?.run}
+                />
+              </td>
               <td className="px-2 py-2">
                 <span className="flex flex-wrap gap-1">
                   <Link
@@ -106,6 +124,19 @@ export default async function ClassifierWorkbench({
                   >
                     Edit as new
                   </Link>
+                  <form action={runClassifierEvalAction} className="flex items-center gap-1">
+                    <input type="hidden" name="versionId" value={v.id} />
+                    <select
+                      name="model"
+                      defaultValue="dev"
+                      aria-label="Model"
+                      className="min-h-target rounded-button bg-surface px-2"
+                    >
+                      <option value="dev">dev</option>
+                      {keySet && <option value="real">Claude</option>}
+                    </select>
+                    <button className={BUTTON}>Evaluate</button>
+                  </form>
                   {!v.active && (
                     <form action={activateClassifierAction}>
                       <input type="hidden" name="versionId" value={v.id} />
@@ -146,5 +177,38 @@ export default async function ClassifierWorkbench({
         </div>
       </form>
     </main>
+  );
+}
+
+function Accuracy({
+  running,
+  run,
+}: {
+  running: boolean;
+  run: Awaited<ReturnType<typeof classifierVersionsWithEval>>[number]['run'];
+}) {
+  if (running) return <span className="text-spark">running…</span>;
+  if (!run) return <span className="text-ink-muted">-</span>;
+  const wrong = run.results.filter((r) => r.got !== r.expect);
+  return (
+    <details>
+      <summary className="cursor-pointer">
+        {run.summary.correct}/{run.summary.total} · {run.model} · ${run.costUsd.toFixed(2)}
+      </summary>
+      <p className="mt-1 text-ink-muted">
+        {Object.entries(run.summary.byCategory)
+          .map(([cat, c]) => `${cat} ${c.correct}/${c.total}`)
+          .join(' · ')}
+      </p>
+      {wrong.length > 0 && (
+        <ul className="mt-1 list-inside list-disc">
+          {wrong.map((r) => (
+            <li key={r.id}>
+              “{r.request}”: expected {r.expect}, got {r.got}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }

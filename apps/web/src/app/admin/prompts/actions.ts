@@ -23,6 +23,7 @@ import {
   runSimulation,
   savePromptVersion,
 } from '@/admin/prompts';
+import { runClassifierEval } from '@/admin/classifier-eval';
 import { requireAdmin } from '@/admin/server';
 import { getDb } from '@/db/client';
 import { devPixelModel } from '@/pixel/dev-model';
@@ -240,4 +241,43 @@ export async function testClassifierAction(input: {
     reasons: result.reasons,
     drift: result.drift,
   };
+}
+
+/** Evaluates a classifier version on the labelled change requests, in the background. */
+export async function runClassifierEvalAction(form: FormData) {
+  await requireAdmin();
+  const db = await getDb();
+  const version = await getPromptVersion(db, text(form, 'versionId'), CLASSIFIER);
+  if (!version) redirect('/admin/prompts/classifier');
+  const model = text(form, 'model') === 'real' && hasKey() ? 'real' : 'dev';
+  const running = simRunning();
+  if (!running.has(version.id)) {
+    running.add(version.id);
+    void (async () => {
+      try {
+        if (model === 'real') {
+          const [{ classifyEditRequest }, { AnthropicModelClient, trackCost }] = await Promise.all([
+            import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
+            import(/* turbopackIgnore: true */ '@sparkplay/model'),
+          ]);
+          const tracked = trackCost(new AnthropicModelClient());
+          const system = (version.prompt as { role?: string }).role;
+          await runClassifierEval(db, version, {
+            classify: (options) =>
+              classifyEditRequest({ ...options, model: tracked, ...(system && { system }) }),
+            model,
+            cost: () => tracked.costUsd,
+          });
+        } else {
+          await runClassifierEval(db, version, { classify: devEditClassifier(), model });
+        }
+      } catch (error) {
+        console.error(`[prompts] classifier evaluation failed: ${(error as Error).message}`);
+      } finally {
+        running.delete(version.id);
+      }
+    })();
+  }
+  revalidatePath('/admin/prompts/classifier');
+  redirect('/admin/prompts/classifier');
 }
