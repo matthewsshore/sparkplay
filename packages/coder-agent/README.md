@@ -48,6 +48,13 @@ sandbox and returns its report. Build QA first: `pnpm --filter @sparkplay/qa bui
 3. If QA fails, the next attempt continues the same conversation with the QA failures (blockers
    first, at most 12), so the coder can see its own earlier answer.
 
+Before QA runs the first valid game, the QA agent writes 3–8 scenario tests from the spec
+(`writeScenarios` in `packages/qa`, format in `docs/qa/scenarios.md`). It has its own prompt and
+conversation and sees only the spec and the game's names (entity ids, scenes, rules), so the tests
+check what the kid asked for. They are saved as `scenarios/spec-<n>.json` in the game and reused on
+later attempts (rewritten only if a rebuild renamed an entity they use). Turn this off with
+`specScenarios: false`; use a different model for it with `qaModel`.
+
 Each attempt logs the coder's calls, tokens, cost (priced by the model that answered) and time,
 plus QA's result and time. Reports and the build log go to
 `games/generated/.builds/<id>/` (`attempt-N/report.json`, `build-log.json`).

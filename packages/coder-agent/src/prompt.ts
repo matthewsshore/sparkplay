@@ -40,7 +40,7 @@ export function qaFixRequestText(report: QaReport): string {
       `- [${f.severity}] ${f.layer} (${f.suspectedArea}): ${f.message.length > 600 ? `${f.message.slice(0, 600)}...` : f.message}`,
   );
   if (failures.length > shown.length) lines.push(`- ...and ${failures.length - shown.length} more`);
-  return `The game failed QA. Fix every blocker and major problem below (minor ones too if it is easy), without changing what the kid asked for. Answer again with the complete files, in the same format.\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
+  return `The game failed QA. Fix every blocker and major problem below (minor ones too if it is easy), without changing what the kid asked for. A failed scenario is a test the QA agent wrote from the kid's spec: change the game so it keeps that promise. Answer again with the complete files, in the same format.\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
 }
 
 export interface ParsedAnswer {

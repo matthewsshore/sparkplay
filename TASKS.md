@@ -98,7 +98,8 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - Phase 0: network namespace sandbox (`NetnsSandbox`, `runQaInSandbox`); production provider choice (hosted microVMs) left for the owner, see the decisions log
 - [x] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
   - `buildGameFromSpec` + `pnpm coder`; tested with a fake model and fake QA; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
-- [ ] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
+- [x] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
+  - `writeScenarios` in `packages/qa` (format doc: `docs/qa/scenarios.md`), wired into the build loop; tested with fake models; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [ ] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.
 - [ ] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
 

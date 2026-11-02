@@ -4,11 +4,24 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { QaReport } from '@sparkplay/qa';
+import {
+  saveSpecScenarios,
+  scenariosStillValid,
+  writeScenarios,
+  type QaReport,
+  type Scenario,
+} from '@sparkplay/qa';
 import type { GameManifest, GameSpec } from '@sparkplay/spec';
 import { coderSystemPrompt, generateGame, type CoderResult } from './coder.js';
 import { repoRoot } from './manual.js';
-import { addUsage, emptyUsage, type ModelClient, type ModelMessage, type Usage } from './model.js';
+import {
+  addUsage,
+  costOf,
+  emptyUsage,
+  type ModelClient,
+  type ModelMessage,
+  type Usage,
+} from './model.js';
 import { qaFixRequestText, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -29,6 +42,15 @@ export interface AttemptLog {
     models: string[];
     durationMs: number;
     /** Manifest errors left when the coder couldn't produce a valid manifest. */
+    errors: string[];
+  };
+  /** Scenario tests the QA agent wrote from the spec (only when they were (re)written). */
+  scenarios?: {
+    ok: boolean;
+    count: number;
+    calls: number;
+    costUsd: number;
+    durationMs: number;
     errors: string[];
   };
   qa?: {
@@ -71,6 +93,14 @@ export interface BuildOptions {
   id?: string;
   /** Where games are written (default games/generated). */
   root?: string;
+  /**
+   * Have the QA agent write scenario tests from the spec (layer 3c) with its own prompt and
+   * conversation (default true). They are written once and rewritten only if a rebuild renamed
+   * an entity they use.
+   */
+  specScenarios?: boolean;
+  /** The model for the scenario writer (default: `model`, in a separate conversation). */
+  qaModel?: ModelClient;
   /** Called after each attempt (progress for the CLI or the app). */
   onAttempt?: (log: AttemptLog) => void;
   system?: string;
@@ -85,6 +115,21 @@ export function sandboxQaRunner(layers?: readonly string[]): QaRunner {
   const sandbox = defaultSandbox();
   return (gameDir, workDir) =>
     runQaInSandbox(gameDir, { sandbox, workDir, ...(layers && { layers }) });
+}
+
+/** Wraps a model client to add up the usage and cost of its calls. */
+function withCost(model: ModelClient): ModelClient & { usage: Usage; costUsd: number } {
+  const tracked = {
+    usage: emptyUsage(),
+    costUsd: 0,
+    async generate(request: Parameters<ModelClient['generate']>[0]) {
+      const response = await model.generate(request);
+      tracked.usage = addUsage(tracked.usage, response.usage);
+      tracked.costUsd += costOf(response.usage, response.model);
+      return response;
+    },
+  };
+  return tracked;
 }
 
 export async function buildGameFromSpec(options: BuildOptions): Promise<BuildResult> {
@@ -106,6 +151,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   let report: QaReport | undefined;
   let gameDir: string | undefined;
   let ok = false;
+  let scenarios: Scenario[] | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts && !ok; attempt++) {
     const request: AttemptLog['request'] = !last ? 'build' : report ? 'fix-qa' : 'fix-invalid';
@@ -143,6 +189,34 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     if (last.ok && last.manifest) {
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, { id, root }).dir;
+      if (options.specScenarios ?? true) {
+        if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
+          const qaModel = withCost(options.qaModel ?? options.model);
+          const writerStart = performance.now();
+          const written = await writeScenarios({
+            spec: options.spec,
+            manifest: last.manifest,
+            model: qaModel,
+          });
+          usage = addUsage(usage, qaModel.usage);
+          costUsd += qaModel.costUsd;
+          // Invalid scenarios are dropped rather than blocking the build; valid ones still run.
+          scenarios = written.scenarios;
+          log.scenarios = {
+            ok: written.ok,
+            count: written.scenarios.length,
+            calls: written.calls,
+            costUsd: qaModel.costUsd,
+            durationMs: Math.round(performance.now() - writerStart),
+            errors: written.errors,
+          };
+          writeFileSync(
+            join(buildDir, 'spec-scenarios.json'),
+            `${JSON.stringify(scenarios, null, 2)}\n`,
+          );
+        }
+        saveSpecScenarios(gameDir, scenarios);
+      }
       const workDir = join(buildDir, `attempt-${attempt}`);
       mkdirSync(workDir, { recursive: true });
       const result = await qa(gameDir, workDir);

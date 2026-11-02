@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -60,7 +60,14 @@ describe('buildGameFromSpec', () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qa = fakeQa([report([])]);
     const root = tempRoot();
-    const result = await buildGameFromSpec({ spec, model, qa, root, system: 'manual' });
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root,
+      system: 'manual',
+      specScenarios: false,
+    });
     expect(result.ok).toBe(true);
     expect(result.attempts).toHaveLength(1);
     expect(result.attempts[0]).toMatchObject({
@@ -84,7 +91,14 @@ describe('buildGameFromSpec', () => {
   it('sends the QA report back and retries until QA passes', async () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qa = fakeQa([report([failure('The bot could never reach the goal.')]), report([])]);
-    const result = await buildGameFromSpec({ spec, model, qa, root: tempRoot(), system: 'm' });
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
     expect(result.ok).toBe(true);
     expect(result.attempts.map((a) => a.request)).toEqual(['build', 'fix-qa']);
     const fix = model.requests[1]!.messages.at(-1)!.content;
@@ -99,7 +113,14 @@ describe('buildGameFromSpec', () => {
   it('gives up after 3 attempts', async () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qa = fakeQa([report([failure('Crashes on start.')])]);
-    const result = await buildGameFromSpec({ spec, model, qa, root: tempRoot(), system: 'm' });
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
     expect(result.ok).toBe(false);
     expect(result.attempts).toHaveLength(3);
     expect(qa.runs).toHaveLength(3);
@@ -110,7 +131,14 @@ describe('buildGameFromSpec', () => {
     // Attempt 1: three invalid answers (1 + 2 fix rounds). Attempt 2: a good one.
     const model = new FakeModelClient((_, call) => (call < 3 ? badAnswer : goodAnswer));
     const qa = fakeQa([report([])]);
-    const result = await buildGameFromSpec({ spec, model, qa, root: tempRoot(), system: 'm' });
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
     expect(result.ok).toBe(true);
     expect(result.attempts.map((a) => a.request)).toEqual(['build', 'fix-invalid']);
     expect(result.attempts[0]!.qa).toBeUndefined();
@@ -129,9 +157,71 @@ describe('buildGameFromSpec', () => {
       root: tempRoot(),
       system: 'm',
       maxAttempts: 1,
+      specScenarios: false,
     });
     expect(result.ok).toBe(false);
     expect(result.attempts[0]!.qa).toMatchObject({ pass: false, problem: 'QA timed out.' });
+  });
+});
+
+describe('spec scenarios in the build loop', () => {
+  const dir = 'games/reference/dragon-star-dash/scenarios';
+  const handWritten = readdirSync(join(repoRoot, dir))
+    .sort()
+    .map((f) => JSON.parse(read(`${dir}/${f}`)) as unknown);
+  const scenarioAnswer = `\`\`\`json\n${JSON.stringify(handWritten)}\n\`\`\`\n`;
+
+  it('the QA agent writes them once, in its own conversation, and every attempt runs them', async () => {
+    const model = new FakeModelClient(() => goodAnswer);
+    const qaModel = new FakeModelClient(() => scenarioAnswer);
+    const seen: string[][] = [];
+    const qa: QaRunner = (gameDir) => {
+      seen.push(readdirSync(join(gameDir, 'scenarios')).sort());
+      return Promise.resolve({
+        report: report(seen.length === 1 ? [failure('Stars do not score.')] : []),
+        durationMs: 1,
+      });
+    };
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qaModel,
+      qa,
+      root: tempRoot(),
+      system: 'coder manual',
+    });
+    expect(result.ok).toBe(true);
+    // Written once (attempt 1), reused on attempt 2 because the entity ids didn't change.
+    expect(qaModel.requests).toHaveLength(1);
+    expect(result.attempts[0]!.scenarios).toMatchObject({ ok: true, count: 3, calls: 1 });
+    expect(result.attempts[1]!.scenarios).toBeUndefined();
+    expect(seen).toEqual([
+      ['spec-1.json', 'spec-2.json', 'spec-3.json'],
+      ['spec-1.json', 'spec-2.json', 'spec-3.json'],
+    ]);
+    // Separate prompt and context: the writer never sees the coder's system prompt or answers.
+    const writerRequest = qaModel.requests[0]!;
+    expect(writerRequest.system).not.toContain('coder manual');
+    expect(writerRequest.messages).toHaveLength(1);
+    expect(writerRequest.messages[0]!.content).not.toContain('Here it is.');
+    // Its cost counts toward the build.
+    const coderCost = result.attempts.reduce((sum, a) => sum + a.coder.costUsd, 0);
+    expect(result.totals.costUsd).toBeCloseTo(coderCost + result.attempts[0]!.scenarios!.costUsd);
+  });
+
+  it('a writer that fails does not block the build', async () => {
+    const model = new FakeModelClient(() => goodAnswer);
+    const qaModel = new FakeModelClient(() => 'I cannot.');
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qaModel,
+      qa: fakeQa([report([])]),
+      root: tempRoot(),
+      system: 'm',
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts[0]!.scenarios).toMatchObject({ ok: false, count: 0 });
   });
 });
 

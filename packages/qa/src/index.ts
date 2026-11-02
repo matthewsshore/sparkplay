@@ -13,3 +13,18 @@ export {
   staticLayer,
   typecheckGame,
 } from './layers/static.js';
+export { loadScenarios, parseScenario } from './scenarios/load.js';
+export type { Scenario, Step } from './scenarios/schema.js';
+export {
+  gameFacts,
+  MAX_SCENARIOS,
+  MIN_SCENARIOS,
+  parseScenarioAnswer,
+  saveSpecScenarios,
+  scenarioRequestText,
+  scenariosStillValid,
+  scenarioWriterSystemPrompt,
+  writeScenarios,
+  type TextModel,
+  type WriteScenariosResult,
+} from './scenarios/writer.js';
