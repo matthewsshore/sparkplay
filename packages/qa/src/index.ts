@@ -28,3 +28,13 @@ export {
   type TextModel,
   type WriteScenariosResult,
 } from './scenarios/writer.js';
+export {
+  judgeSpecMatch,
+  loadCheckpoints,
+  SPEC_MATCH_ROLE,
+  type CheckpointImage,
+  type ContentBlock,
+  type JudgeResult,
+  type VisionModel,
+} from './spec-match/judge.js';
+export { staticFairness } from './fairness/static-fairness.js';

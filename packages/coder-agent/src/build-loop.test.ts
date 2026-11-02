@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaFailure, QaReport } from '@sparkplay/qa';
-import { GameSpecSchema, type GameSpec } from '@sparkplay/spec';
+import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type QaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
 import { FakeModelClient } from './model.js';
@@ -222,6 +222,89 @@ describe('spec scenarios in the build loop', () => {
     });
     expect(result.ok).toBe(true);
     expect(result.attempts[0]!.scenarios).toMatchObject({ ok: false, count: 0 });
+  });
+});
+
+describe('vision check in the build loop', () => {
+  it("judges QA's checkpoints outside the sandbox and feeds problems back to the coder", async () => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    // QA (in the sandbox) saves checkpoints; the vision model sees them afterwards.
+    const qa: QaRunner = (_gameDir, workDir) => {
+      const file = join(workDir, 'start.png');
+      writeFileSync(file, png);
+      writeFileSync(join(workDir, 'checkpoints.json'), JSON.stringify([{ name: 'start', file }]));
+      return Promise.resolve({ report: report([]), durationMs: 1 });
+    };
+    const verdicts = [
+      '```json\n{"pass": false, "problems": [{"severity": "blocker", "checkpoint": "start", "message": "The screen is empty."}]}\n```',
+      '```json\n{"pass": true, "problems": []}\n```',
+    ];
+    const qaModel = new FakeModelClient((_, call) => verdicts[Math.min(call, 1)]!);
+    const model = new FakeModelClient(() => goodAnswer);
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qaModel,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts).toHaveLength(2);
+    expect(result.attempts[0]!.qa).toMatchObject({ pass: false, vision: { failures: 1 } });
+    expect(model.requests[1]!.messages.at(-1)!.content).toContain('The screen is empty.');
+    // The vision call carried the image.
+    const content = qaModel.requests[0]!.messages[0]!.content;
+    expect(Array.isArray(content) && content.some((b) => b.type === 'image')).toBe(true);
+  });
+});
+
+describe('sneak-peek and launch builds', () => {
+  it('a sneak peek is asked for as one scene and runs with the sneak-peek limits', async () => {
+    const model = new FakeModelClient(() => goodAnswer);
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      mode: 'sneak-peek',
+      qa: fakeQa([report([])]),
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(true);
+    expect(model.requests[0]!.messages[0]!.content).toContain('SNEAK PEEK');
+    expect(readFileSync(join(result.gameDir!, 'src/main.ts'), 'utf8')).toContain('sneakPeek: {}');
+  });
+
+  it('a launch build extends the approved peek and must keep its locked core', async () => {
+    const approvedPeek = { manifest: JSON.parse(manifest) as GameManifest, scripts };
+    const drag = manifest.replace('"controls": "tap"', '"controls": "drag"');
+    const model = new FakeModelClient((_, call) =>
+      call === 0 ? goodAnswer.replace(manifest, drag) : goodAnswer,
+    );
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      approvedPeek,
+      qa: fakeQa([report([])]),
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(true);
+    const first = model.requests[0]!.messages[0]!.content as string;
+    expect(first).toContain('extends the sneak peek below');
+    expect(first).toContain('<approved_sneak_peek>');
+    // Changing the controls went back as a problem within the same attempt.
+    expect(result.attempts[0]!.coder.calls).toBe(2);
+    expect(model.requests[1]!.messages.at(-1)!.content).toContain(
+      'Keep the approved sneak peek: The controls must stay "tap".',
+    );
+    expect(readFileSync(join(result.gameDir!, 'src/main.ts'), 'utf8')).not.toContain('sneakPeek');
   });
 });
 

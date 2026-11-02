@@ -13,13 +13,15 @@ The report format is in `TASKS.md` ("QA report format"). A game passes when no f
 
 ## Layers
 
-| Layer  | What it checks                                                                                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| static | Manifest valid; types; lint (determinism, lockdown, SDK-only imports); template files (test API flag, CSP, asset pack); production build, no test API, bundle size |
-| smoke  | Test build in headless Chromium at a phone viewport: starts, no errors, keeps 60 steps/s, responds to input                                                        |
-| play   | 3a generic bots per movement style; 3b random-input fuzzing; 3c the game's scenario tests                                                                          |
+| Layer      | What it checks                                                                                                                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| static     | Manifest valid; types; lint (determinism, lockdown, SDK-only imports); template files (test API flag, CSP, asset pack); production build, no test API, bundle size                                                                                                               |
+| smoke      | Test build in headless Chromium at a phone viewport: starts, no errors, keeps 60 steps/s, responds to input                                                                                                                                                                      |
+| play       | 3a generic bots per movement style; 3b random-input fuzzing; 3c the game's scenario tests                                                                                                                                                                                        |
+| fairness   | Can it be won, and is it fair? Static checks (enough targets, platformer jump reachability, runner obstacles vs. jump), a cheats-on run that must win, a no-input run that must not win, and cheats-off runs on 3 seeds (not all lost within 10 s; some progress)                |
+| spec-match | Things the kid must see have pictures; checkpoint screenshots (start, playing, end) aren't blank and the player and things on screen stand out from the background. Checkpoints are saved for the vision judge (`judgeSpecMatch`), which the build loop runs outside the sandbox |
 
-Failures from play carry a `replay` (seed + input log file) so they can be reproduced.
+Failures from play and fairness carry a `replay` (seed + input log file) so they can be reproduced.
 
 ```bash
 pnpm qa --game <path> --out report.json
@@ -33,7 +35,8 @@ scenarios. It exits 1 if any failure reproduced.
 ## Scenario tests (`<game>/scenarios/*.json`)
 
 JSON scripts against the test API. A file holds one scenario or a list. The QA agent writes
-them from the spec; reference games have hand-written ones.
+them from the spec (`writeScenarios`, saved as `spec-<n>.json`); reference games have
+hand-written ones. The full format reference is `docs/qa/scenarios.md`.
 
 ```json
 {

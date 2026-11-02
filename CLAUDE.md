@@ -46,7 +46,7 @@ docs/
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
 - `pnpm qa:mutation`: break reference games in 36 ways and measure QA's catch rate (writes `docs/qa/mutation-results.md`)
-- `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `ANTHROPIC_API_KEY`. Output in `games/generated/`
+- `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `ANTHROPIC_API_KEY`. Output in `games/generated/`
 - `pnpm coder --edit <game> --request "<edit>" [--spec <spec.json>]`: edit mode, patches a launched game and re-runs QA
 - `pnpm bench`: run the benchmark set and summarize results
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)

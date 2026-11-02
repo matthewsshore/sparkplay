@@ -107,13 +107,16 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 ## Week 5 — QA layers 4–5 + benchmark
 
-- [ ] Layer 4 — Win and fairness:
+- [x] Layer 4 — Win and fairness:
   - check platforms are reachable for the jump height (the Jelly Jump example first shipped with platforms too high for its jump)
   - cheats-on run confirms the win triggers
   - cheats-off bot run confirms real progress
   - flags games that are impossible or over in seconds
-- [ ] Layer 5 — Spec match: checkpoint screenshots plus the spec go to a vision model, which flags blank, broken or off-concept screens.
-- [ ] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
+  - done: static checks (target counts, platformer reachability, runner obstacles), cheats-on win, no-input run, cheats-off runs on 3 seeds; mutation catch rate 81% -> 100% with layer 5 (see `docs/qa/mutation-results.md`)
+- [x] Layer 5 — Spec match: checkpoint screenshots plus the spec go to a vision model, which flags blank, broken or off-concept screens.
+  - offline in QA: invisible entities, blank screens, player/things contrast; checkpoints saved; vision judge (`judgeSpecMatch`) runs in the build loop outside the sandbox; tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
+- [x] Sneak-peek vs. launch build modes in the build loop. Launch builds extend the approved sneak-peek code.
+  - sneak peeks run with the SDK's peek limits and sketch art; launch builds get the approved peek's files and must keep its locked core; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [ ] Benchmark set: write 50 kid-style game ideas in `benchmark/ideas`.
   - Vary them across genres, age styles (5-year-old vs. 12-year-old phrasing), vague vs. detailed, and a few that are out of scope or need redirecting.
 - [ ] `pnpm bench`: runs all 50 through the build loop and outputs a summary table (pass rate, attempts, time, cost).

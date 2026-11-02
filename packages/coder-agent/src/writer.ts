@@ -29,7 +29,13 @@ export function gameId(title: string): string {
 export function writeGame(
   manifest: GameManifest,
   scripts: string | undefined,
-  options: { id?: string; root?: string; assets?: Record<string, string> } = {},
+  options: {
+    id?: string;
+    root?: string;
+    assets?: Record<string, string>;
+    /** A sneak peek: the game runs with the SDK's sneak-peek limits and sketch art. */
+    sneakPeek?: boolean;
+  } = {},
 ): WrittenGame {
   const id = options.id ?? gameId(manifest.title);
   const dir = join(options.root ?? join(repoRoot, 'games', 'generated'), id);
@@ -62,11 +68,20 @@ export function writeGame(
     `${JSON.stringify(options.assets ?? {}, null, 2)}\n`,
   );
   if (scripts) writeFileSync(join(dir, 'src', 'scripts.ts'), scripts);
+  const createOptions = ["parent: 'game'", 'manifest', 'assets'];
+  if (scripts) createOptions.push('scripts');
+  if (options.sneakPeek) createOptions.push('sneakPeek: {}');
   writeFileSync(
     join(dir, 'src', 'main.ts'),
-    scripts
-      ? "import { createGame } from '@sparkplay/sdk';\nimport assets from './asset-pack.json';\nimport manifest from './manifest.json';\nimport { scripts } from './scripts';\n\ncreateGame({ parent: 'game', manifest, assets, scripts });\n"
-      : "import { createGame } from '@sparkplay/sdk';\nimport assets from './asset-pack.json';\nimport manifest from './manifest.json';\n\ncreateGame({ parent: 'game', manifest, assets });\n",
+    [
+      "import { createGame } from '@sparkplay/sdk';",
+      "import assets from './asset-pack.json';",
+      "import manifest from './manifest.json';",
+      ...(scripts ? ["import { scripts } from './scripts';"] : []),
+      '',
+      `createGame({ ${createOptions.join(', ')} });`,
+      '',
+    ].join('\n'),
   );
   // Link the SDK so the game builds without `pnpm install`.
   mkdirSync(join(dir, 'node_modules', '@sparkplay'), { recursive: true });

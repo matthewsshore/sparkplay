@@ -1,5 +1,6 @@
 /**
- * `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--attempts 3] [--id <id>]`
+ * `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek folder>]
+ *   [--attempts 3] [--id <id>]`
  *
  * `pnpm coder --edit <game folder> --request "<edit>" [--spec <edited spec.json>]`
  *
@@ -10,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { validateGameManifest, validateGameSpec } from '@sparkplay/spec';
+import { validateGameManifest, validateGameSpec, type GameManifest } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
 import { editGame } from './edit.js';
 import { AnthropicModelClient, DEFAULT_MODEL } from './model.js';
@@ -25,6 +26,7 @@ const { values } = parseArgs({
     id: { type: 'string' },
     model: { type: 'string', default: DEFAULT_MODEL },
     edit: { type: 'string' },
+    peek: { type: 'string' },
     request: { type: 'string' },
   },
   strict: true,
@@ -35,15 +37,7 @@ if (values.edit) {
     console.error('Usage: pnpm coder --edit <game folder> --request "<edit>" [--spec <spec.json>]');
     process.exit(2);
   }
-  const dir = resolve(values.edit);
-  const manifest = validateGameManifest(
-    JSON.parse(readFileSync(join(dir, 'src', 'manifest.json'), 'utf8')),
-  );
-  if (!manifest.ok) {
-    console.error(`The game's manifest is not valid:\n${manifest.errors.join('\n')}`);
-    process.exit(2);
-  }
-  const scriptsFile = join(dir, 'src', 'scripts.ts');
+  const game = readGame(values.edit);
   const spec = values.spec
     ? validateGameSpec(JSON.parse(readFileSync(values.spec, 'utf8')))
     : undefined;
@@ -53,11 +47,7 @@ if (values.edit) {
   }
   try {
     const result = await editGame({
-      game: {
-        manifest: manifest.value,
-        ...(existsSync(scriptsFile) && { scripts: readFileSync(scriptsFile, 'utf8') }),
-        dir,
-      },
+      game,
       request: values.request,
       model: new AnthropicModelClient(values.model),
       qa: sandboxQaRunner(),
@@ -86,6 +76,24 @@ if (!parsed.ok) {
   console.error(`The spec is not valid:\n${parsed.errors.map((e) => `- ${e}`).join('\n')}`);
   process.exit(2);
 }
+/** A game folder's manifest and scripts (for --edit and --peek). */
+function readGame(folder: string): { manifest: GameManifest; scripts?: string; dir: string } {
+  const dir = resolve(folder);
+  const manifest = validateGameManifest(
+    JSON.parse(readFileSync(join(dir, 'src', 'manifest.json'), 'utf8')),
+  );
+  if (!manifest.ok) {
+    console.error(`The manifest in ${folder} is not valid:\n${manifest.errors.join('\n')}`);
+    process.exit(2);
+  }
+  const scriptsFile = join(dir, 'src', 'scripts.ts');
+  return {
+    manifest: manifest.value,
+    ...(existsSync(scriptsFile) && { scripts: readFileSync(scriptsFile, 'utf8') }),
+    dir,
+  };
+}
+
 function stop(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error);
   if (/authentication/i.test(message)) {
@@ -113,6 +121,7 @@ try {
     spec: parsed.value,
     model: new AnthropicModelClient(values.model),
     mode: values.mode,
+    ...(values.peek && { approvedPeek: readGame(values.peek) }),
     maxAttempts: Number(values.attempts),
     qa: sandboxQaRunner(),
     ...(values.id && { id: values.id }),

@@ -17,6 +17,7 @@ import {
   CODER_ROLE,
   fixRequestText,
   parseAnswer,
+  type ApprovedPeek,
   type BuildMode,
 } from './prompt.js';
 
@@ -46,6 +47,10 @@ export interface CoderOptions {
   maxFixRounds?: number;
   /** Continue an earlier conversation with this request instead of starting fresh. */
   continueWith?: { messages: ModelMessage[]; request: string };
+  /** For a launch build: the approved sneak peek to extend. */
+  approvedPeek?: ApprovedPeek;
+  /** Extra checks on a valid manifest; problems go back to the model like validation errors. */
+  check?: (manifest: GameManifest) => string[];
   system?: string;
 }
 
@@ -57,7 +62,12 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
   const system = options.system ?? coderSystemPrompt();
   const messages: ModelMessage[] = options.continueWith
     ? [...options.continueWith.messages, { role: 'user', content: options.continueWith.request }]
-    : [{ role: 'user', content: buildRequestText(options.spec, options.mode ?? 'launch') }];
+    : [
+        {
+          role: 'user',
+          content: buildRequestText(options.spec, options.mode ?? 'launch', options.approvedPeek),
+        },
+      ];
   let usage = emptyUsage();
   let calls = 0;
   let costUsd = 0;
@@ -75,8 +85,11 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
     let manifest: GameManifest | undefined;
     if (errors.length === 0) {
       const result = validateGameManifest(answer.manifest);
-      if (result.ok) manifest = result.value;
-      else errors = result.errors;
+      if (result.ok) {
+        const problems = options.check?.(result.value) ?? [];
+        if (problems.length === 0) manifest = result.value;
+        else errors = problems;
+      } else errors = result.errors;
     }
     if (manifest) {
       return {

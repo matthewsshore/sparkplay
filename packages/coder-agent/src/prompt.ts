@@ -1,5 +1,5 @@
 /** Prompts for the coder agent, and parsing its answers. */
-import type { GameSpec } from '@sparkplay/spec';
+import type { GameManifest, GameSpec } from '@sparkplay/spec';
 import type { QaReport } from '@sparkplay/qa';
 
 export const CODER_ROLE = `You are the Sparkplay coder agent. You turn a kid's Game Spec into a game for the Sparkplay SDK: a manifest (JSON) and, only if the blocks can't express part of the idea, a small src/scripts.ts.
@@ -15,16 +15,27 @@ You may add a few sentences of notes before the blocks (assumptions you made).`;
 
 export type BuildMode = 'sneak-peek' | 'launch';
 
-export function buildRequestText(spec: GameSpec, mode: BuildMode): string {
+/** The sneak peek the kid played and approved; a launch build extends it. */
+export interface ApprovedPeek {
+  manifest: GameManifest;
+  scripts?: string;
+}
+
+export function buildRequestText(spec: GameSpec, mode: BuildMode, peek?: ApprovedPeek): string {
   const modeNote =
     mode === 'sneak-peek'
       ? 'This is a SNEAK PEEK build: make one scene, a complete taste of the core loop that a kid can finish in about a minute. Keep it simple.'
-      : 'This is a LAUNCH build: make the full game the spec describes (all levels).';
-  return `Build this game.\n\n${modeNote}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n${ANSWER_FORMAT}`;
+      : peek
+        ? 'This is a LAUNCH build that extends the sneak peek below, which the kid played and approved. Keep what they liked: the same player (look, movement settings, controls), the same way to win and lose, and the first scene as it is unless the spec asks for more. Add the rest of the full game the spec describes (all levels, everything the peek left out). Answer with the complete files of the full game.'
+        : 'This is a LAUNCH build: make the full game the spec describes (all levels).';
+  const peekFiles = peek
+    ? `\n\n<approved_sneak_peek>\n<manifest>\n${JSON.stringify(peek.manifest, null, 2)}\n</manifest>${peek.scripts ? `\n<scripts file="src/scripts.ts">\n${peek.scripts}</scripts>` : ''}\n</approved_sneak_peek>`
+    : '';
+  return `Build this game.\n\n${modeNote}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>${peekFiles}\n\n${ANSWER_FORMAT}`;
 }
 
 export function fixRequestText(errors: readonly string[]): string {
-  return `The manifest is not valid. Fix every error below and answer again with the complete files, in the same format.\n\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>`;
+  return `The manifest has problems. Fix every one below and answer again with the complete files, in the same format.\n\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>`;
 }
 
 /** Most QA failures sent back in one fix request (blockers first). */

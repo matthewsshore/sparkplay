@@ -5,6 +5,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  judgeSpecMatch,
+  loadCheckpoints,
+  passes,
   saveSpecScenarios,
   scenariosStillValid,
   writeScenarios,
@@ -22,7 +25,8 @@ import {
   type ModelMessage,
   type Usage,
 } from './model.js';
-import { qaFixRequestText, type BuildMode } from './prompt.js';
+import { lockedChanges } from './locked.js';
+import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
 import { gameId, writeGame } from './writer.js';
@@ -61,6 +65,8 @@ export interface AttemptLog {
     /** Set when QA itself crashed or timed out. */
     problem?: string;
     reportPath?: string;
+    /** The spec-match vision judge (outside the sandbox): problems found and its cost. */
+    vision?: { failures: number; costUsd: number };
   };
 }
 
@@ -84,7 +90,13 @@ export interface BuildResult {
 export interface BuildOptions {
   spec: GameSpec;
   model: ModelClient;
+  /**
+   * `sneak-peek`: one scene, a minute-long taste, run with the SDK's sneak-peek limits and
+   * sketch art. `launch` (default): the full game; with `approvedPeek`, it extends that peek.
+   */
   mode?: BuildMode;
+  /** For a launch build: the sneak peek the kid approved. Its locked core must stay. */
+  approvedPeek?: ApprovedPeek;
   /** At most this many build attempts (default 3). */
   maxAttempts?: number;
   /** Default: the whole QA agent in the best sandbox available. */
@@ -99,8 +111,13 @@ export interface BuildOptions {
    * an entity they use.
    */
   specScenarios?: boolean;
-  /** The model for the scenario writer (default: `model`, in a separate conversation). */
+  /** The model for the scenario writer and the vision judge (default: `model`). */
   qaModel?: ModelClient;
+  /**
+   * Send QA's checkpoint screenshots and the spec to a vision model (layer 5) after each QA
+   * run (default true).
+   */
+  visionCheck?: boolean;
   /** Called after each attempt (progress for the CLI or the app). */
   onAttempt?: (log: AttemptLog) => void;
   system?: string;
@@ -146,6 +163,13 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       model: options.model,
       system,
       ...(options.mode && { mode: options.mode }),
+      ...(options.approvedPeek && {
+        approvedPeek: options.approvedPeek,
+        check: (manifest: GameManifest) =>
+          lockedChanges(options.approvedPeek!.manifest, manifest).map(
+            (problem) => `Keep the approved sneak peek: ${problem}`,
+          ),
+      }),
       ...(last && {
         continueWith: {
           messages: last.messages,
@@ -173,7 +197,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     };
     if (last.ok && last.manifest) {
       lastValid = last;
-      gameDir = writeGame(last.manifest, last.scripts, { id, root }).dir;
+      gameDir = writeGame(last.manifest, last.scripts, {
+        id,
+        root,
+        sneakPeek: options.mode === 'sneak-peek',
+      }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
           const qaModel = trackCost(options.qaModel ?? options.model);
@@ -206,6 +234,25 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       mkdirSync(workDir, { recursive: true });
       const result = await qa(gameDir, workDir);
       report = result.report;
+      // Layer 5's vision judge runs here, outside the sandbox (it needs a model), on the
+      // checkpoint screenshots QA saved.
+      let vision: { failures: number; costUsd: number } | undefined;
+      if (report && (options.visionCheck ?? true)) {
+        const checkpoints = loadCheckpoints(workDir);
+        if (checkpoints.length > 0) {
+          const visionModel = trackCost(options.qaModel ?? options.model);
+          const judged = await judgeSpecMatch({
+            spec: options.spec,
+            checkpoints,
+            model: visionModel,
+          });
+          usage = addUsage(usage, visionModel.usage);
+          costUsd += visionModel.costUsd;
+          const failures = [...report.failures, ...judged.failures];
+          report = { ...report, failures, pass: passes(failures) };
+          vision = { failures: judged.failures.length, costUsd: visionModel.costUsd };
+        }
+      }
       ok = report?.pass ?? false;
       log.qa = {
         pass: ok,
@@ -214,6 +261,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         durationMs: result.durationMs,
         ...(result.problem !== undefined && { problem: result.problem }),
         ...(report && { reportPath: join(workDir, 'report.json') }),
+        ...(vision && { vision }),
       };
       if (report)
         writeFileSync(join(workDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);

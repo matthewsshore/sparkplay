@@ -11,6 +11,7 @@ export {
   PRICES,
   trackCost,
   type ModelClient,
+  type ContentBlock,
   type ModelMessage,
   type ModelRequest,
   type ModelResponse,

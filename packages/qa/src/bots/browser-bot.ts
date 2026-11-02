@@ -57,6 +57,8 @@ export function runBot(o: BotOptions): BotRun {
   for (let i = 0; i < steps && state.status === 'playing'; i += 2) {
     const p = state.player;
     maxEntities = Math.max(maxEntities, state.entities.length);
+    // Far past the runaway limit: the play layer reports it; playing on only slows QA down.
+    if (maxEntities > 3000) break;
     scenesReached = Math.max(scenesReached, state.sceneIndex + 1);
     if (!p) {
       spark.sendInput({});

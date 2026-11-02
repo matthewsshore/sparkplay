@@ -4,9 +4,28 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 
+/** A piece of a message: text, or a PNG image (base64) for vision checks. */
+export type ContentBlock =
+  { type: 'text'; text: string } | { type: 'image'; mediaType: 'image/png'; data: string };
+
 export interface ModelMessage {
   role: 'user' | 'assistant';
-  content: string;
+  content: string | ContentBlock[];
+}
+
+/** Message content in the Messages API's shape. */
+function apiContent(
+  content: ModelMessage['content'],
+): string | Anthropic.Beta.BetaContentBlockParam[] {
+  if (typeof content === 'string') return content;
+  return content.map((b) =>
+    b.type === 'text'
+      ? { type: 'text' as const, text: b.text }
+      : {
+          type: 'image' as const,
+          source: { type: 'base64' as const, media_type: b.mediaType, data: b.data },
+        },
+  );
 }
 
 export interface ModelRequest {
@@ -122,7 +141,7 @@ export class AnthropicModelClient implements ModelClient {
       thinking: { type: 'adaptive' },
       output_config: { effort: request.effort ?? 'high' },
       system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
-      messages: request.messages,
+      messages: request.messages.map((m) => ({ role: m.role, content: apiContent(m.content) })),
     });
     const message = await stream.finalMessage();
     if (message.stop_reason === 'refusal') {

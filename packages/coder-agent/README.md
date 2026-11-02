@@ -59,10 +59,22 @@ Each attempt logs the coder's calls, tokens, cost (priced by the model that answ
 plus QA's result and time. Reports and the build log go to
 `games/generated/.builds/<id>/` (`attempt-N/report.json`, `build-log.json`).
 
+Two build modes:
+
+- **Sneak peek** (`mode: 'sneak-peek'`): one scene, a taste of the core loop a kid can finish in
+  about a minute. The game is written with `createGame({ sneakPeek: {} })`, so it runs with the
+  SDK's sneak-peek time limit and sketch art. QA notes (minor) a peek that can't be won before it
+  ends.
+- **Launch** (`mode: 'launch'`, the default): the full game. With `approvedPeek` (the manifest and
+  scripts the kid played), the coder extends that peek instead of starting over, and its locked
+  core (player, movement, controls, how you win and lose) must stay: a launch that changes it goes
+  back to the coder like a validation error.
+
 From the command line (needs `ANTHROPIC_API_KEY`):
 
 ```bash
 pnpm coder --spec packages/spec/examples/dragon-star-dash.json [--mode sneak-peek] [--attempts 3]
+pnpm coder --spec <spec.json> --peek games/generated/<approved peek>   # launch from a peek
 ```
 
 ## Edit mode
