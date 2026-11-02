@@ -162,6 +162,8 @@ export class RuntimeScene extends Phaser.Scene {
       this.showBackground();
     }
     const camera = this.cameras.main;
+    // The world owns the camera (deterministic); Phaser just shows that view.
+    camera.setScroll(this.world.camera.x, this.world.camera.y);
     for (const { sprite, parallax } of this.backgrounds) {
       sprite.setTilePosition(camera.scrollX * parallax, camera.scrollY * parallax);
     }

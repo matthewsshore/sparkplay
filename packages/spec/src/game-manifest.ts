@@ -639,6 +639,12 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
       );
     }
 
+    if (!scene.camera && (world.width > display.width || world.height > display.height)) {
+      add(
+        [...base, 'size'],
+        `Scene ${JSON.stringify(scene.id)} (${world.width} x ${world.height}) is bigger than the screen (${display.width} x ${display.height}) but has no camera, so part of it can never be seen. Add "camera": { "follow": ${JSON.stringify(manifest.player)} }.`,
+      );
+    }
     if (scene.camera) {
       const follow = scene.camera.follow;
       if (

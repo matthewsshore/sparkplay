@@ -192,8 +192,7 @@ player is standing on something.
 
 - Always runs right at `speed`. Any tap, `up`, `primary` or a swipe up jumps (with the same
   coyote time and jump buffer as the platformer). Solids in front stop it.
-- Make the scene wide (`size.width`) and give the camera something to follow; camera follow
-  arrives with the next blocks, until then the runner stops at the scene's right edge.
+- Make the scene wide (`size.width`) and set `camera.follow` to the player.
 
 ### Game rules
 
@@ -214,6 +213,15 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
+
+### Camera
+
+- A scene bigger than the screen must set `"camera": { "follow": "<entity>" }` (usually the
+  player); validation fails otherwise.
+- The camera centers on that entity, eases after it, and never shows outside the scene.
+  Scenes that fit the screen don't scroll.
+- `context.input.pointer` is in world pixels, so it lines up with entity positions even when
+  the camera has scrolled. The HUD stays fixed on screen.
 
 ### Enemy and world blocks
 

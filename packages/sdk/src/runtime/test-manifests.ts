@@ -31,6 +31,7 @@ export function minimalManifest(): GameManifest {
       {
         id: 'meadow',
         size: { width: 2000, height: 1280 },
+        camera: { follow: 'hero' },
         spawns: [
           { place: 'at', entity: 'hero', x: 100, y: 640 },
           {

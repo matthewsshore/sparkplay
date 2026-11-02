@@ -255,8 +255,17 @@ describe('reference checks', () => {
     ]);
   });
 
+  it('requires a camera for scenes bigger than the screen', () => {
+    const m = dragon();
+    m.scenes[0]!.size = { width: 3000, height: 1280 };
+    expect(errorsOf(m)).toEqual([
+      'scenes.0.size: Scene "night-sky" (3000 x 1280) is bigger than the screen (720 x 1280) but has no camera, so part of it can never be seen. Add "camera": { "follow": "dragon" }.',
+    ]);
+  });
+
   it('uses the scene size for bigger, scrolling scenes', () => {
     const m = dragon();
+    m.scenes[0]!.camera = { follow: 'dragon' };
     m.scenes[0]!.size = { width: 3000, height: 1280 };
     m.scenes[0]!.spawns[2] = { place: 'at', entity: 'storm-cloud', x: 2500, y: 400 };
     expect(validateGameManifest(m).ok).toBe(true);

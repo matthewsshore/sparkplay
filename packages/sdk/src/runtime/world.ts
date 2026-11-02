@@ -42,6 +42,9 @@ import { secondsToSteps, Timers, type TimerApi } from './timers.js';
 
 const MOVEMENT_TYPES: ReadonlySet<string> = new Set(MOVEMENT_BEHAVIORS);
 
+/** How far the camera moves toward its target each step (0..1). */
+export const CAMERA_EASE = 0.2;
+
 /** Most copies a spawner keeps alive when its `max` isn't set. */
 export const SPAWNER_DEFAULT_MAX = 10;
 /** Entities this far (pixels) outside the scene are removed. */
@@ -80,6 +83,8 @@ export interface WorldState {
   actions: string[];
   /** Where the finger or mouse was during the last step (screen pixels), or null. */
   pointer: Point | null;
+  /** Top-left corner of the camera view in world pixels (0, 0 when the scene fits the screen). */
+  camera: Point;
   /** Test cheats in effect (always off in normal play). */
   cheats: Cheats;
   /** `playing` until the game is won or lost; then the world stops changing. */
@@ -139,7 +144,8 @@ export interface InputApi {
   wasPressed(action: string): boolean;
   /**
    * Where the finger or mouse is, in screen pixels (0 to the display size), or null when
-   * nothing is touching. Until the camera can scroll, screen pixels equal world pixels.
+   * nothing is touching. Converted to world pixels using the camera, so it lines up with
+   * entity positions even in scrolling scenes.
    */
   readonly pointer: Readonly<Point> | null;
 }
@@ -219,6 +225,8 @@ export class World {
   private defeated: Record<string, number> = {};
   private goalReached = false;
   private mover: MoverState = newMoverState();
+  /** Camera view's top-left corner, in world pixels. */
+  private cam: Point = { x: 0, y: 0 };
   /** Patrol memory per entity id. */
   private patrols = new Map<number, PatrolState>();
   /** Spawner memory per entity id: when it next spawns, and the copies it made. */
@@ -286,6 +294,8 @@ export class World {
     this.invulnerableUntilStep = 0;
     this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
+    this.cam = { x: 0, y: 0 };
+    this.updateCamera(true);
     this.runHooks('start');
   }
 
@@ -420,6 +430,7 @@ export class World {
       e.y += e.vy * STEP_SECONDS;
     }
     this.removeStrays();
+    this.updateCamera(false);
     this.runSpawners();
     this.playerContacts();
     this.collideHooks();
@@ -445,8 +456,7 @@ export class World {
       down: this.held.has('down'),
       upPressed: pressed('up'),
       primaryPressed: pressed('primary'),
-      // Screen pixels equal world pixels until the camera can scroll.
-      pointer: this.pointer,
+      pointer: this.worldPointer(),
     };
     const behavior = this.manifest.entities[player.entity]!.behaviors.find((b) =>
       MOVEMENT_TYPES.has(b.type),
@@ -534,6 +544,39 @@ export class World {
       copy.vy = spawner.velocity?.y ?? 0;
       state.made.push(copy.id);
     }
+  }
+
+  /** Camera view's top-left corner in world pixels. */
+  get camera(): Point {
+    return { ...this.cam };
+  }
+
+  /** The pointer in world pixels (screen pixels plus the camera), or null. */
+  worldPointer(): Point | null {
+    return this.pointer && { x: this.pointer.x + this.cam.x, y: this.pointer.y + this.cam.y };
+  }
+
+  /**
+   * Moves the camera toward the scene's `camera.follow` entity (centered), never showing
+   * outside the scene. `snap` jumps straight there (scene start); otherwise it eases.
+   */
+  private updateCamera(snap: boolean): void {
+    const follow = this.scene.camera?.follow;
+    const target =
+      follow === undefined ? undefined : this.entities.find((e) => e.entity === follow);
+    if (!target) return;
+    const view = displaySize(this.manifest);
+    const { width, height } = this.sceneSize;
+    const clamp = (v: number, max: number) => Math.min(Math.max(0, max), Math.max(0, v));
+    const want = {
+      x: clamp(target.x - view.width / 2, width - view.width),
+      y: clamp(target.y - view.height / 2, height - view.height),
+    };
+    const ease = (from: number, to: number) => {
+      const next = from + (to - from) * CAMERA_EASE;
+      return Math.abs(to - next) < 0.5 ? to : next;
+    };
+    this.cam = snap ? want : { x: ease(this.cam.x, want.x), y: ease(this.cam.y, want.y) };
   }
 
   /** Removes entities (never the player) that drifted far outside the scene. */
@@ -716,6 +759,7 @@ export class World {
       sceneTime: this.sceneTime,
       actions: [...this.held].sort(),
       pointer: this.pointer && { ...this.pointer },
+      camera: { ...this.cam },
       cheats: { ...this.cheatState },
       status: this.gameStatus,
       loseReason: this.lostBecause,
@@ -785,7 +829,7 @@ export class World {
         isDown: (action) => world.held.has(action),
         wasPressed: (action) => world.held.has(action) && !world.previouslyHeld.has(action),
         get pointer() {
-          return world.pointer && { ...world.pointer };
+          return world.worldPointer();
         },
       },
       get score() {
