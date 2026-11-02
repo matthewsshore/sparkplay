@@ -64,3 +64,23 @@ From the command line (needs `ANTHROPIC_API_KEY`):
 ```bash
 pnpm coder --spec packages/spec/examples/dragon-star-dash.json [--mode sneak-peek] [--attempts 3]
 ```
+
+## Edit mode
+
+`editGame({ game, request, model })` patches a launched game instead of rebuilding it:
+
+- The coder sees the launched manifest and scripts plus the kid's request, and answers with a
+  **JSON Patch** (RFC 6902) against the manifest (at most 40 operations), plus a complete new
+  `scripts.ts` only if the scripts must change, and one sentence for the kid.
+- The patch must apply cleanly, give a valid manifest and leave the **locked core** alone: the
+  player, its movement, the controls, how you win (no new win types) and how you lose (lives and a
+  time limit stay or stay absent; their counts can change). Problems go back for up to 2 quick
+  fix rounds.
+- The edited game is written as a new folder (the launched one is untouched) and QA re-runs on
+  it, including the launched game's scenarios. If `spec` (the spec after the edit) is given, the
+  QA agent rewrites the spec scenarios for it first. A QA failure gets one fix attempt, again as a
+  complete patch against the launched manifest, so the result is always one patch.
+
+```bash
+pnpm coder --edit games/generated/dragon-star-dash --request "I want 5 lives" [--spec edited-spec.json]
+```

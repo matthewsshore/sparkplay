@@ -9,6 +9,7 @@ export {
   FakeModelClient,
   ModelRefusalError,
   PRICES,
+  trackCost,
   type ModelClient,
   type ModelMessage,
   type ModelRequest,
@@ -48,3 +49,18 @@ export {
   type BuildResult,
   type QaRunner,
 } from './build-loop.js';
+export {
+  checkEdit,
+  editGame,
+  editRequestText,
+  lockedChanges,
+  lockedCore,
+  MAX_EDIT_OPS,
+  parseEditAnswer,
+  type EditAttemptLog,
+  type EditOptions,
+  type EditResult,
+  type LaunchedGame,
+  type ParsedEdit,
+} from './edit.js';
+export { applyPatch, parsePointer, validatePatch, type PatchOp } from './json-patch.js';

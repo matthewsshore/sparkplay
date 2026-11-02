@@ -59,6 +59,21 @@ export function costOf(usage: Usage, model: string): number {
   );
 }
 
+/** Wraps a model client to add up the usage and cost of its calls. */
+export function trackCost(model: ModelClient): ModelClient & { usage: Usage; costUsd: number } {
+  const tracked = {
+    usage: emptyUsage(),
+    costUsd: 0,
+    async generate(request: Parameters<ModelClient['generate']>[0]) {
+      const response = await model.generate(request);
+      tracked.usage = addUsage(tracked.usage, response.usage);
+      tracked.costUsd += costOf(response.usage, response.model);
+      return response;
+    },
+  };
+  return tracked;
+}
+
 export const emptyUsage = (): Usage => ({
   inputTokens: 0,
   outputTokens: 0,

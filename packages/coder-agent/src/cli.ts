@@ -1,14 +1,18 @@
 /**
  * `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--attempts 3] [--id <id>]`
  *
+ * `pnpm coder --edit <game folder> --request "<edit>" [--spec <edited spec.json>]`
+ *
  * Runs the build loop on one Game Spec: the coder writes the game, QA checks it in a sandbox,
  * failures go back to the coder (at most 3 attempts). Prints one line per attempt and the
- * build result as JSON. Needs ANTHROPIC_API_KEY (or an `ant auth login` profile).
+ * build result as JSON. With --edit, patches a launched game instead (edit mode). Needs ANTHROPIC_API_KEY (or an `ant auth login` profile).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { validateGameSpec } from '@sparkplay/spec';
+import { validateGameManifest, validateGameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
+import { editGame } from './edit.js';
 import { AnthropicModelClient, DEFAULT_MODEL } from './model.js';
 import { defaultSandbox } from './sandbox.js';
 
@@ -20,9 +24,56 @@ const { values } = parseArgs({
     attempts: { type: 'string', default: '3' },
     id: { type: 'string' },
     model: { type: 'string', default: DEFAULT_MODEL },
+    edit: { type: 'string' },
+    request: { type: 'string' },
   },
   strict: true,
 });
+
+if (values.edit) {
+  if (!values.request) {
+    console.error('Usage: pnpm coder --edit <game folder> --request "<edit>" [--spec <spec.json>]');
+    process.exit(2);
+  }
+  const dir = resolve(values.edit);
+  const manifest = validateGameManifest(
+    JSON.parse(readFileSync(join(dir, 'src', 'manifest.json'), 'utf8')),
+  );
+  if (!manifest.ok) {
+    console.error(`The game's manifest is not valid:\n${manifest.errors.join('\n')}`);
+    process.exit(2);
+  }
+  const scriptsFile = join(dir, 'src', 'scripts.ts');
+  const spec = values.spec
+    ? validateGameSpec(JSON.parse(readFileSync(values.spec, 'utf8')))
+    : undefined;
+  if (spec && !spec.ok) {
+    console.error(`The spec is not valid:\n${spec.errors.join('\n')}`);
+    process.exit(2);
+  }
+  try {
+    const result = await editGame({
+      game: {
+        manifest: manifest.value,
+        ...(existsSync(scriptsFile) && { scripts: readFileSync(scriptsFile, 'utf8') }),
+        dir,
+      },
+      request: values.request,
+      model: new AnthropicModelClient(values.model),
+      qa: sandboxQaRunner(),
+      ...(spec?.ok && { spec: spec.value }),
+      ...(values.id && { id: values.id }),
+    });
+    console.log(JSON.stringify({ ...result, messages: undefined }, null, 2));
+    console.error(
+      `${result.ok ? 'PASS' : 'FAIL'}  edit  $${result.totals.costUsd.toFixed(3)}  ` +
+        `${(result.totals.durationMs / 1000).toFixed(0)}s  -> ${result.gameDir ?? '(no change)'}`,
+    );
+    process.exit(result.ok ? 0 : 1);
+  } catch (error) {
+    stop(error);
+  }
+}
 
 if (!values.spec || (values.mode !== 'launch' && values.mode !== 'sneak-peek')) {
   console.error(
@@ -35,6 +86,16 @@ if (!parsed.ok) {
   console.error(`The spec is not valid:\n${parsed.errors.map((e) => `- ${e}`).join('\n')}`);
   process.exit(2);
 }
+function stop(error: unknown): never {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/authentication/i.test(message)) {
+    console.error('No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).');
+  } else {
+    console.error(`The build loop stopped: ${message}`);
+  }
+  process.exit(2);
+}
+
 const sandbox = defaultSandbox();
 if (!sandbox.isolated) console.error(`Warning: no network sandbox here; using ${sandbox.name}.`);
 
@@ -58,13 +119,7 @@ try {
     onAttempt: (a) => console.error(line(a)),
   });
 } catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/authentication/i.test(message)) {
-    console.error('No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).');
-  } else {
-    console.error(`The build loop stopped: ${message}`);
-  }
-  process.exit(2);
+  stop(error);
 }
 // The conversation is long and only needed for edit mode.
 console.log(JSON.stringify({ ...result, messages: undefined }, null, 2));

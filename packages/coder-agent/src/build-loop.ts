@@ -16,7 +16,7 @@ import { coderSystemPrompt, generateGame, type CoderResult } from './coder.js';
 import { repoRoot } from './manual.js';
 import {
   addUsage,
-  costOf,
+  trackCost,
   emptyUsage,
   type ModelClient,
   type ModelMessage,
@@ -117,21 +117,6 @@ export function sandboxQaRunner(layers?: readonly string[]): QaRunner {
     runQaInSandbox(gameDir, { sandbox, workDir, ...(layers && { layers }) });
 }
 
-/** Wraps a model client to add up the usage and cost of its calls. */
-function withCost(model: ModelClient): ModelClient & { usage: Usage; costUsd: number } {
-  const tracked = {
-    usage: emptyUsage(),
-    costUsd: 0,
-    async generate(request: Parameters<ModelClient['generate']>[0]) {
-      const response = await model.generate(request);
-      tracked.usage = addUsage(tracked.usage, response.usage);
-      tracked.costUsd += costOf(response.usage, response.model);
-      return response;
-    },
-  };
-  return tracked;
-}
-
 export async function buildGameFromSpec(options: BuildOptions): Promise<BuildResult> {
   const start = performance.now();
   const id = options.id ?? gameId(specTitle(options.spec));
@@ -191,7 +176,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       gameDir = writeGame(last.manifest, last.scripts, { id, root }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
-          const qaModel = withCost(options.qaModel ?? options.model);
+          const qaModel = trackCost(options.qaModel ?? options.model);
           const writerStart = performance.now();
           const written = await writeScenarios({
             spec: options.spec,
