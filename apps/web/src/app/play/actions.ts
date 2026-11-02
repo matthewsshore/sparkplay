@@ -2,6 +2,7 @@
 /** Server actions for launched games. Errors come back as `?error=`. */
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { answerEdit, editChat } from '@/kid/edits';
@@ -61,7 +62,10 @@ export async function newGameFromIdeaAction(form: FormData) {
     const created = await createGame(db, kid, { startedFrom: game.id });
     id = created.id;
     const idea = text(form, 'idea').trim();
-    if (idea) await chat(db, kid, created, idea, await getPixelModel());
+    if (idea)
+      await chat(db, kid, created, idea, await getPixelModel(), {
+        prompt: (await getActivePixelPrompt(db)).prompt,
+      });
   } catch (error) {
     backToPlay(game.id, (error as Error).message);
   }

@@ -68,6 +68,8 @@ describe('database', () => {
       'games',
       'kids',
       'parents',
+      'prompt_runs',
+      'prompt_versions',
       'safety_events',
       'versions',
     ]);

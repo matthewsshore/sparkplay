@@ -2,6 +2,7 @@
 /** Server actions for the kid's games. Errors come back as `?error=`. */
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { chat, createGame, launchGame, startSneakPeek } from '@/kid/games';
@@ -31,7 +32,11 @@ export async function createGameAction() {
 
 export async function chatAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
-  const result = await chat(await getDb(), kid, game, text(form, 'message'), await getPixelModel());
+  const db = await getDb();
+  const { prompt } = await getActivePixelPrompt(db);
+  const result = await chat(db, kid, game, text(form, 'message'), await getPixelModel(), {
+    prompt,
+  });
   back(game.id, result.error);
 }
 

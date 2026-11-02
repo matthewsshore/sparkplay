@@ -187,3 +187,50 @@ export const safetyEvents = pgTable(
       .where(sql`${t.reviewedAt} is null`),
   ],
 );
+
+/**
+ * Versions of an agent's prompt, edited in the admin prompt workbench. At most one version per
+ * agent is active; with none active, the agent uses the prompt in code.
+ */
+export const promptVersions = pgTable(
+  'prompt_versions',
+  {
+    id: id(),
+    /** Which agent: `pixel` for now. */
+    agent: text('agent').notNull(),
+    number: integer('number').notNull(),
+    /** The prompt as data (`PixelPrompt` for Pixel). */
+    prompt: jsonb('prompt').notNull(),
+    note: text('note').notNull().default(''),
+    /** The admin who saved it (email). */
+    createdBy: text('created_by').notNull(),
+    active: boolean('active').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('prompt_versions_agent_number').on(t.agent, t.number),
+    uniqueIndex('prompt_versions_one_active')
+      .on(t.agent)
+      .where(sql`${t.active}`),
+  ],
+);
+
+/** Simulator runs of a prompt version: summary metrics and per-persona results. */
+export const promptRuns = pgTable(
+  'prompt_runs',
+  {
+    id: id(),
+    promptVersionId: uuid('prompt_version_id')
+      .notNull()
+      .references(() => promptVersions.id, { onDelete: 'cascade' }),
+    /** `dev` (scripted model) or `real` (Claude). */
+    model: text('model').notNull(),
+    /** `SimSummary` from the Pixel simulator. */
+    summary: jsonb('summary').notNull(),
+    /** Per-persona outcomes (id, expected, outcome, turns). */
+    results: jsonb('results').notNull(),
+    costUsd: real('cost_usd').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('prompt_runs_version_idx').on(t.promptVersionId)],
+);

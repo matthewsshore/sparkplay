@@ -11,6 +11,7 @@ import {
   type PixelState,
   type Readiness,
   type TextModel,
+  type TurnOptions,
 } from '@sparkplay/pixel';
 import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
@@ -102,6 +103,7 @@ export async function chat(
   game: Game,
   text: string,
   model: TextModel,
+  options: TurnOptions = {},
 ): Promise<ChatResult> {
   const message = text.trim();
   if (message === '') return { error: 'Type something to Pixel first!' };
@@ -115,7 +117,7 @@ export async function chat(
     .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
   if (!conversation) return { error: 'This game has no conversation.' };
   const before = conversation.state as PixelState;
-  const result = await pixelTurn(before, message, model);
+  const result = await pixelTurn(before, message, model, options);
   const newEvents = result.state.safetyEvents.slice(before.safetyEvents.length);
   const title = result.state.draft.flavor.title?.value;
   await db.transaction(async (tx) => {
