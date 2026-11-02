@@ -11,6 +11,7 @@ const NAV = [
   ['/admin/builds', 'Builds'],
   ['/admin/safety', 'Safety'],
   ['/admin/prompts', 'Pixel prompts'],
+  ['/admin/prompts/classifier', 'Edit classifier'],
 ] as const;
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

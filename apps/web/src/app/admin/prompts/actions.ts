@@ -7,12 +7,16 @@ import {
   checkReadiness,
   pixelTurn,
   startConversation,
+  type EditClassifier,
   type PixelState,
   type TextModel,
 } from '@sparkplay/pixel';
 import {
   activatePromptVersion,
   asPixelPrompt,
+  CLASSIFIER,
+  exampleSpecs,
+  getActiveClassifierRole,
   devKidModel,
   getPromptVersion,
   loadPersonas,
@@ -22,6 +26,7 @@ import {
 import { requireAdmin } from '@/admin/server';
 import { getDb } from '@/db/client';
 import { devPixelModel } from '@/pixel/dev-model';
+import { devEditClassifier } from '@/pixel/dev-classifier';
 import { singleton } from '@/singleton';
 
 const text = (form: FormData, name: string) => {
@@ -164,4 +169,75 @@ export async function runSimAction(form: FormData) {
   }
   revalidatePath('/admin/prompts');
   redirect('/admin/prompts');
+}
+
+export async function saveClassifierAction(form: FormData) {
+  const admin = await requireAdmin();
+  const result = await savePromptVersion(await getDb(), {
+    agent: CLASSIFIER,
+    prompt: { role: text(form, 'role') },
+    note: text(form, 'note'),
+    createdBy: admin.email,
+  });
+  const error = result.errors ? `&error=${encodeURIComponent(result.errors.join(' '))}` : '';
+  revalidatePath('/admin/prompts/classifier');
+  redirect(`/admin/prompts/classifier?saved=1${error}`);
+}
+
+export async function activateClassifierAction(form: FormData) {
+  await requireAdmin();
+  const id = text(form, 'versionId');
+  await activatePromptVersion(await getDb(), id === 'default' ? null : id, CLASSIFIER);
+  revalidatePath('/admin/prompts/classifier');
+  redirect('/admin/prompts/classifier');
+}
+
+export interface ClassifierTestResult {
+  category?: string;
+  summary?: string;
+  reasons?: string[];
+  drift?: number;
+  error?: string;
+}
+
+/** Classifies one request against an example game, with a version's instructions. */
+export async function testClassifierAction(input: {
+  versionId: string;
+  exampleId: string;
+  request: string;
+  model: 'dev' | 'real';
+}): Promise<ClassifierTestResult> {
+  await requireAdmin();
+  const db = await getDb();
+  const example = exampleSpecs().find((e) => e.id === input.exampleId);
+  if (!example) return { error: 'Unknown example game.' };
+  let role: string | undefined;
+  if (input.versionId === 'live') role = (await getActiveClassifierRole(db)).role;
+  else if (input.versionId !== 'default') {
+    const version = await getPromptVersion(db, input.versionId, CLASSIFIER);
+    if (!version) return { error: 'Unknown version.' };
+    role = (version.prompt as { role?: string }).role;
+  }
+  if (input.model === 'real' && !hasKey()) return { error: 'No API key is set.' };
+  let classify: EditClassifier;
+  if (input.model === 'real') {
+    const [{ classifyEditRequest }, { AnthropicModelClient }] = await Promise.all([
+      import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
+      import(/* turbopackIgnore: true */ '@sparkplay/model'),
+    ]);
+    const model = new AnthropicModelClient();
+    classify = (options) =>
+      classifyEditRequest({ ...options, model, ...(role && { system: role }) });
+  } else classify = devEditClassifier();
+  const result = await classify({
+    launch: example.spec,
+    current: example.spec,
+    request: input.request.slice(0, 500),
+  });
+  return {
+    category: result.category,
+    summary: result.summary,
+    reasons: result.reasons,
+    drift: result.drift,
+  };
 }

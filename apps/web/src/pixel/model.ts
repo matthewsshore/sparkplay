@@ -56,20 +56,20 @@ export function measured(model: TextModel): { model: TextModel; cost: () => numb
   };
 }
 
-/** The edit classifier: keyword rules + the real `classifyEdit` by default; Claude when real. */
-export function getEditClassifier(): Promise<EditClassifier> {
-  return singleton('edit-classifier', async (): Promise<EditClassifier> => {
-    if (choosePixelModel().name === 'dev') return devEditClassifier();
-    const [{ classifyEditRequest }, { AnthropicModelClient }] = await Promise.all([
-      import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
-      import(/* turbopackIgnore: true */ '@sparkplay/model'),
-    ]);
-    const { trackCost } = await import(/* turbopackIgnore: true */ '@sparkplay/model');
-    return async (options) => {
-      // A fresh cost tracker per request, so the edit conversation can add up its cost.
-      const model = trackCost(new AnthropicModelClient());
-      const result = await classifyEditRequest({ ...options, model });
-      return { ...result, costUsd: model.costUsd };
-    };
-  });
+/**
+ * The edit classifier: keyword rules + the real `classifyEdit` by default; Claude when real,
+ * with `system` (the live instructions from the workbench) or the instructions in code.
+ */
+export async function getEditClassifier(system?: string): Promise<EditClassifier> {
+  if (choosePixelModel().name === 'dev') return devEditClassifier();
+  const [{ classifyEditRequest }, { AnthropicModelClient, trackCost }] = await Promise.all([
+    import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
+    import(/* turbopackIgnore: true */ '@sparkplay/model'),
+  ]);
+  return async (options) => {
+    // A fresh cost tracker per request, so the edit conversation can add up its cost.
+    const model = trackCost(new AnthropicModelClient());
+    const result = await classifyEditRequest({ ...options, model, ...(system && { system }) });
+    return { ...result, costUsd: model.costUsd };
+  };
 }

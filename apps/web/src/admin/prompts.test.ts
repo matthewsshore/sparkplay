@@ -6,6 +6,10 @@ import { devPixelModel } from '@/pixel/dev-model';
 import {
   activatePromptVersion,
   asPixelPrompt,
+  checkClassifierRole,
+  CLASSIFIER,
+  exampleSpecs,
+  getActiveClassifierRole,
   compareVersions,
   getRun,
   devKidModel,
@@ -111,5 +115,41 @@ describe('prompt workbench', () => {
     const row = table.find((r) => r.version.id === version!.id);
     expect(row?.run?.summary.ready).toBe(3);
     expect(table.find((r) => r.version.number === 1)?.run).toBeUndefined();
+  });
+
+  it('keeps edit classifier versions separate from Pixel versions', async () => {
+    const role = 'Answer with {"patch": [...]}, {"newGame": true} or {"flag": "..."}.';
+    const pixelBefore = (await listPromptVersions(db)).length;
+    expect(await getActiveClassifierRole(db)).toEqual({});
+    const saved = await savePromptVersion(db, {
+      agent: CLASSIFIER,
+      prompt: { role },
+      note: 'shorter',
+      createdBy: 'a@x.test',
+    });
+    expect(saved.version).toMatchObject({ agent: CLASSIFIER, number: 1 });
+    expect((await listPromptVersions(db)).length).toBe(pixelBefore);
+    expect(await activatePromptVersion(db, saved.version!.id, CLASSIFIER)).toBe(true);
+    // A classifier version can't be made Pixel's live prompt.
+    expect(await activatePromptVersion(db, saved.version!.id)).toBe(false);
+    expect(await getActiveClassifierRole(db)).toEqual({ role, version: 1 });
+    expect(
+      (
+        await savePromptVersion(db, {
+          agent: CLASSIFIER,
+          prompt: { role: ' ' },
+          note: '',
+          createdBy: 'a',
+        })
+      ).errors,
+    ).toEqual(['The instructions are empty.']);
+    expect(checkClassifierRole('Just do it.').warnings).toHaveLength(3);
+    expect(checkClassifierRole(role).warnings).toEqual([]);
+  });
+
+  it('loads the example games to test the classifier against', () => {
+    const examples = exampleSpecs();
+    expect(examples.map((e) => e.id)).toContain('dragon-star-dash');
+    expect(examples.every((e) => e.spec.core.movement.value)).toBe(true);
   });
 });

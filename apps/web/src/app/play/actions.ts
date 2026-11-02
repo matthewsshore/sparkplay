@@ -2,7 +2,7 @@
 /** Server actions for launched games. Errors come back as `?error=`. */
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getActivePixelPrompt } from '@/admin/prompts';
+import { getActiveClassifierRole, getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { answerEdit, editChat } from '@/kid/edits';
@@ -30,12 +30,14 @@ export async function restoreAction(form: FormData) {
 
 export async function editChatAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
+  const db = await getDb();
+  const { role } = await getActiveClassifierRole(db);
   const result = await editChat(
-    await getDb(),
+    db,
     kid,
     game,
     text(form, 'message'),
-    await getEditClassifier(),
+    await getEditClassifier(role),
   );
   // A new-game idea is offered on the next screen ("Start a new game").
   backToPlay(game.id, result.error, result.outcome === 'new-game' ? 'newGame=1' : '');

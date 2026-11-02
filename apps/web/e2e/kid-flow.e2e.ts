@@ -182,6 +182,12 @@ describe('grown-ups and admin', () => {
     expect(safety).not.toContain('dee@example.com');
     await page.goto(`${app.url}/admin/prompts`);
     expect(await page.textContent('[data-testid=active-prompt]')).toContain('the built-in prompt');
+    await page.goto(`${app.url}/admin/prompts/classifier`);
+    await page.fill('input[aria-label="Change request"]', 'add an owl');
+    await page.click('button:has-text("Classify")');
+    expect(
+      await (await page.waitForSelector('[data-testid=classifier-result]')).textContent(),
+    ).toContain('extension');
     expect(errors).toEqual([]);
     await context.close();
   });

@@ -117,4 +117,15 @@ describe('classifyEditRequest', () => {
     for (const word of ['real people', 'franchise', 'personal information', 'When unsure, flag'])
       expect(CLASSIFIER_ROLE).toContain(word);
   });
+
+  it('uses the instructions it is given', async () => {
+    const systems: string[] = [];
+    const model = new FakeModelClient((request) => {
+      systems.push(request.system);
+      return json({ flag: 'nope' });
+    });
+    await classifyEditRequest({ launch, request: 'x', model, system: 'Custom role.' });
+    await classifyEditRequest({ launch, request: 'x', model });
+    expect(systems).toEqual(['Custom role.', CLASSIFIER_ROLE]);
+  });
 });

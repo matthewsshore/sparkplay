@@ -2,7 +2,7 @@
  * The Pixel prompt workbench: save prompt versions, make one active (the live app uses it),
  * try a version in a test chat, and run the Pixel simulator on it to compare versions.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { and, desc, eq } from 'drizzle-orm';
 import {
@@ -15,10 +15,30 @@ import {
   type SimSummary,
   type TextModel,
 } from '@sparkplay/pixel';
+import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
 import { APP_DIR, type Db } from '@/db/client';
 import { promptRuns, promptVersions } from '@/db/schema';
 
 export const PIXEL = 'pixel';
+/** The edit classifier's instructions (`{ role: string }`). */
+export const CLASSIFIER = 'edit-classifier';
+export type Agent = typeof PIXEL | typeof CLASSIFIER;
+
+export const CLASSIFIER_ROLE_MAX = 20_000;
+
+export function checkClassifierRole(role: string): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (role.trim() === '') errors.push('The instructions are empty.');
+  if (role.length > CLASSIFIER_ROLE_MAX)
+    errors.push(
+      `The instructions are too long (${role.length} characters, limit ${CLASSIFIER_ROLE_MAX}).`,
+    );
+  for (const key of ['"patch"', '"newGame"', '"flag"'])
+    if (!role.includes(key))
+      warnings.push(`The instructions don't mention ${key}: answers may fail to parse.`);
+  return { errors, warnings };
+}
 
 export type PromptVersion = typeof promptVersions.$inferSelect;
 export type PromptRun = typeof promptRuns.$inferSelect;
@@ -36,20 +56,24 @@ export function asPixelPrompt(value: unknown): PixelPrompt {
   };
 }
 
-export async function listPromptVersions(db: Db): Promise<PromptVersion[]> {
+export async function listPromptVersions(db: Db, agent: Agent = PIXEL): Promise<PromptVersion[]> {
   return db
     .select()
     .from(promptVersions)
-    .where(eq(promptVersions.agent, PIXEL))
+    .where(eq(promptVersions.agent, agent))
     .orderBy(desc(promptVersions.number));
 }
 
-export async function getPromptVersion(db: Db, id: string): Promise<PromptVersion | undefined> {
+export async function getPromptVersion(
+  db: Db,
+  id: string,
+  agent: Agent = PIXEL,
+): Promise<PromptVersion | undefined> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
   const [row] = await db
     .select()
     .from(promptVersions)
-    .where(and(eq(promptVersions.id, id), eq(promptVersions.agent, PIXEL)));
+    .where(and(eq(promptVersions.id, id), eq(promptVersions.agent, agent)));
   return row;
 }
 
@@ -73,21 +97,25 @@ export type SaveResult =
 /** Saves a new version (inactive). Errors block saving; warnings don't. */
 export async function savePromptVersion(
   db: Db,
-  input: { prompt: PixelPrompt; note: string; createdBy: string },
+  input: { prompt: unknown; note: string; createdBy: string; agent?: Agent },
 ): Promise<SaveResult> {
-  const { errors, warnings } = checkPixelPrompt(input.prompt);
+  const agent = input.agent ?? PIXEL;
+  const { errors, warnings } =
+    agent === PIXEL
+      ? checkPixelPrompt(input.prompt as PixelPrompt)
+      : checkClassifierRole((input.prompt as { role?: string }).role ?? '');
   if (errors.length > 0) return { errors, warnings };
   const version = await db.transaction(async (tx) => {
     const [last] = await tx
       .select({ number: promptVersions.number })
       .from(promptVersions)
-      .where(eq(promptVersions.agent, PIXEL))
+      .where(eq(promptVersions.agent, agent))
       .orderBy(desc(promptVersions.number))
       .limit(1);
     const [created] = await tx
       .insert(promptVersions)
       .values({
-        agent: PIXEL,
+        agent,
         number: (last?.number ?? 0) + 1,
         prompt: input.prompt,
         note: input.note.trim().slice(0, 200),
@@ -99,18 +127,34 @@ export async function savePromptVersion(
   return { version, warnings };
 }
 
-/** Makes a version active, or (with null) goes back to the prompt in code. */
-export async function activatePromptVersion(db: Db, id: string | null): Promise<boolean> {
-  if (id !== null && !(await getPromptVersion(db, id))) return false;
+/** Makes a version active, or (with null) goes back to the instructions in code. */
+export async function activatePromptVersion(
+  db: Db,
+  id: string | null,
+  agent: Agent = PIXEL,
+): Promise<boolean> {
+  if (id !== null && !(await getPromptVersion(db, id, agent))) return false;
   await db.transaction(async (tx) => {
     await tx
       .update(promptVersions)
       .set({ active: false })
-      .where(and(eq(promptVersions.agent, PIXEL), eq(promptVersions.active, true)));
+      .where(and(eq(promptVersions.agent, agent), eq(promptVersions.active, true)));
     if (id !== null)
       await tx.update(promptVersions).set({ active: true }).where(eq(promptVersions.id, id));
   });
   return true;
+}
+
+/** The edit classifier's live instructions: the active version, or none (the code default). */
+export async function getActiveClassifierRole(
+  db: Db,
+): Promise<{ role?: string; version?: number }> {
+  const [row] = await db
+    .select()
+    .from(promptVersions)
+    .where(and(eq(promptVersions.agent, CLASSIFIER), eq(promptVersions.active, true)));
+  const role = (row?.prompt as { role?: unknown } | undefined)?.role;
+  return row && typeof role === 'string' ? { role, version: row.number } : {};
 }
 
 interface Idea {
@@ -232,4 +276,16 @@ export async function compareVersions(db: Db): Promise<Comparison[]> {
     const run = runs.find((r) => r.promptVersionId === version.id);
     return { version, ...(run && { run: run as PromptRun & { summary: SimSummary } }) };
   });
+}
+
+/** Example launched games to test the edit classifier against (from packages/spec/examples). */
+export function exampleSpecs(root = join(APP_DIR, '..', '..')): { id: string; spec: GameSpec }[] {
+  const dir = join(root, 'packages/spec/examples');
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => {
+      const parsed = validateGameSpec(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+      return parsed.ok ? { id: f.replace(/\.json$/, ''), spec: parsed.value } : undefined;
+    })
+    .filter((e): e is { id: string; spec: GameSpec } => e !== undefined);
 }
