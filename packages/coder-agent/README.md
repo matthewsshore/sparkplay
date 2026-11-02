@@ -7,7 +7,7 @@ a small `src/scripts.ts`.
   game and manual example, sent as one cached system prompt. The coder knows nothing else.
 - **Model:** `claude-opus-5-5` through the official `@anthropic-ai/sdk`, streaming, adaptive
   thinking, effort `high`, and server-side refusal fallbacks (`fallbacks: "default"`).
-  Credentials come from the environment (`ANTHROPIC_API_KEY` or an `ant auth login` profile);
+  Credentials come from the environment (`SPARKPLAY_ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY` or an `ant auth login` profile);
   never commit a key. Tests use `FakeModelClient`.
 - **Answer format:** a ` ```json ` block (the manifest) and an optional ` ```ts `
   block (scripts). Invalid manifests go back to the model with the readable validation errors
@@ -70,7 +70,7 @@ Two build modes:
   core (player, movement, controls, how you win and lose) must stay: a launch that changes it goes
   back to the coder like a validation error.
 
-From the command line (needs `ANTHROPIC_API_KEY`):
+From the command line (needs `SPARKPLAY_ANTHROPIC_API_KEY` or `ANTHROPIC_API_KEY`):
 
 ```bash
 pnpm coder --spec packages/spec/examples/dragon-star-dash.json [--mode sneak-peek] [--attempts 3]

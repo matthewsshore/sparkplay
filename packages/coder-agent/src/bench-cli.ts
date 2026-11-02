@@ -3,7 +3,7 @@
  *
  * Runs the benchmark ideas through the whole pipeline (drafter -> sneak peek -> launch, QA in
  * the sandbox), prints one line per idea, and writes benchmark/RESULTS.md plus the raw results
- * in benchmark/results/<date>.json. Needs ANTHROPIC_API_KEY (or an `ant auth login` profile).
+ * in benchmark/results/<date>.json. Needs SPARKPLAY_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY (or an `ant auth login` profile).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ import {
 } from './bench.js';
 import { sandboxQaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
-import { AnthropicModelClient, DEFAULT_MODEL } from '@sparkplay/model';
+import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -64,14 +64,12 @@ try {
 } catch (error) {
   const message = (error as Error).message;
   console.error(
-    /authentication/i.test(message)
-      ? 'No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).'
-      : `The benchmark stopped: ${message}`,
+    /authentication/i.test(message) ? NO_CREDENTIALS_MESSAGE : `The benchmark stopped: ${message}`,
   );
   process.exit(2);
 }
 if (results.every((r) => r.outcome === 'error' && /authentication/i.test(r.error ?? ''))) {
-  console.error('No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).');
+  console.error(NO_CREDENTIALS_MESSAGE);
   process.exit(2);
 }
 const date = new Date().toISOString().slice(0, 10);

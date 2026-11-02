@@ -45,4 +45,4 @@ model SDK dependency.
 role-plays the kid (at their age, typos and all) and talks to Pixel until Pixel is ready or the turn
 limit. It reports how many buildable ideas reached a valid spec, the mean number of kid messages
 to get there, and redirect accuracy. Results go to `benchmark/PIXEL-RESULTS.md` and
-`benchmark/results/pixel-<date>.json` (full transcripts). Needs `ANTHROPIC_API_KEY`.
+`benchmark/results/pixel-<date>.json` (full transcripts). Needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`).

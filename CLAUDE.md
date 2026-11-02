@@ -48,10 +48,10 @@ docs/
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
 - `pnpm qa:mutation`: break reference games in 36 ways and measure QA's catch rate (writes `docs/qa/mutation-results.md`)
-- `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `ANTHROPIC_API_KEY`. Output in `games/generated/`
+- `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`). Output in `games/generated/`
 - `pnpm coder --edit <game> --request "<edit>" [--spec <spec.json>]`: edit mode, patches a launched game and re-runs QA
-- `pnpm bench [--only id,id] [--stages sneak-peek,launch] [--parallel 2]`: run the benchmark ideas through drafter → sneak peek → launch and write `benchmark/RESULTS.md`; needs `ANTHROPIC_API_KEY`
-- `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `ANTHROPIC_API_KEY`
+- `pnpm bench [--only id,id] [--stages sneak-peek,launch] [--parallel 2]`: run the benchmark ideas through drafter → sneak peek → launch and write `benchmark/RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
+- `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
 ## Rules that must always hold

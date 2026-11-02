@@ -6,7 +6,7 @@
  *
  * Runs the build loop on one Game Spec: the coder writes the game, QA checks it in a sandbox,
  * failures go back to the coder (at most 3 attempts). Prints one line per attempt and the
- * build result as JSON. With --edit, patches a launched game instead (edit mode). Needs ANTHROPIC_API_KEY (or an `ant auth login` profile).
+ * build result as JSON. With --edit, patches a launched game instead (edit mode). Needs SPARKPLAY_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY (or an `ant auth login` profile).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { validateGameManifest, validateGameSpec, type GameManifest } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
 import { editGame } from './edit.js';
-import { AnthropicModelClient, DEFAULT_MODEL } from '@sparkplay/model';
+import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 import { defaultSandbox } from './sandbox.js';
 
 const { values } = parseArgs({
@@ -97,7 +97,7 @@ function readGame(folder: string): { manifest: GameManifest; scripts?: string; d
 function stop(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error);
   if (/authentication/i.test(message)) {
-    console.error('No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).');
+    console.error(NO_CREDENTIALS_MESSAGE);
   } else {
     console.error(`The build loop stopped: ${message}`);
   }

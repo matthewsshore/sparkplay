@@ -1,6 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { AnthropicModelClient, costOf, ModelRefusalError, trackCost } from './model.js';
+import {
+  AnthropicModelClient,
+  clientOptionsFromEnv,
+  costOf,
+  DEFAULT_BASE_URL,
+  ModelRefusalError,
+  trackCost,
+} from './model.js';
 
 /** A stand-in for the SDK client: records the request and returns a canned message. */
 function stubClient(message: Record<string, unknown>) {
@@ -109,5 +116,30 @@ describe('trackCost', () => {
           'claude-opus-5-5',
         ),
     );
+  });
+});
+
+describe('clientOptionsFromEnv', () => {
+  it('leaves the SDK defaults alone without a Sparkplay key', () => {
+    expect(clientOptionsFromEnv({ ANTHROPIC_API_KEY: 'sk-a' })).toBeUndefined();
+    expect(clientOptionsFromEnv({ SPARKPLAY_ANTHROPIC_API_KEY: '  ' })).toBeUndefined();
+  });
+
+  it('uses the Sparkplay key with the public API, ignoring an inherited base URL', () => {
+    expect(
+      clientOptionsFromEnv({
+        SPARKPLAY_ANTHROPIC_API_KEY: ' sk-s ',
+        ANTHROPIC_BASE_URL: 'https://host-proxy.example',
+      }),
+    ).toEqual({ apiKey: 'sk-s', baseURL: DEFAULT_BASE_URL });
+  });
+
+  it('honours an explicit Sparkplay base URL', () => {
+    expect(
+      clientOptionsFromEnv({
+        SPARKPLAY_ANTHROPIC_API_KEY: 'sk-s',
+        SPARKPLAY_ANTHROPIC_BASE_URL: 'https://gateway.example',
+      }),
+    ).toEqual({ apiKey: 'sk-s', baseURL: 'https://gateway.example' });
   });
 });

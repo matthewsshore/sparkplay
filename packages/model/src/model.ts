@@ -117,9 +117,30 @@ export class ModelRefusalError extends Error {
   }
 }
 
+/** Our own variable names. Some hosts (e.g. Claude Code cloud sessions) drop `ANTHROPIC_*`. */
+export const SPARKPLAY_KEY_ENV = 'SPARKPLAY_ANTHROPIC_API_KEY';
+export const SPARKPLAY_BASE_URL_ENV = 'SPARKPLAY_ANTHROPIC_BASE_URL';
+export const DEFAULT_BASE_URL = 'https://api.anthropic.com';
+
+/** The hint the CLIs print when no credentials work. */
+export const NO_CREDENTIALS_MESSAGE = `No Claude credentials: set ${SPARKPLAY_KEY_ENV} or ANTHROPIC_API_KEY (or run \`ant auth login\`).`;
+
 /**
- * Calls Claude. Credentials come from the environment (ANTHROPIC_API_KEY or an `ant auth`
- * profile); nothing is ever hard-coded. Uses streaming (long outputs), adaptive thinking,
+ * SDK client options from the environment. `SPARKPLAY_ANTHROPIC_API_KEY` wins; it is sent to
+ * `SPARKPLAY_ANTHROPIC_BASE_URL` or the public API, never to an inherited `ANTHROPIC_BASE_URL`
+ * (a host may point that at its own endpoint). Without it, the SDK's defaults apply.
+ */
+export function clientOptionsFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): { apiKey: string; baseURL: string } | undefined {
+  const apiKey = env[SPARKPLAY_KEY_ENV]?.trim();
+  if (!apiKey) return undefined;
+  return { apiKey, baseURL: env[SPARKPLAY_BASE_URL_ENV]?.trim() || DEFAULT_BASE_URL };
+}
+
+/**
+ * Calls Claude. Credentials come from the environment (SPARKPLAY_ANTHROPIC_API_KEY,
+ * ANTHROPIC_API_KEY or an `ant auth` profile); nothing is ever hard-coded. Uses streaming (long outputs), adaptive thinking,
  * prompt caching on the system prompt, and server-side refusal fallbacks.
  */
 export class AnthropicModelClient implements ModelClient {
@@ -129,7 +150,7 @@ export class AnthropicModelClient implements ModelClient {
     private readonly model: string = DEFAULT_MODEL,
     client?: Anthropic,
   ) {
-    this.client = client ?? new Anthropic();
+    this.client = client ?? new Anthropic(clientOptionsFromEnv());
   }
 
   async generate(request: ModelRequest): Promise<ModelResponse> {

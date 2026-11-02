@@ -12,7 +12,7 @@ Each idea: `id`, `text` (as the kid typed it), `age`, `genre`, `detail`, `expect
 ## Running it
 
 ```bash
-pnpm bench                                    # all 50; needs ANTHROPIC_API_KEY
+pnpm bench                                    # all 50; needs SPARKPLAY_ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY)
 pnpm bench --only dragon-stars,mario-copy     # some ideas (doesn't overwrite RESULTS.md)
 pnpm bench --stages sneak-peek --parallel 4   # peeks only, 4 at a time
 ```

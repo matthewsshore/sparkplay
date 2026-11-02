@@ -1,12 +1,12 @@
 /**
  * `pnpm pixel:sim [--only id,id] [--turns 8] [--model <id>]`: every benchmark idea becomes a
  * role-played kid talking to Pixel. Writes benchmark/PIXEL-RESULTS.md (full run) and raw
- * transcripts to benchmark/results/pixel-<date>.json. Needs ANTHROPIC_API_KEY.
+ * transcripts to benchmark/results/pixel-<date>.json. Needs SPARKPLAY_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { AnthropicModelClient, DEFAULT_MODEL } from '@sparkplay/model';
+import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 import { simMarkdown, simulate, summarizeSims, type Persona, type SimResult } from './simulate.js';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -45,9 +45,7 @@ try {
 } catch (error) {
   const message = (error as Error).message;
   console.error(
-    /authentication/i.test(message)
-      ? 'No Claude credentials: set ANTHROPIC_API_KEY (or run `ant auth login`).'
-      : `The simulator stopped: ${message}`,
+    /authentication/i.test(message) ? NO_CREDENTIALS_MESSAGE : `The simulator stopped: ${message}`,
   );
   process.exit(2);
 }

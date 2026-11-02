@@ -125,7 +125,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 ## Week 6 — Measure and harden
 
 - [ ] Run the full benchmark and record the results in `benchmark/RESULTS.md`.
-  - **blocked on `ANTHROPIC_API_KEY`**: everything is ready, run `pnpm bench` (writes `benchmark/RESULTS.md`)
+  - **blocked on a key**: everything is ready; set `SPARKPLAY_ANTHROPIC_API_KEY` (cloud sessions drop `ANTHROPIC_API_KEY`) and run `pnpm bench` (writes `benchmark/RESULTS.md`)
 - [ ] Human review of results: does each game match its idea? Is it playable and fun enough?
   - **blocked on the benchmark run and on people**: games land in `games/generated/<idea id>`; `pnpm dev --game` runs one
 - [ ] Fix the weakest area (likely SDK gaps, manual clarity, or QA false fails). Re-run.
