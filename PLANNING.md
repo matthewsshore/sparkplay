@@ -190,10 +190,73 @@ The report goes straight back to the coder agent.
 - **Phase 2:** mobile host app, sharing and friends, parent dashboard, app store review, public launch.
 - **Phase 3:** async then real-time multiplayer, premium graphics, asset packs, remixing others' shared games, and growing the SDK from patterns in custom code.
 
+## 10a. Phase 0 summary (2026-11-02)
+
+Phase 0 is built end to end and tested with fake models. What still needs a live run is listed
+below; nothing in this summary comes from a real model call yet.
+
+**What works**
+
+- **SDK:** deterministic fixed-step world (seeded RNG, step timers, input log and replay); movement
+  blocks (flying, platformer, top-down, tap-to-move, auto-runner); collisions and tiles; hazards,
+  enemies (patrol, chase, shoot, waves), spawners, power-ups, blasters and stomping; win and lose
+  rules, lives and time limits; HUD, sneak-peek mode with sketch art; asset slots and packs;
+  lockdown (CSP, no network); test API only in test builds; a custom Phaser build (~235 KB gzip
+  per game). The agent manual is checked against the SDK by a test.
+- **QA agent:** five layers (static, smoke, play, fairness, spec match) with replayable failures,
+  QA-written scenario tests from the spec, and a vision judge for checkpoint screenshots.
+- **Coder agent:** spec → manifest + scripts with a validation fix loop; the build loop (coder →
+  sandboxed QA → fix, at most 3 attempts) with cost and time per attempt; sneak-peek and launch
+  modes (launch extends the approved peek); edit mode (JSON Patch, locked-core guard); the edit
+  classifier with drift from the launch spec; a network-isolated sandbox.
+- **Benchmark:** 50 kid ideas and `pnpm bench` (drafter → peek → launch → summary).
+
+**Metrics**
+
+| Metric | Result | Target |
+| --- | --- | --- |
+| QA catches planted bugs (mutation testing) | **36 / 36 (100%)** | ≥ 95% |
+| QA wrongly fails good games | **0 / 30** QA runs on known-good games (6 reference games × 4 runs, plus a sneak-peek build of each), after fixing one false fail found this way (scenarios on sneak peeks) | < 10% |
+| QA time per game, all five layers | 12–15 s | - |
+| Benchmark ideas passing within 3 attempts | **not run** (needs `ANTHROPIC_API_KEY`) | ≥ 80% |
+| Sneak-peek build time | **not run**; QA's share is ~15 s per attempt | ≤ ~3 min |
+| Cost per sneak peek and per launch | **not run**; logged per attempt and summarized by `pnpm bench` | measured |
+| Unit and browser tests | 590+ passing (`pnpm check`) | - |
+
+**Risks**
+
+- **The model is unmeasured.** Pass rate, build time and cost are the core business numbers and
+  none is measured yet. The manual and prompts were written without a live model's feedback, so
+  expect a round of manual fixes after the first benchmark.
+- **The QA bots are simple.** Fairness thresholds were calibrated on 6 reference games and 36
+  mutations. New genres may produce false fails (the bot loses because it plays badly) or misses.
+  The "all three runs lost within 10 s" rule is deliberately conservative.
+- **Spec match is shallow offline.** Without the vision judge, "on-concept" isn't checked at all.
+  Placeholder art limits how much any judge can tell.
+- **Sandbox.** Network namespaces share the host's kernel and filesystem. That's fine for Phase 0
+  and not for production.
+- **Pixel doesn't exist yet.** The benchmark's one-shot drafter stands in, so redirect accuracy and
+  spec quality will change when Pixel is built.
+- **Two dependencies were added while the owner was offline** (`@anthropic-ai/sdk`; Playwright was
+  already planned), plus decisions in the log marked for review.
+
+**Recommendations for Phase 1**
+
+1. Run `pnpm bench` first and fix what it shows (manual clarity, SDK gaps, QA false fails) before
+   building new features. Repeat until ≥ 80% pass.
+2. Mine the benchmark's generated scripts for repeated patterns and turn them into SDK blocks.
+3. Choose a hosted sandbox (microVMs) before any untrusted traffic.
+4. Build Pixel with the edit classifier and redirect rules from day one. Tune drift weights on real
+   kid requests.
+5. Keep cost tracking per sneak peek, launch and edit (already logged) and set quotas from the
+   measured numbers.
+6. Add human review of a sample of passing games to calibrate the vision judge and the fairness
+   thresholds.
+
 ## 11. Open decisions
 
 - Orchestrator: Temporal vs. Inngest
-- Sandbox provider for the coder agent
+- Sandbox provider for the coder agent in production (Phase 0 uses Linux network namespaces; see the decisions log)
 - Image and sound generation providers
 - Exact sneak-peek limits and edit allowances per tier
 - Final product and agent names

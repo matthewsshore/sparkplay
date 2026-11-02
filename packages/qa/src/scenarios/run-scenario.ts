@@ -39,6 +39,9 @@ export function runScenario(scenario: Scenario): ScenarioResult {
         return s.defeated[name!] ?? 0;
       case 'powerUps':
         return (s.powerUps as Record<string, number | undefined>)[name!] ?? 0;
+      case 'status':
+        // In a sneak peek, winning the level ends the peek: it reads as a win.
+        return s.status === 'peek-over' && s.peekEndReason === 'level-done' ? 'won' : s.status;
       default:
         return (s as unknown as Record<string, unknown>)[kind];
     }

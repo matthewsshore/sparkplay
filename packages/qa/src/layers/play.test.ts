@@ -38,6 +38,12 @@ describe('play layer (generic bots)', { timeout: 120_000 }, () => {
     expect(ctx.botRuns![0]!.collected).toBeGreaterThanOrEqual(20); // Carrots, plus the clover.
   });
 
+  it('passes a sneak peek whose scenarios expect a win (winning the level ends the peek)', async () => {
+    const dir = copyGame('fox-forest');
+    editFile(dir, 'src/main.ts', (s) => s.replace('createGame({', 'createGame({ sneakPeek: {},'));
+    expect(await playBots(context(dir, 20), browser)).toEqual([]);
+  });
+
   it('flags entities spawning out of control, with a replay file', async () => {
     const dir = copyGame('dragon-star-dash');
     editFile(dir, 'src/scripts.ts', (s) =>

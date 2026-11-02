@@ -125,10 +125,15 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 ## Week 6 — Measure and harden
 
 - [ ] Run the full benchmark and record the results in `benchmark/RESULTS.md`.
+  - **blocked on `ANTHROPIC_API_KEY`**: everything is ready, run `pnpm bench` (writes `benchmark/RESULTS.md`)
 - [ ] Human review of results: does each game match its idea? Is it playable and fun enough?
+  - **blocked on the benchmark run and on people**: games land in `games/generated/<idea id>`; `pnpm dev --game` runs one
 - [ ] Fix the weakest area (likely SDK gaps, manual clarity, or QA false fails). Re-run.
+  - pre-benchmark pass done: QA false-fail check on known-good games (reference games x3 runs + sneak-peek builds of each) found and fixed scenarios failing on sneak peeks; the rest is **blocked on the benchmark run**
 - [ ] Turn common custom-code patterns from the benchmark into new SDK blocks.
-- [ ] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
+  - **blocked on the benchmark run** (needs generated scripts to mine)
+- [x] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
+  - written with the metrics measurable offline; benchmark metrics to fill in after `pnpm bench`
 
 ## Success criteria for Phase 0
 

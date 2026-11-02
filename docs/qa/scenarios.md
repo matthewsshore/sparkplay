@@ -49,20 +49,20 @@ A save (`save`): `{ "save": "score", "as": "before" }` remembers a quantity as `
 
 ## Quantities
 
-| Quantity               | Meaning                                                                |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `score`                | Total score.                                                           |
-| `lives`                | Lives left, or `null` if the game has no lives.                        |
-| `status`               | `"playing"`, `"won"`, `"lost"` (or `"peek-over"` in a sneak peek).     |
-| `sceneIndex`           | Which scene (level) is playing, from 0.                                |
-| `sceneId`              | The id of the scene that is playing.                                   |
-| `time`                 | Game seconds since the game started.                                   |
-| `message`              | The message on screen (a scene intro or a script's `say`), or `null`.  |
-| `player.x`, `player.y` | The player's position in world pixels.                                 |
-| `count.<entity>`       | How many live copies of an entity there are.                           |
-| `collected.<entity>`   | How many of an entity the player has collected.                        |
-| `defeated.<entity>`    | How many of an entity the player has defeated.                         |
-| `powerUps.<effect>`    | Seconds left on a power-up effect (`speed`, `shield`, ...); 0 if none. |
+| Quantity               | Meaning                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `score`                | Total score.                                                                                                                              |
+| `lives`                | Lives left, or `null` if the game has no lives.                                                                                           |
+| `status`               | `"playing"`, `"won"`, `"lost"`. In a sneak peek, winning the level reads as `"won"`; a peek that runs out of time reads as `"peek-over"`. |
+| `sceneIndex`           | Which scene (level) is playing, from 0.                                                                                                   |
+| `sceneId`              | The id of the scene that is playing.                                                                                                      |
+| `time`                 | Game seconds since the game started.                                                                                                      |
+| `message`              | The message on screen (a scene intro or a script's `say`), or `null`.                                                                     |
+| `player.x`, `player.y` | The player's position in world pixels.                                                                                                    |
+| `count.<entity>`       | How many live copies of an entity there are.                                                                                              |
+| `collected.<entity>`   | How many of an entity the player has collected.                                                                                           |
+| `defeated.<entity>`    | How many of an entity the player has defeated.                                                                                            |
+| `powerUps.<effect>`    | Seconds left on a power-up effect (`speed`, `shield`, ...); 0 if none.                                                                    |
 
 `<entity>` is an entity id from the game's manifest (kebab-case, e.g. `storm-cloud`).
 
