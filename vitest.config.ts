@@ -10,6 +10,10 @@ export default defineConfig({
     resolve: { conditions: ['source', ...defaultServerConditions] },
   },
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'games/reference/*/src/**/*.test.ts'],
+    include: [
+      'packages/*/src/**/*.test.ts',
+      'games/reference/*/src/**/*.test.ts',
+      'scripts/**/*.test.ts',
+    ],
   },
 });

@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "audio": "node scripts/audio.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

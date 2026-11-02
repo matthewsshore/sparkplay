@@ -43,6 +43,7 @@ docs/
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm qa --game <path>`: run the full QA agent on one game and print the report
 - `pnpm bench`: run the benchmark set and summarize results
+- `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
 ## Rules that must always hold
 
