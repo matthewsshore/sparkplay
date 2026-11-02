@@ -3,6 +3,7 @@
  * events and polls gamepads, feeding an {@link InputMapper}. Typed against small interfaces
  * so tests can use plain `EventTarget`s.
  */
+import { buttonAt, type ScreenButton } from './buttons.js';
 import type { GamepadSnapshot, InputMapper } from './mapper.js';
 
 interface Rect {
@@ -20,6 +21,8 @@ export interface InputCanvas extends EventTarget {
 }
 
 export interface DomInputOptions {
+  /** On-screen buttons (screen pixels). Touches on them hold their action instead of pointing. */
+  buttons?: readonly ScreenButton[];
   /** Game display size; pointer positions are converted to these screen pixels. */
   width: number;
   height: number;
@@ -77,6 +80,7 @@ export function attachDomInput(
   on(win, 'blur', () => mapper.releaseAll());
 
   let askedTilt = false;
+  const buttonTouches = new Set<number>();
   on(canvas, 'pointerdown', (e) => {
     e.preventDefault();
     if (options.tilt && options.requestTiltPermission && !askedTilt) {
@@ -88,17 +92,33 @@ export function attachDomInput(
     const id = num(e.pointerId);
     canvas.setPointerCapture?.(id);
     const { x, y } = toScreen(e);
+    const button = options.buttons && buttonAt(options.buttons, x, y);
+    if (button) {
+      buttonTouches.add(id);
+      mapper.buttonDown(id, button.action);
+      return;
+    }
     mapper.pointerDown(id, x, y, e.timeStamp);
   });
   on(canvas, 'pointermove', (e) => {
+    if (buttonTouches.has(num(e.pointerId))) return;
     const { x, y } = toScreen(e);
     mapper.pointerMove(num(e.pointerId), x, y);
   });
   on(canvas, 'pointerup', (e) => {
+    const id = num(e.pointerId);
+    if (buttonTouches.delete(id)) {
+      mapper.buttonUp(id);
+      return;
+    }
     const { x, y } = toScreen(e);
-    mapper.pointerUp(num(e.pointerId), x, y, e.timeStamp);
+    mapper.pointerUp(id, x, y, e.timeStamp);
   });
-  on(canvas, 'pointercancel', (e) => mapper.pointerCancel(num(e.pointerId)));
+  on(canvas, 'pointercancel', (e) => {
+    const id = num(e.pointerId);
+    if (buttonTouches.delete(id)) mapper.buttonUp(id);
+    else mapper.pointerCancel(id);
+  });
 
   if (options.tilt) {
     on(win, 'deviceorientation', (e) => {

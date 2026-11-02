@@ -21,6 +21,7 @@ import {
 import { hudModel } from '../hud/hud-model.js';
 import type { World } from '../runtime/world.js';
 import type { GameSession } from '../session.js';
+import type { ScreenButton } from '../input/buttons.js';
 import { Effects } from './effects.js';
 import { Hud, HUD_ART_SLOTS, type HudArt } from './hud.js';
 
@@ -46,6 +47,7 @@ export class RuntimeScene extends Phaser.Scene {
     private readonly session: GameSession,
     private readonly onFrame: (deltaMs: number) => void,
     private readonly slots: readonly ResolvedSlot[],
+    private readonly buttons: readonly ScreenButton[] = [],
   ) {
     super('sparkplay-runtime');
   }
@@ -88,6 +90,7 @@ export class RuntimeScene extends Phaser.Scene {
       { at: this.world.manifest.hud?.at ?? 'top', art },
     );
     this.effects = new Effects(this);
+    this.drawButtons();
     this.sync();
   }
 
@@ -97,6 +100,54 @@ export class RuntimeScene extends Phaser.Scene {
     this.onFrame(this.game.loop.rawDelta);
     this.effects?.play(this.world.drainEvents());
     this.sync();
+  }
+
+  /** See-through on-screen buttons with an arrow (or a dot for the action button). */
+  private drawButtons(): void {
+    for (const b of this.buttons) {
+      const g = this.add.graphics().setScrollFactor(0).setDepth(9000);
+      g.fillStyle(0xffffff, 0.18);
+      g.fillCircle(b.x, b.y, b.radius);
+      g.lineStyle(4, 0xffffff, 0.5);
+      g.strokeCircle(b.x, b.y, b.radius);
+      g.fillStyle(0xffffff, 0.75);
+      const a = b.radius * 0.4;
+      const arrows: Record<string, [number, number][]> = {
+        left: [
+          [-a, 0],
+          [a * 0.6, -a],
+          [a * 0.6, a],
+        ],
+        right: [
+          [a, 0],
+          [-a * 0.6, -a],
+          [-a * 0.6, a],
+        ],
+        up: [
+          [0, -a],
+          [-a, a * 0.6],
+          [a, a * 0.6],
+        ],
+        down: [
+          [0, a],
+          [-a, -a * 0.6],
+          [a, -a * 0.6],
+        ],
+      };
+      const tri = arrows[b.action];
+      if (tri) {
+        g.fillTriangle(
+          b.x + tri[0]![0],
+          b.y + tri[0]![1],
+          b.x + tri[1]![0],
+          b.y + tri[1]![1],
+          b.x + tri[2]![0],
+          b.y + tri[2]![1],
+        );
+      } else {
+        g.fillCircle(b.x, b.y, a * 0.9);
+      }
+    }
   }
 
   private makePlaceholder(slot: string): void {

@@ -162,6 +162,10 @@ standard **actions**; read them with `context.input` (blocks read them too).
 - Only the first finger counts. Swipes must be at least 40 screen pixels within 600 ms.
 - Set the manifest's `controls` to the game's main touch control. Tilt is only switched on
   (and iOS only asks for motion permission) when `controls` is `"tilt"`.
+- With `"controls": "buttons"`, touch screens show see-through on-screen buttons: ◀ ▶ and a
+  big action button (`primary`) for platformer and flying, just the action button for
+  auto-runner, and a 4-way pad for top-down and tap-to-move. They sit in the bottom 200
+  pixels, so keep that area clear (and don't combine them with `"hud": { "at": "bottom" }`).
 
 ### Movement blocks
 

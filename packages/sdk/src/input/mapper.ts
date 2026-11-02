@@ -78,6 +78,8 @@ export class InputMapper {
   private readonly stickDeadZone: number;
 
   private readonly keysDown = new Set<string>();
+  /** On-screen buttons held, by touch id. */
+  private readonly buttons = new Map<number, InputAction>();
   /** Actions pressed since the last sample. Each shows up in at least one sample. */
   private pulses = new Set<InputAction>();
   private active: ActivePointer | null = null;
@@ -108,6 +110,16 @@ export class InputMapper {
 
   keyUp(code: string): void {
     this.keysDown.delete(code);
+  }
+
+  /** An on-screen button (touch `id`) is held: its action is held until `buttonUp`. */
+  buttonDown(id: number, action: InputAction): void {
+    if (!this.buttons.has(id)) this.pulses.add(action);
+    this.buttons.set(id, action);
+  }
+
+  buttonUp(id: number): void {
+    this.buttons.delete(id);
   }
 
   /** A finger or mouse button went down at (`x`, `y`) screen pixels. Only the first counts. */
@@ -155,6 +167,7 @@ export class InputMapper {
   /** Releases everything, e.g. when the page loses focus and key-ups would be missed. */
   releaseAll(): void {
     this.keysDown.clear();
+    this.buttons.clear();
     this.pulses.clear();
     this.active = null;
     this.releasedAt = null;
@@ -170,6 +183,7 @@ export class InputMapper {
       if (action) held.add(action);
     }
     if (this.active) held.add('primary');
+    for (const action of this.buttons.values()) held.add(action);
     if (this.tiltGamma !== null) {
       if (this.tiltGamma <= -this.tiltDeadZone) held.add('left');
       if (this.tiltGamma >= this.tiltDeadZone) held.add('right');

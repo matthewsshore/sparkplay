@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
+import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
+import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
 import { InputMapper } from './input/mapper.js';
 import { RuntimeScene } from './phaser/runtime-scene.js';
@@ -47,6 +49,15 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
   const session = new GameSession(resolved.manifest, resolved.scripts, resolved.seed);
+  // On-screen buttons: only for `controls: "buttons"` games, and only on touch screens.
+  const touchScreen = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+  const movement = resolved.manifest.entities[resolved.manifest.player]?.behaviors.find((b) =>
+    (MOVEMENT_BEHAVIORS as readonly string[]).includes(b.type),
+  )?.type as MovementStyle | undefined;
+  const buttons: ScreenButton[] =
+    resolved.manifest.controls === 'buttons' && touchScreen
+      ? buttonLayout(movement, resolved.width, resolved.height)
+      : [];
   // Play again keeps a seed given to createGame (QA); otherwise each game gets a fresh one.
   const nextSeed = () => (options.seed === undefined ? randomSeed() : resolved.seed);
   const restartGate = new RestartGate();
@@ -83,7 +94,7 @@ export function createGame(options: GameOptions): SparkGame {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: new RuntimeScene(session, onFrame, resolved.slots),
+    scene: new RuntimeScene(session, onFrame, resolved.slots, buttons),
   });
 
   let detachInput: (() => void) | undefined;
@@ -108,6 +119,7 @@ export function createGame(options: GameOptions): SparkGame {
     if (destroyed) return;
     const tiltRequest = tiltPermissionRequest();
     detachInput = attachDomInput(game.canvas, window, input, {
+      buttons,
       width: resolved.width,
       height: resolved.height,
       tilt: resolved.manifest.controls === 'tilt',
