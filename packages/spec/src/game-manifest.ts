@@ -513,7 +513,8 @@ export const DisplaySchema = z.strictObject({
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */
 export const DEFAULT_DISPLAY = { width: 720, height: 1280 } as const;
 
-const ManifestShapeSchema = z.strictObject({
+/** The manifest's shape without cross-reference checks (see GameManifestSchema). */
+export const ManifestShapeSchema = z.strictObject({
   manifestVersion: z.literal(MANIFEST_VERSION),
   title: z.string().trim().min(1).max(40),
   display: DisplaySchema.optional(),

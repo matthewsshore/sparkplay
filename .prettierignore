@@ -5,3 +5,5 @@ assets-source/
 pnpm-lock.yaml
 # Hand-written planning docs at the repo root
 /*.md
+# Generated (pnpm --filter @sparkplay/spec schema)
+packages/spec/schema/

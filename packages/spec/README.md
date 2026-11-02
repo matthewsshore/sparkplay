@@ -179,3 +179,10 @@ entities.storm-cloud.behaviors.0.effect: This hazard costs a life (the default "
 
 Helpers in `errors.ts`: `validateWith(schema, input)` runs any schema with the readable error
 map (`readableErrorMap`), plus `didYouMean`, `formatIssues` and `formatPath`.
+
+## JSON Schema
+
+`gameManifestJsonSchema()` and `gameSpecJsonSchema()` return JSON Schemas (draft 2020-12) of
+the shapes, for structured model output. They don't include cross-reference checks, so always
+run `validateGameManifest` too. Copies live in `schema/`; regenerate them with
+`pnpm --filter @sparkplay/spec schema` (a test fails if they are out of date).
