@@ -156,7 +156,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 
 - [x] App scaffold: Next.js (App Router), Tailwind with kid-friendly design tokens (large targets, icons with labels), lint/typecheck/test wired into `pnpm check`.
   - `apps/web`: Next.js 16 + Tailwind 4, tokens in `src/app/globals.css` (contrast and target sizes checked by `src/tokens.test.ts`), `KidButton` (icon + visible label, 56px+), self-hosted fonts; placeholder pages for make / my games / grown-ups. `pnpm web` runs it
-- [ ] Database: Drizzle schema (parents, kids, games, versions, builds, conversations, safety events) with PGlite for dev and tests; migrations.
+- [x] Database: Drizzle schema (parents, kids, games, versions, builds, conversations, safety events) with PGlite for dev and tests; migrations.
+  - `apps/web/src/db` (schema, `openDb`/`getDb`), migrations in `apps/web/drizzle/`; tests cover constraints, cascades and schema/migration drift. Not yet used by a page: the sign-in stub is the first
 - [ ] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
 - [ ] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
 - [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.

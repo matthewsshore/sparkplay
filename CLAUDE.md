@@ -47,6 +47,7 @@ docs/
 - `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
 - `pnpm web`: run the web app (`apps/web`, Next.js) at http://localhost:3000
+- `pnpm --filter @sparkplay/web db:generate`: write a migration after changing `apps/web/src/db/schema.ts` (a test fails if the schema and migrations differ). Dev data lives in `apps/web/.data/` (PGlite)
 - `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
