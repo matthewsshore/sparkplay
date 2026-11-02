@@ -42,7 +42,7 @@ docs/
 - `pnpm format` / `pnpm format:check`: Prettier (root planning docs are excluded)
 - `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
-- `pnpm qa --game <path>`: run the full QA agent on one game and print the report
+- `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
 - `pnpm bench`: run the benchmark set and summarize results
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
