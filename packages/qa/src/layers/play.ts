@@ -9,6 +9,8 @@ import type { Browser } from 'playwright';
 import { runBot, type BotOptions, type BotRun, type BotStyle } from '../bots/browser-bot.js';
 import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
 import { openGame } from '../browser-session.js';
+import { loadScenarios } from '../scenarios/load.js';
+import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -119,6 +121,46 @@ export async function fuzz(
   return failures;
 }
 
+/** Layer 3c: runs the game's `scenarios/*.json` in the page. */
+export async function scenarios(
+  context: QaContext,
+  page: import('playwright').Page,
+): Promise<QaFailure[]> {
+  const loaded = loadScenarios(context.gameDir);
+  const failures: QaFailure[] = loaded.invalid.map(({ file, errors }) =>
+    fail('major', `Scenario file ${file} is invalid: ${errors.join('; ')}`, `scenarios/${file}`),
+  );
+  const results: ScenarioResult[] = [];
+  for (const { file, scenario } of loaded.scenarios) {
+    const result = await page.evaluate(runScenario, scenario);
+    results.push(result);
+    if (!result.pass) {
+      const run = {
+        seed: result.seed,
+        seconds: result.steps / 60,
+        inputLog: result.inputLog,
+      } as BotRun;
+      failures.push(
+        fail(
+          'major',
+          `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}`,
+          `scenarios/${file}`,
+          saveReplay(context, run, `scenario-${file.replace(/[^a-z0-9]+/gi, '-')}`),
+        ),
+      );
+    }
+  }
+  writeFileSync(
+    join(context.workDir, 'scenarios.json'),
+    JSON.stringify(
+      results.map((r) => ({ ...r, inputLog: `${r.inputLog.length} entries` })),
+      null,
+      2,
+    ),
+  );
+  return failures;
+}
+
 export async function playBots(context: QaContext, browser?: Browser): Promise<QaFailure[]> {
   const manifest = context.manifest;
   if (!manifest) return [];
@@ -200,6 +242,8 @@ export async function playBots(context: QaContext, browser?: Browser): Promise<Q
     // 3b: random inputs, with what's left of the budget.
     const fuzzSeconds = Math.min(FUZZ_SECONDS, context.budgetSeconds);
     if (fuzzSeconds > 0) failures.push(...(await fuzz(context, session.page, fuzzSeconds)));
+    // 3c: the game's scenario tests.
+    failures.push(...(await scenarios(context, session.page)));
     return failures;
   } finally {
     await session.close();

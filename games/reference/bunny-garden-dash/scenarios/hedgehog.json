@@ -1,0 +1,16 @@
+{
+  "name": "a hedgehog costs a life",
+  "steps": [
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "hedgehog"
+      }
+    },
+    {
+      "expect": "lives",
+      "op": "==",
+      "value": 2
+    }
+  ]
+}

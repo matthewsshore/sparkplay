@@ -1,0 +1,20 @@
+{
+  "name": "catnip makes the cat fast",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "catnip"
+      }
+    },
+    {
+      "expect": "powerUps.speed",
+      "op": ">",
+      "value": 0
+    }
+  ]
+}

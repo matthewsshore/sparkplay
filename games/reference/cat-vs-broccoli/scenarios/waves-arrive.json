@@ -1,0 +1,21 @@
+{
+  "name": "broccoli arrive in waves",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "expect": "count.broccoli",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "do": "waitUntil",
+      "expect": "count.broccoli",
+      "op": ">=",
+      "value": 3,
+      "seconds": 10
+    }
+  ]
+}

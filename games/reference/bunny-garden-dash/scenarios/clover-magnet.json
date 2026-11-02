@@ -1,0 +1,20 @@
+{
+  "name": "the clover gives a magnet",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "clover"
+      }
+    },
+    {
+      "expect": "powerUps.magnet",
+      "op": ">",
+      "value": 0
+    }
+  ]
+}
