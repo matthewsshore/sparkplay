@@ -6,7 +6,7 @@ import type { QaContext } from './layers/layer.js';
 import { playBots } from './layers/play.js';
 import { gameDirOf, replayReport, reproduces } from './replay.js';
 import type { QaReport } from './report.js';
-import { copyGame, editFile, removeCopies } from './testing/copy-game.js';
+import { copyGame, editFile, removeCopies } from './mutation/workspace.js';
 
 afterAll(removeCopies);
 

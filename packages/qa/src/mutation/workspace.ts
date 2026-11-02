@@ -1,8 +1,9 @@
-/** Test helper: copies a reference game next to the real ones so it builds and resolves the SDK. */
+/** Copies of reference games next to the real ones (so they build and resolve the SDK), for tests and mutation testing. */
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const repo = join(import.meta.dirname, '..', '..', '..', '..');
+// Works from src/ (tests) and dist/ (CLI): both are four levels below the repo root.
 const copies: string[] = [];
 let n = 0;
 

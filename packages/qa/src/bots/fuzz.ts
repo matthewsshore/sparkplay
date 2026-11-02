@@ -1,3 +1,4 @@
+/// <reference path="../spark-window.d.ts" />
 /**
  * Random-input fuzzing inside the game page (QA layer 3b). Self-contained: Playwright sends
  * the function source to the page. Its own random numbers come from `fuzzSeed`, so a fuzz run

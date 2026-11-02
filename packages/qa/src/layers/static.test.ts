@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runQa } from '../run.js';
-import { copyGame, editFile, removeCopies } from '../testing/copy-game.js';
+import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 import { checkTemplate, lintGame, staticLayer, typecheckGame } from './static.js';
 
 afterAll(removeCopies);

@@ -1,3 +1,4 @@
+/// <reference path="../spark-window.d.ts" />
 /**
  * QA layer 2, smoke: the test build loads in headless Chromium at a phone viewport, logs no
  * errors, runs at speed, and responds to input.

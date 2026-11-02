@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import { loadManifest } from '@sparkplay/sdk/headless';
-import { copyGame, editFile, removeCopies } from '../testing/copy-game.js';
+import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 import type { QaContext } from './layer.js';
 import { fuzz, playBots } from './play.js';
 import { openGame } from '../browser-session.js';

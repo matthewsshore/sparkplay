@@ -85,13 +85,15 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Layer 3c — Scenario test runner: executes test scripts written against the test API. Write scenarios by hand for the reference games first.
 - [x] Shrink the game bundle: Phaser 3 alone is ~1.2 MB minified (~320 KB gzip); runtime manifest validation (zod) adds ~110 KB (~32 KB gzip). Try a custom Phaser build with only the modules the SDK uses, then set the static-QA bundle size limit from the result.
 - [x] Replay tool: `pnpm qa --replay <report>` reproduces a failure from its seed and input log.
-- [ ] Mutation testing:
+- [x] Mutation testing:
   - script that breaks reference games in 30+ ways (removed win condition, crash in update, unreachable goal, invisible player, etc.)
   - measures the QA catch rate
+  - first run: 29 of 36 caught (81%); static, smoke and play catch 100% of theirs; the 5 fairness and 2 spec-match mutations wait for layers 4 and 5 (`docs/qa/mutation-results.md`, re-run with `pnpm qa:mutation`)
 
 ## Week 4 — Coder agent + build loop
 
-- [ ] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
+- [x] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
+  - built and tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile) in the environment
 - [ ] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
 - [ ] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
 - [ ] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.

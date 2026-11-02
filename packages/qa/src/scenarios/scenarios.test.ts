@@ -7,7 +7,7 @@ import { loadManifest } from '@sparkplay/sdk/headless';
 import { openGame } from '../browser-session.js';
 import type { QaContext } from '../layers/layer.js';
 import { scenarios } from '../layers/play.js';
-import { copyGame, removeCopies } from '../testing/copy-game.js';
+import { copyGame, removeCopies } from '../mutation/workspace.js';
 import { loadScenarios, parseScenario } from './load.js';
 
 describe('parseScenario', () => {

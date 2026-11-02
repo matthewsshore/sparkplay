@@ -1,3 +1,4 @@
+/// <reference path="spark-window.d.ts" />
 /** Opens a game's test build in headless Chromium (building it once per QA run). */
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';

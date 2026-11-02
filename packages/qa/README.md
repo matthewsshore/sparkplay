@@ -65,3 +65,15 @@ Quantities: `score`, `lives`, `status`, `sceneIndex`, `sceneId`, `time`, `messag
 
 Tip: teleporting can land on several overlapping copies at once, so prefer `>=` to `==` for
 counts after a teleport.
+
+## Mutation testing
+
+```bash
+pnpm qa:mutation                  # all mutations (several minutes); writes docs/qa/mutation-results.md
+pnpm qa:mutation --only csp-removed,crash-late
+```
+
+`src/mutation/mutations.ts` breaks reference games in 36 ways (template, determinism, lockdown,
+crashes, frozen player, spawn floods, unwinnable or unfair games, invisible player, blank
+screen) and records which layer should catch each. The catch rate is QA's headline number
+(Phase 0 target: 95%).

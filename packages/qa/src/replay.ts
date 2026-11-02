@@ -1,3 +1,4 @@
+/// <reference path="spark-window.d.ts" />
 /**
  * The replay tool: reproduces failures from a QA report using their seed and input log, in the
  * game's test build (with its real scripts).

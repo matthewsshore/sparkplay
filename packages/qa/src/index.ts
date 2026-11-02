@@ -5,3 +5,11 @@ export { passes, type QaFailure, type QaLayer, type QaReport, type Severity } fr
 export { LAYER_ORDER, runQa, type RunOptions } from './run.js';
 export type { Layer, LayerResult, QaContext } from './layers/layer.js';
 export { allLayers } from './layers/index.js';
+export {
+  BUNDLE_LIMIT_KB,
+  buildGame,
+  checkTemplate,
+  lintGame,
+  staticLayer,
+  typecheckGame,
+} from './layers/static.js';

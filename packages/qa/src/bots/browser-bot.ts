@@ -1,3 +1,4 @@
+/// <reference path="../spark-window.d.ts" />
 /**
  * Generic play bots that run inside the game page through `window.__spark`. Everything the bot
  * needs is inside `runBot` (Playwright sends the function's source to the page), so it must

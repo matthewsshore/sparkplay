@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import type { QaContext } from './layer.js';
 import { areaOf, groupErrors, pathDifference, smokeTest } from './smoke.js';
-import { copyGame, editFile, removeCopies } from '../testing/copy-game.js';
+import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 
 let browser: Browser;
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+/// <reference path="../spark-window.d.ts" />
 /**
  * Runs one scenario inside the game page through `window.__spark`. Self-contained (Playwright
  * sends the source to the page): no imports or outside helpers.
