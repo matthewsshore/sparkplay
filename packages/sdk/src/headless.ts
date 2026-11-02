@@ -120,3 +120,10 @@ export {
   type ErrorSource,
   type GameInfo,
 } from './error-report.js';
+export {
+  GAME_CSP,
+  installLockdown,
+  isAllowedUrl,
+  LOCKDOWN_MESSAGE,
+  type LockdownTarget,
+} from './lockdown.js';

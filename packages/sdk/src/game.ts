@@ -8,6 +8,7 @@ import { RuntimeScene } from './phaser/runtime-scene.js';
 import { FixedStepLoop } from './runtime/loop.js';
 import { ErrorReporter, type GameInfo } from './error-report.js';
 import { RestartGate } from './hud/restart-gate.js';
+import { installLockdown, type LockdownTarget } from './lockdown.js';
 import { GameSession } from './session.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
 import { TestInput } from './test-api/test-input.js';
@@ -49,6 +50,8 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
  */
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
+  // Before anything else runs: games can't reach the network or leave the page.
+  installLockdown(window as unknown as LockdownTarget);
   const peek = resolved.sneakPeek;
   const inFrame = typeof window !== 'undefined' && window.parent !== window;
   const reporter = new ErrorReporter({

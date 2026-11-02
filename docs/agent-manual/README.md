@@ -42,6 +42,14 @@ Lint fails the build if game code uses any of these:
 
 The same applies through `window.`, `globalThis.` and `self.`.
 
+### Games are locked down
+
+Games can't use the network or leave the page. `createGame` blocks `fetch`/`XMLHttpRequest` to
+other sites, `WebSocket`, `EventSource`, WebRTC, `sendBeacon`, `window.open`, external links
+and forms, and each game's `index.html` carries a Content-Security-Policy that enforces the
+same in the browser. Keep the `<meta http-equiv="Content-Security-Policy">` line from
+`games/reference/blank/index.html` unchanged. All art and sound comes through asset slots.
+
 ### Never use the test API
 
 `window.__spark` is QA's test API. It only exists in test builds and lint fails if game code

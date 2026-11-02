@@ -53,7 +53,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
 - [x] Crash/error reporting hook (logs to console in dev; endpoint configurable later).
   - reports go to the console, `onError`, and the parent frame (`sparkplay:error`); the host app forwards them to an endpoint (games never make network requests)
-- [ ] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
+- [x] Network lockdown inside games (block fetch, XHR, WebSocket, external links). Include a test.
 - [ ] Reference games 2–5, each using different blocks:
   - top-down collector
   - auto-runner
@@ -72,6 +72,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [ ] Layer 1 — Static:
   - type-check and lint (reuse `gameLintConfig` from `packages/qa`; also catch aliasing like `const M = Math`)
   - check the game's `vite.config.ts` still defines `__SPARK_TEST__` as `mode === 'test'` (otherwise the test API may not be stripped)
+  - check `index.html` carries `GAME_CSP` unchanged
   - allowed-SDK-only check
   - no network/eval
   - bundle size limit
