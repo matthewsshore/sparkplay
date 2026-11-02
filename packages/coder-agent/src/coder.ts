@@ -11,7 +11,7 @@ import {
   type ModelClient,
   type ModelMessage,
   type Usage,
-} from './model.js';
+} from '@sparkplay/model';
 import {
   buildRequestText,
   CODER_ROLE,

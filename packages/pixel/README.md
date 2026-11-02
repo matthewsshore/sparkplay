@@ -38,3 +38,11 @@ refusal, flag and removal is in `state.safetyEvents` for review.
 
 The model is passed in (any client with `generate`, like the coder agent's), so Pixel has no
 model SDK dependency.
+
+## Simulator
+
+`pnpm pixel:sim [--only id,id] [--turns 8]` turns every benchmark idea into a kid persona: a model
+role-plays the kid (at their age, typos and all) and talks to Pixel until Pixel is ready or the turn
+limit. It reports how many buildable ideas reached a valid spec, the mean number of kid messages
+to get there, and redirect accuracy. Results go to `benchmark/PIXEL-RESULTS.md` and
+`benchmark/results/pixel-<date>.json` (full transcripts). Needs `ANTHROPIC_API_KEY`.

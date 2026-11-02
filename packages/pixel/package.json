@@ -19,6 +19,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@sparkplay/model": "workspace:*",
     "@sparkplay/spec": "workspace:*"
   }
 }

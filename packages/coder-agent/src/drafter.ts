@@ -4,7 +4,7 @@
  * with kid-friendly assumptions, or redirects ideas that aren't OK or are out of scope.
  */
 import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
-import type { ModelClient } from './model.js';
+import type { ModelClient } from '@sparkplay/model';
 
 export const DRAFTER_ROLE = `You stand in for Pixel, Sparkplay's game designer for kids aged 5-12. A kid typed a game idea. Turn it into a complete Game Spec the builders can use, or redirect it.
 

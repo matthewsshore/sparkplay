@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSpecSchema, type GameSpec } from '@sparkplay/spec';
 import { classifyEditRequest, CLASSIFIER_ROLE } from './classifier.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient } from './model.js';
+import { FakeModelClient } from '@sparkplay/model';
 
 const launch: GameSpec = GameSpecSchema.parse(
   JSON.parse(readFileSync(join(repoRoot, 'packages/spec/examples/dragon-star-dash.json'), 'utf8')),

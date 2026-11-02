@@ -24,7 +24,7 @@ import {
   type ModelClient,
   type ModelMessage,
   type Usage,
-} from './model.js';
+} from '@sparkplay/model';
 import { lockedChanges } from './locked.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';

@@ -98,9 +98,9 @@ importers:
 
   packages/coder-agent:
     dependencies:
-      '@anthropic-ai/sdk':
-        specifier: 0.135.0
-        version: 0.135.0(zod@4.6.7)
+      '@sparkplay/model':
+        specifier: workspace:*
+        version: link:../model
       '@sparkplay/qa':
         specifier: workspace:*
         version: link:../qa
@@ -108,8 +108,17 @@ importers:
         specifier: workspace:*
         version: link:../spec
 
+  packages/model:
+    dependencies:
+      '@anthropic-ai/sdk':
+        specifier: 0.135.0
+        version: 0.135.0(zod@4.6.7)
+
   packages/pixel:
     dependencies:
+      '@sparkplay/model':
+        specifier: workspace:*
+        version: link:../model
       '@sparkplay/spec':
         specifier: workspace:*
         version: link:../spec

@@ -24,6 +24,8 @@ packages/
   sdk/           Game runtime: building blocks, input layer, determinism, test API
   qa/            QA agent: static, smoke, play, win/fairness, spec-match checks
   coder-agent/   Spec -> game code loop (added in week 4)
+  model/         Model client (Claude via the official SDK), fake for tests, cost tracking
+  pixel/         Pixel: the designer agent kids talk to (living spec, readiness, safety)
 games/
   reference/     Hand-built reference games (also used as agent examples)
 benchmark/
@@ -49,6 +51,7 @@ docs/
 - `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `ANTHROPIC_API_KEY`. Output in `games/generated/`
 - `pnpm coder --edit <game> --request "<edit>" [--spec <spec.json>]`: edit mode, patches a launched game and re-runs QA
 - `pnpm bench [--only id,id] [--stages sneak-peek,launch] [--parallel 2]`: run the benchmark ideas through drafter → sneak peek → launch and write `benchmark/RESULTS.md`; needs `ANTHROPIC_API_KEY`
+- `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `ANTHROPIC_API_KEY`
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
 ## Rules that must always hold

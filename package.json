@@ -21,6 +21,7 @@
     "qa:reference": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js $(for g in games/reference/*/; do printf -- \"--game %s \" \"$g\"; done) > /dev/null",
     "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/cli.js",
     "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/bench-cli.js",
+    "pixel:sim": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/sim-cli.js",
     "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spe
 import { checkTemplate, lintGame, typecheckGame } from '@sparkplay/qa';
 import { generateGame } from './coder.js';
 import { loadManual, repoRoot } from './manual.js';
-import { costOf, FakeModelClient } from './model.js';
+import { costOf, FakeModelClient } from '@sparkplay/model';
 import { parseAnswer } from './prompt.js';
 import { gameId, writeGame } from './writer.js';
 

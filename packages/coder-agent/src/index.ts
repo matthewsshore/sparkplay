@@ -16,7 +16,7 @@ export {
   type ModelRequest,
   type ModelResponse,
   type Usage,
-} from './model.js';
+} from '@sparkplay/model';
 export {
   buildRequestText,
   fixRequestText,

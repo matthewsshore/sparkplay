@@ -146,7 +146,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Readiness check (deterministic): core fields filled, no contradictions (e.g. a win target that isn't in the game, lives with no way to lose them), buildable with the SDK's blocks. When ready, Pixel offers to build and lists its assumptions.
 - [x] Safety in Pixel: redirect, don't refuse; a firm, friendly no for clearly inappropriate requests, logged for review. Personal information (emails, phone numbers, addresses, school names) is detected, never stored in the transcript or the spec, and flagged.
   - engine, readiness and safety tested with fake models (`packages/pixel`); **blocked on a live run**: needs `ANTHROPIC_API_KEY`
-- [ ] Pixel simulator: scripted kid personas (from the benchmark ideas) talk to Pixel with fake and live models; measures turns to ready, spec validity and redirects. `pnpm pixel:sim`.
+- [x] Pixel simulator: scripted kid personas (from the benchmark ideas) talk to Pixel with fake and live models; measures turns to ready, spec validity and redirects. `pnpm pixel:sim`.
+  - tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [ ] Post-launch edits in Pixel: requests go through the edit classifier; new-game requests are steered to "start a new game".
 
 ### Web app (`apps/web`, Next.js + Tailwind)

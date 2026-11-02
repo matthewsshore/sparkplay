@@ -19,7 +19,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.135.0",
+    "@sparkplay/model": "workspace:*",
     "@sparkplay/qa": "workspace:*",
     "@sparkplay/spec": "workspace:*"
   }

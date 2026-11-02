@@ -23,7 +23,7 @@ import {
   type ModelClient,
   type ModelMessage,
   type Usage,
-} from './model.js';
+} from '@sparkplay/model';
 import { qaFixRequestText } from './prompt.js';
 import { gameId, writeGame } from './writer.js';
 

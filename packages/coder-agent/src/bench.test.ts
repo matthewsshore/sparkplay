@@ -7,7 +7,7 @@ import { loadIdeas, resultsMarkdown, runBenchmark, summarize, type Idea } from '
 import type { QaRunner } from './build-loop.js';
 import { draftSpec, DRAFTER_ROLE } from './drafter.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient, type ModelRequest } from './model.js';
+import { FakeModelClient, type ModelRequest } from '@sparkplay/model';
 
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
 const specJson = read('packages/spec/examples/dragon-star-dash.json');

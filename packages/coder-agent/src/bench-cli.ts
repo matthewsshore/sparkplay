@@ -20,7 +20,7 @@ import {
 } from './bench.js';
 import { sandboxQaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
-import { AnthropicModelClient, DEFAULT_MODEL } from './model.js';
+import { AnthropicModelClient, DEFAULT_MODEL } from '@sparkplay/model';
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),

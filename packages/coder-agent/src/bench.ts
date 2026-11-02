@@ -8,7 +8,7 @@ import type { GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type BuildResult, type QaRunner } from './build-loop.js';
 import { draftSpec } from './drafter.js';
 import { repoRoot } from './manual.js';
-import { trackCost, type ModelClient } from './model.js';
+import { trackCost, type ModelClient } from '@sparkplay/model';
 
 export interface Idea {
   id: string;

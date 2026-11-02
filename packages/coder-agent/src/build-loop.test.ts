@@ -6,7 +6,7 @@ import type { QaFailure, QaReport } from '@sparkplay/qa';
 import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type QaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient } from './model.js';
+import { FakeModelClient } from '@sparkplay/model';
 import { MAX_QA_FAILURES, qaFixRequestText } from './prompt.js';
 
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');

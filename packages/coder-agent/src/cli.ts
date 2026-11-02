@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { validateGameManifest, validateGameSpec, type GameManifest } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
 import { editGame } from './edit.js';
-import { AnthropicModelClient, DEFAULT_MODEL } from './model.js';
+import { AnthropicModelClient, DEFAULT_MODEL } from '@sparkplay/model';
 import { defaultSandbox } from './sandbox.js';
 
 const { values } = parseArgs({

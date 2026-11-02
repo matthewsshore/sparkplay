@@ -15,7 +15,7 @@ import {
   type LaunchedGame,
 } from './edit.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient } from './model.js';
+import { FakeModelClient } from '@sparkplay/model';
 
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
 const dragonDir = join(repoRoot, 'games/reference/dragon-star-dash');
