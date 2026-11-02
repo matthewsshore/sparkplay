@@ -15,6 +15,8 @@ export default tseslint.config(
       // QA work folders and test copies of games.
       '**/.qa/**',
       'games/reference/.qa-test-*/**',
+      // Games written by the coder agent (checked by QA, not repo lint).
+      'games/generated/**',
       // Generated custom Phaser build and its build files.
       'packages/sdk/src/phaser/vendor/**',
       'packages/sdk/phaser-build/**',

@@ -1,0 +1,26 @@
+{
+  "name": "@sparkplay/coder-agent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Coder agent: Game Spec + agent manual -> manifest and scripts; the build loop; edit mode.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.135.0",
+    "@sparkplay/qa": "workspace:*",
+    "@sparkplay/spec": "workspace:*"
+  }
+}

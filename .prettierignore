@@ -10,3 +10,4 @@ packages/spec/schema/
 **/.qa/
 # Generated custom Phaser build (pnpm --filter @sparkplay/sdk phaser)
 packages/sdk/src/phaser/vendor/
+games/generated/
