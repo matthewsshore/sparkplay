@@ -158,13 +158,15 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
   - `apps/web`: Next.js 16 + Tailwind 4, tokens in `src/app/globals.css` (contrast and target sizes checked by `src/tokens.test.ts`), `KidButton` (icon + visible label, 56px+), self-hosted fonts; placeholder pages for make / my games / grown-ups. `pnpm web` runs it
 - [x] Database: Drizzle schema (parents, kids, games, versions, builds, conversations, safety events) with PGlite for dev and tests; migrations.
   - `apps/web/src/db` (schema, `openDb`/`getDb`), migrations in `apps/web/drizzle/`; tests cover constraints, cascades and schema/migration drift. Not yet used by a page: the sign-in stub is the first
-- [ ] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
+- [x] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
+  - `apps/web/src/auth` (`Auth` interface, `devAuth` stub refused in production unless `SPARKPLAY_DEV_AUTH=1`), `apps/web/src/family` (parents, kids, consent stub); grown-ups page and "Who's playing?" picker. Kids store first name/nickname + age (5–12). Checked end to end in a browser
 - [ ] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
 - [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
 - [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
 - [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.
 - [ ] Parent area: kid profiles, approve launches (stub), see games and build history.
 - [ ] Admin view: builds, failures, QA reports, AI cost per sneak peek / launch / edit, safety events.
+- [ ] Admin: Pixel prompt workbench. Edit Pixel's prompt (role, per-age tone, capabilities, safety), save it as a new version, test it (chat with it as a given age, and run the simulator personas with fake or live models), compare versions side by side (turns to ready, spec validity, redirects), and make one version active. Needs: Pixel takes its prompt as data (`pixelTurn` accepts a prompt override; the code default stays the fallback), and a `prompt_versions` table with the active version per agent. Owner priority: makes optimizing Pixel quick.
 - [ ] Browser tests (Playwright) for the main kid flow against the fake builder.
 
 ### Needs the owner (accounts, providers, people)

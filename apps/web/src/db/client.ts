@@ -3,6 +3,7 @@
  * `SPARKPLAY_DB_DIR`, default `.data/db`). Migrations from `drizzle/` run on open. A hosted
  * Postgres replaces this once the provider is chosen.
  */
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
@@ -11,7 +12,15 @@ import * as schema from './schema';
 
 export type Db = PgliteDatabase<typeof schema> & { $client: PGlite };
 
-export const MIGRATIONS_DIR = join(import.meta.dirname, '../../drizzle');
+/**
+ * The web app's folder: the working directory under Next.js, `apps/web` from the repo root
+ * (Vitest). `import.meta.dirname` isn't available once Next bundles the server.
+ */
+export const APP_DIR = existsSync(join(process.cwd(), 'drizzle.config.ts'))
+  ? process.cwd()
+  : join(process.cwd(), 'apps', 'web');
+
+export const MIGRATIONS_DIR = join(APP_DIR, 'drizzle');
 
 /** Opens a database and applies migrations. No `dataDir` means in memory. */
 export async function openDb(dataDir?: string): Promise<Db> {
@@ -25,7 +34,7 @@ let shared: Promise<Db> | undefined;
 
 /** The app's database (one per server process). */
 export function getDb(): Promise<Db> {
-  shared ??= openDb(process.env.SPARKPLAY_DB_DIR ?? join(process.cwd(), '.data', 'db'));
+  shared ??= openDb(process.env.SPARKPLAY_DB_DIR ?? join(APP_DIR, '.data', 'db'));
   return shared;
 }
 
