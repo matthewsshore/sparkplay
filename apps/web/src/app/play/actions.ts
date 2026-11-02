@@ -62,10 +62,13 @@ export async function newGameFromIdeaAction(form: FormData) {
     const created = await createGame(db, kid, { startedFrom: game.id });
     id = created.id;
     const idea = text(form, 'idea').trim();
-    if (idea)
+    if (idea) {
+      const { prompt, version } = await getActivePixelPrompt(db);
       await chat(db, kid, created, idea, await getPixelModel(), {
-        prompt: (await getActivePixelPrompt(db)).prompt,
+        prompt,
+        ...(version !== undefined && { promptVersion: version }),
       });
+    }
   } catch (error) {
     backToPlay(game.id, (error as Error).message);
   }

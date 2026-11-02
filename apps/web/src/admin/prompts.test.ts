@@ -7,6 +7,7 @@ import {
   activatePromptVersion,
   asPixelPrompt,
   compareVersions,
+  getRun,
   devKidModel,
   getActivePixelPrompt,
   listPromptVersions,
@@ -99,6 +100,13 @@ describe('prompt workbench', () => {
       maxTurns: 4,
     });
     expect(run.summary).toMatchObject({ personas: 3, buildable: 3, ready: 3 });
+    const stored = await getRun(db, run.id);
+    expect(stored?.version.id).toBe(version!.id);
+    const first = stored!.run.results[0]!;
+    expect(first).toMatchObject({ outcome: 'ready', title: expect.any(String) as string });
+    expect(first.transcript[0]).toMatchObject({ from: 'pixel' });
+    expect(first.transcript.some((m) => m.from === 'kid')).toBe(true);
+    expect(await getRun(db, 'nope')).toBeUndefined();
     const table = await compareVersions(db);
     const row = table.find((r) => r.version.id === version!.id);
     expect(row?.run?.summary.ready).toBe(3);

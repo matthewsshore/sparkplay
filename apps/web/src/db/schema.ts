@@ -157,6 +157,10 @@ export const conversations = pgTable(
     state: jsonb('state').notNull(),
     /** The spec draft, kept beside the state for listing and admin views. */
     draft: jsonb('draft').$type<GameSpecDraft>(),
+    /** The Pixel prompt version used for the latest turn (null: the built-in prompt). */
+    promptVersion: integer('prompt_version'),
+    /** What Pixel's model calls in this conversation cost (US dollars). */
+    costUsd: real('cost_usd').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

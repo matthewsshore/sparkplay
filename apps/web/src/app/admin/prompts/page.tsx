@@ -112,7 +112,12 @@ export default async function PromptWorkbench() {
                   <span className="text-spark">running…</span>
                 ) : run ? (
                   <>
-                    {run.model} · {run.summary.personas} kids · ${run.costUsd.toFixed(2)}
+                    <Link
+                      href={`/admin/prompts/runs/${run.id}`}
+                      className="text-sky hover:underline"
+                    >
+                      {run.model} · {run.summary.personas} kids · ${run.costUsd.toFixed(2)}
+                    </Link>
                     <br />
                     <span className="text-ink-muted">{time.format(run.createdAt)}</span>
                   </>

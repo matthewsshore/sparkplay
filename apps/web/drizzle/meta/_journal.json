@@ -36,6 +36,13 @@
       "when": 1793653567705,
       "tag": "0004_prompt_workbench",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793655166295,
+      "tag": "0005_conversation_prompt_cost",
+      "breakpoints": true
     }
   ]
 }

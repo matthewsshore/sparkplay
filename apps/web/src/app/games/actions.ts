@@ -33,9 +33,10 @@ export async function createGameAction() {
 export async function chatAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
   const db = await getDb();
-  const { prompt } = await getActivePixelPrompt(db);
+  const { prompt, version } = await getActivePixelPrompt(db);
   const result = await chat(db, kid, game, text(form, 'message'), await getPixelModel(), {
     prompt,
+    ...(version !== undefined && { promptVersion: version }),
   });
   back(game.id, result.error);
 }

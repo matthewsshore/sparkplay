@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { costByKind, overview, recentBuilds } from '@/admin/admin';
+import { costByKind, overview, pixelChatCost, recentBuilds } from '@/admin/admin';
 import { getDb } from '@/db/client';
 
 const usd = (n: number) => `$${n.toFixed(n < 1 ? 3 : 2)}`;
@@ -7,9 +7,10 @@ const KIND = { 'sneak-peek': 'Sneak peek', launch: 'Launch', edit: 'Edit' };
 
 export default async function AdminOverview() {
   const db = await getDb();
-  const [stats, costs, failures] = await Promise.all([
+  const [stats, costs, chats, failures] = await Promise.all([
     overview(db),
     costByKind(db),
+    pixelChatCost(db),
     recentBuilds(db, { status: 'failed', limit: 10 }),
   ]);
   const tiles = [
@@ -55,10 +56,18 @@ export default async function AdminOverview() {
                 <td className="py-2 text-right">{usd(c.perPassedUsd)}</td>
               </tr>
             ))}
+            <tr className="border-t border-surface-raised">
+              <td className="py-2">Pixel chats (per game designed)</td>
+              <td className="py-2 text-right">{chats.conversations}</td>
+              <td className="py-2 text-right">-</td>
+              <td className="py-2 text-right">-</td>
+              <td className="py-2 text-right">{usd(chats.totalUsd)}</td>
+              <td className="py-2 text-right">{usd(chats.perConversationUsd)}</td>
+            </tr>
           </tbody>
         </table>
         <p className="text-ink-muted">
-          Build cost includes failed attempts. Pixel chat cost is not tracked yet.
+          Build cost includes failed attempts. The edit classifier&apos;s cost is not tracked yet.
         </p>
       </section>
 

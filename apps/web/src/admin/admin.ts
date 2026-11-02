@@ -4,7 +4,7 @@
  */
 import { and, count, desc, eq, isNull, sql, sum } from 'drizzle-orm';
 import type { Db } from '@/db/client';
-import { builds, games, kids, safetyEvents } from '@/db/schema';
+import { builds, conversations, games, kids, safetyEvents } from '@/db/schema';
 
 /** Admins: emails in `SPARKPLAY_ADMIN_EMAILS`. In dev with no list set, any signed-in parent. */
 export function isAdmin(
@@ -168,4 +168,17 @@ export function qaFailures(
       ...(typeof o.layer === 'string' && { layer: o.layer }),
     };
   });
+}
+
+/** What Pixel's chats cost: total, number of conversations, and the average per game designed. */
+export async function pixelChatCost(
+  db: Db,
+): Promise<{ conversations: number; totalUsd: number; perConversationUsd: number }> {
+  const [row] = await db
+    .select({ n: count(), total: sum(conversations.costUsd).mapWith(Number) })
+    .from(conversations)
+    .where(eq(conversations.phase, 'design'));
+  const n = row?.n ?? 0;
+  const totalUsd = row?.total ?? 0;
+  return { conversations: n, totalUsd, perConversationUsd: n > 0 ? totalUsd / n : 0 };
 }

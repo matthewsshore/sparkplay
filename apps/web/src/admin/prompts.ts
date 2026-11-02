@@ -173,16 +173,48 @@ export async function runSimulation(
       promptVersionId: version.id,
       model: options.model,
       summary: summarizeSims(results),
-      results: results.map((r) => ({
+      results: results.map((r): RunResult => ({
         id: r.id,
         expect: r.expect,
         outcome: r.outcome,
         turns: r.turns,
+        ...(r.spec?.flavor.title && { title: r.spec.flavor.title.value }),
+        safety: r.safetyEvents.map((e) => e.kind),
+        transcript: r.transcript.map((m) => ({ from: m.from, text: m.text.slice(0, 1000) })),
       })),
       costUsd: options.cost?.() ?? 0,
     })
     .returning();
   return run!;
+}
+
+/** One simulated kid in a run. */
+export interface RunResult {
+  id: string;
+  expect: 'build' | 'redirect';
+  outcome: string;
+  turns: number;
+  title?: string;
+  safety: string[];
+  transcript: { from: 'kid' | 'pixel'; text: string }[];
+}
+
+export async function getRun(
+  db: Db,
+  id: string,
+): Promise<
+  | { run: PromptRun & { summary: SimSummary; results: RunResult[] }; version: PromptVersion }
+  | undefined
+> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
+  const [row] = await db
+    .select({ run: promptRuns, version: promptVersions })
+    .from(promptRuns)
+    .innerJoin(promptVersions, eq(promptVersions.id, promptRuns.promptVersionId))
+    .where(eq(promptRuns.id, id));
+  return row as
+    | { run: PromptRun & { summary: SimSummary; results: RunResult[] }; version: PromptVersion }
+    | undefined;
 }
 
 export interface Comparison {

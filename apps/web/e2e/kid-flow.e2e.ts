@@ -180,6 +180,8 @@ describe('grown-ups and admin', () => {
     const safety = await page.textContent('[data-testid=safety-events]');
     expect(safety).toContain('personal-info');
     expect(safety).not.toContain('dee@example.com');
+    await page.goto(`${app.url}/admin/prompts`);
+    expect(await page.textContent('[data-testid=active-prompt]')).toContain('the built-in prompt');
     expect(errors).toEqual([]);
     await context.close();
   });

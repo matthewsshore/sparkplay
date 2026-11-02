@@ -8,9 +8,11 @@ import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
 import { openDb, type Db } from '@/db/client';
-import { games, safetyEvents } from '@/db/schema';
+import { conversations, games, safetyEvents } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
-import { choosePixelModel } from '@/pixel/model';
+import { choosePixelModel, measured } from '@/pixel/model';
+import type { TextModel } from '@sparkplay/pixel';
+import { pixelChatCost } from '@/admin/admin';
 import { devPixelModel } from '@/pixel/dev-model';
 import {
   buildForKid,
@@ -190,5 +192,37 @@ describe("a kid's games", () => {
     expect(await buildForKid(db, theirs, peek.build!.id)).toBeDefined();
     expect((await listGames(db, mine)).length).toBe(0);
     expect((await listGames(db, theirs)).map((g) => g.title)).toEqual(['Seed Quest']);
+  });
+
+  it('records the prompt version used and adds up what Pixel cost', async () => {
+    const kid = await newKid();
+    const game = await createGame(db, kid);
+    const dev = devPixelModel();
+    // A model whose answers carry their cost, like the real client's.
+    const priced: TextModel = {
+      async generate(request) {
+        return { ...(await dev.generate(request)), costUsd: 0.01 };
+      },
+    };
+    await chat(db, kid, game, 'a dragon that flies', priced, { promptVersion: 3 });
+    await chat(db, kid, game, 'collect stars', priced, { promptVersion: 3 });
+    const [row] = await db.select().from(conversations).where(eq(conversations.gameId, game.id));
+    expect(row!.promptVersion).toBe(3);
+    expect(row!.costUsd).toBeCloseTo(0.02);
+    await chat(db, kid, game, 'more stars please', devPixelModel());
+    const [after] = await db.select().from(conversations).where(eq(conversations.gameId, game.id));
+    expect(after!.promptVersion).toBeNull();
+    expect(after!.costUsd).toBeCloseTo(0.02);
+    const total = await pixelChatCost(db);
+    expect(total.totalUsd).toBeGreaterThanOrEqual(0.02);
+    expect(total.conversations).toBeGreaterThan(0);
+  });
+
+  it('measured() adds up reported costs and ignores missing ones', async () => {
+    const answers = [{ text: 'a', costUsd: 0.5 }, { text: 'b' }, { text: 'c', costUsd: 0.25 }];
+    let i = 0;
+    const meter = measured({ generate: () => Promise.resolve(answers[i++]!) });
+    for (let n = 0; n < 3; n++) await meter.model.generate({ system: '', messages: [] });
+    expect(meter.cost()).toBeCloseTo(0.75);
   });
 });

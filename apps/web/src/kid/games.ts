@@ -2,7 +2,7 @@
  * A kid's games: create one, talk to Pixel about it, build a sneak peek, launch it. Every
  * function takes the kid, so a kid only ever reaches their own games.
  */
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   assumptions,
   checkReadiness,
@@ -18,6 +18,7 @@ import type { Db } from '@/db/client';
 import { builds, conversations, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { measured } from '@/pixel/model';
 
 export type Game = typeof games.$inferSelect;
 export type Build = typeof builds.$inferSelect;
@@ -103,7 +104,7 @@ export async function chat(
   game: Game,
   text: string,
   model: TextModel,
-  options: TurnOptions = {},
+  options: TurnOptions & { promptVersion?: number } = {},
 ): Promise<ChatResult> {
   const message = text.trim();
   if (message === '') return { error: 'Type something to Pixel first!' };
@@ -117,13 +118,22 @@ export async function chat(
     .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
   if (!conversation) return { error: 'This game has no conversation.' };
   const before = conversation.state as PixelState;
-  const result = await pixelTurn(before, message, model, options);
+  const meter = measured(model);
+  const result = await pixelTurn(before, message, meter.model, {
+    ...(options.prompt && { prompt: options.prompt }),
+  });
   const newEvents = result.state.safetyEvents.slice(before.safetyEvents.length);
   const title = result.state.draft.flavor.title?.value;
   await db.transaction(async (tx) => {
     await tx
       .update(conversations)
-      .set({ state: result.state, draft: result.state.draft, updatedAt: new Date() })
+      .set({
+        state: result.state,
+        draft: result.state.draft,
+        promptVersion: options.promptVersion ?? null,
+        costUsd: sql`${conversations.costUsd} + ${meter.cost()}`,
+        updatedAt: new Date(),
+      })
       .where(eq(conversations.id, conversation.id));
     await tx
       .update(games)
