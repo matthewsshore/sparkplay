@@ -98,21 +98,23 @@ Sounds: `sfx` `music`. Placeholder shapes: `rect` `circle` `triangle` `star` `di
 
 **Behaviors** (one per SDK block; all numbers are optional unless noted):
 
-| `type`                    | Fields                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| `flying`                  | `flapStrength`, `gravity`, `speed`                                              |
-| `platformer`              | `speed`, `jumpStrength`, `gravity`, `doubleJump`                                |
-| `top-down`, `tap-to-move` | `speed`                                                                         |
-| `auto-runner`             | `speed`, `jumpStrength`, `gravity`                                              |
-| `collectible`             | `points`, `sfx`                                                                 |
-| `hazard`                  | `effect` (`lose-life` default, or `lose-game`), `sfx`                           |
-| `solid`                   | `oneWay` (platforms you can jump up through)                                    |
-| `patrol`                  | `distance` (required), `axis` (`x`/`y`), `speed`                                |
-| `chase`                   | `speed`, `range`                                                                |
-| `shoot`                   | `projectile` and `every` (required), `speed`, `aim`                             |
-| `spawner`                 | `entity` and `every` (required), `max`, `area`, `velocity`                      |
-| `waves`                   | `entity` and `waves: [{ count, every? }]` (required), `pause`, `area`, `repeat` |
-| `power-up`                | `effect` (spec power-up effects, required), `seconds`, `sfx`                    |
+| `type`                    | Fields                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `flying`                  | `flapStrength`, `gravity`, `speed`                                                             |
+| `platformer`              | `speed`, `jumpStrength`, `gravity`, `doubleJump`                                               |
+| `top-down`, `tap-to-move` | `speed`                                                                                        |
+| `auto-runner`             | `speed`, `jumpStrength`, `gravity`                                                             |
+| `collectible`             | `points`, `sfx`                                                                                |
+| `hazard`                  | `effect` (`lose-life` default, or `lose-game`), `sfx`                                          |
+| `solid`                   | `oneWay` (platforms you can jump up through)                                                   |
+| `patrol`                  | `distance` (required), `axis` (`x`/`y`), `speed`                                               |
+| `chase`                   | `speed`, `range`                                                                               |
+| `shoot`                   | `projectile` and `every` (required), `speed`, `aim`                                            |
+| `spawner`                 | `entity` and `every` (required), `max`, `area`, `velocity`                                     |
+| `waves`                   | `entity` and `waves: [{ count, every? }]` (required), `pause`, `area`, `repeat`                |
+| `power-up`                | `effect` (spec power-up effects, required), `seconds`, `sfx`                                   |
+| `defeatable`              | `by` (`stomp`, `shot`), `points`, `sfx`                                                        |
+| `blaster` (player only)   | `projectile` (required), `every`, `speed`, `aim` (`up` `down` `left` `right` `nearest`), `sfx` |
 
 The first five are movement behaviors: the player has exactly one, and no other entity has any.
 
@@ -134,7 +136,7 @@ player can't be placed by tiles.
 (`platformer` or `auto-runner`).
 
 **Hooks:** `start`, `update`, `every` (`seconds`) with an optional `scene`; `collide` (`a`, `b`);
-`collect` (`entity`); `life-lost`; `win`; `lose`. A hook names a script function, never a file.
+`collect` (`entity`); `defeat` (`entity`); `life-lost`; `win`; `lose`. A hook names a script function, never a file.
 
 ### Cross-reference checks
 

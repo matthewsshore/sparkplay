@@ -60,6 +60,11 @@ import { secondsToSteps, Timers, type TimerApi } from './timers.js';
 
 const MOVEMENT_TYPES: ReadonlySet<string> = new Set(MOVEMENT_BEHAVIORS);
 
+/** Upward speed after stomping an enemy, in pixels per second. */
+export const STOMP_BOUNCE = 450;
+export const BLASTER_DEFAULT_EVERY = 0.4;
+export const BLASTER_DEFAULT_SPEED = 600;
+
 /** How far the camera moves toward its target each step (0..1). */
 export const CAMERA_EASE = 0.2;
 
@@ -255,6 +260,10 @@ export class World {
   private waves = new Map<number, { state: WavesState; made: number[] }>();
   /** Entities fired by `shoot` (they vanish when they hit the player). */
   private projectiles = new Set<number>();
+  /** Shots fired by the player's blaster. */
+  private playerShots = new Set<number>();
+  /** The step the player's blaster fires next. */
+  private blasterNext = 0;
   /** Timed power-up effects: the step each one ends. */
   private effects = new Map<TimedEffect, number>();
   /** Spawner memory per entity id: when it next spawns, and the copies it made. */
@@ -316,6 +325,8 @@ export class World {
     this.shooters = new Map();
     this.waves = new Map();
     this.projectiles = new Set();
+    this.playerShots = new Set();
+    this.blasterNext = this.stepCount + 1;
     this.spawners = new Map();
     this.timers.clear();
     this.collected = {};
@@ -387,6 +398,7 @@ export class World {
     this.shooters.delete(id);
     this.waves.delete(id);
     this.projectiles.delete(id);
+    this.playerShots.delete(id);
     this.spawners.delete(id);
     return true;
   }
@@ -484,6 +496,8 @@ export class World {
     this.updateCamera(false);
     this.runSpawners();
     this.runShooters();
+    this.runBlaster();
+    this.shotsHit();
     this.runWaves();
     this.runMagnet();
     this.playerContacts();
@@ -610,6 +624,81 @@ export class World {
       bullet.vx = v.x;
       bullet.vy = v.y;
       this.projectiles.add(bullet.id);
+    }
+  }
+
+  /** The player's blaster fires on its own every `every` seconds. */
+  private runBlaster(): void {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    const blaster = player && this.behaviorOf(player, 'blaster');
+    if (!player || !blaster || this.stepCount < this.blasterNext) return;
+    this.blasterNext = this.stepCount + secondsToSteps(blaster.every ?? BLASTER_DEFAULT_EVERY);
+    const speed = blaster.speed ?? BLASTER_DEFAULT_SPEED;
+    let v = { x: 0, y: -speed };
+    switch (blaster.aim ?? 'up') {
+      case 'down':
+        v = { x: 0, y: speed };
+        break;
+      case 'left':
+        v = { x: -speed, y: 0 };
+        break;
+      case 'right':
+        v = { x: speed, y: 0 };
+        break;
+      case 'nearest': {
+        let best: EntityState | undefined;
+        for (const e of this.entities) {
+          if (!this.behaviorOf(e, 'defeatable')) continue;
+          if (
+            !best ||
+            Math.hypot(e.x - player.x, e.y - player.y) <
+              Math.hypot(best.x - player.x, best.y - player.y)
+          ) {
+            best = e;
+          }
+        }
+        if (!best) return; // Nothing to aim at: hold fire.
+        const d = Math.hypot(best.x - player.x, best.y - player.y) || 1;
+        v = { x: ((best.x - player.x) / d) * speed, y: ((best.y - player.y) / d) * speed };
+        break;
+      }
+      case 'up':
+        break;
+    }
+    const shot = this.spawn(blaster.projectile, player.x, player.y);
+    shot.vx = v.x;
+    shot.vy = v.y;
+    this.playerShots.add(shot.id);
+  }
+
+  /** Blaster shots defeat what they hit (if it can be shot) and disappear. */
+  private shotsHit(): void {
+    for (const shot of [...this.entities]) {
+      if (!this.playerShots.has(shot.id)) continue;
+      const body = this.bodyOf(shot);
+      const target = this.entities.find((e) => {
+        const d = this.behaviorOf(e, 'defeatable');
+        return (
+          d !== undefined &&
+          (d.by ?? ['stomp', 'shot']).includes('shot') &&
+          overlaps(body, this.bodyOf(e))
+        );
+      });
+      if (!target) continue;
+      this.despawn(shot.id);
+      this.defeat(target);
+    }
+  }
+
+  /** Removes a defeated entity, adds its points, counts it and fires `defeat` hooks. */
+  private defeat(entity: EntityState): void {
+    const d = this.behaviorOf(entity, 'defeatable');
+    if (!this.despawn(entity.id)) return;
+    this.currentScore += d?.points ?? 1;
+    this.defeated[entity.entity] = (this.defeated[entity.entity] ?? 0) + 1;
+    for (const hook of this.manifest.hooks) {
+      if (hook.on === 'defeat' && hook.entity === entity.entity)
+        this.scripts[hook.script]!(this.context);
     }
   }
 
@@ -750,6 +839,19 @@ export class World {
     // Copy: collecting removes entities while we loop.
     for (const other of [...this.entities]) {
       if (other === player || !overlaps(playerBody, this.bodyOf(other))) continue;
+      if (this.playerShots.has(other.id)) continue; // The player's own shots.
+      // Stomp: falling onto a defeatable enemy from above defeats it and bounces the player.
+      const defeatable = this.behaviorOf(other, 'defeatable');
+      if (
+        defeatable &&
+        (defeatable.by ?? ['stomp', 'shot']).includes('stomp') &&
+        player.vy > 0 &&
+        player.y < other.y - other.height / 4
+      ) {
+        this.defeat(other);
+        player.vy = -STOMP_BOUNCE;
+        continue;
+      }
       if (win.type === 'reach-goal' && other.entity === win.entity) this.goalReached = true;
       const collectible = this.behaviorOf(other, 'collectible');
       if (collectible) {

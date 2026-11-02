@@ -253,6 +253,30 @@ const PowerUpSchema = z.strictObject({
   sfx: IdSchema.optional(),
 });
 
+/** Can be defeated by the player: stomped (landed on from above) and/or hit by a blaster shot. */
+const DefeatableSchema = z.strictObject({
+  type: z.literal('defeatable'),
+  /** How it can be defeated. Default: both. */
+  by: z
+    .array(z.enum(['stomp', 'shot']))
+    .min(1)
+    .max(2)
+    .optional(),
+  /** Score added when defeated (default 1). */
+  points: z.int().min(0).max(1000).optional(),
+  sfx: IdSchema.optional(),
+});
+
+/** Player only: fires `projectile` on its own every `every` seconds. Shots defeat `defeatable` enemies. */
+const BlasterSchema = z.strictObject({
+  type: z.literal('blaster'),
+  projectile: IdSchema,
+  every: z.number().min(0.1).max(10).optional(),
+  speed: speed().optional(),
+  aim: z.enum(['up', 'down', 'left', 'right', 'nearest']).optional(),
+  sfx: IdSchema.optional(),
+});
+
 export const BehaviorSchema = z.discriminatedUnion('type', [
   FlyingSchema,
   PlatformerSchema,
@@ -268,6 +292,8 @@ export const BehaviorSchema = z.discriminatedUnion('type', [
   SpawnerSchema,
   WavesSchema,
   PowerUpSchema,
+  DefeatableSchema,
+  BlasterSchema,
 ]);
 export type Behavior = z.infer<typeof BehaviorSchema>;
 export type BehaviorType = Behavior['type'];
@@ -467,6 +493,8 @@ export const HookSchema = z.discriminatedUnion('on', [
   z.strictObject({ on: z.literal('collide'), script: ScriptNameSchema, a: IdSchema, b: IdSchema }),
   /** When the player collects this collectible entity. */
   z.strictObject({ on: z.literal('collect'), script: ScriptNameSchema, entity: IdSchema }),
+  /** When the player defeats this entity (stomp or blaster shot). */
+  z.strictObject({ on: z.literal('defeat'), script: ScriptNameSchema, entity: IdSchema }),
   /** When the player loses a life. */
   z.strictObject({ on: z.literal('life-lost'), script: ScriptNameSchema }),
   z.strictObject({ on: z.literal('win'), script: ScriptNameSchema }),
@@ -633,6 +661,17 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
         case 'shoot':
           checkSpawned([...path, 'projectile'], behavior.projectile);
           break;
+        case 'blaster':
+          if (id !== manifest.player) {
+            add(path, `Only the player (${JSON.stringify(manifest.player)}) can have a "blaster".`);
+          }
+          checkSpawned([...path, 'projectile'], behavior.projectile);
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          break;
+        case 'defeatable':
+          if (id === manifest.player) add(path, `The player can't be "defeatable".`);
+          if (behavior.sfx !== undefined) checkSlot([...path, 'sfx'], behavior.sfx, ['sfx']);
+          break;
         case 'spawner':
         case 'waves':
           checkSpawned([...path, 'entity'], behavior.entity);
@@ -670,6 +709,12 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
     if (win.entity === manifest.player) {
       add([...path, 'entity'], `The win target can't be the player.`);
       return;
+    }
+    if (win.type === 'defeat' && !hasBehavior(entity, 'defeatable')) {
+      add(
+        [...path, 'entity'],
+        `To win by defeating ${JSON.stringify(win.entity)}, that entity needs a "defeatable" behavior (stomp or blaster shots).`,
+      );
     }
     if (win.type === 'collect' && !hasBehavior(entity, 'collectible')) {
       add(
@@ -859,6 +904,16 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
         }
         break;
       }
+      case 'defeat': {
+        const entity = checkEntity([...path, 'entity'], hook.entity);
+        if (entity && !hasBehavior(entity, 'defeatable')) {
+          add(
+            [...path, 'entity'],
+            `${JSON.stringify(hook.entity)} can't be defeated: it needs a "defeatable" behavior.`,
+          );
+        }
+        break;
+      }
       case 'life-lost':
         if (!hasLives)
           add(
@@ -897,7 +952,7 @@ function producedEntities(manifest: GameManifest, scene: Scene): Set<string> {
     if (found.has(id)) continue;
     found.add(id);
     for (const b of manifest.entities[id]?.behaviors ?? []) {
-      if (b.type === 'shoot') queue.push(b.projectile);
+      if (b.type === 'shoot' || b.type === 'blaster') queue.push(b.projectile);
       if (b.type === 'spawner' || b.type === 'waves') queue.push(b.entity);
     }
   }

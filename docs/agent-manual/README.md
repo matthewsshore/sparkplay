@@ -209,7 +209,7 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **Win rules** are checked every step for the current scene (`scene.win`, else `rules.win`):
   `collect` (copies collected in this scene), `reach-goal` (touch the entity), `survive`,
   `score` (total score). Winning a scene loads the next one; winning the last scene wins the
-  game. `defeat` can't be met yet: the player has no way to defeat enemies.
+  game. `defeat` needs a `defeatable` target (stomp it or use a `blaster`).
 - When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
@@ -287,6 +287,14 @@ generated levels can always be finished. The player must be `platformer` or `aut
   or flap), `shield` (hazards can't hurt), `magnet` (collectibles within 240 px fly to the
   player), `double-points` (collectibles score double). `extra-life` adds a life at once (up
   to 10). `getState().powerUps` lists active effects with seconds left.
+- **`defeatable`**: the player can defeat it: `by` `stomp` (landing on it from above, which
+  bounces the player up) and/or `shot` (hit by a blaster shot); default both. Adds `points`
+  (default 1) and counts toward `defeat` goals. Touching it from the side still hurts if it is
+  also a `hazard`. A `defeat` hook fires for that entity.
+- **`blaster`** (player only): fires `projectile` on its own every `every` seconds (default
+  0.4) at `speed` (default 600), `aim`ed `up` (default), `down`, `left`, `right` or at the
+  `nearest` defeatable enemy. Shots defeat what they hit and never hurt the player. Auto-fire
+  means no extra button for kids.
 
 ### HUD and end screen
 

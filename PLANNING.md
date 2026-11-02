@@ -242,3 +242,4 @@ The report goes straight back to the coder agent.
 | 2026-11-01 | Spawner and patrol were pulled forward from week 2 | Dragon Star Dash needs them to be playable as specced |
 | 2026-11-02 | The camera lives in the world (eased follow, clamped to the scene); Phaser only shows its view; touches are converted to world pixels with it; scenes bigger than the screen must have a camera | Deterministic replays; the coder agent can't make unreachable areas |
 | 2026-11-02 | Tile maps (text grids) and seeded level generators (platform towers, obstacle courses) with gaps derived from the player's jump | Easier for the coder agent to write levels; generated levels are always reachable |
+| 2026-11-02 | Defeating enemies: `defeatable` (stomp from above and/or blaster shots) and a player `blaster` that auto-fires | No extra button for kids; makes `defeat` goals winnable |
