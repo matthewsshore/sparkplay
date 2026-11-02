@@ -25,7 +25,9 @@ packages/
   qa/            QA agent: static, smoke, play, win/fairness, spec-match checks
   coder-agent/   Spec -> game code loop (added in week 4)
   model/         Model client (Claude via the official SDK), fake for tests, cost tracking
-  pixel/         Pixel: the designer agent kids talk to (living spec, readiness, safety)
+  pixel/         Pixel: the designer agent kids talk to (living spec, readiness, safety, edits)
+apps/
+  web/           Web app (Next.js + Tailwind): kid app, play page, parent area, admin view
 games/
   reference/     Hand-built reference games (also used as agent examples)
 benchmark/
@@ -44,6 +46,8 @@ docs/
 - `pnpm format` / `pnpm format:check`: Prettier (root planning docs are excluded)
 - `pnpm check`: format check, lint, typecheck, tests and build (run before every commit)
 - `pnpm dev --game <name>`: run a game locally in the browser
+- `pnpm web`: run the web app (`apps/web`, Next.js) at http://localhost:3000
+- `pnpm --filter @sparkplay/web db:generate`: write a migration after changing `apps/web/src/db/schema.ts` (a test fails if the schema and migrations differ). Dev data lives in `apps/web/.data/` (PGlite)
 - `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs

@@ -24,7 +24,8 @@ describe('manual example games', () => {
 describe('reference games (manifests only; scripts are no-ops here)', () => {
   const gamesDir = join(repo, 'games', 'reference');
   const games = readdirSync(gamesDir, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    // Hidden folders are the mutation tests' broken copies, made while this runs.
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
     .map((d) => d.name);
   it.each(games)('%s: the cheats-on bot wins it', (game) => {
     const manifest = loadManifest(

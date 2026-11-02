@@ -1,0 +1,172 @@
+/**
+ * The web app's database (Drizzle). Postgres in production; PGlite (Postgres in WebAssembly)
+ * for dev and tests, so everything runs with no database server.
+ *
+ * Personal data stays minimal: a parent's email (for sign-in later), a kid's first name or
+ * nickname and age. Nothing personal goes into specs, conversations or games (Pixel removes
+ * it), and safety events say what kind of thing was removed, never the thing itself.
+ *
+ * After changing this file run `pnpm --filter @sparkplay/web db:generate` and commit the
+ * migration in `drizzle/`.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  type AnyPgColumn,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type { GameSpec, GameSpecDraft } from '@sparkplay/spec';
+
+const id = () => uuid('id').primaryKey().defaultRandom();
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const gameStatus = pgEnum('game_status', ['draft', 'sneak-peek', 'launched', 'archived']);
+/** Sneak peek: a short slice to try; launch: the full game; edit: a change after launch. */
+export const buildKind = pgEnum('build_kind', ['sneak-peek', 'launch', 'edit']);
+export const buildStatus = pgEnum('build_status', ['queued', 'running', 'passed', 'failed']);
+/** Design: shaping the game before launch; edit: changes after launch. */
+export const conversationPhase = pgEnum('conversation_phase', ['design', 'edit']);
+
+export const parents = pgTable('parents', {
+  id: id(),
+  email: text('email').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  /** Set once verifiable parental consent is given (stubbed in dev). */
+  consentAt: timestamp('consent_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const kids = pgTable(
+  'kids',
+  {
+    id: id(),
+    parentId: uuid('parent_id')
+      .notNull()
+      .references(() => parents.id, { onDelete: 'cascade' }),
+    /** First name or nickname, shown only inside the family's account. */
+    name: text('name').notNull(),
+    /** The age the parent entered; Pixel adapts its tone to it. */
+    age: integer('age').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('kids_age_range', sql`${t.age} between 5 and 12`),
+    index('kids_parent_idx').on(t.parentId),
+  ],
+);
+
+export const games = pgTable(
+  'games',
+  {
+    id: id(),
+    kidId: uuid('kid_id')
+      .notNull()
+      .references(() => kids.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    status: gameStatus('status').notNull().default('draft'),
+    /** The spec at launch: the locked core, and what edit drift is measured against. */
+    launchSpec: jsonb('launch_spec').$type<GameSpec>(),
+    /** Set when this game was started from another game's "start a new game" redirect. */
+    startedFrom: uuid('started_from').references((): AnyPgColumn => games.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('games_kid_idx').on(t.kidId)],
+);
+
+export const builds = pgTable(
+  'builds',
+  {
+    id: id(),
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    kind: buildKind('kind').notNull(),
+    status: buildStatus('status').notNull().default('queued'),
+    spec: jsonb('spec').$type<GameSpec>().notNull(),
+    /** For edits: the kid's request (personal information removed). */
+    request: text('request'),
+    /** The QA agent's JSON report. */
+    qaReport: jsonb('qa_report'),
+    attempts: integer('attempts').notNull().default(0),
+    costUsd: real('cost_usd').notNull().default(0),
+    error: text('error'),
+    createdAt: createdAt(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('builds_game_idx').on(t.gameId), index('builds_status_idx').on(t.status)],
+);
+
+/** Each passing sneak peek, launch or edit is a version; undo goes back to an earlier one. */
+export const versions = pgTable(
+  'versions',
+  {
+    id: id(),
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    number: integer('number').notNull(),
+    kind: buildKind('kind').notNull(),
+    spec: jsonb('spec').$type<GameSpec>().notNull(),
+    buildId: uuid('build_id').references(() => builds.id, { onDelete: 'set null' }),
+    /** Where the built bundle lives (a storage key, not a URL on the app's origin). */
+    bundleKey: text('bundle_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique('versions_game_number').on(t.gameId, t.number)],
+);
+
+export const conversations = pgTable(
+  'conversations',
+  {
+    id: id(),
+    gameId: uuid('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+    phase: conversationPhase('phase').notNull(),
+    /** Pixel's state (`PixelState` or `EditState`); personal information already removed. */
+    state: jsonb('state').notNull(),
+    /** The spec draft, kept beside the state for listing and admin views. */
+    draft: jsonb('draft').$type<GameSpecDraft>(),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique('conversations_game_phase').on(t.gameId, t.phase)],
+);
+
+export const safetyEvents = pgTable(
+  'safety_events',
+  {
+    id: id(),
+    kidId: uuid('kid_id')
+      .notNull()
+      .references(() => kids.id, { onDelete: 'cascade' }),
+    gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
+    conversationId: uuid('conversation_id').references(() => conversations.id, {
+      onDelete: 'set null',
+    }),
+    /** personal-info, redirect, refuse, flag or model-error (Pixel's `SafetyEvent.kind`). */
+    kind: text('kind').notNull(),
+    detail: text('detail').notNull(),
+    turn: integer('turn'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('safety_events_unreviewed_idx')
+      .on(t.createdAt)
+      .where(sql`${t.reviewedAt} is null`),
+  ],
+);

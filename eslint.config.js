@@ -2,6 +2,8 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
+import nextPlugin from '@next/eslint-plugin-next';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { gameLintConfig } from './packages/qa/src/game-lint-rules.ts';
 
 export default tseslint.config(
@@ -20,6 +22,9 @@ export default tseslint.config(
       // Generated custom Phaser build and its build files.
       'packages/sdk/src/phaser/vendor/**',
       'packages/sdk/phaser-build/**',
+      // Next.js build output and generated types.
+      'apps/web/.next/**',
+      'apps/web/next-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -36,6 +41,17 @@ export default tseslint.config(
     // QA files that drive window.__spark pull in its global type with a path reference.
     files: ['packages/qa/src/**/*.ts'],
     rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
+  },
+  {
+    // The web app: Next.js and React hooks rules.
+    files: ['apps/web/**/*.{ts,tsx}'],
+    plugins: { '@next/next': nextPlugin, 'react-hooks': reactHooks },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs['core-web-vitals'].rules,
+      ...reactHooks.configs.recommended.rules,
+    },
+    settings: { next: { rootDir: 'apps/web' } },
   },
   prettier,
   // Game code rules: deterministic (no Math.random, Date.now, setTimeout, ...) and no test API.
