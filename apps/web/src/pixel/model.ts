@@ -2,8 +2,9 @@
  * Pixel's model in the app: the scripted dev model by default; Claude only when asked for
  * (`SPARKPLAY_PIXEL=real`) and a key is set, like the builder.
  */
-import type { TextModel } from '@sparkplay/pixel';
+import type { EditClassifier, TextModel } from '@sparkplay/pixel';
 import { singleton } from '@/singleton';
+import { devEditClassifier } from './dev-classifier';
 import { devPixelModel } from './dev-model';
 
 export type PixelModelChoice = { name: 'dev' | 'real'; reason: string };
@@ -26,5 +27,18 @@ export function getPixelModel(): Promise<TextModel> {
     if (choice.name === 'dev') return devPixelModel();
     const { AnthropicModelClient } = await import(/* turbopackIgnore: true */ '@sparkplay/model');
     return new AnthropicModelClient();
+  });
+}
+
+/** The edit classifier: keyword rules + the real `classifyEdit` by default; Claude when real. */
+export function getEditClassifier(): Promise<EditClassifier> {
+  return singleton('edit-classifier', async (): Promise<EditClassifier> => {
+    if (choosePixelModel().name === 'dev') return devEditClassifier();
+    const [{ classifyEditRequest }, { AnthropicModelClient }] = await Promise.all([
+      import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
+      import(/* turbopackIgnore: true */ '@sparkplay/model'),
+    ]);
+    const model = new AnthropicModelClient();
+    return (options) => classifyEditRequest({ ...options, model });
   });
 }

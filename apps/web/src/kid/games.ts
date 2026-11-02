@@ -48,7 +48,7 @@ export async function getGame(db: Db, kid: Kid, gameId: string): Promise<Game | 
 export async function createGame(
   db: Db,
   kid: Kid,
-  options: { startedFrom?: string; firstIdea?: string } = {},
+  options: { startedFrom?: string } = {},
 ): Promise<Game> {
   const count = (await listGames(db, kid)).length;
   if (count >= MAX_GAMES) throw new Error(`You can have up to ${MAX_GAMES} games.`);
