@@ -12,7 +12,7 @@ import {
   type GameSpec,
   type SpecChange,
 } from '@sparkplay/spec';
-import { applyPatch, validatePatch, type PatchOp } from './json-patch.js';
+import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import type { ModelClient } from './model.js';
 
 export const CLASSIFIER_ROLE = `You help Sparkplay, where kids aged 5-12 make games by talking to an AI designer. A kid wants to change a game they already launched. Turn their request into a change to the game's Game Spec, so the change can be checked against what is locked at launch.

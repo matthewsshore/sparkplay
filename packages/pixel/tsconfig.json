@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "customConditions": ["source"],
+    // Node types are for the CLI and tests; the build keeps them too (QA runs in Node).
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

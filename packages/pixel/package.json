@@ -1,0 +1,24 @@
+{
+  "name": "@sparkplay/pixel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pixel, the game designer kids talk to: living Game Spec, readiness check, safety.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@sparkplay/spec": "workspace:*"
+  }
+}

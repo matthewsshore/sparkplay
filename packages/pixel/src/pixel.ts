@@ -1,0 +1,250 @@
+/**
+ * Pixel's conversation engine. State is plain JSON (stored by the app between turns). Each
+ * turn: personal information is removed from the kid's message, the model answers with a reply
+ * and a spec patch, the patch is applied and validated (one fix round), and the readiness check
+ * runs. Safety outcomes are logged as events for review.
+ */
+import {
+  applyPatch,
+  validateGameSpec,
+  validateGameSpecDraft,
+  validatePatch,
+  type GameSpec,
+  type GameSpecDraft,
+  type PatchOp,
+} from '@sparkplay/spec';
+import { removePersonalInfo, type PersonalInfoKind } from './personal-info.js';
+import { systemPrompt, turnText } from './prompt.js';
+import { assumptions, checkReadiness, type Readiness } from './readiness.js';
+
+/** The part of a model client Pixel needs (the coder agent's clients fit). */
+export interface TextModel {
+  generate(request: {
+    system: string;
+    messages: { role: 'user' | 'assistant'; content: string }[];
+  }): Promise<{ text: string }>;
+}
+
+export type SafetyAction = 'ok' | 'redirect' | 'refuse' | 'flag';
+
+export interface SafetyEvent {
+  turn: number;
+  kind: 'personal-info' | 'redirect' | 'refuse' | 'flag' | 'model-error';
+  detail: string;
+}
+
+export interface ChatMessage {
+  from: 'kid' | 'pixel';
+  /** What was said (personal information already removed). */
+  text: string;
+}
+
+export interface PixelState {
+  version: 1;
+  age: number;
+  draft: GameSpecDraft;
+  messages: ChatMessage[];
+  /** Ideas Pixel said can't be built yet (they block readiness until resolved). */
+  unsupported: string[];
+  safetyEvents: SafetyEvent[];
+  turns: number;
+}
+
+export interface TurnResult {
+  state: PixelState;
+  reply: string;
+  safety: SafetyAction;
+  readiness: Readiness;
+  /** What Pixel assumed, for the "here's what I'll make" moment. */
+  assumptions: string[];
+  /** The complete spec, once ready. */
+  spec?: GameSpec;
+  /** Model calls this turn (1, or 2 after a fix round). */
+  calls: number;
+}
+
+export const EMPTY_DRAFT: GameSpecDraft = { specVersion: 1, core: {}, flavor: {}, notes: [] };
+
+export const GREETINGS = {
+  little: "Hi! I'm Pixel! Let's make a game together! Who should be the hero?",
+  middle: "Hi, I'm Pixel! I help kids make their own games. What kind of game do you want to make?",
+  older: "Hey, I'm Pixel. Tell me about the game you want to make: what's the idea?",
+} as const;
+
+export function startConversation(age: number): PixelState {
+  const band = age <= 7 ? 'little' : age <= 10 ? 'middle' : 'older';
+  return {
+    version: 1,
+    age,
+    draft: structuredClone(EMPTY_DRAFT),
+    messages: [{ from: 'pixel', text: GREETINGS[band] }],
+    unsupported: [],
+    safetyEvents: [],
+    turns: 0,
+  };
+}
+
+/** How many earlier messages go to the model (the spec draft carries the rest). */
+export const HISTORY_MESSAGES = 16;
+
+export const FALLBACK_REPLY = 'Hmm, my thinking cap slipped! Can you tell me that again?';
+
+function readinessNote(r: Readiness): string {
+  if (r.ready)
+    return 'READY: everything needed is there. Offer to build it and mention your assumptions.';
+  const lines = [
+    ...r.missing.map((m) => `missing ${m.field}: ${m.question}`),
+    ...r.contradictions.map((c) => `contradiction: ${c}`),
+    ...r.unbuildable.map((u) => `can't build: ${u}`),
+  ];
+  return `NOT READY YET:\n${lines.join('\n')}`;
+}
+
+interface Answer {
+  reply: string;
+  patch: PatchOp[];
+  safety: SafetyAction;
+  safetyNote?: string;
+  unsupported: string[];
+}
+
+function parseAnswer(text: string): { answer?: Answer; errors: string[] } {
+  const block = /```json\s*\n([\s\S]*?)```/.exec(text);
+  let json: unknown;
+  try {
+    json = JSON.parse(block?.[1] ?? '');
+  } catch {
+    return { errors: ['Answer with one ```json block holding valid JSON.'] };
+  }
+  const o = (json ?? {}) as Record<string, unknown>;
+  const errors: string[] = [];
+  if (typeof o.reply !== 'string' || o.reply.trim() === '')
+    errors.push('"reply" must be a non-empty string.');
+  const patch = validatePatch(o.patch ?? []);
+  errors.push(...patch.errors);
+  const safety = (o.safety ?? 'ok') as SafetyAction;
+  if (!['ok', 'redirect', 'refuse', 'flag'].includes(safety))
+    errors.push('"safety" must be ok, redirect, refuse or flag.');
+  const unsupported: string[] = Array.isArray(o.unsupported)
+    ? o.unsupported.filter((u): u is string => typeof u === 'string')
+    : [];
+  if (errors.length > 0) return { errors };
+  return {
+    answer: {
+      reply: (o.reply as string).trim(),
+      patch: patch.patch!,
+      safety,
+      ...(typeof o.safetyNote === 'string' && { safetyNote: o.safetyNote }),
+      unsupported,
+    },
+    errors: [],
+  };
+}
+
+/** Personal information anywhere in the spec's text (the model must not add any). */
+function personalInfoIn(draft: GameSpecDraft): PersonalInfoKind[] {
+  const found = new Set<PersonalInfoKind>();
+  const walk = (v: unknown) => {
+    if (typeof v === 'string') for (const k of removePersonalInfo(v).found) found.add(k);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(draft);
+  return [...found];
+}
+
+export async function pixelTurn(
+  state: PixelState,
+  kidText: string,
+  model: TextModel,
+): Promise<TurnResult> {
+  const turn = state.turns + 1;
+  const events: SafetyEvent[] = [];
+  const clean = removePersonalInfo(kidText);
+  if (clean.found.length > 0)
+    events.push({
+      turn,
+      kind: 'personal-info',
+      detail: `Removed from the kid's message: ${clean.found.join(', ')}`,
+    });
+
+  const before = checkReadiness(state.draft, state.unsupported);
+  const history = state.messages.slice(-HISTORY_MESSAGES).map((m) => ({
+    role: m.from === 'kid' ? ('user' as const) : ('assistant' as const),
+    content: m.text,
+  }));
+  // The API wants the conversation to start with the user.
+  while (history[0]?.role === 'assistant') history.shift();
+  const messages = [
+    ...history,
+    { role: 'user' as const, content: turnText(state.draft, readinessNote(before), clean.text) },
+  ];
+  const system = systemPrompt(state.age);
+
+  let calls = 0;
+  let accepted: { answer: Answer; draft: GameSpecDraft } | undefined;
+  let lastReply: string | undefined;
+  let errors: string[] = [];
+  for (let round = 0; round < 2 && !accepted; round++) {
+    const response = await model.generate({ system, messages: [...messages] });
+    calls++;
+    const parsed = parseAnswer(response.text);
+    errors = parsed.errors;
+    if (parsed.answer) {
+      lastReply = parsed.answer.reply;
+      try {
+        const patched = validateGameSpecDraft(applyPatch(state.draft, parsed.answer.patch));
+        if (!patched.ok) errors = patched.errors;
+        else if (personalInfoIn(patched.value).length > 0)
+          errors = [
+            'The spec must not contain personal information (names of real people, schools, addresses, contacts).',
+          ];
+        else accepted = { answer: parsed.answer, draft: patched.value };
+      } catch (error) {
+        errors = [(error as Error).message];
+      }
+    }
+    if (!accepted) {
+      messages.push({ role: 'assistant', content: response.text });
+      messages.push({
+        role: 'user',
+        content: `That answer has problems. Fix them and answer again in the same format.\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>`,
+      });
+    }
+  }
+
+  const answer = accepted?.answer;
+  const draft = accepted?.draft ?? state.draft;
+  const unsupported = answer ? answer.unsupported : state.unsupported;
+  // A reply is only shown if it is safe to show: from an accepted answer, or (when the patch
+  // failed twice) the last reply, which keeps the conversation going without changing the spec.
+  const reply = removePersonalInfo(answer?.reply ?? lastReply ?? FALLBACK_REPLY).text;
+  if (!accepted) events.push({ turn, kind: 'model-error', detail: errors.slice(0, 3).join('; ') });
+  const safety = answer?.safety ?? 'ok';
+  if (safety !== 'ok')
+    events.push({ turn, kind: safety, detail: answer?.safetyNote ?? `Pixel chose "${safety}".` });
+
+  const readiness = checkReadiness(draft, unsupported);
+  const full = readiness.ready ? validateGameSpec(draft) : undefined;
+  const next: PixelState = {
+    ...state,
+    draft,
+    unsupported,
+    messages: [
+      ...state.messages,
+      { from: 'kid', text: clean.text },
+      { from: 'pixel', text: reply },
+    ],
+    safetyEvents: [...state.safetyEvents, ...events],
+    turns: turn,
+  };
+  return {
+    state: next,
+    reply,
+    safety,
+    readiness,
+    assumptions: assumptions(draft),
+    ...(full?.ok && { spec: full.value }),
+    calls,
+  };
+}

@@ -108,6 +108,12 @@ importers:
         specifier: workspace:*
         version: link:../spec
 
+  packages/pixel:
+    dependencies:
+      '@sparkplay/spec':
+        specifier: workspace:*
+        version: link:../spec
+
   packages/qa:
     dependencies:
       '@sparkplay/sdk':

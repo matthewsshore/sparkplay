@@ -9,6 +9,10 @@ export type PatchOp =
   | { op: 'move' | 'copy'; from: string; path: string };
 
 type Json = unknown;
+
+/** Patches and documents are plain JSON (works without DOM or Node globals). */
+const clone = <T>(value: T): T =>
+  value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T);
 type Container = Record<string, Json> | Json[];
 
 /** Splits a JSON Pointer ("/entities/star/size") into unescaped tokens. */
@@ -87,19 +91,19 @@ const equal = (a: Json, b: Json) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Applies a patch to a deep copy of `doc`. Throws with the failing op's number and reason. */
 export function applyPatch<T>(doc: T, patch: readonly PatchOp[]): T {
-  let out: Json = structuredClone(doc);
+  let out: Json = clone(doc);
   patch.forEach((op, i) => {
     try {
       switch (op.op) {
         case 'add':
-          out = add(out, op.path, structuredClone(op.value));
+          out = add(out, op.path, clone(op.value));
           break;
         case 'remove':
           out = remove(out, op.path);
           break;
         case 'replace':
           get(out, op.path);
-          out = add(remove(out, op.path), op.path, structuredClone(op.value));
+          out = add(remove(out, op.path), op.path, clone(op.value));
           break;
         case 'move': {
           if (op.path.startsWith(`${op.from}/`)) throw new Error("Can't move a value into itself.");
@@ -108,7 +112,7 @@ export function applyPatch<T>(doc: T, patch: readonly PatchOp[]): T {
           break;
         }
         case 'copy':
-          out = add(out, op.path, structuredClone(get(out, op.from)));
+          out = add(out, op.path, clone(get(out, op.from)));
           break;
         case 'test':
           if (!equal(get(out, op.path), op.value))

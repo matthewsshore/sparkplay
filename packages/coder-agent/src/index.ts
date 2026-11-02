@@ -64,7 +64,7 @@ export {
   type LaunchedGame,
   type ParsedEdit,
 } from './edit.js';
-export { applyPatch, parsePointer, validatePatch, type PatchOp } from './json-patch.js';
+export { applyPatch, parsePointer, validatePatch, type PatchOp } from '@sparkplay/spec';
 export {
   classifierRequestText,
   classifyEditRequest,

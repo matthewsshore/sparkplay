@@ -11,7 +11,7 @@ import { validateGameManifest, type GameManifest, type GameSpec } from '@sparkpl
 import type { QaRunner } from './build-loop.js';
 import { sandboxQaRunner } from './build-loop.js';
 import { coderSystemPrompt } from './coder.js';
-import { applyPatch, validatePatch, type PatchOp } from './json-patch.js';
+import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
