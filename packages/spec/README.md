@@ -187,3 +187,10 @@ map (`readableErrorMap`), plus `didYouMean`, `formatIssues` and `formatPath`.
 the shapes, for structured model output. They don't include cross-reference checks, so always
 run `validateGameManifest` too. Copies live in `schema/`; regenerate them with
 `pnpm --filter @sparkplay/spec schema` (a test fails if they are out of date).
+
+## Edit classification and drift
+
+`classifyEdit(launch, current, proposed)` classifies a post-launch edit as `minor`, `extension` or
+`new-game`. `specChanges(a, b)` lists what changed, and `specDrift(launch, spec)` measures (0..1)
+how far a spec has moved from its launch version. Any locked-core change counts as 1, and
+drift ≥ `DRIFT_NEW_GAME` (0.5) makes an edit a new game. See `src/drift.ts` for the rules.

@@ -64,3 +64,10 @@ export {
   type ParsedEdit,
 } from './edit.js';
 export { applyPatch, parsePointer, validatePatch, type PatchOp } from './json-patch.js';
+export {
+  classifierRequestText,
+  classifyEditRequest,
+  CLASSIFIER_ROLE,
+  type RequestCategory,
+  type RequestClassification,
+} from './classifier.js';

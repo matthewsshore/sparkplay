@@ -102,7 +102,8 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - `writeScenarios` in `packages/qa` (format doc: `docs/qa/scenarios.md`), wired into the build loop; tested with fake models; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
 - [x] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.
   - `editGame` + `pnpm coder --edit`: JSON Patch against the launched manifest, locked-core guard, QA re-run with one fix; tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`
-- [ ] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
+- [x] Edit classifier (first version): classifies a request as minor, extension or new-game against the locked spec fields, and computes drift against the launch spec.
+  - `classifyEdit` / `specDrift` in `packages/spec` (deterministic) + `classifyEditRequest` (model turns the request into a spec patch, or flags it); tested with fakes; **blocked on a live run**: needs `ANTHROPIC_API_KEY`. Drift weights and the 0.5 threshold need tuning on real requests
 
 ## Week 5 — QA layers 4–5 + benchmark
 

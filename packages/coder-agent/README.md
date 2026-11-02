@@ -84,3 +84,20 @@ pnpm coder --spec packages/spec/examples/dragon-star-dash.json [--mode sneak-pee
 ```bash
 pnpm coder --edit games/generated/dragon-star-dash --request "I want 5 lives" [--spec edited-spec.json]
 ```
+
+## Edit classifier
+
+`classifyEditRequest({ launch, current, request, model })` decides what kind of edit a kid's
+request is, before any game code changes:
+
+1. A model turns the request into a JSON Patch on the Game Spec (or says it's a different game,
+   or flags it as not OK for a kids' game: real people, franchises, personal information, chat,
+   too scary. When unsure, it flags). A cheaper model is fine here.
+2. `classifyEdit` in `@sparkplay/spec` classifies the patched spec deterministically:
+   - **new-game**: a locked core field changes (hero role, goal, movement, controls, kind of win or
+     lose), or **drift from the launch spec** reaches 0.5;
+   - **extension**: new enemies, items, hazards, power-ups, levels or a new win target;
+   - **minor**: names, looks, setting, art style, music, difficulty, counts (lives, seconds).
+
+Drift (0..1) is a weighted share of the spec that differs from the launch spec, so a string of
+small edits can't add up to a different game. Weights are in `DRIFT_WEIGHTS`.
