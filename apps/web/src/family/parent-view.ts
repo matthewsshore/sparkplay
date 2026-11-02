@@ -6,6 +6,7 @@ import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { builds, games, kids, parents, versions } from '@/db/schema';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { launchAllowance } from '@/kid/allowances';
 import { getDesign } from '@/kid/games';
 
 export interface ParentGame {
@@ -85,6 +86,8 @@ export async function decideLaunch(
     .where(and(eq(games.id, gameId), eq(kids.parentId, parentId)));
   const game = row?.game;
   if (!game?.launchRequestedAt) return { error: 'That launch is not waiting for you.' };
+  if (approve && (await launchAllowance(db, game.kidId)).left === 0)
+    return { error: 'No launches left this month. Allow more launches first.' };
   await db.update(games).set({ launchRequestedAt: null }).where(eq(games.id, game.id));
   if (!approve) return { ok: true };
   const design = await getDesign(db, game);

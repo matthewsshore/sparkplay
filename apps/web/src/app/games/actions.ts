@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
+import { askForMoreLaunches } from '@/kid/allowances';
 import { chat, createGame, launchGame, startSneakPeek } from '@/kid/games';
 import { requireGame, requireKid } from '@/kid/server';
 import { getPixelModel } from '@/pixel/model';
@@ -50,5 +51,19 @@ export async function sneakPeekAction(form: FormData) {
 export async function launchAction(form: FormData) {
   const { game } = await requireGame(text(form, 'gameId'));
   const result = await launchGame(await getDb(), await getBuildRunner(), game);
+  if (result.outOfLaunches) {
+    revalidatePath(`/games/${game.id}`);
+    redirect(`/games/${game.id}?outOfLaunches=1`);
+  }
   back(game.id, result.error);
+}
+
+/** "Ask a grown-up" for more launches this month. */
+export async function askForLaunchesAction(form: FormData) {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  const result = await askForMoreLaunches(await getDb(), kid.id, game.id);
+  revalidatePath(`/games/${game.id}`);
+  redirect(
+    `/games/${game.id}?${result.error ? `error=${encodeURIComponent(result.error)}` : 'asked=1'}`,
+  );
 }

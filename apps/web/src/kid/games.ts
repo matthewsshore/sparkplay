@@ -18,6 +18,7 @@ import type { Db } from '@/db/client';
 import { builds, conversations, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
 
 export type Game = typeof games.$inferSelect;
@@ -165,13 +166,18 @@ export async function startSneakPeek(
 ): Promise<StartBuildResult> {
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'Pixel needs a bit more before it can build. Keep chatting!' };
+  if ((await gameAllowance(db, game.id)).sneakPeeks.left === 0)
+    return {
+      error: `You've used all ${LIMITS.sneakPeeksPerGame} sneak peeks for this game. Launch it, or start a new game!`,
+    };
   return requestBuild(db, runner, { gameId: game.id, kind: 'sneak-peek', spec: design.spec });
 }
 
 export type LaunchResult =
-  | { build: Build; waiting?: undefined; error?: undefined }
-  | { waiting: true; build?: undefined; error?: undefined }
-  | { error: string; build?: undefined; waiting?: undefined };
+  | { build: Build; waiting?: undefined; outOfLaunches?: undefined; error?: undefined }
+  | { waiting: true; build?: undefined; outOfLaunches?: undefined; error?: undefined }
+  | { outOfLaunches: true; build?: undefined; waiting?: undefined; error?: undefined }
+  | { error: string; build?: undefined; waiting?: undefined; outOfLaunches?: undefined };
 
 /**
  * Launches the full game from the current plan, after a sneak peek. If the family approves
@@ -181,6 +187,7 @@ export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promi
   if (game.status !== 'sneak-peek') return { error: 'Try a sneak peek first!' };
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
+  if ((await launchAllowance(db, game.kidId)).left === 0) return { outOfLaunches: true };
   const [family] = await db
     .select({ approveLaunches: parents.approveLaunches })
     .from(games)

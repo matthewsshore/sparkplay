@@ -18,6 +18,7 @@ import type { Db } from '@/db/client';
 import { conversations, safetyEvents } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { gameAllowance, LIMITS } from './allowances';
 import { latestVersion, MAX_MESSAGE_LENGTH, type Game } from './games';
 
 async function loadEdit(
@@ -126,6 +127,8 @@ export async function answerEdit(
 ): Promise<AnswerResult> {
   const loaded = await loadEdit(db, kid, game);
   if (!loaded?.state.pending) return { error: 'There is no change waiting.' };
+  if (yes && (await gameAllowance(db, game.id)).edits.left === 0)
+    return { error: `You've used all ${LIMITS.editsPerGame} changes for this game.` };
   if (yes) {
     const plan = loaded.state.pending;
     const build = await requestBuild(db, runner, {
