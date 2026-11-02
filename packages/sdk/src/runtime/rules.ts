@@ -5,7 +5,9 @@
 import type { Rules, WinRule } from '@sparkplay/spec';
 import { secondsToSteps } from './timers.js';
 
-export type GameStatus = 'playing' | 'won' | 'lost';
+export type GameStatus = 'playing' | 'won' | 'lost' | 'peek-over';
+/** Why a sneak peek ended: its time ran out, or the first level was finished. */
+export type PeekEndReason = 'time' | 'level-done';
 export type LoseReason = 'out-of-lives' | 'time-up' | 'hazard' | 'script';
 
 /** How long the player can't be hurt again after losing a life, in game seconds. */

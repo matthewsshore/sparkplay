@@ -64,6 +64,7 @@ export {
   loseReason,
   type GameStatus,
   type LoseReason,
+  type PeekEndReason,
   type SceneProgress,
 } from './runtime/rules.js';
 export {
@@ -110,4 +111,4 @@ export {
   SPEED_BOOST,
   type TimedEffect,
 } from './runtime/powerups.js';
-export { MESSAGE_SECONDS, type WorldEvents } from './runtime/world.js';
+export { MESSAGE_SECONDS, SNEAK_PEEK_SECONDS, type WorldEvents } from './runtime/world.js';

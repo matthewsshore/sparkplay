@@ -22,6 +22,7 @@ describe('hudModel', () => {
       level: { number: 1, count: 2 },
       powerUps: [],
       message: null,
+      peek: null,
       end: null,
     });
   });

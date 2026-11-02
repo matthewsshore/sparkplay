@@ -48,6 +48,8 @@ export class RuntimeScene extends Phaser.Scene {
     private readonly onFrame: (deltaMs: number) => void,
     private readonly slots: readonly ResolvedSlot[],
     private readonly buttons: readonly ScreenButton[] = [],
+    /** Sneak-peek sketch style: pencil outlines, and real art in grayscale. */
+    private readonly sketch = false,
   ) {
     super('sparkplay-runtime');
   }
@@ -90,6 +92,10 @@ export class RuntimeScene extends Phaser.Scene {
       { at: this.world.manifest.hud?.at ?? 'top', art },
     );
     this.effects = new Effects(this);
+    if (this.sketch && this.slots.some((s) => s.source === 'image')) {
+      // Real art in a sneak peek is shown in grayscale (WebGL only).
+      this.cameras.main.postFX?.addColorMatrix().grayscale();
+    }
     this.drawButtons();
     this.sync();
   }
@@ -155,6 +161,11 @@ export class RuntimeScene extends Phaser.Scene {
     const { shape, color } = placeholderFor(slot, def);
     const g = this.make.graphics({}, false);
 
+    if (this.sketch) {
+      this.makeSketch(g, slot, def.kind === 'background', color, shape);
+      return;
+    }
+
     if (def.kind === 'background') {
       // Solid tile with soft dots for the back layer...
       g.fillStyle(colorToNumber(color));
@@ -188,6 +199,61 @@ export class RuntimeScene extends Phaser.Scene {
       g.fillPoints(points, true);
       g.strokePoints(points, true);
     }
+    g.generateTexture(slotTexture(slot), width, height);
+    g.destroy();
+  }
+
+  /** Sneak-peek look: graph paper backgrounds and pencil outlines with a faint tint. */
+  private makeSketch(
+    g: Phaser.GameObjects.Graphics,
+    slot: string,
+    background: boolean,
+    color: string,
+    shape: ReturnType<typeof placeholderFor>['shape'],
+  ): void {
+    if (background) {
+      const tile = BACKGROUND_TILE;
+      g.fillStyle(0x23232e, 1);
+      g.fillRect(0, 0, tile, tile);
+      g.lineStyle(1, 0xffffff, 0.08);
+      for (let i = 0; i <= tile; i += 32) {
+        g.lineBetween(i, 0, i, tile);
+        g.lineBetween(0, i, tile, i);
+      }
+      g.generateTexture(slotTexture(slot), tile, tile);
+      g.clear();
+      g.generateTexture(patternTexture(slot), tile, tile); // Later layers: nothing (paper only).
+      g.destroy();
+      return;
+    }
+    const { width, height } = textureSizeFor(this.world.manifest, slot);
+    const pad = 4;
+    const w = width - pad * 2;
+    const h = height - pad * 2;
+    const points =
+      shape === 'circle'
+        ? Array.from({ length: 24 }, (_, i) => ({
+            x: width / 2 + Math.cos((i / 24) * Math.PI * 2) * (w / 2),
+            y: height / 2 + Math.sin((i / 24) * Math.PI * 2) * (h / 2),
+          }))
+        : shape === 'rect'
+          ? [
+              { x: pad, y: pad },
+              { x: pad + w, y: pad },
+              { x: pad + w, y: pad + h },
+              { x: pad, y: pad + h },
+            ]
+          : shapePoints(shape, w, h).map((p) => ({ x: p.x + pad, y: p.y + pad }));
+    g.fillStyle(colorToNumber(color), 0.2);
+    g.fillPoints(points, true);
+    // Two slightly offset strokes look hand-drawn.
+    g.lineStyle(3, 0xffffff, 0.9);
+    g.strokePoints(points, true);
+    g.lineStyle(2, 0xffffff, 0.4);
+    g.strokePoints(
+      points.map((p, i) => ({ x: p.x + (i % 2 ? 1.5 : -1.5), y: p.y + (i % 3 ? 1 : -1) })),
+      true,
+    );
     g.generateTexture(slotTexture(slot), width, height);
     g.destroy();
   }

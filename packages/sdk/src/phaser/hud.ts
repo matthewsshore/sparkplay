@@ -60,6 +60,7 @@ export class Hud {
   private readonly banner: Phaser.GameObjects.Container;
   private readonly bannerText: Phaser.GameObjects.Text;
   private readonly bannerBox: Phaser.GameObjects.Graphics;
+  private readonly peekBadge: Phaser.GameObjects.Text;
   private readonly chips: { dot: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text }[] = [];
   private readonly at: 'top' | 'bottom';
   private readonly screenHeight: number;
@@ -130,6 +131,10 @@ export class Hud {
       .container(0, 0, [shade, card, this.endTitle, this.endScore, button, again, this.endSubtitle])
       .setScrollFactor(0)
       .setDepth(DEPTH + 1)
+      .setVisible(false);
+
+    this.peekBadge = text(width / 2, this.y(170), 26, 0.5)
+      .setColor('#ffd43b')
       .setVisible(false);
 
     // Message banner (scene intros and `say`), below the HUD.
@@ -288,6 +293,9 @@ export class Hud {
       chip.dot.setVisible(false);
       chip.label.setVisible(false);
     }
+
+    this.peekBadge.setVisible(model.peek !== null && model.end === null);
+    if (model.peek) this.peekBadge.setText(`SNEAK PEEK  ${model.peek.seconds}`);
 
     this.end.setVisible(model.end !== null);
     if (model.end) {

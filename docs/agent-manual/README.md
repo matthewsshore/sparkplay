@@ -98,6 +98,21 @@ Returns a `SparkGame`:
 - `seed`: the seed this run uses.
 - `destroy()`: stops the game and removes its canvas.
 
+### Sneak peeks
+
+The platform can start any game as a **sneak peek**:
+`createGame({ ..., sneakPeek: { seconds: 75 } })`. Games don't do anything special for it, but
+it helps to know what happens:
+
+- Only the first scene is played. Finishing it, or running out of time (30 to 120 seconds,
+  default 75), ends the peek ("That's the sneak peek!"). Losing works as usual.
+- The HUD shows "SNEAK PEEK" with the seconds left.
+- Art is drawn in a sketch style (pencil outlines on graph paper); real art shows in grayscale.
+- The host app is told through `onSneakPeekEnd({ reason, score })` and a
+  `{ type: "sparkplay:peek-end" }` message to the parent frame.
+
+So: make the first scene a good, complete taste of the game, finishable in about a minute.
+
 ### Script functions
 
 A script is a plain function `(context) => void`, registered by name in `scripts` and called

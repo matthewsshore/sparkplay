@@ -47,7 +47,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Script API: what script functions can read and change (entities, changing score/lives; spawn/despawn/setVelocity and reading score/lives/status exist), which entities a `collide`/`collect` hook was about, and where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page).
 - [x] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
 - [x] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
-- [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
+- [x] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
 - [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
 - [ ] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.
 - [ ] Crash/error reporting hook (logs to console in dev; endpoint configurable later).

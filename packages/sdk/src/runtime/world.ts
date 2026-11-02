@@ -53,6 +53,7 @@ import {
   loseReason,
   type GameStatus,
   type LoseReason,
+  type PeekEndReason,
   type SceneProgress,
 } from './rules.js';
 import { Rng } from './rng.js';
@@ -125,6 +126,10 @@ export interface WorldState {
   status: GameStatus;
   /** Why the game was lost, or null. */
   loseReason: LoseReason | null;
+  /** Sneak peek only: seconds left of the peek, or null in a full game. */
+  peekSecondsLeft: number | null;
+  /** Why the sneak peek ended (status `peek-over`), or null. */
+  peekEndReason: PeekEndReason | null;
   /** Total score (lasts the whole game). */
   score: number;
   /** Lives left, or null if the game has no lives. */
@@ -269,7 +274,12 @@ export interface WorldOptions {
   seed: number;
   /** Script functions by name. Every script named in the manifest's hooks must be here. */
   scripts?: Readonly<Record<string, ScriptFn>>;
+  /** Sneak-peek mode: first level only, and the game ends after `seconds`. */
+  sneakPeek?: { seconds: number };
 }
+
+/** Sneak-peek time cap limits and default, in seconds. */
+export const SNEAK_PEEK_SECONDS = { min: 30, max: 120, default: 75 } as const;
 
 type SceneHook = Extract<Hook, { on: 'start' | 'update' | 'every' }>;
 type EventHook = Extract<Hook, { on: 'life-lost' | 'win' | 'lose' }>;
@@ -296,6 +306,8 @@ export class World {
   private pendingCheats: Partial<Cheats> = {};
   private pendingTeleport: Point | undefined;
   private gameStatus: GameStatus = 'playing';
+  private readonly peekSteps: number | null;
+  private peekReason: PeekEndReason | null = null;
   private lostBecause: LoseReason | null = null;
   private currentScore = 0;
   private livesLeft: number | null;
@@ -341,6 +353,21 @@ export class World {
     this.rng = new Rng(options.seed);
     this.scripts = options.scripts ?? {};
     this.livesLeft = manifest.rules.lives ?? null;
+    if (options.sneakPeek) {
+      const { seconds } = options.sneakPeek;
+      if (
+        !Number.isFinite(seconds) ||
+        seconds < SNEAK_PEEK_SECONDS.min ||
+        seconds > SNEAK_PEEK_SECONDS.max
+      ) {
+        throw new Error(
+          `sneakPeek.seconds must be from ${SNEAK_PEEK_SECONDS.min} to ${SNEAK_PEEK_SECONDS.max}, got ${String(seconds)}.`,
+        );
+      }
+      this.peekSteps = secondsToSteps(seconds);
+    } else {
+      this.peekSteps = null;
+    }
     checkScripts(manifest, this.scripts);
     this.loadScene(0);
   }
@@ -1054,7 +1081,13 @@ export class World {
       this.end('lost', reason);
       return;
     }
-    if (!isWinMet(this.winRule, progress)) return;
+    const won = isWinMet(this.winRule, progress);
+    if (this.peekSteps !== null) {
+      // Sneak peek: the first level is all there is, and time is capped.
+      if (won) return this.endPeek('level-done');
+      if (this.stepCount >= this.peekSteps) return this.endPeek('time');
+    }
+    if (!won) return;
     if (this.currentSceneIndex + 1 < this.manifest.scenes.length) {
       this.loadScene(this.currentSceneIndex + 1);
     } else {
@@ -1071,6 +1104,12 @@ export class World {
     } finally {
       this.currentEvent = previous;
     }
+  }
+
+  private endPeek(reason: PeekEndReason): void {
+    if (this.gameStatus !== 'playing') return;
+    this.gameStatus = 'peek-over';
+    this.peekReason = reason;
   }
 
   private end(status: 'won' | 'lost', reason: LoseReason | null): void {
@@ -1142,6 +1181,11 @@ export class World {
       cheats: { ...this.cheatState },
       status: this.gameStatus,
       loseReason: this.lostBecause,
+      peekSecondsLeft:
+        this.peekSteps === null
+          ? null
+          : Math.max(0, Math.ceil((this.peekSteps - this.stepCount) * STEP_SECONDS - 1e-9)),
+      peekEndReason: this.peekReason,
       score: this.currentScore,
       lives: this.livesLeft,
       invulnerable: this.stepCount < this.invulnerableUntilStep,

@@ -48,7 +48,25 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
  */
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
-  const session = new GameSession(resolved.manifest, resolved.scripts, resolved.seed);
+  const peek = resolved.sneakPeek;
+  const session = new GameSession(
+    resolved.manifest,
+    resolved.scripts,
+    resolved.seed,
+    peek && { seconds: peek.seconds },
+  );
+  let peekReported = false;
+  const reportPeekEnd = () => {
+    const state = session.world.getState();
+    if (state.status !== 'peek-over' || peekReported || !state.peekEndReason) return;
+    peekReported = true;
+    const info = { reason: state.peekEndReason, score: state.score };
+    options.onSneakPeekEnd?.(info);
+    // The host app runs games in a frame; tell it the peek is over.
+    if (typeof window !== 'undefined' && window.parent !== window) {
+      window.parent.postMessage({ type: 'sparkplay:peek-end', ...info }, '*');
+    }
+  };
   // On-screen buttons: only for `controls: "buttons"` games, and only on touch screens.
   const touchScreen = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
   const movement = resolved.manifest.entities[resolved.manifest.player]?.behaviors.find((b) =>
@@ -70,8 +88,10 @@ export function createGame(options: GameOptions): SparkGame {
     const world = session.world;
     world.setInput(sample.actions, sample.pointer);
     world.step();
+    reportPeekEnd();
     if (restartGate.update(world.status === 'playing', sample.actions.includes('primary'))) {
       session.restart(nextSeed());
+      peekReported = false;
     }
   };
   const loop = new FixedStepLoop(runStep);
@@ -94,7 +114,7 @@ export function createGame(options: GameOptions): SparkGame {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: new RuntimeScene(session, onFrame, resolved.slots, buttons),
+    scene: new RuntimeScene(session, onFrame, resolved.slots, buttons, peek?.sketch ?? false),
   });
 
   let detachInput: (() => void) | undefined;

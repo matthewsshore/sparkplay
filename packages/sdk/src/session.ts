@@ -3,7 +3,7 @@
  * (rather than resetting fields) guarantees nothing from the old run leaks into the new one.
  */
 import type { GameManifest } from '@sparkplay/spec';
-import { World, type ScriptFn } from './runtime/world.js';
+import { World, type ScriptFn, type WorldOptions } from './runtime/world.js';
 
 export class GameSession {
   private current: World;
@@ -13,8 +13,13 @@ export class GameSession {
     private readonly manifest: GameManifest,
     private readonly scripts: Readonly<Record<string, ScriptFn>>,
     seed: number,
+    private readonly sneakPeek?: WorldOptions['sneakPeek'],
   ) {
-    this.current = new World(manifest, { seed, scripts });
+    this.current = new World(manifest, this.options(seed));
+  }
+
+  private options(seed: number): WorldOptions {
+    return { seed, scripts: this.scripts, ...(this.sneakPeek && { sneakPeek: this.sneakPeek }) };
   }
 
   get world(): World {
@@ -28,7 +33,7 @@ export class GameSession {
 
   /** Starts the game over from the first scene with `seed`. */
   restart(seed: number): void {
-    this.current = new World(this.manifest, { seed, scripts: this.scripts });
+    this.current = new World(this.manifest, this.options(seed));
     this.restarts++;
   }
 }
