@@ -135,6 +135,39 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Write the Phase 0 summary in PLANNING.md: what works, metrics, risks, and recommendations for Phase 1.
   - written with the metrics measurable offline; benchmark metrics to fill in after `pnpm bench`
 
+## Phase 1 — Pixel + web app (started 2026-11-02, alongside the benchmark)
+
+Built and tested without live models or game testing: fake models, a fake builder and a local
+database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY`.
+
+### Pixel (`packages/pixel`)
+
+- [ ] Pixel engine: a conversation that keeps a living Game Spec draft. Each turn the model returns a kid-facing reply plus a spec patch; code applies and validates it. Age-adapted tone (5–7, 8–10, 11–12).
+- [ ] Readiness check (deterministic): core fields filled, no contradictions (e.g. a win target that isn't in the game, lives with no way to lose them), buildable with the SDK's blocks. When ready, Pixel offers to build and lists its assumptions.
+- [ ] Safety in Pixel: redirect, don't refuse; a firm, friendly no for clearly inappropriate requests, logged for review. Personal information (emails, phone numbers, addresses, school names) is detected, never stored in the transcript or the spec, and flagged.
+- [ ] Pixel simulator: scripted kid personas (from the benchmark ideas) talk to Pixel with fake and live models; measures turns to ready, spec validity and redirects. `pnpm pixel:sim`.
+- [ ] Post-launch edits in Pixel: requests go through the edit classifier; new-game requests are steered to "start a new game".
+
+### Web app (`apps/web`, Next.js + Tailwind)
+
+- [ ] App scaffold: Next.js (App Router), Tailwind with kid-friendly design tokens (large targets, icons with labels), lint/typecheck/test wired into `pnpm check`.
+- [ ] Database: Drizzle schema (parents, kids, games, versions, builds, conversations, safety events) with PGlite for dev and tests; migrations.
+- [ ] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
+- [ ] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
+- [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
+- [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
+- [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.
+- [ ] Parent area: kid profiles, approve launches (stub), see games and build history.
+- [ ] Admin view: builds, failures, QA reports, AI cost per sneak peek / launch / edit, safety events.
+- [ ] Browser tests (Playwright) for the main kid flow against the fake builder.
+
+### Needs the owner (accounts, providers, people)
+
+- Voice for Pixel (speech-to-text and text-to-speech provider)
+- Real auth and verifiable parental consent (after the children's privacy lawyer)
+- Hosting: Vercel project, Postgres provider, object storage + CDN for game bundles, the separate game domain
+- Orchestrator (Temporal or Inngest), image and sound generation providers, Stripe + RevenueCat
+
 ## Success criteria for Phase 0
 
 - QA catches **≥95%** of planted bugs (mutation testing).
@@ -166,10 +199,9 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 ## Later (not Phase 0)
 
-- Pixel designer agent with voice, living spec and readiness check
 - Orchestrator (Temporal or Inngest), asset generation agent, safety agent
 - Hosting: storage + CDN, separate game domain, version pointer, rollback
-- Web app, parent dashboard, admin console, Stripe + RevenueCat
+- Stripe + RevenueCat
 - Mobile host app (WebView player, offline cache)
 - Sharing, friends, preset reactions
 - Asset packs, multiplayer, premium graphics
