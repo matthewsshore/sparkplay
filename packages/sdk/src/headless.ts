@@ -88,3 +88,18 @@ export {
   type JumpProfile,
   type Placement,
 } from './runtime/generate.js';
+export {
+  CHASE_DEFAULT_SPEED,
+  SHOOT_DEFAULT_SPEED,
+  WAVES_DEFAULT_EVERY,
+  WAVES_DEFAULT_PAUSE,
+  WAVES_MAX_ALIVE,
+} from './runtime/enemies.js';
+export {
+  JUMP_BOOST,
+  MAGNET_RANGE,
+  MAX_LIVES,
+  POWER_UP_DEFAULT_SECONDS,
+  SPEED_BOOST,
+  type TimedEffect,
+} from './runtime/powerups.js';

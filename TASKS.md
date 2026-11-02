@@ -39,7 +39,8 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - [x] Camera follow (in the world, deterministic; touches converted to world pixels). Physics/collision helpers already exist (`moveAndCollide`, `overlaps`, solids).
   - [x] Tile maps
   - [x] Simple level generation
-- [ ] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups (not collected yet: touching one does nothing).
+- [x] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups.
+  - follow-up: show active power-ups in the HUD (part of the HUD art task)
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.

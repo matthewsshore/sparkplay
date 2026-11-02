@@ -32,6 +32,22 @@ import { moveAndCollide, type SolidBox } from './physics.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
 import {
+  aimVelocity,
+  chaseVelocity,
+  newWavesState,
+  WAVES_MAX_ALIVE,
+  wavesStep,
+  type WavesState,
+} from './enemies.js';
+import {
+  boostMovement,
+  MAGNET_RANGE,
+  MAGNET_SPEED,
+  MAX_LIVES,
+  POWER_UP_DEFAULT_SECONDS,
+  type TimedEffect,
+} from './powerups.js';
+import {
   HIT_INVULNERABLE_SECONDS,
   isWinMet,
   loseReason,
@@ -101,6 +117,8 @@ export interface WorldState {
   invulnerable: boolean;
   /** True while the player stands on the ground or a solid (platformer, flying). */
   grounded: boolean;
+  /** Power-up effects in play, with whole seconds left, e.g. `{ speed: 4 }`. */
+  powerUps: Partial<Record<TimedEffect, number>>;
   /** Copies collected in this scene, by entity name. */
   collected: Record<string, number>;
   /** Copies defeated in this scene, by entity name. */
@@ -231,6 +249,14 @@ export class World {
   private cam: Point = { x: 0, y: 0 };
   /** Patrol memory per entity id. */
   private patrols = new Map<number, PatrolState>();
+  /** Shooter memory per entity id: the step it next fires. */
+  private shooters = new Map<number, number>();
+  /** Waves memory per entity id: progress through the waves, and the copies it sent. */
+  private waves = new Map<number, { state: WavesState; made: number[] }>();
+  /** Entities fired by `shoot` (they vanish when they hit the player). */
+  private projectiles = new Set<number>();
+  /** Timed power-up effects: the step each one ends. */
+  private effects = new Map<TimedEffect, number>();
   /** Spawner memory per entity id: when it next spawns, and the copies it made. */
   private spawners = new Map<number, { nextStep: number; made: number[] }>();
   /** Pairs touching during the last step, per collide hook, to fire only on first contact. */
@@ -287,6 +313,9 @@ export class World {
     this.sceneStartStep = this.stepCount;
     this.entities = [];
     this.patrols = new Map();
+    this.shooters = new Map();
+    this.waves = new Map();
+    this.projectiles = new Set();
     this.spawners = new Map();
     this.timers.clear();
     this.collected = {};
@@ -335,6 +364,10 @@ export class World {
     for (const behavior of template.behaviors) {
       if (behavior.type === 'patrol') {
         this.patrols.set(state.id, { origin: behavior.axis === 'y' ? y : x, dir: 1 });
+      } else if (behavior.type === 'shoot') {
+        this.shooters.set(state.id, this.stepCount + secondsToSteps(behavior.every));
+      } else if (behavior.type === 'waves') {
+        this.waves.set(state.id, { state: newWavesState(behavior, this.stepCount), made: [] });
       } else if (behavior.type === 'spawner') {
         this.spawners.set(state.id, {
           nextStep: this.stepCount + secondsToSteps(behavior.every),
@@ -351,6 +384,9 @@ export class World {
     if (index < 0) return false;
     this.entities.splice(index, 1);
     this.patrols.delete(id);
+    this.shooters.delete(id);
+    this.waves.delete(id);
+    this.projectiles.delete(id);
     this.spawners.delete(id);
     return true;
   }
@@ -438,6 +474,7 @@ export class World {
     this.applyPending();
     const moved = this.movePlayer();
     this.runPatrols();
+    this.runChasers();
     for (const e of this.entities) {
       if (e === moved) continue;
       e.x += e.vx * STEP_SECONDS;
@@ -446,6 +483,9 @@ export class World {
     this.removeStrays();
     this.updateCamera(false);
     this.runSpawners();
+    this.runShooters();
+    this.runWaves();
+    this.runMagnet();
     this.playerContacts();
     this.collideHooks();
     if (this.gameStatus !== 'playing') return;
@@ -472,9 +512,10 @@ export class World {
       primaryPressed: pressed('primary'),
       pointer: this.worldPointer(),
     };
-    const behavior = this.manifest.entities[player.entity]!.behaviors.find((b) =>
+    const found = this.manifest.entities[player.entity]!.behaviors.find((b) =>
       MOVEMENT_TYPES.has(b.type),
-    );
+    ) as Parameters<typeof boostMovement>[0] | undefined;
+    const behavior = found && boostMovement(found, this.activeEffects());
     let next: { vx: number; vy: number; state?: MoverState } | undefined;
     switch (behavior?.type) {
       case 'flying':
@@ -537,6 +578,84 @@ export class World {
       if (alongY) e.vy = next.velocity;
       else e.vx = next.velocity;
     }
+  }
+
+  /** Chasers head for the player while it is in range (patrol, if any, takes over otherwise). */
+  private runChasers(): void {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    for (const e of this.entities) {
+      const chase = e === player ? undefined : this.behaviorOf(e, 'chase');
+      if (!chase) continue;
+      const v = chaseVelocity(chase, e, player);
+      if (v) {
+        e.vx = v.x;
+        e.vy = v.y;
+      } else if (!this.patrols.has(e.id)) {
+        e.vx = 0;
+        e.vy = 0;
+      }
+    }
+  }
+
+  /** Shooters fire a projectile every `every` seconds. */
+  private runShooters(): void {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    for (const e of [...this.entities]) {
+      const next = this.shooters.get(e.id);
+      const shoot = next === undefined ? undefined : this.behaviorOf(e, 'shoot');
+      if (next === undefined || !shoot || this.stepCount < next) continue;
+      this.shooters.set(e.id, this.stepCount + secondsToSteps(shoot.every));
+      const v = aimVelocity(shoot, e, player);
+      const bullet = this.spawn(shoot.projectile, e.x, e.y);
+      bullet.vx = v.x;
+      bullet.vy = v.y;
+      this.projectiles.add(bullet.id);
+    }
+  }
+
+  /** Waves blocks send their groups on schedule. */
+  private runWaves(): void {
+    for (const e of [...this.entities]) {
+      const entry = this.waves.get(e.id);
+      const waves = entry && this.behaviorOf(e, 'waves');
+      if (!entry || !waves) continue;
+      const result = wavesStep(waves, entry.state, this.stepCount);
+      entry.state = result.state;
+      if (!result.send) continue;
+      const alive = new Set(this.entities.map((o) => o.id));
+      entry.made = entry.made.filter((id) => alive.has(id));
+      if (entry.made.length >= WAVES_MAX_ALIVE) continue;
+      const area = waves.area;
+      const x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
+      const y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      entry.made.push(this.spawn(waves.entity, x, y).id);
+    }
+  }
+
+  /** With a magnet, nearby collectibles fly to the player. */
+  private runMagnet(): void {
+    if (!this.effectActive('magnet')) return;
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    if (!player) return;
+    const stepDistance = MAGNET_SPEED * STEP_SECONDS;
+    for (const e of this.entities) {
+      if (!this.behaviorOf(e, 'collectible')) continue;
+      const dx = player.x - e.x;
+      const dy = player.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d > MAGNET_RANGE || d === 0) continue;
+      const move = Math.min(d, stepDistance);
+      e.x += (dx / d) * move;
+      e.y += (dy / d) * move;
+    }
+  }
+
+  private effectActive(effect: TimedEffect): boolean {
+    return (this.effects.get(effect) ?? 0) > this.stepCount;
+  }
+
+  private activeEffects(): Set<TimedEffect> {
+    return new Set([...this.effects.keys()].filter((e) => this.effectActive(e)));
   }
 
   /** Spawners make a copy every `every` seconds while fewer than `max` of theirs are alive. */
@@ -633,15 +752,32 @@ export class World {
       if (other === player || !overlaps(playerBody, this.bodyOf(other))) continue;
       if (win.type === 'reach-goal' && other.entity === win.entity) this.goalReached = true;
       const collectible = this.behaviorOf(other, 'collectible');
-      if (collectible) this.collect(other, collectible.points ?? 1);
+      if (collectible) {
+        const double = this.effectActive('double-points') ? 2 : 1;
+        this.collect(other, (collectible.points ?? 1) * double);
+      }
+      const powerUp = this.behaviorOf(other, 'power-up');
+      if (powerUp && this.collect(other, 0)) {
+        if (powerUp.effect === 'extra-life') {
+          if (this.livesLeft !== null) this.livesLeft = Math.min(MAX_LIVES, this.livesLeft + 1);
+        } else {
+          const seconds = powerUp.seconds ?? POWER_UP_DEFAULT_SECONDS;
+          this.effects.set(powerUp.effect, this.stepCount + secondsToSteps(seconds));
+        }
+      }
       const hazard = this.behaviorOf(other, 'hazard');
-      if (hazard) this.hurtPlayer(hazard.effect ?? 'lose-life');
+      if (hazard) {
+        this.hurtPlayer(hazard.effect ?? 'lose-life');
+        // Projectiles vanish when they hit the player.
+        if (this.projectiles.has(other.id)) this.despawn(other.id);
+      }
       if (this.gameStatus !== 'playing') return;
     }
   }
 
-  private collect(entity: EntityState, points: number): void {
-    if (!this.despawn(entity.id)) return;
+  /** Removes a collected entity, adds points, counts it and fires collect hooks. */
+  private collect(entity: EntityState, points: number): boolean {
+    if (!this.despawn(entity.id)) return false;
     this.currentScore += points;
     this.collected[entity.entity] = (this.collected[entity.entity] ?? 0) + 1;
     for (const hook of this.manifest.hooks) {
@@ -649,10 +785,13 @@ export class World {
         this.scripts[hook.script]!(this.context);
       }
     }
+    return true;
   }
 
   private hurtPlayer(effect: 'lose-life' | 'lose-game'): void {
-    if (this.cheatState.invincible || this.stepCount < this.invulnerableUntilStep) return;
+    const shielded = this.effectActive('shield');
+    if (this.cheatState.invincible || shielded || this.stepCount < this.invulnerableUntilStep)
+      return;
     if (effect === 'lose-game' || this.livesLeft === null) {
       this.end('lost', 'hazard');
       return;
@@ -781,6 +920,12 @@ export class World {
       lives: this.livesLeft,
       invulnerable: this.stepCount < this.invulnerableUntilStep,
       grounded: this.mover.grounded,
+      powerUps: Object.fromEntries(
+        [...this.activeEffects()].map((e) => [
+          e,
+          Math.ceil(((this.effects.get(e) ?? 0) - this.stepCount) * STEP_SECONDS - 1e-9),
+        ]),
+      ),
       collected: { ...this.collected },
       defeated: { ...this.defeated },
       entities: this.entities.map((e) => ({ ...e })),

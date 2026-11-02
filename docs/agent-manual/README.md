@@ -273,7 +273,20 @@ generated levels can always be finished. The player must be `platformer` or `aut
   copies alive; collected or removed copies are replaced.
 - Entities (never the player) that drift more than 200 pixels outside the scene are removed.
 
-`chase`, `shoot`, `waves` and `power-up` don't do anything yet.
+- **`chase`**: flies straight at the player at `speed` (default 120), only while the player is
+  within `range` pixels if set. With `patrol` too, it patrols until the player comes close.
+- **`shoot`**: every `every` seconds fires a copy of `projectile` (make it a `hazard`) at
+  `speed` (default 300), `aim`ed at the player (default) or `left`/`right`/`up`/`down`.
+  Projectiles vanish when they hit the player and are removed when they leave the scene.
+- **`waves`**: put it on an invisible entity. After `pause` seconds (default 3) it sends each
+  wave: `count` copies of `entity`, one every `every` seconds (default 0.5), at random points
+  in `area` (or its own position), then pauses again. `repeat: true` loops forever.
+  Give the sent entity `chase` to make it come for the player.
+- **`power-up`**: the player picks it up on touch (it fires `collect` hooks but adds no
+  score). Effects last `seconds` (default 6): `speed` (1.5x movement), `big-jump` (1.3x jump
+  or flap), `shield` (hazards can't hurt), `magnet` (collectibles within 240 px fly to the
+  player), `double-points` (collectibles score double). `extra-life` adds a life at once (up
+  to 10). `getState().powerUps` lists active effects with seconds left.
 
 ### HUD and end screen
 
