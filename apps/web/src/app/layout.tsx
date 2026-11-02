@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 // Fonts are self-hosted: the app makes no requests to font services.
 import '@fontsource-variable/lexend';
 import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/fredoka';
+import '@fontsource-variable/nunito';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0e1024',
+  themeColor: '#11132a',
   width: 'device-width',
   initialScale: 1,
 };

@@ -183,6 +183,17 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Browser tests (Playwright) for the main kid flow against the fake builder.
   - `pnpm e2e` (`apps/web/e2e`): starts the built app (`next start`) with a throwaway database, fake builder, dev Pixel and games on a separate origin, then drives three flows in headless Chromium: kid (Pixel chat to ready, sneak peek game draws in the sandbox, launch, edit, go back, new-game redirect), cross-family isolation, and parent approval + admin (cost table, safety event without the email). Part of `pnpm check` after the build
 
+### UI to the owner's mocks (`docs/design/`)
+
+- [x] Design system: kid (dark) and grown-up (light) tokens, Fredoka + Nunito for grown-ups, shared components (buttons, cards, chips, badges, progress bars, bottom nav, avatars), game thumbnails drawn from the spec.
+- [ ] Allowances: launches per kid per month, sneak peeks per game, edits per game (settings in one place); "ask a grown-up" requests in the parent's queue; parents can allow more (billing stub).
+- [ ] Kid screens 1–5 and 9: My Games, Design with Pixel (game plan chips, tap-to-answer choices from Pixel), I have what I need, Building, Sneak peek ends, Out of launches.
+- [ ] Kid screens 6–7: launched game with "Tweak your game", undo, the new-game offer that carries characters over.
+- [ ] Parent dashboard (screen 10): needs-your-OK queue, kid cards with allowance use, recent games, controls, safety check.
+- [ ] Admin console (screen 11): sidebar layout, KPI tiles, moderation queue, builds and AI cost.
+- [ ] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
+- [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
+
 ### Needs the owner (accounts, providers, people)
 
 - Voice for Pixel (speech-to-text and text-to-speech provider)
