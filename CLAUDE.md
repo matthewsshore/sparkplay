@@ -69,6 +69,7 @@ docs/
 **Keep the agent manual in sync.**
 - Any change to a public SDK API must update `docs/agent-manual` in the same task.
 - The coder agent only knows what the manual says.
+- `packages/sdk/src/manual.test.ts` fails if a behavior, hook, win rule, `createGame` option or script context member is missing from the manual.
 
 **Asset slots are standard.**
 - Every game loads art and sound through the SDK's named asset slots (hero, enemies, collectibles, hazards, background layers, sfx, music, ui), never hard-coded paths. This keeps asset packs swappable.

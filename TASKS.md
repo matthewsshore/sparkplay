@@ -59,7 +59,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - auto-runner
   - platformer with patrol enemies
   - wave survival
-- [ ] `docs/agent-manual`:
+- [x] `docs/agent-manual`:
   - API reference for every block
   - rules (determinism, lockdown, asset slots)
   - manifest guide
