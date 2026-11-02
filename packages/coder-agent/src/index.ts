@@ -23,3 +23,18 @@ export {
   type ParsedAnswer,
 } from './prompt.js';
 export { gameId, writeGame, type WrittenGame } from './writer.js';
+export {
+  defaultSandbox,
+  NetnsSandbox,
+  ProcessSandbox,
+  sandboxEnv,
+  type Sandbox,
+  type SandboxResult,
+  type SandboxRunOptions,
+} from './sandbox.js';
+export {
+  qaCommand,
+  runQaInSandbox,
+  type SandboxQaOptions,
+  type SandboxQaResult,
+} from './run-qa.js';

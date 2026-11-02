@@ -94,7 +94,8 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 
 - [x] `packages/coder-agent`: given a Game Spec plus the agent manual, produce a manifest and scripts.
   - built and tested with a fake model; **blocked on a live run**: needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile) in the environment
-- [ ] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
+- [x] Sandbox: run the coder's output build in an isolated container with no network. Choose a provider and record the decision in PLANNING.md.
+  - Phase 0: network namespace sandbox (`NetnsSandbox`, `runQaInSandbox`); production provider choice (hosted microVMs) left for the owner, see the decisions log
 - [ ] Build loop: spec → code → QA → fix with the QA report → retry (max 3). Log cost and time per attempt.
 - [ ] Layer 3c upgrade: the QA agent writes scenario tests from the spec. It uses a separate prompt and context from the coder.
 - [ ] Edit mode: given a launched game plus a small edit request, the coder produces a patch, not a rebuild. QA re-runs.

@@ -32,6 +32,11 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // QA files that drive window.__spark pull in its global type with a path reference.
+    files: ['packages/qa/src/**/*.ts'],
+    rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
+  },
   prettier,
   // Game code rules: deterministic (no Math.random, Date.now, setTimeout, ...) and no test API.
   gameLintConfig,

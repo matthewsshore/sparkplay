@@ -22,3 +22,18 @@ import { AnthropicModelClient, generateGame, writeGame } from '@sparkplay/coder-
 const result = await generateGame({ spec, model: new AnthropicModelClient(), mode: 'sneak-peek' });
 if (result.ok) writeGame(result.manifest!, result.scripts);
 ```
+
+## Sandbox
+
+The coder's output is untrusted, so it is built and QA-ed in a sandbox:
+
+- `NetnsSandbox` (Linux): a fresh network namespace with only loopback up (`unshare -rn`, no root
+  needed). The game can't reach the internet, but QA can still serve it to its own browser.
+- Only safe environment variables pass in (`PATH`, `HOME`, `PLAYWRIGHT_BROWSERS_PATH`, ...). API
+  keys and tokens never do, and extras with secret-looking names are refused.
+- A time limit kills the whole process group (builds, browsers).
+- `ProcessSandbox` is a fallback for machines without namespaces. It applies the same env and
+  time limits but is **not isolated**. `defaultSandbox()` picks the best one available.
+
+`runQaInSandbox(gameDir, { sandbox })` runs the whole QA agent (build included) inside the
+sandbox and returns its report. Build QA first: `pnpm --filter @sparkplay/qa build`.

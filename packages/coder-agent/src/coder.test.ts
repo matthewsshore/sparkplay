@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { rmSync } from 'node:fs';
-import { GameSpecSchema, type GameSpec } from '@sparkplay/spec';
+import { readFileSync, rmSync } from 'node:fs';
+import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { checkTemplate, lintGame, typecheckGame } from '@sparkplay/qa';
 import { generateGame } from './coder.js';
 import { loadManual, repoRoot } from './manual.js';
@@ -78,7 +77,7 @@ describe('writeGame', () => {
     { timeout: 60_000 },
     async () => {
       const parsed = parseAnswer(answer(dragonManifest, dragonScripts));
-      const game = writeGame(JSON.parse(dragonManifest), parsed.scripts, {
+      const game = writeGame(JSON.parse(dragonManifest) as GameManifest, parsed.scripts, {
         id: `test-${process.pid}`,
       });
       written.push(game.dir);
