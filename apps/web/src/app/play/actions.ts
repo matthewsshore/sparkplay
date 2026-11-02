@@ -16,11 +16,14 @@ const text = (form: FormData, name: string) => {
   return typeof value === 'string' ? value : '';
 };
 
-const backToPlay = (gameId: string, error?: string, extra = ''): never => {
-  revalidatePath(`/play/${gameId}`);
+const backTo = (path: string, error?: string, extra = ''): never => {
+  revalidatePath(path);
   const query = [error && `error=${encodeURIComponent(error)}`, extra].filter(Boolean).join('&');
-  redirect(`/play/${gameId}${query ? `?${query}` : ''}`);
+  redirect(`${path}${query ? `?${query}` : ''}`);
 };
+const backToPlay = (gameId: string, error?: string): never => backTo(`/play/${gameId}`, error);
+const backToTweak = (gameId: string, error?: string, extra = ''): never =>
+  backTo(`/play/${gameId}/tweak`, error, extra);
 
 export async function restoreAction(form: FormData) {
   const { game } = await requireGame(text(form, 'gameId'));
@@ -40,7 +43,7 @@ export async function editChatAction(form: FormData) {
     await getEditClassifier(role),
   );
   // A new-game idea is offered on the next screen ("Start a new game").
-  backToPlay(game.id, result.error, result.outcome === 'new-game' ? 'newGame=1' : '');
+  backToTweak(game.id, result.error, result.outcome === 'new-game' ? 'newGame=1' : '');
 }
 
 export async function answerEditAction(form: FormData) {
@@ -52,7 +55,7 @@ export async function answerEditAction(form: FormData) {
     game,
     text(form, 'answer') === 'yes',
   );
-  backToPlay(game.id, result.error);
+  backToTweak(game.id, result.error);
 }
 
 /** Starts a new game from an idea Pixel said was too big a change, carrying the idea over. */
@@ -61,7 +64,10 @@ export async function newGameFromIdeaAction(form: FormData) {
   const db = await getDb();
   let id = '';
   try {
-    const created = await createGame(db, kid, { startedFrom: game.id });
+    const created = await createGame(db, kid, {
+      startedFrom: game.id,
+      ...(game.launchSpec && { carry: game.launchSpec }),
+    });
     id = created.id;
     const idea = text(form, 'idea').trim();
     if (idea) {
@@ -72,7 +78,7 @@ export async function newGameFromIdeaAction(form: FormData) {
       });
     }
   } catch (error) {
-    backToPlay(game.id, (error as Error).message);
+    backToTweak(game.id, (error as Error).message);
   }
   redirect(`/games/${id}`);
 }

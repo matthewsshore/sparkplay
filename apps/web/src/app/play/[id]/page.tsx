@@ -1,57 +1,61 @@
 import { redirect } from 'next/navigation';
-import { EditPanel } from '@/components/edit-panel';
-import { PlayView } from '@/components/play-view';
+import { planSummary } from '@sparkplay/pixel';
+import { thumbInfo } from '@/components/game-thumb';
+import { LaunchedView } from '@/components/launched-view';
 import { getDb } from '@/db/client';
-import { getEditState } from '@/kid/edits';
-import { latestBuild } from '@/kid/games';
+import { gameAllowance } from '@/kid/allowances';
 import { requireGame } from '@/kid/server';
 import { playableVersions, versionLabel } from '@/kid/versions';
+import { heroWord, tweakSuggestions } from '@/kid/words';
 
 export const dynamic = 'force-dynamic';
 
+const day = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
+
+/** Screen 6 (docs/design): the launched game's home. */
 export default async function PlayPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; newGame?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const [{ id }, { error, newGame }] = await Promise.all([params, searchParams]);
-  const { kid, game } = await requireGame(id);
-  if (game.status !== 'launched') redirect(`/games/${game.id}`);
+  const [{ id }, { error }] = await Promise.all([params, searchParams]);
+  const { game } = await requireGame(id);
+  if (game.status !== 'launched' || !game.launchSpec) redirect(`/games/${game.id}`);
   const db = await getDb();
-  const [history, edit, build] = await Promise.all([
+  const [history, allowance] = await Promise.all([
     playableVersions(db, game),
-    getEditState(db, kid, game),
-    latestBuild(db, game),
+    gameAllowance(db, game.id),
   ]);
-  const active = build && (build.status === 'queued' || build.status === 'running');
-  // The last kid message is the idea to carry over when Pixel steered it to a new game.
-  const lastKid = edit?.messages.filter((m) => m.from === 'kid').at(-1)?.text;
   const current = history[0];
   if (!current) redirect(`/games/${game.id}`);
+  const launched = history.find((e) => e.version.kind === 'launch') ?? current;
+  const locked = planSummary(game.launchSpec).mustHaves;
+  const pick = (label: string) => locked.find((m) => m.label === label)?.value;
+  const hero = heroWord(game.launchSpec.core.hero.role.value);
+  const parts = [
+    hero && `the ${hero}`,
+    pick('Controls'),
+    pick('How you win') && `${pick('How you win')} to win`,
+  ].filter((p): p is string => Boolean(p));
+  const lockedText =
+    parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)!}` : (parts[0] ?? '');
   return (
-    <PlayView
+    <LaunchedView
       game={game}
-      bundleKey={current.version.bundleKey}
+      thumb={thumbInfo(current.version.spec, game.id)}
+      launchedOn={day.format(launched.version.createdAt)}
       versions={history.map((e) => ({
         id: e.version.id,
         number: e.version.number,
         label: versionLabel(e),
-        createdAt: e.version.createdAt,
       }))}
+      editsLeft={allowance.edits.left}
+      editsLimit={allowance.edits.limit}
+      locked={lockedText || 'the main idea'}
+      suggestions={tweakSuggestions(current.version.spec)}
       {...(error && { error })}
-    >
-      <EditPanel
-        gameId={game.id}
-        messages={edit?.messages ?? []}
-        {...(edit?.pending && {
-          pending: { category: edit.pending.category, summary: edit.pending.summary },
-        })}
-        {...(newGame && lastKid && { newGameIdea: lastKid })}
-        {...(active && { activeBuild: { id: build.id, kind: build.kind } })}
-        failedEdit={build?.kind === 'edit' && build.status === 'failed'}
-      />
-    </PlayView>
+    />
   );
 }

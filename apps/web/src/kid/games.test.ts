@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
@@ -12,6 +12,7 @@ import { conversations, games, safetyEvents } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
 import { choosePixelModel, measured } from '@/pixel/model';
 import type { TextModel } from '@sparkplay/pixel';
+import type { GameSpec } from '@sparkplay/spec';
 import { pixelChatCost } from '@/admin/admin';
 import { devPixelModel } from '@/pixel/dev-model';
 import {
@@ -24,6 +25,7 @@ import {
   launchGame,
   listGames,
   NEW_GAME_TITLE,
+  carriedOver,
   startSneakPeek,
 } from './games';
 
@@ -224,5 +226,25 @@ describe("a kid's games", () => {
     const meter = measured({ generate: () => Promise.resolve(answers[i++]!) });
     for (let n = 0; n < 3; n++) await meter.model.generate({ system: '', messages: [] });
     expect(meter.cost()).toBeCloseTo(0.75);
+  });
+
+  it("a new game from a big change brings the hero, world and sounds as the kid's ideas", async () => {
+    const spec = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../../packages/spec/examples/dragon-star-dash.json'),
+        'utf8',
+      ),
+    ) as GameSpec;
+    const carried = carriedOver(spec);
+    expect(carried.core.hero?.role?.value).toBe(spec.core.hero.role.value);
+    expect(carried.core.hero?.name).toEqual({ value: 'Ember', source: 'kid', locked: false });
+    expect(carried.core.movement).toBeUndefined();
+    expect(carried.flavor.setting?.value).toBe(spec.flavor.setting?.value);
+    expect(carried.flavor.music?.source).toBe('kid');
+    const kid = await newKid();
+    const game = await createGame(db, kid, { carry: spec });
+    const design = await getDesign(db, game);
+    expect(design?.state.draft.core.hero?.name?.value).toBe('Ember');
+    expect(design?.readiness.ready).toBe(false);
   });
 });

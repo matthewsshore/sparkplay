@@ -5,18 +5,9 @@ import { getDb } from '@/db/client';
 import { gameAllowance, launchAllowance, resetsOn } from '@/kid/allowances';
 import { getDesign, latestBuild, latestVersion } from '@/kid/games';
 import { requireGame } from '@/kid/server';
+import { heroWord } from '@/kid/words';
 
 export const dynamic = 'force-dynamic';
-
-/** "a dragon that flies" -> "dragon" (for "Drawing the dragon"). */
-function heroWord(role: string | undefined): string | undefined {
-  if (!role) return undefined;
-  const noun = role
-    .replace(/^(a|an|the|my)\s+/i, '')
-    .split(/\s+(?:that|who|which|with|and|in|on)\s+/i)[0]!
-    .trim();
-  return noun.split(/\s+/).length <= 3 && noun.length <= 24 ? noun : undefined;
-}
 
 export default async function GamePage({
   params,

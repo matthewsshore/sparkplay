@@ -80,26 +80,32 @@ describe('kid flow', () => {
     await page.click('button:has-text("Launch full game")');
     await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
-    await page.waitForSelector('[data-testid=versions]');
+    await page.waitForSelector('[data-testid=tweak-card]');
+    await page.click('a:has-text("Play")');
     await gameRuns(page);
+    await page.click('a[aria-label="Close the game"]');
 
-    await page.fill('#change', 'make the music spooky');
-    await page.click('button:has-text("Ask Pixel")');
+    // Tap a suggestion: Pixel proposes a small change, the kid says yes, it builds.
+    await page.click('[data-testid=suggestions] button:has-text("Spooky music")');
     const pending = await page.waitForSelector('[data-testid=pending-edit]');
     expect(await pending.textContent()).toContain('Small change');
     await page.click('button:has-text("Yes, do it!")');
-    await page.waitForSelector('li:has-text("Version 3")', { timeout: 30_000 });
-    expect(await page.textContent('[data-testid=versions]')).toContain(
-      'Changed: make the music spooky',
+    await page.waitForSelector('[data-testid=change-done]', { timeout: 30_000 });
+    await page.click('a[aria-label="Back to the game"]');
+    expect(await page.textContent('[data-testid=current-version]')).toContain(
+      'Version 3 · Changed: Spooky music',
     );
 
-    await page.click('button:has-text("Go back to this one")');
-    await page.waitForSelector('li:has-text("Went back to version 2")');
+    await page.click('button:has-text("Undo")');
+    await page.waitForSelector('[data-testid=current-version]:has-text("Went back to version 2")');
 
+    // A big change becomes a new game that brings the hero along.
     await page.fill('#change', 'make it a racing game');
-    await page.click('button:has-text("Ask Pixel")');
-    await page.click('[data-testid=new-game-offer] button');
-    await page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
+    await page.click('button[aria-label="Ask Pixel"]');
+    const offer = await page.waitForSelector('[data-testid=new-game-offer]');
+    expect(await offer.textContent()).toContain('Bring these with you');
+    await page.click('button:has-text("Start the new game")');
+    await page.waitForURL(/\/games\/[0-9a-f-]{36}/);
     await page.waitForSelector('li:has-text("make it a racing game")');
 
     await page.goto(`${app.url}/games`);

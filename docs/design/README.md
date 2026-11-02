@@ -11,8 +11,8 @@ console (desktop, light).
 | 3   | I have what I need           | `/games/[id]` (ready)                                |
 | 4   | Building the sneak peek      | `/games/[id]` (building)                             |
 | 5   | Sneak peek ends              | `/games/[id]` (sneak peek)                           |
-| 6   | Launched game + small edits  | `/play/[id]`                                         |
-| 7   | Big change = new game        | `/play/[id]` (new-game offer)                        |
+| 6   | Launched game + small edits  | `/play/[id]` (+ `/play/[id]/game` full screen)       |
+| 7   | Big change = new game        | `/play/[id]/tweak` (new-game offer)                  |
 | 8   | Share with friends           | not built yet (needs friend codes + parent approval) |
 | 9   | Out of games: ask a grown-up | `/games/[id]` (launch allowance used)                |
 | 10  | Parent dashboard             | `/parent`                                            |

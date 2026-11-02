@@ -8,7 +8,7 @@ import type { GameSpec } from '@sparkplay/spec';
 import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
-import { EditPanel } from '@/components/edit-panel';
+import { TweakView } from '@/components/launched-view';
 import { openDb, type Db } from '@/db/client';
 import { conversations, games, safetyEvents } from '@/db/schema';
 import type { EditClassifier } from '@sparkplay/pixel';
@@ -154,31 +154,49 @@ describe('edits after launch', () => {
   });
 });
 
-describe('EditPanel', () => {
+describe('TweakView (screen 7)', () => {
+  const base = {
+    game: { id: 'g1', title: 'Star Quest' },
+    editsLeft: 4,
+    editsLimit: 5,
+    launchesLeft: 3,
+    messages: [{ from: 'kid' as const, text: 'add an owl' }],
+  };
+
   it('shows the kind of change and asks yes or no', () => {
     const html = renderToStaticMarkup(
-      <EditPanel
-        gameId="g1"
-        messages={[{ from: 'kid', text: 'add an owl' }]}
-        pending={{ category: 'extension', summary: 'enemies: added owl' }}
-      />,
+      <TweakView {...base} pending={{ category: 'extension', summary: 'enemies: added owl' }} />,
     );
+    expect(html).toContain('Tweaking Star Quest');
+    expect(html).toContain('4 of 5 edits left');
     expect(html).toContain('New stuff');
     expect(html).toContain('enemies: added owl');
     expect(html).toContain('Yes, do it!');
     expect(html).toContain('No thanks');
   });
 
-  it('offers to start a new game, and hides the chat while building', () => {
-    const offer = renderToStaticMarkup(
-      <EditPanel gameId="g1" messages={[]} newGameIdea="a racing game" />,
+  it('offers a new game that brings the hero along', () => {
+    const html = renderToStaticMarkup(
+      <TweakView
+        {...base}
+        newGame={{ idea: 'a racing game', carry: [{ label: 'Your dragon', color: '#5b8cff' }] }}
+      />,
     );
-    expect(offer).toContain('Start a new game');
-    expect(offer).toContain('value="a racing game"');
+    expect(html).toContain('Bring these with you');
+    expect(html).toContain('Your dragon');
+    expect(html).toContain('value="a racing game"');
+    expect(html).toContain('Keep tweaking this one');
+    expect(html).toContain('uses 1 of your 3 launches');
+  });
+
+  it('shows progress while building, then the new version', () => {
     const building = renderToStaticMarkup(
-      <EditPanel gameId="g1" messages={[]} activeBuild={{ id: 'b1', kind: 'edit' }} />,
+      <TweakView {...base} activeBuild={{ id: 'b1', kind: 'edit' }} />,
     );
     expect(building).toContain('data-testid="build-progress"');
     expect(building).not.toContain('name="message"');
+    expect(renderToStaticMarkup(<TweakView {...base} justBuilt />)).toContain(
+      'Play the new version',
+    );
   });
 });

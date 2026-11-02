@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
@@ -7,7 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner, requestBuild } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
-import { PlayView } from '@/components/play-view';
+import { LaunchedView } from '@/components/launched-view';
+import { tweakSuggestions } from './words';
+import type { GameSpec } from '@sparkplay/spec';
 import { bundleUrl } from '@/components/game-frame';
 import { openDb, type Db } from '@/db/client';
 import { builds, games } from '@/db/schema';
@@ -114,23 +116,47 @@ describe('versions and undo', () => {
   });
 });
 
-describe('PlayView', () => {
-  it('plays the current version and offers to go back to older ones', () => {
+describe('LaunchedView (screen 6)', () => {
+  it('play, tweak with suggestions and what is locked, undo to the version before', () => {
     const html = renderToStaticMarkup(
-      <PlayView
+      <LaunchedView
         game={{ id: 'g1', title: 'Star Quest' }}
-        bundleKey="g1/b2"
+        thumb={{ seed: 'g1', movement: 'flying' }}
+        launchedOn="Nov 2"
         versions={[
-          { id: 'v3', number: 3, label: 'Changed: more stars', createdAt: new Date() },
-          { id: 'v2', number: 2, label: 'Launched', createdAt: new Date() },
+          { id: 'v3', number: 3, label: 'Changed: more stars' },
+          { id: 'v2', number: 2, label: 'Launched' },
         ]}
+        editsLeft={4}
+        editsLimit={5}
+        locked="the dragon, tap to fly"
+        suggestions={['Spooky music', 'Add an owl']}
       />,
     );
-    expect(html).toMatch(/<iframe[^>]*sandbox="allow-scripts"/);
-    expect(html).toContain('/bundles/g1/b2/index.html');
-    expect(html).toContain('Playing now');
-    expect(html.match(/Go back to this one/g)).toHaveLength(1);
+    expect(html).toContain('href="/play/g1/game"');
+    expect(html).toContain('4 of 5 edits left');
+    expect(html).toContain('value="Spooky music"');
+    expect(html).toContain('Locked at launch: the dragon, tap to fly.');
+    expect(html).toContain('Version 3 · Changed: more stars');
+    expect(html).toContain('Undo');
     expect(html).toContain('value="v2"');
+  });
+
+  it('suggests small changes that fit the game', () => {
+    const suggestions = tweakSuggestions(
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, '../../../../packages/spec/examples/dragon-star-dash.json'),
+          'utf8',
+        ),
+      ) as GameSpec,
+    );
+    expect(suggestions).toEqual([
+      'Make the little dragon pink',
+      'Spooky music',
+      'Add an owl',
+      'Give me 5 lives',
+    ]);
   });
 
   it('can load games from a separate origin', () => {

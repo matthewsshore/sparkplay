@@ -68,7 +68,7 @@ export function devPixelModel(): TextModel {
       if (!last.includes('<spec_draft>'))
         return Promise.resolve(answer({ reply: 'Okay! What else?', patch: [], safety: 'ok' }));
       const draft = JSON.parse(lastTag(last, 'spec_draft') || '{}') as {
-        core?: { hero?: unknown; win?: unknown; movement?: { value?: string } };
+        core?: { hero?: unknown; win?: unknown; movement?: { value?: string }; goal?: unknown };
       };
       const said = lastTag(last, 'kid');
 
@@ -123,6 +123,38 @@ export function devPixelModel(): TextModel {
               { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
               { op: 'add', path: '/core/movement', value: assumed(movement) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
+            ],
+            safety: 'ok',
+          }),
+        );
+      }
+
+      // A hero carried over from another game, but no way to move yet.
+      if (!draft.core.movement) {
+        const moves: [RegExp, string][] = [
+          ...MOVEMENTS,
+          [/\b(fly|flying)\b/i, 'flying'],
+          [/\b(jump|jumping)\b/i, 'platformer'],
+          [/\b(run|running|racing|race)\b/i, 'auto-runner'],
+        ];
+        const movement = moves.find(([re]) => re.test(said))?.[1];
+        if (!movement)
+          return Promise.resolve(
+            answer({
+              reply: 'How should your hero move?',
+              choices: ['Fly', 'Jump', 'Run'],
+              patch: [],
+              safety: 'ok',
+            }),
+          );
+        return Promise.resolve(
+          answer({
+            reply: 'Cool! What should your hero collect?',
+            choices: ['Stars', 'Coins', 'Gems'],
+            patch: [
+              { op: 'add', path: '/core/movement', value: kid(movement) },
+              { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
+              { op: 'add', path: '/core/goal', value: assumed('explore and collect things') },
             ],
             safety: 'ok',
           }),
