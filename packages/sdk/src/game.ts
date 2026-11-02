@@ -1,4 +1,4 @@
-import * as Phaser from 'phaser';
+import Phaser from './phaser/vendor/phaser-sparkplay.js';
 import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';

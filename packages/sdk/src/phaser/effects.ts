@@ -2,7 +2,7 @@
  * Plays what the world emits each step: sounds (pack audio, or a short synthesized beep when a
  * slot has no file), looping music, and sparkle bursts. Output only; never affects the game.
  */
-import * as Phaser from 'phaser';
+import Phaser from './vendor/phaser-sparkplay.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import { hashString } from '../assets/placeholders.js';
 import type { WorldEvents } from '../runtime/world.js';

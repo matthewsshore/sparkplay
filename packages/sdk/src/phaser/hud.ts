@@ -3,7 +3,7 @@
  * game, fixed to the screen. What to show comes from `hudModel`; this file only draws it.
  * Icons are drawn shapes and text uses the system font, so nothing is downloaded.
  */
-import * as Phaser from 'phaser';
+import Phaser from './vendor/phaser-sparkplay.js';
 import type { HudModel } from '../hud/hud-model.js';
 
 const DEPTH = 10_000;

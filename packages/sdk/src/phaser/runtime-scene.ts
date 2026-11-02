@@ -5,7 +5,7 @@
  * Every image slot becomes a texture named `slot:<id>`: real art from the asset pack when
  * there is some, otherwise a placeholder shape (see `assets/placeholders.ts`).
  */
-import * as Phaser from 'phaser';
+import Phaser from './vendor/phaser-sparkplay.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import {
   BACKGROUND_TILE,

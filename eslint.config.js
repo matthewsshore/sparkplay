@@ -12,6 +12,12 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'assets-source/**',
+      // QA work folders and test copies of games.
+      '**/.qa/**',
+      'games/reference/.qa-test-*/**',
+      // Generated custom Phaser build and its build files.
+      'packages/sdk/src/phaser/vendor/**',
+      'packages/sdk/phaser-build/**',
     ],
   },
   js.configs.recommended,

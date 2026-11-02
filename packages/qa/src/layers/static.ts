@@ -15,8 +15,8 @@ import { GAME_LINT_RULES } from '../game-lint-rules.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
 
-/** Largest allowed game bundle (all JS, gzip). Revisit after the bundle-shrinking task. */
-export const BUNDLE_LIMIT_KB = 450;
+/** Largest allowed game bundle (all JS, gzip): games are ~242 KB with the custom Phaser build. */
+export const BUNDLE_LIMIT_KB = 300;
 /** Strings that only exist in the test API (must never ship). */
 const TEST_API_MARKERS = ['__spark', 'getInputLog'];
 
