@@ -195,10 +195,6 @@
   ],
   "hooks": [
     {
-      "on": "start",
-      "script": "resetStreak"
-    },
-    {
       "on": "life-lost",
       "script": "resetStreak"
     },

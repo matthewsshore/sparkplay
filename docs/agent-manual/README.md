@@ -103,37 +103,45 @@ Returns a `SparkGame`:
 A script is a plain function `(context) => void`, registered by name in `scripts` and called
 by the manifest's `hooks`. Timer callbacks get the same `context`.
 
-| Field / method              | Meaning                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------- |
-| `sceneId`                   | Id of the current scene                                                             |
-| `step`                      | Game steps since the game started (60 per game second)                              |
-| `time`                      | Game seconds since the game started                                                 |
-| `sceneTime`                 | Game seconds since this scene started                                               |
-| `rng.next()`                | Seeded random number from 0 (inclusive) to 1 (exclusive)                            |
-| `rng.range(min, max)`       | Seeded random number from `min` (inclusive) to `max` (exclusive)                    |
-| `rng.int(min, max)`         | Seeded random whole number, both ends inclusive                                     |
-| `timers.after(seconds, fn)` | Calls `fn(context)` once after `seconds` of game time; returns an id                |
-| `timers.every(seconds, fn)` | Calls `fn(context)` every `seconds` of game time; returns an id                     |
-| `timers.cancel(id)`         | Stops a timer                                                                       |
-| `input.isDown(action)`      | True while an input action (e.g. `"left"`) is held                                  |
-| `input.wasPressed(action)`  | True only on the step the action started being held                                 |
-| `input.pointer`             | `{ x, y }` where the finger or mouse is (screen pixels), or `null`                  |
-| `spawn(entity, x, y)`       | Creates a copy of a manifest entity centered at (`x`, `y`); returns id              |
-| `despawn(id)`               | Removes an entity                                                                   |
-| `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                                      |
-| `score`, `lives`, `status`  | Total score; lives left (or `null`); `playing`, `won` or `lost`                     |
-| `player`                    | A read-only copy of the player (`x`, `y`, `width`, `height`, `vx`, `vy`), or `null` |
-| `say(text, seconds?)`       | Shows a short message (1 to 80 characters, default 2.5 s)                           |
-| `playSound(slot)`           | Plays an `sfx` slot                                                                 |
-| `burst(x, y, color?)`       | A little burst of sparkles (default gold)                                           |
+| Field / method                  | Meaning                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `sceneId`                       | Id of the current scene                                                                      |
+| `step`                          | Game steps since the game started (60 per game second)                                       |
+| `time`                          | Game seconds since the game started                                                          |
+| `sceneTime`                     | Game seconds since this scene started                                                        |
+| `rng.next()`                    | Seeded random number from 0 (inclusive) to 1 (exclusive)                                     |
+| `rng.range(min, max)`           | Seeded random number from `min` (inclusive) to `max` (exclusive)                             |
+| `rng.int(min, max)`             | Seeded random whole number, both ends inclusive                                              |
+| `timers.after(seconds, fn)`     | Calls `fn(context)` once after `seconds` of game time; returns an id                         |
+| `timers.every(seconds, fn)`     | Calls `fn(context)` every `seconds` of game time; returns an id                              |
+| `timers.cancel(id)`             | Stops a timer                                                                                |
+| `input.isDown(action)`          | True while an input action (e.g. `"left"`) is held                                           |
+| `input.wasPressed(action)`      | True only on the step the action started being held                                          |
+| `input.pointer`                 | `{ x, y }` where the finger or mouse is (screen pixels), or `null`                           |
+| `spawn(entity, x, y)`           | Creates a copy of a manifest entity centered at (`x`, `y`); returns id                       |
+| `despawn(id)`                   | Removes an entity                                                                            |
+| `setVelocity(id, vx, vy)`       | Sets an entity's velocity in pixels per second                                               |
+| `score`, `lives`, `status`      | Total score; lives left (or `null`); `playing`, `won` or `lost`                              |
+| `player`                        | A read-only copy of the player (`x`, `y`, `width`, `height`, `vx`, `vy`), or `null`          |
+| `say(text, seconds?)`           | Shows a short message (1 to 80 characters, default 2.5 s)                                    |
+| `playSound(slot)`               | Plays an `sfx` slot                                                                          |
+| `burst(x, y, color?)`           | A little burst of sparkles (default gold)                                                    |
+| `event`                         | What the hook is about: `entity` (collected/defeated) or `a`/`b` (collide); `null` otherwise |
+| `entities(name?)`, `entity(id)` | Read-only copies of live entities (optionally one kind) or of one entity                     |
+| `setPosition(id, x, y)`         | Moves an entity                                                                              |
+| `addScore(n)`, `addLives(n)`    | Change score (never below 0) or lives (up to 10; 0 loses)                                    |
+| `win()`, `lose()`               | End the game for rules the blocks don't cover                                                |
+| `state`                         | The scripts' memory for this run (numbers, strings, true/false). Empty every play and replay |
+
+**Keep script memory in `context.state`**, never in module variables: those would survive
+"play again" and replays. Lint fails on top-level `let`/`var` in game code.
 
 Timers run on exact game steps, are cleared when the scene changes, and max out at 600
 seconds and 500 waiting at once.
 
 Every hook fires: `start` (scene start), `update` (every step), `every` (each `seconds`),
 `collide` (once when an `a` starts touching a `b`), `collect` (the player collects that
-entity), `life-lost`, `win` and `lose`. Scripts can't yet tell which entities were involved.
-More of the script API is coming.
+entity), `life-lost`, `win` and `lose`. Scripts see which entities were involved in `context.event`.
 
 ### Input
 
@@ -403,8 +411,8 @@ Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives. A good model fo
   - `rules`: `lives: 3` and a `collect` win of 50 stars. The HUD shows stars and hearts.
   - Stars only appear below y = 240, out of the way of the HUD.
 - `src/scripts.ts`: the kid's idea "the dragon sneezes rainbows when it gets 10 stars in a
-  row". The `collect` hook counts a streak; every 10th star it spawns a `rainbow` entity at
-  `context.player`, floats it up with `setVelocity` and removes it with `timers.after`. The
-  `start` and `life-lost` hooks reset the streak (so playing again starts from 0).
+  row". The `collect` hook counts a streak in `context.state`; every 10th star it spawns a
+  `rainbow` entity at `context.player`, floats it up with `setVelocity` and removes it with
+  `timers.after`. The `life-lost` hook resets the streak.
 - `src/dragon-star-dash.test.ts`: plays the game headless (`@sparkplay/sdk/headless`),
   including a bot that wins by flying with input only.

@@ -244,3 +244,4 @@ The report goes straight back to the coder agent.
 | 2026-11-02 | Tile maps (text grids) and seeded level generators (platform towers, obstacle courses) with gaps derived from the player's jump | Easier for the coder agent to write levels; generated levels are always reachable |
 | 2026-11-02 | Defeating enemies: `defeatable` (stomp from above and/or blaster shots) and a player `blaster` that auto-fires | No extra button for kids; makes `defeat` goals winnable |
 | 2026-11-02 | Sounds, sparkle bursts and music changes are world "events" the renderer drains each frame (outputs, not state); sfx slots without files beep; text only from the manifest (`intro`) or scripts (`say`) | Determinism unaffected; feedback with zero assets; no free text |
+| 2026-11-02 | Script memory lives in `context.state` (per run); lint bans top-level let/var in games | Play again and replays always start clean |

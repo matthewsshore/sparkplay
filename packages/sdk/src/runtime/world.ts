@@ -139,6 +139,8 @@ export interface WorldState {
   message: string | null;
   /** How many times each sfx slot has played this game (for QA). */
   sounds: Record<string, number>;
+  /** The scripts' own memory (`context.state`). */
+  scriptState: Record<string, number | string | boolean>;
   /** Copies collected in this scene, by entity name. */
   collected: Record<string, number>;
   /** Copies defeated in this scene, by entity name. */
@@ -219,6 +221,30 @@ export interface ScriptContext {
   playSound(slot: string): void;
   /** A little burst of sparkles at (`x`, `y`), in `#rrggbb` (default gold). */
   burst(x: number, y: number, color?: string): void;
+  /**
+   * What the current hook is about: `entity` (the one collected or defeated) for `collect`
+   * and `defeat`, `a` and `b` for `collide`; null for other hooks and timers.
+   */
+  readonly event: HookEvent | null;
+  /** Copies of the live entities, optionally only those made from manifest entity `name`. */
+  entities(name?: string): Readonly<EntityState>[];
+  /** A copy of one entity, or null if it is gone. */
+  entity(id: number): Readonly<EntityState> | null;
+  /** Moves an entity. Returns false if it doesn't exist. */
+  setPosition(id: number, x: number, y: number): boolean;
+  /** Adds (or with a negative number, takes away) points. The score never goes below 0. */
+  addScore(points: number): void;
+  /** Adds (or takes away) lives, up to 10. Taking the last one loses the game. */
+  addLives(lives: number): void;
+  /** Wins the game now (for rules the blocks don't cover). */
+  win(): void;
+  /** Loses the game now. */
+  lose(): void;
+  /**
+   * The scripts' own memory for this run: numbers, strings and true/false only. It starts
+   * empty every play and every replay, so keep state here, never in module variables.
+   */
+  readonly state: Record<string, number | string | boolean>;
   /** Total score so far. */
   readonly score: number;
   /** Lives left, or null if the game has no lives. */
@@ -227,6 +253,13 @@ export interface ScriptContext {
   readonly status: GameStatus;
   /** A copy of the player's entity (position, size, velocity), or null if not in the scene. */
   readonly player: Readonly<EntityState> | null;
+}
+
+/** What a hook is about (see `ScriptContext.event`). */
+export interface HookEvent {
+  entity?: Readonly<EntityState>;
+  a?: Readonly<EntityState>;
+  b?: Readonly<EntityState>;
 }
 
 /** A custom script function, registered by name and called from the manifest's `hooks`. */
@@ -291,6 +324,8 @@ export class World {
   /** Sounds and bursts from this step, for the renderer (output only, not game state). */
   private pendingEvents: WorldEvents = { sounds: [], bursts: [] };
   private soundCounts: Record<string, number> = {};
+  private currentEvent: HookEvent | null = null;
+  private readonly scriptState: Record<string, number | string | boolean> = {};
   /** Timed power-up effects: the step each one ends. */
   private effects = new Map<TimedEffect, number>();
   /** Spawner memory per entity id: when it next spawns, and the copies it made. */
@@ -735,8 +770,9 @@ export class World {
     this.emitSound(d?.sfx);
     this.emitBurst(entity, '#ff6b6b');
     for (const hook of this.manifest.hooks) {
-      if (hook.on === 'defeat' && hook.entity === entity.entity)
-        this.scripts[hook.script]!(this.context);
+      if (hook.on === 'defeat' && hook.entity === entity.entity) {
+        this.callScript(hook.script, { entity: { ...entity } });
+      }
     }
   }
 
@@ -956,7 +992,7 @@ export class World {
     this.emitBurst(entity, '#ffd43b');
     for (const hook of this.manifest.hooks) {
       if (hook.on === 'collect' && hook.entity === entity.entity) {
-        this.scripts[hook.script]!(this.context);
+        this.callScript(hook.script, { entity: { ...entity } });
       }
     }
     return true;
@@ -992,7 +1028,7 @@ export class World {
           if (b === a || b.entity !== hook.b || !overlaps(this.bodyOf(a), this.bodyOf(b))) continue;
           const key = `${index}:${a.id}:${b.id}`;
           now.add(key);
-          if (!this.contacts.has(key)) this.scripts[hook.script]!(this.context);
+          if (!this.contacts.has(key)) this.callScript(hook.script, { a: { ...a }, b: { ...b } });
         }
       }
     });
@@ -1026,6 +1062,17 @@ export class World {
     }
   }
 
+  /** Calls a script function with `event` as `context.event` while it runs. */
+  private callScript(name: string, event: HookEvent | null): void {
+    const previous = this.currentEvent;
+    this.currentEvent = event;
+    try {
+      this.scripts[name]!(this.context);
+    } finally {
+      this.currentEvent = previous;
+    }
+  }
+
   private end(status: 'won' | 'lost', reason: LoseReason | null): void {
     if (this.gameStatus !== 'playing') return;
     this.gameStatus = status;
@@ -1035,7 +1082,7 @@ export class World {
 
   private runEventHooks(on: EventHook['on']): void {
     for (const hook of this.manifest.hooks) {
-      if (hook.on === on) this.scripts[hook.script]!(this.context);
+      if (hook.on === on) this.callScript(hook.script, null);
     }
   }
 
@@ -1101,6 +1148,7 @@ export class World {
       grounded: this.mover.grounded,
       message: this.messageNow?.text ?? null,
       sounds: { ...this.soundCounts },
+      scriptState: { ...this.scriptState },
       powerUps: Object.fromEntries(
         [...this.activeEffects()].map((e) => [
           e,
@@ -1136,7 +1184,7 @@ export class World {
         const interval = secondsToSteps(hook.seconds);
         if (sceneSteps === 0 || sceneSteps % interval !== 0) continue;
       }
-      this.scripts[hook.script]!(this.context);
+      this.callScript(hook.script, null);
     }
   }
 
@@ -1207,6 +1255,49 @@ export class World {
         }
         world.emitSound(slot);
       },
+      get event() {
+        return world.currentEvent;
+      },
+      get state() {
+        return world.scriptState;
+      },
+      entities: (name) =>
+        world.entities
+          .filter((e) => name === undefined || e.entity === name)
+          .map((e) => ({ ...e })),
+      entity: (id) => {
+        const e = world.entities.find((x) => x.id === id);
+        return e ? { ...e } : null;
+      },
+      setPosition: (id, x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          throw new Error(
+            `setPosition: x and y must be numbers, got (${String(x)}, ${String(y)}).`,
+          );
+        }
+        const e = world.entities.find((x2) => x2.id === id);
+        if (!e) return false;
+        e.x = x;
+        e.y = y;
+        return true;
+      },
+      addScore: (points) => {
+        if (!Number.isInteger(points) || Math.abs(points) > 1000) {
+          throw new Error('addScore: points must be a whole number from -1000 to 1000.');
+        }
+        world.currentScore = Math.max(0, world.currentScore + points);
+      },
+      addLives: (lives) => {
+        if (!Number.isInteger(lives) || Math.abs(lives) > 10) {
+          throw new Error('addLives: lives must be a whole number from -10 to 10.');
+        }
+        if (world.livesLeft === null)
+          throw new Error('addLives: this game has no lives (set rules.lives).');
+        world.livesLeft = Math.min(MAX_LIVES, Math.max(0, world.livesLeft + lives));
+        if (world.livesLeft === 0) world.end('lost', 'out-of-lives');
+      },
+      win: () => world.end('won', null),
+      lose: () => world.end('lost', 'script'),
       burst: (x, y, color = '#ffd43b') => {
         if (!Number.isFinite(x) || !Number.isFinite(y))
           throw new Error('burst: x and y must be numbers.');

@@ -82,6 +82,12 @@ export const GAME_LINT_RULES: Linter.RulesRecord = {
       message: `${WHY} new Date() reads the real clock. Use context.time (game seconds).`,
     },
     {
+      selector:
+        "Program > VariableDeclaration[kind!='const'], Program > ExportNamedDeclaration > VariableDeclaration[kind!='const']",
+      message:
+        'Games must be deterministic: no top-level let/var (it survives play-again and replays). Keep script memory in context.state.',
+    },
+    {
       selector: "CallExpression[callee.name='Date']",
       message: `${WHY} Date() reads the real clock. Use context.time (game seconds).`,
     },

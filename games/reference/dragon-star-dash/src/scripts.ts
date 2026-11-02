@@ -10,18 +10,16 @@ export const STARS_PER_RAINBOW = 10;
 /** How long a rainbow floats before it disappears, in game seconds. */
 export const RAINBOW_SECONDS = 1.5;
 
-// Reset by the "start" hook, so playing again starts from 0.
-let streak = 0;
-
 export const scripts: Record<string, ScriptFn> = {
-  /** Hooked to "start" and "life-lost": the streak starts over. */
-  resetStreak: () => {
-    streak = 0;
+  /** Hooked to "life-lost": the streak starts over. (context.state starts empty each play.) */
+  resetStreak: (context) => {
+    context.state.streak = 0;
   },
 
   /** Hooked to collecting a star: every 10th star in a row, a rainbow puffs up from the dragon. */
   sneezeRainbow: (context) => {
-    streak++;
+    const streak = Number(context.state.streak ?? 0) + 1;
+    context.state.streak = streak;
     if (streak % STARS_PER_RAINBOW !== 0) return;
     const dragon = context.player;
     if (!dragon) return;

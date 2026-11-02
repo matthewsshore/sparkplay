@@ -42,6 +42,12 @@ describe('game lint rules', () => {
     expect(messages.join('\n')).toMatch(hint);
   });
 
+  it('bans top-level let/var (script memory goes in context.state)', () => {
+    expect(lint('let streak = 0;').join('\n')).toMatch(/context\.state/);
+    expect(lint('export var count = 1;').join('\n')).toMatch(/context\.state/);
+    expect(lint('export function f() { let x = 1; return x; }')).toEqual([]);
+  });
+
   it('allows the SDK equivalents', () => {
     const code = `
       export function onStart(context) {
