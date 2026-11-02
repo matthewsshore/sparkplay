@@ -5,6 +5,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+/** A labelled text input on grown-up pages. */
+export const GU_INPUT =
+  'min-h-target-sm w-full rounded-xl border-2 border-gu-line bg-white px-4 text-base text-gu-ink focus:border-gu-blue';
+
 export type GuButtonVariant = 'solid' | 'outline' | 'plain' | 'orange';
 
 const BUTTON: Record<GuButtonVariant, string> = {

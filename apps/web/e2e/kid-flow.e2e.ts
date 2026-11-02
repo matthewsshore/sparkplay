@@ -33,6 +33,8 @@ async function signUpFamily(page: Page, email: string, kid: string, age: string)
   await page.click('button:has-text("Sign in")');
   await page.check('input[name=consent]');
   await page.click('button:has-text("Continue")');
+  await page.waitForSelector('text=Needs your OK');
+  await page.goto(`${app.url}/parent/kids`);
   await page.fill('input[name=name]', kid);
   await page.selectOption('select[name=age]', age);
   await page.click('button:has-text("Add a kid")');
@@ -139,6 +141,7 @@ describe('grown-ups and admin', () => {
   it('a parent approves a launch, and an admin sees builds and safety events', async () => {
     const { context, page, errors } = await phone();
     await signUpFamily(page, 'approver@example.test', 'Dee', '10');
+    await page.goto(`${app.url}/parent`);
     await page.check('input[name=approve]');
     await page.click('button:has-text("Save")');
     await page.waitForSelector('input[name=approve]:checked');
@@ -161,11 +164,11 @@ describe('grown-ups and admin', () => {
     await page.waitForSelector('[data-testid=launch-waiting]');
 
     await page.goto(`${app.url}/parent`);
-    expect(await page.textContent('[data-testid=pending-launches]')).toContain(
+    expect(await page.textContent('[data-testid=needs-ok]')).toContain(
       'Dee wants to launch Carrot Quest',
     );
     await page.click('button:has-text("Approve")');
-    await page.click('a:has-text("Games")');
+    await page.click('a:has-text("Dee")');
     await page.waitForSelector('td:has-text("Launch")');
     // The launch build runs in the background; reload until it has worked.
     for (let i = 0; i < 20 && !(await page.textContent('main'))?.includes('Launched'); i++) {

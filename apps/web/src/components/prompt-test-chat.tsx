@@ -24,8 +24,8 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-card bg-surface p-5" data-testid="prompt-test">
-      <h2 className="font-display text-2xl font-semibold">Test chat</h2>
+    <section className="flex flex-col gap-4 rounded-gu bg-gu-card p-5" data-testid="prompt-test">
+      <h2 className="font-gu-display text-2xl font-semibold">Test chat</h2>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2">
           Kid&apos;s age
@@ -36,7 +36,7 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
               setState(null);
               setLast(null);
             }}
-            className="min-h-target rounded-button bg-night px-2"
+            className="min-h-target rounded-button bg-white px-2"
           >
             {[5, 6, 7, 8, 9, 10, 11, 12].map((a) => (
               <option key={a} value={a}>
@@ -50,7 +50,7 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
           <select
             value={model}
             onChange={(e) => setModel(e.target.value === 'real' ? 'real' : 'dev')}
-            className="min-h-target rounded-button bg-night px-2"
+            className="min-h-target rounded-button bg-white px-2"
           >
             <option value="dev">dev (ignores the prompt)</option>
             {keySet && <option value="real">Claude (costs money)</option>}
@@ -62,7 +62,7 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
             setState(null);
             setLast(null);
           }}
-          className="min-h-target rounded-button px-3 hover:bg-surface-raised"
+          className="min-h-target rounded-button px-3 hover:bg-gu-soft"
         >
           Start over
         </button>
@@ -71,14 +71,14 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
         {(state?.messages ?? []).map((m, i) => (
           <li
             key={i}
-            className={`max-w-[85%] rounded-card px-4 py-2 ${m.from === 'pixel' ? 'self-start bg-surface-raised' : 'self-end bg-sky text-on-sky'}`}
+            className={`max-w-[85%] rounded-gu px-4 py-2 ${m.from === 'pixel' ? 'self-start bg-gu-soft' : 'self-end bg-gu-blue text-white'}`}
           >
             {m.text}
           </li>
         ))}
       </ol>
       {last && (
-        <p className="text-sm text-ink-muted" data-testid="test-status">
+        <p className="text-sm text-gu-muted" data-testid="test-status">
           {last.error ??
             `${last.ready ? 'Ready to build' : `Missing: ${last.missing.join(', ') || '-'}`} · safety: ${last.safety ?? 'ok'}`}
         </p>
@@ -95,7 +95,7 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Type as the kid…"
           aria-label="Message as the kid"
-          className="min-h-target flex-1 rounded-button border-2 border-surface-raised bg-night px-3"
+          className="min-h-target flex-1 rounded-button border-2 border-gu-line bg-white px-3"
         />
         <button
           disabled={pending}
@@ -106,8 +106,8 @@ export function PromptTestChat({ versionId, keySet }: { versionId: string; keySe
       </form>
       {state && (
         <details>
-          <summary className="cursor-pointer text-ink-muted">Spec draft (JSON)</summary>
-          <pre className="mt-2 max-h-80 overflow-auto rounded-card bg-night p-3 text-xs">
+          <summary className="cursor-pointer text-gu-muted">Spec draft (JSON)</summary>
+          <pre className="mt-2 max-h-80 overflow-auto rounded-gu bg-white p-3 text-xs">
             {JSON.stringify(state.draft, null, 2)}
           </pre>
         </details>

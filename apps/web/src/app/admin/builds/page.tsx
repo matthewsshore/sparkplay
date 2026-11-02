@@ -15,14 +15,14 @@ export default async function AdminBuilds({
   const rows = await recentBuilds(await getDb(), { ...(filter && { status: filter }) });
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">Builds</h1>
+      <h1 className="font-gu-display text-3xl font-bold">Builds</h1>
       <nav className="flex flex-wrap gap-2" aria-label="Filter builds">
         {[undefined, ...STATUSES].map((s) => (
           <Link
             key={s ?? 'all'}
             href={s ? `/admin/builds?status=${s}` : '/admin/builds'}
             className={`flex min-h-target items-center rounded-button px-4 ${
-              s === filter ? 'bg-spark text-on-spark' : 'bg-surface hover:bg-surface-raised'
+              s === filter ? 'bg-gu-blue text-white' : 'bg-gu-card hover:bg-gu-soft'
             }`}
           >
             {s ?? 'all'}
@@ -30,7 +30,7 @@ export default async function AdminBuilds({
         ))}
       </nav>
       <table className="w-full text-left">
-        <thead className="text-ink-muted">
+        <thead className="text-gu-muted">
           <tr>
             <th className="py-2">When</th>
             <th className="py-2">Game</th>
@@ -42,15 +42,15 @@ export default async function AdminBuilds({
         </thead>
         <tbody>
           {rows.map(({ build, gameTitle }) => (
-            <tr key={build.id} className="border-t border-surface-raised">
+            <tr key={build.id} className="border-t border-gu-line">
               <td className="py-2">{time.format(build.createdAt)}</td>
               <td className="py-2">
-                <Link href={`/admin/builds/${build.id}`} className="text-sky hover:underline">
+                <Link href={`/admin/builds/${build.id}`} className="text-gu-blue hover:underline">
                   {gameTitle}
                 </Link>
               </td>
               <td className="py-2">{build.kind}</td>
-              <td className={`py-2 ${build.status === 'failed' ? 'text-coral' : ''}`}>
+              <td className={`py-2 ${build.status === 'failed' ? 'text-gu-red' : ''}`}>
                 {build.status}
               </td>
               <td className="py-2 text-right">{build.attempts}</td>
@@ -59,7 +59,7 @@ export default async function AdminBuilds({
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && <p className="text-ink-muted">No builds.</p>}
+      {rows.length === 0 && <p className="text-gu-muted">No builds.</p>}
     </main>
   );
 }

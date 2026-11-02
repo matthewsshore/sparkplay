@@ -5,7 +5,7 @@ import { getDb } from '@/db/client';
 import { savePromptAction } from '../actions';
 
 const AREA =
-  'w-full rounded-card border-2 border-surface-raised bg-night p-3 font-mono text-sm text-ink focus:border-sky';
+  'w-full rounded-gu border-2 border-gu-line bg-white p-3 font-mono text-sm text-gu-ink focus:border-gu-blue';
 
 export default async function NewPromptVersion({
   searchParams,
@@ -17,7 +17,7 @@ export default async function NewPromptVersion({
   const prompt = base ? asPixelPrompt(base.prompt) : DEFAULT_PIXEL_PROMPT;
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">
+      <h1 className="font-gu-display text-3xl font-bold">
         New Pixel prompt {base ? `(from v${base.number})` : '(from the built-in prompt)'}
       </h1>
       <ErrorNote error={error} />
@@ -28,7 +28,7 @@ export default async function NewPromptVersion({
         </label>
         <label className="flex flex-col gap-2">
           <span className="font-semibold">Template</span>
-          <span className="text-sm text-ink-muted">
+          <span className="text-sm text-gu-muted">
             Placeholders: <code>{'{{tone}}'}</code> (the age band&apos;s tone),{' '}
             <code>{'{{capabilities}}'}</code> (what can be built, generated from the spec schema),{' '}
             <code>{'{{safety}}'}</code> (the safety rules below). Keep the JSON answer format, or
@@ -55,7 +55,7 @@ export default async function NewPromptVersion({
           <textarea name="safety" rows={8} defaultValue={prompt.safety} className={AREA} />
         </label>
         <div>
-          <button className="min-h-target rounded-button bg-spark px-6 font-semibold text-on-spark">
+          <button className="min-h-target-sm rounded-full bg-gu-blue px-6 font-extrabold text-white hover:bg-gu-blue-dark">
             Save as new version
           </button>
         </div>

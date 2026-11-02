@@ -2,9 +2,9 @@
  * The admin view's data: builds and failures, QA reports, AI cost per kind of build, and safety
  * events waiting for review. Read-only except marking safety events reviewed.
  */
-import { and, count, desc, eq, isNull, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNotNull, isNull, sql, sum } from 'drizzle-orm';
 import type { Db } from '@/db/client';
-import { builds, conversations, games, kids, safetyEvents } from '@/db/schema';
+import { builds, conversations, games, kids, parents, safetyEvents } from '@/db/schema';
 
 /** Admins: emails in `SPARKPLAY_ADMIN_EMAILS`. In dev with no list set, any signed-in parent. */
 export function isAdmin(
@@ -185,4 +185,55 @@ export async function pixelChatCost(
   const n = row?.n ?? 0;
   const totalUsd = row?.total ?? 0;
   return { conversations: n, totalUsd, perConversationUsd: n > 0 ? totalUsd / n : 0 };
+}
+
+export interface Kpis {
+  activeFamilies: number;
+  gamesLaunched: number;
+  sneakPeeksBuilt: number;
+  /** Builds that passed QA on the first attempt, of all finished builds (0..1; null if none). */
+  firstTryRate: number | null;
+  /** AI cost of everything built for launched games (sneak peeks included), per launched game. */
+  costPerLaunch: number | null;
+}
+
+/** The admin overview's tiles, for activity since `since` (all time without it). */
+export async function kpis(db: Db, since?: Date): Promise<Kpis> {
+  const inRange = since ? gte(builds.createdAt, since) : undefined;
+  const [families] = await db
+    .select({ n: count() })
+    .from(parents)
+    .where(isNotNull(parents.consentAt));
+  const [b] = await db
+    .select({
+      launches: sql<number>`count(*) filter (where ${builds.kind} = 'launch' and ${builds.status} = 'passed')::int`,
+      peeks: sql<number>`count(*) filter (where ${builds.kind} = 'sneak-peek' and ${builds.status} = 'passed')::int`,
+      finished: sql<number>`count(*) filter (where ${builds.status} in ('passed', 'failed'))::int`,
+      firstTry: sql<number>`count(*) filter (where ${builds.status} = 'passed' and ${builds.attempts} <= 1)::int`,
+    })
+    .from(builds)
+    .where(inRange);
+  const [launchedCost] = await db
+    .select({
+      games: sql<number>`count(distinct ${builds.gameId})::int`,
+      total: sum(builds.costUsd).mapWith(Number),
+    })
+    .from(builds)
+    .innerJoin(games, eq(games.id, builds.gameId))
+    .where(and(eq(games.status, 'launched'), inRange));
+  return {
+    activeFamilies: families?.n ?? 0,
+    gamesLaunched: b?.launches ?? 0,
+    sneakPeeksBuilt: b?.peeks ?? 0,
+    firstTryRate: b && b.finished > 0 ? b.firstTry / b.finished : null,
+    costPerLaunch:
+      launchedCost && launchedCost.games > 0
+        ? (launchedCost.total ?? 0) / launchedCost.games
+        : null,
+  };
+}
+
+/** The moment `days` days ago (for "last 7 days" style ranges). */
+export function daysAgo(days: number, now: Date = new Date()): Date {
+  return new Date(now.getTime() - days * 86_400_000);
 }

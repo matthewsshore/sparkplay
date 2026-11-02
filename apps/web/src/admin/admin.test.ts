@@ -6,6 +6,8 @@ import { openDb, type Db } from '@/db/client';
 import { builds, games, kids, parents, safetyEvents } from '@/db/schema';
 import {
   costByKind,
+  daysAgo,
+  kpis,
   getBuild,
   isAdmin,
   markReviewed,
@@ -142,5 +144,21 @@ describe('admin data', () => {
       activeBuilds: 0,
       failedBuilds: 1,
     });
+  });
+
+  it('KPI tiles: families, launches, first-try rate and cost per launched game', async () => {
+    const all = await kpis(db);
+    expect(all.gamesLaunched).toBe(1);
+    expect(all.sneakPeeksBuilt).toBe(1);
+    // 3 finished builds: the passed sneak peek (1 attempt) is the only first-try pass.
+    expect(all.firstTryRate).toBeCloseTo(1 / 3);
+    // The launched game's builds cost 0.4 + 0.6 + 1.5.
+    expect(all.costPerLaunch).toBeCloseTo(2.5);
+    expect(all.activeFamilies).toBe(0);
+    const future = await kpis(db, new Date(Date.now() + 86_400_000));
+    expect(future).toMatchObject({ gamesLaunched: 0, firstTryRate: null, costPerLaunch: null });
+    expect(daysAgo(7, new Date('2026-11-08T00:00:00Z')).toISOString()).toBe(
+      '2026-11-01T00:00:00.000Z',
+    );
   });
 });

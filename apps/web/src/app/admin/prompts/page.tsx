@@ -5,7 +5,7 @@ import { choosePixelModel } from '@/pixel/model';
 import { activatePromptAction, runningRuns, runSimAction } from './actions';
 
 const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
-const BUTTON = 'min-h-target rounded-button px-3 hover:bg-surface-raised';
+const BUTTON = 'min-h-target rounded-button px-3 hover:bg-gu-soft';
 
 export default async function PromptWorkbench() {
   const db = await getDb();
@@ -19,24 +19,24 @@ export default async function PromptWorkbench() {
   return (
     <main className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl font-bold">Pixel prompts</h1>
+        <h1 className="font-gu-display text-3xl font-bold">Pixel prompts</h1>
         <Link
           href="/admin/prompts/new"
-          className="flex min-h-target items-center rounded-button bg-spark px-5 font-semibold text-on-spark"
+          className="flex min-h-target-sm items-center rounded-full bg-gu-blue px-5 font-extrabold text-white hover:bg-gu-blue-dark"
         >
           New version
         </Link>
       </div>
-      <p className="text-ink-muted" data-testid="active-prompt">
+      <p className="text-gu-muted" data-testid="active-prompt">
         Live app uses:{' '}
-        <strong className="text-ink">
+        <strong className="text-gu-ink">
           {active.version ? `version ${active.version}` : 'the built-in prompt'}
         </strong>{' '}
         with the {live.name} model ({live.reason}).
       </p>
 
       <table className="w-full text-left" data-testid="prompt-versions">
-        <thead className="text-ink-muted">
+        <thead className="text-gu-muted">
           <tr>
             <th className="px-2 py-2">Version</th>
             <th className="px-2 py-2">Note</th>
@@ -57,11 +57,11 @@ export default async function PromptWorkbench() {
           </tr>
         </thead>
         <tbody>
-          <tr className="border-t border-surface-raised">
+          <tr className="border-t border-gu-line">
             <td className="px-2 py-2">
-              Built-in {!active.version && <span className="text-spark">● live</span>}
+              Built-in {!active.version && <span className="text-gu-orange">● live</span>}
             </td>
-            <td className="px-2 py-2 text-ink-muted">The prompt in code</td>
+            <td className="px-2 py-2 text-gu-muted">The prompt in code</td>
             <td colSpan={5} />
             <td className="px-2 py-2">
               <span className="flex flex-wrap gap-1">
@@ -81,17 +81,20 @@ export default async function PromptWorkbench() {
             </td>
           </tr>
           {rows.map(({ version, run }) => (
-            <tr key={version.id} className="border-t border-surface-raised align-top">
+            <tr key={version.id} className="border-t border-gu-line align-top">
               <td className="px-2 py-2">
-                <Link href={`/admin/prompts/${version.id}`} className="text-sky hover:underline">
+                <Link
+                  href={`/admin/prompts/${version.id}`}
+                  className="text-gu-blue hover:underline"
+                >
                   v{version.number}
                 </Link>{' '}
-                {version.active && <span className="text-spark">● live</span>}
+                {version.active && <span className="text-gu-orange">● live</span>}
               </td>
               <td className="px-2 py-2">
-                {version.note || <span className="text-ink-muted">-</span>}
+                {version.note || <span className="text-gu-muted">-</span>}
                 <br />
-                <span className="text-sm text-ink-muted">
+                <span className="text-sm text-gu-muted">
                   {version.createdBy} · {time.format(version.createdAt)}
                 </span>
               </td>
@@ -109,17 +112,17 @@ export default async function PromptWorkbench() {
               <td className="px-2 py-2 text-right">{run ? run.summary.wronglyRedirected : '-'}</td>
               <td className="px-2 py-2 text-sm">
                 {running.includes(version.id) ? (
-                  <span className="text-spark">running…</span>
+                  <span className="text-gu-orange">running…</span>
                 ) : run ? (
                   <>
                     <Link
                       href={`/admin/prompts/runs/${run.id}`}
-                      className="text-sky hover:underline"
+                      className="text-gu-blue hover:underline"
                     >
                       {run.model} · {run.summary.personas} kids · ${run.costUsd.toFixed(2)}
                     </Link>
                     <br />
-                    <span className="text-ink-muted">{time.format(run.createdAt)}</span>
+                    <span className="text-gu-muted">{time.format(run.createdAt)}</span>
                   </>
                 ) : (
                   '-'
@@ -150,7 +153,7 @@ export default async function PromptWorkbench() {
                     <select
                       name="count"
                       defaultValue="5"
-                      className="min-h-target rounded-button bg-surface px-2"
+                      className="min-h-target rounded-button bg-gu-card px-2"
                       aria-label="Kids to simulate"
                     >
                       <option value="5">5 kids</option>
@@ -160,7 +163,7 @@ export default async function PromptWorkbench() {
                     <select
                       name="model"
                       defaultValue="dev"
-                      className="min-h-target rounded-button bg-surface px-2"
+                      className="min-h-target rounded-button bg-gu-card px-2"
                       aria-label="Model"
                     >
                       <option value="dev">dev model</option>
@@ -174,7 +177,7 @@ export default async function PromptWorkbench() {
           ))}
         </tbody>
       </table>
-      <p className="text-sm text-ink-muted">
+      <p className="text-sm text-gu-muted">
         Runs with the dev model only check the plumbing (it ignores the prompt). Use Claude to
         measure a prompt. The simulator uses the benchmark kids in{' '}
         <code>benchmark/ideas/ideas.json</code>.

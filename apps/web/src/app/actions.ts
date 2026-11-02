@@ -45,8 +45,8 @@ export async function addKidAction(form: FormData) {
     name: text(form, 'name'),
     age: text(form, 'age'),
   });
-  if (result.error) fail('/parent', result.error);
-  redirect('/parent');
+  if (result.error) fail('/parent/kids', result.error);
+  redirect('/parent/kids');
 }
 
 export async function removeKidAction(form: FormData) {
@@ -57,7 +57,7 @@ export async function removeKidAction(form: FormData) {
   const playing = await auth.kid();
   await removeKid(await getDb(), parent.id, kidId);
   if (playing?.id === kidId) auth.clearKid();
-  redirect('/parent');
+  redirect('/parent/kids');
 }
 
 export async function pickKidAction(form: FormData) {
