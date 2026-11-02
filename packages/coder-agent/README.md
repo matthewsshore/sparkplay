@@ -9,7 +9,7 @@ a small `src/scripts.ts`.
   thinking, effort `high`, and server-side refusal fallbacks (`fallbacks: "default"`).
   Credentials come from the environment (`ANTHROPIC_API_KEY` or an `ant auth login` profile);
   never commit a key. Tests use `FakeModelClient`.
-- **Answer format:** a ```` ```json ```` block (the manifest) and an optional ```` ```ts ````
+- **Answer format:** a ` ```json ` block (the manifest) and an optional ` ```ts `
   block (scripts). Invalid manifests go back to the model with the readable validation errors
   (up to 2 fix rounds).
 - **Output:** `writeGame()` writes a runnable game folder from the blank template into
