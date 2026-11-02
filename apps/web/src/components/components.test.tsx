@@ -69,11 +69,8 @@ describe('HomeView', () => {
     expect(html).toContain('add you in the Grown-ups area');
   });
 
-  it('greets the picked kid and offers to make a game or see their games', () => {
+  it('offers to switch player when a kid is picked', () => {
     const html = renderToStaticMarkup(<HomeView signedIn kids={[]} kid={kids[0]} />);
-    expect(html).toContain('Hi Ari!');
-    expect(html).toContain('Make a game');
-    expect(html).toContain('href="/games"');
     expect(html).toContain('Switch player');
   });
 });

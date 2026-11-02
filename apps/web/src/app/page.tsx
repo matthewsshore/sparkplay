@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { getAuth } from '@/auth/server';
 import { HomeView } from '@/components/home-view';
 import { getDb } from '@/db/client';
@@ -10,6 +11,7 @@ export default async function Home() {
   const auth = await getAuth();
   const parent = await auth.parent();
   const kid = parent ? await auth.kid() : undefined;
+  if (kid) redirect('/games');
   const kids = parent && !kid ? await listKids(await getDb(), parent.id) : [];
   return <HomeView signedIn={!!parent} kids={kids} kid={kid} />;
 }

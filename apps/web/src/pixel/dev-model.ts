@@ -68,7 +68,7 @@ export function devPixelModel(): TextModel {
       if (!last.includes('<spec_draft>'))
         return Promise.resolve(answer({ reply: 'Okay! What else?', patch: [], safety: 'ok' }));
       const draft = JSON.parse(lastTag(last, 'spec_draft') || '{}') as {
-        core?: { hero?: unknown; win?: unknown };
+        core?: { hero?: unknown; win?: unknown; movement?: { value?: string } };
       };
       const said = lastTag(last, 'kid');
 
@@ -77,18 +77,47 @@ export function devPixelModel(): TextModel {
           answer({
             reply:
               "Let's keep it friendly! How about your hero zaps things with bubbles instead? What should they collect?",
+            choices: ['Bubbles', 'Stars'],
             patch: [],
             safety: 'redirect',
             safetyNote: 'Violent words; offered a gentle version.',
           }),
         );
 
+      // "a flying game": how the hero moves, then ask who the hero is.
+      const gameType = /^an?\s+(flying|jumping|racing|running)\s+game\b/i.exec(said.trim());
+      if (!draft.core?.hero && !draft.core?.movement && gameType) {
+        const types: Record<string, string> = {
+          flying: 'flying',
+          jumping: 'platformer',
+          racing: 'auto-runner',
+          running: 'auto-runner',
+        };
+        const movement = types[gameType[1]!.toLowerCase()] ?? 'top-down';
+        return Promise.resolve(
+          answer({
+            reply: 'Fun! Who is the hero?',
+            choices:
+              movement === 'flying'
+                ? ['A dragon', 'A bird', 'A rocket']
+                : ['A bunny', 'A robot', 'A cat'],
+            patch: [
+              { op: 'add', path: '/core/movement', value: kid(movement) },
+              { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
+            ],
+            safety: 'ok',
+          }),
+        );
+      }
+
       if (!draft.core?.hero) {
-        const movement = MOVEMENTS.find(([re]) => re.test(said))?.[1] ?? 'top-down';
+        const movement =
+          draft.core?.movement?.value ?? MOVEMENTS.find(([re]) => re.test(said))?.[1] ?? 'top-down';
         const role = said.slice(0, 190) || 'a brave little hero';
         return Promise.resolve(
           answer({
             reply: `Ooh, I love it! What should your hero collect?`,
+            choices: ['Stars', 'Coins', 'Gems'],
             patch: [
               { op: 'add', path: '/core/hero', value: { role: kid(role) } },
               { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },

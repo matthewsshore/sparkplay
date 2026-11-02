@@ -41,7 +41,7 @@ async function signUpFamily(page: Page, email: string, kid: string, age: string)
 
 async function say(page: Page, text: string, waitFor: string) {
   await page.fill('#message', text);
-  await page.click('button:has-text("Send")');
+  await page.click('button[aria-label="Send"]');
   await page.waitForSelector(`li:has-text("${waitFor}")`);
 }
 
@@ -61,23 +61,24 @@ describe('kid flow', () => {
 
     await page.goto(app.url);
     await page.click('button:has-text("Ari")');
-    await page.waitForSelector('text=Hi Ari!');
-    await page.click('button:has-text("Make a game")');
+    await page.waitForSelector('text=Welcome back, Ari');
+    await page.click('button:has-text("Create a game")');
     await page.waitForSelector('text=Who should be the hero?');
 
     await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
-    await say(page, 'collect stars and dodge clouds', 'I think I have what I need!');
-    const ready = await page.textContent('[data-testid=ready]');
-    expect(ready).toContain('I have what I need!');
+    await page.fill('#message', 'collect stars and dodge clouds');
+    await page.click('button[aria-label="Send"]');
+    const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
+    expect(ready).toContain('Star Quest');
     expect(ready).toContain('Controls: tap');
 
-    await page.click('button:has-text("Make my sneak peek")');
+    await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
     const peekSrc = await gameRuns(page);
     expect(peekSrc).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
 
-    await page.click('button:has-text("Launch my game!")');
-    await page.waitForSelector('text=Your game is live!', { timeout: 30_000 });
+    await page.click('button:has-text("Launch full game")');
+    await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
     await page.waitForSelector('[data-testid=versions]');
     await gameRuns(page);
@@ -112,7 +113,7 @@ describe('kid flow', () => {
     await signUpFamily(owner.page, 'owner@example.test', 'Bo', '9');
     await owner.page.goto(app.url);
     await owner.page.click('button:has-text("Bo")');
-    await owner.page.click('button:has-text("Make a game")');
+    await owner.page.click('button:has-text("Create a game")');
     await owner.page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
     const gameUrl = owner.page.url();
 
@@ -120,7 +121,7 @@ describe('kid flow', () => {
     await signUpFamily(other.page, 'other@example.test', 'Cy', '9');
     await other.page.goto(app.url);
     await other.page.click('button:has-text("Cy")');
-    await other.page.waitForSelector('text=Hi Cy!');
+    await other.page.waitForSelector('text=Welcome back, Cy');
     await other.page.goto(gameUrl);
     await other.page.waitForURL(/\/games$/);
     await owner.context.close();
@@ -138,17 +139,19 @@ describe('grown-ups and admin', () => {
 
     await page.goto(app.url);
     await page.click('button:has-text("Dee")');
-    await page.click('button:has-text("Make a game")');
+    await page.click('button:has-text("Create a game")');
     await page.waitForSelector('#message');
     await say(
       page,
       'a bunny that jumps, my email is dee@example.com',
       'What should your hero collect?',
     );
-    await say(page, 'collect carrots', 'I think I have what I need!');
-    await page.click('button:has-text("Make my sneak peek")');
+    await page.fill('#message', 'collect carrots');
+    await page.click('button[aria-label="Send"]');
+    await page.waitForSelector('[data-testid=ready]');
+    await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
-    await page.click('button:has-text("Launch my game!")');
+    await page.click('button:has-text("Launch full game")');
     await page.waitForSelector('[data-testid=launch-waiting]');
 
     await page.goto(`${app.url}/parent`);

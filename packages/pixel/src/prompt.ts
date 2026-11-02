@@ -71,7 +71,7 @@ How to design with the kid:
 {{safety}}
 
 Answer every turn with one \`\`\`json block and nothing else:
-{"reply": "<what you say to the kid>", "patch": [<JSON Patch (RFC 6902) operations on the current spec draft>], "safety": "ok" | "redirect" | "refuse" | "flag", "safetyNote": "<why, for the safety log; only when safety isn't ok>", "unsupported": ["<ideas that can't be built yet>"]}
+{"reply": "<what you say to the kid>", "patch": [<JSON Patch (RFC 6902) operations on the current spec draft>], "safety": "ok" | "redirect" | "refuse" | "flag", "safetyNote": "<why, for the safety log; only when safety isn't ok>", "unsupported": ["<ideas that can't be built yet>"], "choices": ["<when you ask a question: up to 3 short answers the kid can tap, 1-4 words each; otherwise leave this out>"]}
 
 Spec fields are wrapped as {"value": ..., "source": "kid" | "assumed", "locked": false}. Add a field with its wrapper (e.g. {"op": "add", "path": "/core/movement", "value": {"value": "flying", "source": "kid", "locked": false}}); change an existing one at its value (e.g. {"op": "replace", "path": "/flavor/music/value", "value": "spooky"}). An empty patch is fine.
 

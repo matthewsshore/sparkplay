@@ -188,7 +188,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Design system: kid (dark) and grown-up (light) tokens, Fredoka + Nunito for grown-ups, shared components (buttons, cards, chips, badges, progress bars, bottom nav, avatars), game thumbnails drawn from the spec.
 - [x] Allowances: launches per kid per month, sneak peeks per game, edits per game (settings in one place); "ask a grown-up" requests in the parent's queue; parents can allow more (billing stub).
   - `apps/web/src/kid/allowances.ts` (`LIMITS`: 5 launches/month, 3 sneak peeks/game, 5 edits/game, +3 per grant); failed builds don't count; `allowance_requests` (one pending per kid). UI comes with the screens
-- [ ] Kid screens 1–5 and 9: My Games, Design with Pixel (game plan chips, tap-to-answer choices from Pixel), I have what I need, Building, Sneak peek ends, Out of launches.
+- [x] Kid screens 1–5 and 9: My Games, Design with Pixel (game plan chips, tap-to-answer choices from Pixel), I have what I need, Building, Sneak peek ends, Out of launches.
+  - `/games` (welcome, launches left, create card, thumbnails), `/games/new` (starter ideas), `/games/[id]` states in `components/game-view.tsx`; Pixel returns up to 3 tap-to-answer `choices`; `planSummary` in `@sparkplay/pixel` drives the plan chips and ready card. Checked in a browser at phone size against the mocks
 - [ ] Kid screens 6–7: launched game with "Tweak your game", undo, the new-game offer that carries characters over.
 - [ ] Parent dashboard (screen 10): needs-your-OK queue, kid cards with allowance use, recent games, controls, safety check.
 - [ ] Admin console (screen 11): sidebar layout, KPI tiles, moderation queue, builds and AI cost.

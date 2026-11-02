@@ -10,7 +10,7 @@ import { Icon, type IconName } from '../icon';
 export function KidShell({ children, nav }: { children: ReactNode; nav?: NavTab }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-night">
-      <div className="flex flex-1 flex-col">{children}</div>
+      <main className="flex flex-1 flex-col">{children}</main>
       {nav && <BottomNav active={nav} />}
     </div>
   );
@@ -18,17 +18,17 @@ export function KidShell({ children, nav }: { children: ReactNode; nav?: NavTab 
 
 export type NavTab = 'games' | 'create' | 'friends';
 
+// Friends joins when sharing exists (docs/design screen 8).
 const TABS: { tab: NavTab; label: string; icon: IconName; href: string }[] = [
   { tab: 'games', label: 'Games', icon: 'games', href: '/games' },
   { tab: 'create', label: 'Create', icon: 'create', href: '/games/new' },
-  { tab: 'friends', label: 'Friends', icon: 'friends', href: '/friends' },
 ];
 
 export function BottomNav({ active }: { active: NavTab }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky bottom-0 grid grid-cols-3 border-t border-line bg-bar pb-[env(safe-area-inset-bottom)]"
+      className="sticky bottom-0 grid grid-cols-2 border-t border-line bg-bar pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map((t) => (
         <Link

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
+import { planSummary } from '@sparkplay/pixel';
 import { GameView } from '@/components/game-view';
 import { openDb, type Db } from '@/db/client';
 import { games } from '@/db/schema';
@@ -101,14 +102,22 @@ describe('launch approvals', () => {
       <GameView
         game={{ id: 'g', title: 'Star Quest', status: 'sneak-peek' }}
         messages={[]}
+        plan={planSummary({ specVersion: 1, core: {}, flavor: {}, notes: [] })}
         ready
-        assumptions={[]}
+        thumb={{ seed: 'g' }}
         sneakPeekKey="g/b"
         launchWaiting
+        allowance={{
+          sneakPeeksLeft: 2,
+          launchesLeft: 4,
+          launchLimit: 5,
+          asked: false,
+          resetsOn: 'December 1',
+        }}
       />,
     );
     expect(html).toContain('Waiting for a grown-up to say OK!');
-    expect(html).not.toContain('Launch my game!');
+    expect(html).not.toContain('Launch full game');
   });
 });
 

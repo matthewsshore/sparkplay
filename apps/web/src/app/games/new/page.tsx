@@ -1,0 +1,50 @@
+import type { Metadata } from 'next';
+import { KidButton } from '@/components/kid-button';
+import { KidShell, PixelAvatar } from '@/components/kid/ui';
+import { requireKid } from '@/kid/server';
+import { createGameAction } from '../actions';
+
+export const metadata: Metadata = { title: 'Create · Sparkplay' };
+export const dynamic = 'force-dynamic';
+
+/** Starter ideas a kid can tap instead of typing (each starts a game with Pixel). */
+const STARTERS = [
+  { idea: 'a dragon that flies and collects stars', label: 'Flying dragon' },
+  { idea: 'a bunny that jumps over rocks', label: 'Jumping bunny' },
+  { idea: 'a robot running through a city', label: 'Running robot' },
+  { idea: 'a cat in a garden dodging broccoli', label: 'Garden cat' },
+];
+
+export default async function CreatePage() {
+  const kid = await requireKid();
+  return (
+    <KidShell nav="create">
+      <div className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-8">
+        <div className="flex items-start gap-3">
+          <PixelAvatar />
+          <p className="rounded-[14px] rounded-tl-[4px] bg-surface-raised px-4 py-3 text-[15px] leading-relaxed">
+            Hi {kid.name}! What do you want to make? Pick an idea or tell me your own.
+          </p>
+        </div>
+        <ul className="grid grid-cols-2 gap-3" aria-label="Starter ideas">
+          {STARTERS.map((s) => (
+            <li key={s.idea}>
+              <form action={createGameAction}>
+                <input type="hidden" name="idea" value={s.idea} />
+                <button
+                  type="submit"
+                  className="flex min-h-[88px] w-full items-center justify-center rounded-card border-[1.5px] border-sky px-3 text-center font-semibold text-sky-soft hover:bg-chip"
+                >
+                  {s.label}
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <form action={createGameAction} className="mt-auto">
+          <KidButton type="submit" icon="sparkle" label="My own idea" size="large" wide />
+        </form>
+      </div>
+    </KidShell>
+  );
+}

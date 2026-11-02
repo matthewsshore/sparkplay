@@ -20,11 +20,22 @@ const back = (gameId: string, error?: string): never => {
   redirect(`/games/${gameId}${error ? `?error=${encodeURIComponent(error)}` : ''}`);
 };
 
-export async function createGameAction() {
+/** Starts a new game; with an `idea` (a starter idea), sends it to Pixel as the first message. */
+export async function createGameAction(form?: FormData) {
   const kid = await requireKid();
-  let id: string;
+  const db = await getDb();
+  const idea = form ? text(form, 'idea').trim() : '';
+  let id = '';
   try {
-    id = (await createGame(await getDb(), kid)).id;
+    const game = await createGame(db, kid);
+    id = game.id;
+    if (idea) {
+      const { prompt, version } = await getActivePixelPrompt(db);
+      await chat(db, kid, game, idea, await getPixelModel(), {
+        prompt,
+        ...(version !== undefined && { promptVersion: version }),
+      });
+    }
   } catch (error) {
     redirect(`/games?error=${encodeURIComponent((error as Error).message)}`);
   }
