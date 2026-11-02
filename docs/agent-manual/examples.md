@@ -12,6 +12,19 @@ Complete, tested games in `games/reference`. Each folder has `src/manifest.json`
 | `fox-forest`        | platformer  | Tile map, one-way platforms, stompable enemies, on-screen buttons     |
 | `cat-vs-broccoli`   | top-down    | Waves of chasing enemies, survive timer, power-up, `say` script       |
 
+Five more small examples (manifest only) live in [`examples/`](examples/):
+
+| Example                | Movement    | Shows                                                                                              |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `space-pop.json`       | top-down    | `blaster` aimed up, meteors from a spawner with `velocity`, `defeatable` by shots, a `defeat` goal |
+| `gem-tower.json`       | platformer  | A generated `platforms` tower with gems, the crown on top, camera on a tall scene, buttons         |
+| `fish-feast.json`      | tap-to-move | A `score` goal under a `timeLimit`, pearls worth more, `lose-game` jellyfish on a vertical patrol  |
+| `puppy-maze.json`      | top-down    | A maze drawn as a tile map (with `origin`), the goal placed by tiles, a `chase` cat with a `range` |
+| `birdie-balloons.json` | flying      | Two levels, a crow that `patrol`s and `shoot`s pebbles at the player, a `double-points` power-up   |
+
+A QA test wins every example (and every reference game) with the cheats-on bot, so they all
+stay valid and finishable.
+
 ## Dragon Star Dash (`games/reference/dragon-star-dash`)
 
 Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives. A good model for any

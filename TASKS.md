@@ -64,7 +64,7 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
   - rules (determinism, lockdown, asset slots)
   - manifest guide
   - the 5 reference games as annotated examples
-- [ ] Add 5 more small example games to the manual (target: ~10 total examples).
+- [x] Add 5 more small example games to the manual (target: ~10 total examples).
 
 ## Week 3 — QA agent, layers 1–3
 
