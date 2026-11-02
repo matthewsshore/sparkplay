@@ -22,6 +22,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { GameSpec, GameSpecDraft } from '@sparkplay/spec';
@@ -106,7 +107,14 @@ export const builds = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
-  (t) => [index('builds_game_idx').on(t.gameId), index('builds_status_idx').on(t.status)],
+  (t) => [
+    index('builds_game_idx').on(t.gameId),
+    index('builds_status_idx').on(t.status),
+    // One build at a time per game.
+    uniqueIndex('builds_one_active_per_game')
+      .on(t.gameId)
+      .where(sql`${t.status} in ('queued', 'running')`),
+  ],
 );
 
 /** Each passing sneak peek, launch or edit is a version; undo goes back to an earlier one. */

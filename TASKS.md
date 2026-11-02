@@ -160,7 +160,9 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
   - `apps/web/src/db` (schema, `openDb`/`getDb`), migrations in `apps/web/drizzle/`; tests cover constraints, cascades and schema/migration drift. Not yet used by a page: the sign-in stub is the first
 - [x] Dev sign-in stub: a parent account with kid profiles (name, age band), behind an auth interface for a real provider and verifiable parental consent later.
   - `apps/web/src/auth` (`Auth` interface, `devAuth` stub refused in production unless `SPARKPLAY_DEV_AUTH=1`), `apps/web/src/family` (parents, kids, consent stub); grown-ups page and "Who's playing?" picker. Kids store first name/nickname + age (5–12). Checked end to end in a browser
-- [ ] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
+- [x] Builds behind an interface: a fake builder (instant, uses reference games) for dev, and the real build loop when a key is set. A simple in-process job runner until the orchestrator is chosen.
+  - `apps/web/src/builds`: `Builder` interface, `fakeBuilder` (closest reference game by movement/win; needs `pnpm build`), `realBuilder` (coder agent build loop / edit mode + production `vite build`), `localBundleStore` (`.data/bundles`), `BuildRunner` (in-process queue, versions, game status, restart recovery) and `requestBuild` (state rules; one active build per game, also a unique index)
+  - real builds are opt-in: `SPARKPLAY_BUILDER=real` plus a key. **Not run live yet** (adapter tested with a fake coder agent); real mode loads the built `@sparkplay/coder-agent` package at runtime
 - [ ] Kid app: "My games" home, Pixel chat (text), the "I have what I need" moment with assumptions, build progress, sneak peek in a sandboxed iframe, launch.
 - [ ] Play page: launched games in a sandboxed iframe from a separate origin, version history and undo.
 - [ ] Edits after launch: ask Pixel for a change, see the classification, rebuild through edit mode.

@@ -1,0 +1,451 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { GameSpec } from '@sparkplay/spec';
+import { openDb, type Db } from '@/db/client';
+import { builds, games, kids, parents } from '@/db/schema';
+import type { Builder, BuildJob, BuildOutput, GameSource } from './builder';
+import { fakeBuilder, pickReferenceGame } from './fake';
+import { chooseBuilder } from './index';
+import { realBuilder, type CoderAgent } from './real';
+import { BuildRunner, listVersions, requestBuild } from './runner';
+import { bundleKey, localBundleStore } from './store';
+
+const repo = join(import.meta.dirname, '../../../..');
+const spec = JSON.parse(
+  readFileSync(join(repo, 'packages/spec/examples/dragon-star-dash.json'), 'utf8'),
+) as GameSpec;
+const withMovement = (movement: string, win?: object): GameSpec => {
+  const s = structuredClone(spec) as unknown as {
+    core: { movement: { value: string }; win: { value: object } };
+  };
+  s.core.movement.value = movement;
+  if (win) s.core.win.value = win;
+  return s as unknown as GameSpec;
+};
+
+/** Reference games with a tiny "production build" each, like after `pnpm build`. */
+function referenceFixture(): string {
+  const root = mkdtempSync(join(tmpdir(), 'ref-games-'));
+  for (const game of [
+    'dragon-star-dash',
+    'fox-forest',
+    'robo-rush',
+    'bunny-garden-dash',
+    'cat-vs-broccoli',
+    'blank',
+  ]) {
+    mkdirSync(join(root, game, 'dist'), { recursive: true });
+    mkdirSync(join(root, game, 'src'), { recursive: true });
+    writeFileSync(join(root, game, 'dist', 'index.html'), `<title>${game}</title>`);
+    writeFileSync(join(root, game, 'src', 'manifest.json'), JSON.stringify({ title: game }));
+  }
+  writeFileSync(join(root, 'cat-vs-broccoli', 'src', 'scripts.ts'), 'export const scripts = {};\n');
+  return root;
+}
+
+let db: Db;
+// PGlite starts a WebAssembly Postgres: slow when several test files start at once.
+beforeAll(async () => {
+  db = await openDb();
+}, 60_000);
+afterAll(async () => {
+  await db.$client.close();
+});
+
+let n = 0;
+async function newGame(status: 'draft' | 'launched' = 'draft') {
+  const [parent] = await db
+    .insert(parents)
+    .values({ email: `b${n++}@example.test`, displayName: 'P' })
+    .returning();
+  const [kid] = await db
+    .insert(kids)
+    .values({ parentId: parent!.id, name: 'Ari', age: 8 })
+    .returning();
+  const [game] = await db
+    .insert(games)
+    .values({ kidId: kid!.id, title: 'Dragon Star Dash', status })
+    .returning();
+  return game!;
+}
+
+/** A builder that records its jobs and answers with `output` (or waits for `release`). */
+function spyBuilder(output: (job: BuildJob) => BuildOutput | Promise<BuildOutput>) {
+  const jobs: BuildJob[] = [];
+  const builder: Builder = {
+    name: 'fake',
+    async build(job) {
+      jobs.push(job);
+      return output(job);
+    },
+  };
+  return { builder, jobs };
+}
+
+function setup(builder: Builder) {
+  const store = localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-')));
+  const events: string[] = [];
+  const runner = new BuildRunner({
+    db,
+    builder,
+    store,
+    onEvent: (e) => events.push(e.progress ? `${e.status}:${e.progress.stage}` : e.status),
+  });
+  return { store, runner, events };
+}
+
+describe('fake builder', () => {
+  it.each([
+    ['flying', undefined, 'dragon-star-dash'],
+    ['platformer', undefined, 'fox-forest'],
+    ['auto-runner', undefined, 'robo-rush'],
+    ['top-down', undefined, 'bunny-garden-dash'],
+    ['top-down', { type: 'survive', seconds: 60 }, 'cat-vs-broccoli'],
+    ['tap-to-move', undefined, 'bunny-garden-dash'],
+  ])('picks a reference game for %s movement', (movement, win, game) => {
+    expect(pickReferenceGame(withMovement(movement, win))).toBe(game);
+  });
+
+  it('returns the reference game build with progress, and its source', async () => {
+    const root = referenceFixture();
+    const stages: string[] = [];
+    const out = await fakeBuilder({ referenceRoot: root }).build({
+      kind: 'sneak-peek',
+      spec: withMovement('top-down', { type: 'survive', seconds: 60 }),
+      workDir: tmpdir(),
+      onProgress: (p) => stages.push(p.stage),
+    });
+    expect(out).toMatchObject({ ok: true, attempts: 1, costUsd: 0 });
+    expect(out.bundleDir).toBe(join(root, 'cat-vs-broccoli', 'dist'));
+    expect(out.source?.scripts).toContain('scripts');
+    expect(stages).toEqual(['building', 'testing', 'packing']);
+  });
+
+  it('explains when the reference games are not built', async () => {
+    const out = await fakeBuilder({ referenceRoot: mkdtempSync(join(tmpdir(), 'empty-')) }).build({
+      kind: 'launch',
+      spec,
+      workDir: tmpdir(),
+      onProgress: () => {},
+    });
+    expect(out.ok).toBe(false);
+    expect(out.error).toMatch(/pnpm build/);
+  });
+});
+
+describe('choosing a builder', () => {
+  it('is fake unless real builds are asked for and a key is set', () => {
+    expect(chooseBuilder({}).name).toBe('fake');
+    expect(chooseBuilder({ ANTHROPIC_API_KEY: 'k' }).name).toBe('fake');
+    const noKey = chooseBuilder({ SPARKPLAY_BUILDER: 'real' });
+    expect(noKey.name).toBe('fake');
+    expect(noKey.reason).toMatch(/no API key/);
+    expect(
+      chooseBuilder({ SPARKPLAY_BUILDER: 'real', SPARKPLAY_ANTHROPIC_API_KEY: 'k' }).name,
+    ).toBe('real');
+    expect(chooseBuilder({ SPARKPLAY_BUILDER: 'rael' }).reason).toMatch(/Unknown/);
+  });
+});
+
+describe('bundle store', () => {
+  it('stores a build and its source under a key', () => {
+    const root = referenceFixture();
+    const store = localBundleStore(mkdtempSync(join(tmpdir(), 'store-')));
+    const source: GameSource = { manifest: { title: 'x' } as GameSource['manifest'], scripts: 'a' };
+    store.put('game-1/build-1', join(root, 'blank', 'dist'), source);
+    expect(store.has('game-1/build-1')).toBe(true);
+    expect(readFileSync(join(store.distDir('game-1/build-1'), 'index.html'), 'utf8')).toContain(
+      'blank',
+    );
+    expect(store.source('game-1/build-1')).toEqual(source);
+    expect(store.has('game-1/other')).toBe(false);
+  });
+
+  it('refuses keys that could escape the store, and builds without index.html', () => {
+    const store = localBundleStore(mkdtempSync(join(tmpdir(), 'store-')));
+    for (const key of ['../x', 'a/../../b', '/etc', 'A B', ''])
+      expect(() => store.distDir(key)).toThrow(/Bad bundle key/);
+    expect(() =>
+      store.put('a/b', mkdtempSync(join(tmpdir(), 'nothing-')), {
+        manifest: {} as GameSource['manifest'],
+      }),
+    ).toThrow(/index.html/);
+  });
+});
+
+describe('build runner', () => {
+  it('sneak peek -> launch -> edit, each a new version that moves the game on', async () => {
+    const root = referenceFixture();
+    const fake = fakeBuilder({ referenceRoot: root });
+    const spy = spyBuilder((job) => fake.build(job));
+    const { runner, store, events } = setup(spy.builder);
+    const game = await newGame();
+
+    const peek = await requestBuild(db, runner, { gameId: game.id, kind: 'sneak-peek', spec });
+    expect(peek.build?.status).toBe('queued');
+    await runner.idle();
+    let [g] = await db.select().from(games).where(eq(games.id, game.id));
+    expect(g!.status).toBe('sneak-peek');
+    expect(events).toEqual([
+      'running',
+      'running:building',
+      'running:testing',
+      'running:packing',
+      'passed',
+    ]);
+
+    await requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec });
+    await runner.idle();
+    [g] = await db.select().from(games).where(eq(games.id, game.id));
+    expect(g!.status).toBe('launched');
+    expect(g!.launchSpec?.core.movement.value).toBe('flying');
+    // The launch extends the approved sneak peek.
+    expect(spy.jobs[1]!.base?.manifest).toEqual({ title: 'dragon-star-dash' });
+
+    const edit = await requestBuild(db, runner, {
+      gameId: game.id,
+      kind: 'edit',
+      spec,
+      request: 'make the music spooky',
+    });
+    await runner.idle();
+    expect(spy.jobs[2]).toMatchObject({ kind: 'edit', request: 'make the music spooky' });
+    expect(spy.jobs[2]!.base).toBeDefined();
+
+    const list = await listVersions(db, game.id);
+    expect(list.map((v) => [v.number, v.kind])).toEqual([
+      [1, 'sneak-peek'],
+      [2, 'launch'],
+      [3, 'edit'],
+    ]);
+    expect(list[2]!.bundleKey).toBe(bundleKey(game.id, edit.build!.id));
+    expect(store.has(list[2]!.bundleKey)).toBe(true);
+    const [b] = await db.select().from(builds).where(eq(builds.id, edit.build!.id));
+    expect(b).toMatchObject({ status: 'passed', attempts: 1, costUsd: 0 });
+    expect(b!.startedAt).toBeInstanceOf(Date);
+    expect(b!.finishedAt).toBeInstanceOf(Date);
+  });
+
+  it('refuses builds that do not fit the game state', async () => {
+    const { runner } = setup(spyBuilder(() => ({ ok: false, attempts: 0, costUsd: 0 })).builder);
+    const draft = await newGame();
+    expect(
+      (await requestBuild(db, runner, { gameId: draft.id, kind: 'edit', spec, request: 'x' }))
+        .error,
+    ).toMatch(/Only a launched game/);
+    const launched = await newGame('launched');
+    expect(
+      (await requestBuild(db, runner, { gameId: launched.id, kind: 'launch', spec })).error,
+    ).toMatch(/already launched/);
+    expect(
+      (await requestBuild(db, runner, { gameId: launched.id, kind: 'edit', spec, request: ' ' }))
+        .error,
+    ).toMatch(/needs a request/);
+    expect(
+      (await requestBuild(db, runner, { gameId: crypto.randomUUID(), kind: 'launch', spec })).error,
+    ).toMatch(/not found/);
+    await runner.idle();
+  });
+
+  it('builds one job per game at a time', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const root = referenceFixture();
+    const { runner } = setup(
+      spyBuilder(async (job) => {
+        job.onProgress({ stage: 'building', message: 'Building your game' });
+        await gate;
+        return fakeBuilder({ referenceRoot: root }).build(job);
+      }).builder,
+    );
+    const game = await newGame();
+    const first = await requestBuild(db, runner, { gameId: game.id, kind: 'sneak-peek', spec });
+    expect(
+      (await requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec })).error,
+    ).toMatch(/already being built/);
+    // The database also refuses a second active build (the check above can race).
+    await expect(
+      db.insert(builds).values({ gameId: game.id, kind: 'launch', spec }),
+    ).rejects.toThrow();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(runner.progress(first.build!.id)).toMatchObject({ stage: 'building' });
+    release();
+    await runner.idle();
+    expect(runner.progress(first.build!.id)).toBeUndefined();
+  });
+
+  it('records failures and crashes without making a version', async () => {
+    const game = await newGame();
+    const failing = setup(
+      spyBuilder(() => ({
+        ok: false,
+        attempts: 3,
+        costUsd: 1.25,
+        error: 'QA failed',
+        qaReport: { pass: false },
+      })).builder,
+    );
+    const failed = await requestBuild(db, failing.runner, {
+      gameId: game.id,
+      kind: 'sneak-peek',
+      spec,
+    });
+    await failing.runner.idle();
+    const [f] = await db.select().from(builds).where(eq(builds.id, failed.build!.id));
+    expect(f).toMatchObject({
+      status: 'failed',
+      error: 'QA failed',
+      attempts: 3,
+      costUsd: 1.25,
+      qaReport: { pass: false },
+    });
+
+    const crashing = setup(
+      spyBuilder(() => {
+        throw new Error('boom');
+      }).builder,
+    );
+    const crashed = await requestBuild(db, crashing.runner, {
+      gameId: game.id,
+      kind: 'sneak-peek',
+      spec,
+    });
+    await crashing.runner.idle();
+    const [c] = await db.select().from(builds).where(eq(builds.id, crashed.build!.id));
+    expect(c).toMatchObject({ status: 'failed', error: 'The builder crashed: boom' });
+    expect(await listVersions(db, game.id)).toEqual([]);
+    const [g] = await db.select().from(games).where(eq(games.id, game.id));
+    expect(g!.status).toBe('draft');
+  });
+
+  it('after a restart, fails interrupted builds and resumes queued ones', async () => {
+    const running = await newGame();
+    const queued = await newGame();
+    const [interrupted] = await db
+      .insert(builds)
+      .values({ gameId: running.id, kind: 'sneak-peek', spec, status: 'running' })
+      .returning();
+    const [waiting] = await db
+      .insert(builds)
+      .values({ gameId: queued.id, kind: 'sneak-peek', spec })
+      .returning();
+    const { runner } = setup(fakeBuilder({ referenceRoot: referenceFixture() }));
+    const recovered = await runner.recover();
+    expect(recovered.failed).toBeGreaterThanOrEqual(1);
+    expect(recovered.resumed).toBeGreaterThanOrEqual(1);
+    await runner.idle();
+    const [i] = await db.select().from(builds).where(eq(builds.id, interrupted!.id));
+    const [w] = await db.select().from(builds).where(eq(builds.id, waiting!.id));
+    expect(i).toMatchObject({ status: 'failed', error: 'Interrupted by a server restart.' });
+    expect(w!.status).toBe('passed');
+  });
+});
+
+describe('real builder (with a fake coder agent)', () => {
+  const manifest = { title: 'Built' } as GameSource['manifest'];
+  const result = (ok: boolean) => ({
+    ok,
+    gameId: 'g',
+    gameDir: '/tmp/game',
+    manifest,
+    scripts: 'export {}',
+    report: { pass: ok },
+    attempts: [{}, {}],
+    totals: { costUsd: 0.8, durationMs: 1, usage: {} },
+    messages: [],
+    logPath: '',
+  });
+
+  function agent(ok = true) {
+    const calls: { fn: string; options: Record<string, unknown> }[] = [];
+    const coder = {
+      buildGameFromSpec: (options: Record<string, unknown>) => {
+        calls.push({ fn: 'build', options });
+        const onAttempt = options.onAttempt as (log: object) => void;
+        onAttempt({ attempt: 1, request: 'build', qa: { pass: false } });
+        onAttempt({ attempt: 2, request: 'fix-qa', qa: { pass: ok } });
+        return Promise.resolve(result(ok));
+      },
+      editGame: (options: Record<string, unknown>) => {
+        calls.push({ fn: 'edit', options });
+        return Promise.resolve(result(ok));
+      },
+    } as unknown as CoderAgent;
+    return { coder, calls };
+  }
+
+  const job = (over: Partial<BuildJob> = {}) => {
+    const stages: string[] = [];
+    return {
+      stages,
+      job: {
+        kind: 'launch' as const,
+        spec,
+        workDir: mkdtempSync(join(tmpdir(), 'real-')),
+        onProgress: (p: { stage: string }) => stages.push(p.stage),
+        ...over,
+      },
+    };
+  };
+
+  it('runs the build loop, then the production build', async () => {
+    const { coder, calls } = agent();
+    const bundled: string[] = [];
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      bundle: (gameDir, outDir) => {
+        bundled.push(`${gameDir} -> ${outDir}`);
+        return Promise.resolve();
+      },
+    });
+    const peek: GameSource = { manifest: { title: 'Peek' } as GameSource['manifest'] };
+    const { job: j, stages } = job({ base: peek });
+    const out = await builder.build(j);
+    expect(out).toMatchObject({ ok: true, attempts: 2, costUsd: 0.8, qaReport: { pass: true } });
+    expect(out.source).toEqual({ manifest, scripts: 'export {}' });
+    expect(out.bundleDir).toBe(join(j.workDir, 'dist'));
+    expect(calls[0]!.options).toMatchObject({ mode: 'launch', approvedPeek: peek });
+    expect(bundled).toEqual([`/tmp/game -> ${join(j.workDir, 'dist')}`]);
+    expect(stages).toEqual(['building', 'fixing', 'testing', 'packing']);
+  });
+
+  it('uses edit mode for edits', async () => {
+    const { coder, calls } = agent();
+    const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      bundle: () => Promise.resolve(),
+    });
+    const out = await builder.build(job({ kind: 'edit', base, request: 'spooky music' }).job);
+    expect(out.ok).toBe(true);
+    expect(calls[0]).toMatchObject({
+      fn: 'edit',
+      options: { game: base, request: 'spooky music' },
+    });
+  });
+
+  it('reports a failed build loop and a failed production build', async () => {
+    const failing = realBuilder({
+      agent: () => Promise.resolve(agent(false).coder),
+      model: () => Promise.resolve({} as never),
+      bundle: () => Promise.resolve(),
+    });
+    const failed = await failing.build(job().job);
+    expect(failed).toMatchObject({ ok: false, costUsd: 0.8 });
+    expect(failed.error).toMatch(/did not pass QA/);
+
+    const badBundle = realBuilder({
+      agent: () => Promise.resolve(agent().coder),
+      model: () => Promise.resolve({} as never),
+      bundle: () => Promise.reject(new Error('vite exploded\nstack')),
+    });
+    expect((await badBundle.build(job().job)).error).toBe(
+      'The production build failed: vite exploded',
+    );
+  });
+});
