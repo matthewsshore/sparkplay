@@ -21,10 +21,12 @@ function interfaceMembers(source: string, name: string): string[] {
   return [...body.matchAll(/^ {2}(?:readonly )?([a-zA-Z]+)\??[(:]/gm)].map((m) => m[1]!);
 }
 
-const discriminators = (
-  options: readonly { shape: Record<string, { value?: unknown }> }[],
-  key: string,
-) => options.map((o) => String(o.shape[key]!.value));
+/** The discriminator values of a zod discriminated union's options. */
+function discriminators(options: readonly unknown[], key: string): string[] {
+  return options.map((o) =>
+    String((o as { shape: Record<string, { value: unknown }> }).shape[key]!.value),
+  );
+}
 
 describe('agent manual', () => {
   it('documents every behavior', () => {
