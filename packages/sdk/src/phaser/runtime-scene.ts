@@ -21,6 +21,7 @@ import {
 import { hudModel } from '../hud/hud-model.js';
 import type { World } from '../runtime/world.js';
 import type { GameSession } from '../session.js';
+import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 
 /** Texture key for an image slot. */
@@ -39,6 +40,7 @@ export class RuntimeScene extends Phaser.Scene {
   private shownSceneIndex = -1;
   private shownGeneration = -1;
   private hud: Hud | undefined;
+  private effects: Effects | undefined;
 
   constructor(
     private readonly session: GameSession,
@@ -57,6 +59,7 @@ export class RuntimeScene extends Phaser.Scene {
     for (const resolved of this.slots) {
       if (resolved.source === 'image') this.load.image(slotTexture(resolved.slot), resolved.url);
     }
+    Effects.preload(this, this.slots);
   }
 
   create(): void {
@@ -74,6 +77,7 @@ export class RuntimeScene extends Phaser.Scene {
       const asset = this.world.manifest.entities[entity]?.asset;
       return asset === undefined ? undefined : slotTexture(asset);
     });
+    this.effects = new Effects(this);
     this.sync();
   }
 
@@ -81,6 +85,7 @@ export class RuntimeScene extends Phaser.Scene {
     // Phaser's `delta` argument is smoothed and capped, which slows the game down on slow
     // devices. The fixed-step loop needs the real frame time.
     this.onFrame(this.game.loop.rawDelta);
+    this.effects?.play(this.world.drainEvents());
     this.sync();
   }
 

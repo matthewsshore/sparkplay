@@ -20,6 +20,7 @@ describe('hudModel', () => {
       goal: { kind: 'collect', entity: 'star', done: 1, target: 2 },
       timer: null,
       level: { number: 1, count: 2 },
+      message: null,
       end: null,
     });
   });

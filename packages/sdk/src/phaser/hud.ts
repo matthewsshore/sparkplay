@@ -33,6 +33,9 @@ export class Hud {
   private readonly endTitle: Phaser.GameObjects.Text;
   private readonly endSubtitle: Phaser.GameObjects.Text;
   private readonly endScore: Phaser.GameObjects.Text;
+  private readonly banner: Phaser.GameObjects.Container;
+  private readonly bannerText: Phaser.GameObjects.Text;
+  private readonly bannerBox: Phaser.GameObjects.Graphics;
   private lastKey = '';
 
   constructor(
@@ -95,6 +98,15 @@ export class Hud {
       .container(0, 0, [shade, card, this.endTitle, this.endScore, button, again, this.endSubtitle])
       .setScrollFactor(0)
       .setDepth(DEPTH + 1)
+      .setVisible(false);
+
+    // Message banner (scene intros and `say`), below the HUD.
+    this.bannerBox = scene.add.graphics();
+    this.bannerText = text(width / 2, 240, 34, 0.5).setWordWrapWidth(width - 120);
+    this.banner = scene.add
+      .container(0, 0, [this.bannerBox, this.bannerText])
+      .setScrollFactor(0)
+      .setDepth(DEPTH)
       .setVisible(false);
   }
 
@@ -186,6 +198,16 @@ export class Hud {
     this.flag
       .setVisible(model.level !== null)
       .setPosition(width - 24 - this.texts.level.width - ICON / 2 - 4, 150);
+
+    this.banner.setVisible(model.message !== null && model.end === null);
+    if (model.message !== null) {
+      this.bannerText.setText(model.message);
+      const w = Math.min(width - 60, this.bannerText.width + 60);
+      const h = this.bannerText.height + 30;
+      this.bannerBox.clear();
+      this.bannerBox.fillStyle(0x1b1a2e, 0.8);
+      this.bannerBox.fillRoundedRect((width - w) / 2, 240 - h / 2, w, h, 24);
+    }
 
     this.end.setVisible(model.end !== null);
     if (model.end) {

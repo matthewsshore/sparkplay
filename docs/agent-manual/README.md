@@ -123,6 +123,9 @@ by the manifest's `hooks`. Timer callbacks get the same `context`.
 | `setVelocity(id, vx, vy)`   | Sets an entity's velocity in pixels per second                                      |
 | `score`, `lives`, `status`  | Total score; lives left (or `null`); `playing`, `won` or `lost`                     |
 | `player`                    | A read-only copy of the player (`x`, `y`, `width`, `height`, `vx`, `vy`), or `null` |
+| `say(text, seconds?)`       | Shows a short message (1 to 80 characters, default 2.5 s)                           |
+| `playSound(slot)`           | Plays an `sfx` slot                                                                 |
+| `burst(x, y, color?)`       | A little burst of sparkles (default gold)                                           |
 
 Timers run on exact game steps, are cleared when the scene changes, and max out at 600
 seconds and 500 waiting at once.
@@ -295,6 +298,22 @@ generated levels can always be finished. The player must be `platformer` or `aut
   0.4) at `speed` (default 600), `aim`ed `up` (default), `down`, `left`, `right` or at the
   `nearest` defeatable enemy. Shots defeat what they hit and never hurt the player. Auto-fire
   means no extra button for kids.
+
+### Text, sound and sparkles
+
+- **Scene intro**: `"intro": ["Fly, little dragon!", "Collect 50 stars!"]` (up to 5 lines, 80
+  characters each) shows each line for 2.5 seconds when the scene starts, in a banner under
+  the HUD. Scripts can show a message with `context.say(text)`. All text comes from the
+  manifest or scripts; players can never type text.
+- **Sound**: `sfx` set on `collectible`, `power-up`, `hazard` (when it really hurts),
+  `defeatable` and `blaster` plays automatically; scripts can `playSound(slot)`. A scene's
+  `music` loops. Until the asset pipeline fills a slot, sfx slots play a short beep (a
+  different pitch per slot) and music slots are silent. Sound starts after the first tap or
+  key press (browser rule).
+- **Sparkles**: collecting (gold), defeating (red) and losing a life (white) show a little
+  burst automatically; scripts can add `burst(x, y, color)`.
+- **Timers**: use `context.timers`, `every` hooks, or `rules.timeLimit` (the HUD shows the
+  countdown).
 
 ### HUD and end screen
 

@@ -469,6 +469,8 @@ export const SceneSchema = z.strictObject({
   generate: z.array(GenerateSchema).max(4).optional(),
   /** Overrides `rules.win` for this scene. */
   win: WinRuleSchema.optional(),
+  /** Short lines shown one after another when the scene starts (about 2.5 s each). */
+  intro: z.array(z.string().trim().min(1).max(80)).max(5).optional(),
 });
 export type Scene = z.infer<typeof SceneSchema>;
 

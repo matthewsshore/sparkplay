@@ -1284,6 +1284,15 @@
                 "additionalProperties": false
               }
             ]
+          },
+          "intro": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
           }
         },
         "required": [

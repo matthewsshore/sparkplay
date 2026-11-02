@@ -110,3 +110,4 @@ export {
   SPEED_BOOST,
   type TimedEffect,
 } from './runtime/powerups.js';
+export { MESSAGE_SECONDS, type WorldEvents } from './runtime/world.js';

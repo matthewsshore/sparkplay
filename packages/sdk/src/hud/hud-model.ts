@@ -18,6 +18,8 @@ export interface HudModel {
   timer: { seconds: number; kind: 'time-limit' | 'survive' } | null;
   /** Shown when the game has more than one scene (1-based). */
   level: { number: number; count: number } | null;
+  /** A message from a scene intro or a script's `say`, or null. */
+  message: string | null;
   /** The end screen, once the game is won or lost. */
   end: { won: boolean; title: string; subtitle: string; score: number } | null;
 }
@@ -79,6 +81,7 @@ export function hudModel(state: WorldState, manifest: GameManifest): HudModel {
       manifest.scenes.length > 1
         ? { number: state.sceneIndex + 1, count: manifest.scenes.length }
         : null,
+    message: state.message,
     end,
   };
 }

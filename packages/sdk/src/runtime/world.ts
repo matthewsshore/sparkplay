@@ -60,6 +60,17 @@ import { secondsToSteps, Timers, type TimerApi } from './timers.js';
 
 const MOVEMENT_TYPES: ReadonlySet<string> = new Set(MOVEMENT_BEHAVIORS);
 
+/** What the renderer plays after a step: sounds, sparkle bursts and a music change. */
+export interface WorldEvents {
+  sounds: string[];
+  bursts: { x: number; y: number; color: string }[];
+  /** The music slot to loop from now on (set when a scene starts). */
+  music?: string;
+}
+
+/** How long a message stays on screen, in game seconds. */
+export const MESSAGE_SECONDS = 2.5;
+
 /** Upward speed after stomping an enemy, in pixels per second. */
 export const STOMP_BOUNCE = 450;
 export const BLASTER_DEFAULT_EVERY = 0.4;
@@ -124,6 +135,10 @@ export interface WorldState {
   grounded: boolean;
   /** Power-up effects in play, with whole seconds left, e.g. `{ speed: 4 }`. */
   powerUps: Partial<Record<TimedEffect, number>>;
+  /** The message on screen (from a scene intro or `say`), or null. */
+  message: string | null;
+  /** How many times each sfx slot has played this game (for QA). */
+  sounds: Record<string, number>;
   /** Copies collected in this scene, by entity name. */
   collected: Record<string, number>;
   /** Copies defeated in this scene, by entity name. */
@@ -198,6 +213,12 @@ export interface ScriptContext {
   despawn(id: number): boolean;
   /** Sets an entity's velocity in pixels per second. Returns false if it doesn't exist. */
   setVelocity(id: number, vx: number, vy: number): boolean;
+  /** Shows a short message (1 to 80 characters) for `seconds` (default 2.5). */
+  say(text: string, seconds?: number): void;
+  /** Plays an `sfx` slot. */
+  playSound(slot: string): void;
+  /** A little burst of sparkles at (`x`, `y`), in `#rrggbb` (default gold). */
+  burst(x: number, y: number, color?: string): void;
   /** Total score so far. */
   readonly score: number;
   /** Lives left, or null if the game has no lives. */
@@ -264,6 +285,12 @@ export class World {
   private playerShots = new Set<number>();
   /** The step the player's blaster fires next. */
   private blasterNext = 0;
+  /** Messages waiting to be shown, and the current one. */
+  private messages: { text: string; steps: number }[] = [];
+  private messageNow: { text: string; untilStep: number } | null = null;
+  /** Sounds and bursts from this step, for the renderer (output only, not game state). */
+  private pendingEvents: WorldEvents = { sounds: [], bursts: [] };
+  private soundCounts: Record<string, number> = {};
   /** Timed power-up effects: the step each one ends. */
   private effects = new Map<TimedEffect, number>();
   /** Spawner memory per entity id: when it next spawns, and the copies it made. */
@@ -350,6 +377,13 @@ export class World {
     }
     this.cam = { x: 0, y: 0 };
     this.updateCamera(true);
+    this.messages = (this.scene.intro ?? []).map((text) => ({
+      text,
+      steps: secondsToSteps(MESSAGE_SECONDS),
+    }));
+    this.messageNow = null;
+    this.advanceMessages();
+    if (this.scene.music !== undefined) this.pendingEvents.music = this.scene.music;
     this.runHooks('start');
   }
 
@@ -494,6 +528,7 @@ export class World {
     }
     this.removeStrays();
     this.updateCamera(false);
+    this.advanceMessages();
     this.runSpawners();
     this.runShooters();
     this.runBlaster();
@@ -669,6 +704,7 @@ export class World {
     shot.vx = v.x;
     shot.vy = v.y;
     this.playerShots.add(shot.id);
+    this.emitSound(blaster.sfx);
   }
 
   /** Blaster shots defeat what they hit (if it can be shot) and disappear. */
@@ -696,6 +732,8 @@ export class World {
     if (!this.despawn(entity.id)) return;
     this.currentScore += d?.points ?? 1;
     this.defeated[entity.entity] = (this.defeated[entity.entity] ?? 0) + 1;
+    this.emitSound(d?.sfx);
+    this.emitBurst(entity, '#ff6b6b');
     for (const hook of this.manifest.hooks) {
       if (hook.on === 'defeat' && hook.entity === entity.entity)
         this.scripts[hook.script]!(this.context);
@@ -766,6 +804,34 @@ export class World {
       copy.vy = spawner.velocity?.y ?? 0;
       state.made.push(copy.id);
     }
+  }
+
+  /**
+   * Sounds, sparkle bursts and music changes since the last call (the renderer plays them).
+   * They are outputs only: draining them never changes the game.
+   */
+  drainEvents(): WorldEvents {
+    const events = this.pendingEvents;
+    this.pendingEvents = { sounds: [], bursts: [] };
+    return events;
+  }
+
+  private emitSound(slot: string | undefined): void {
+    if (slot === undefined) return;
+    this.pendingEvents.sounds.push(slot);
+    this.soundCounts[slot] = (this.soundCounts[slot] ?? 0) + 1;
+  }
+
+  private emitBurst(at: { x: number; y: number }, color: string): void {
+    if (this.pendingEvents.bursts.length < 50)
+      this.pendingEvents.bursts.push({ x: at.x, y: at.y, color });
+  }
+
+  /** Shows the next queued message when the current one is over. */
+  private advanceMessages(): void {
+    if (this.messageNow && this.stepCount < this.messageNow.untilStep) return;
+    const next = this.messages.shift();
+    this.messageNow = next ? { text: next.text, untilStep: this.stepCount + next.steps } : null;
   }
 
   /** Camera view's top-left corner in world pixels. */
@@ -869,7 +935,7 @@ export class World {
       }
       const hazard = this.behaviorOf(other, 'hazard');
       if (hazard) {
-        this.hurtPlayer(hazard.effect ?? 'lose-life');
+        if (this.hurtPlayer(hazard.effect ?? 'lose-life')) this.emitSound(hazard.sfx);
         // Projectiles vanish when they hit the player.
         if (this.projectiles.has(other.id)) this.despawn(other.id);
       }
@@ -882,6 +948,12 @@ export class World {
     if (!this.despawn(entity.id)) return false;
     this.currentScore += points;
     this.collected[entity.entity] = (this.collected[entity.entity] ?? 0) + 1;
+    const template = this.manifest.entities[entity.entity];
+    const pickup = template?.behaviors.find(
+      (b) => b.type === 'collectible' || b.type === 'power-up',
+    );
+    this.emitSound(pickup && 'sfx' in pickup ? pickup.sfx : undefined);
+    this.emitBurst(entity, '#ffd43b');
     for (const hook of this.manifest.hooks) {
       if (hook.on === 'collect' && hook.entity === entity.entity) {
         this.scripts[hook.script]!(this.context);
@@ -890,18 +962,23 @@ export class World {
     return true;
   }
 
-  private hurtPlayer(effect: 'lose-life' | 'lose-game'): void {
+  /** Returns true if the player was actually hurt. */
+  private hurtPlayer(effect: 'lose-life' | 'lose-game'): boolean {
     const shielded = this.effectActive('shield');
-    if (this.cheatState.invincible || shielded || this.stepCount < this.invulnerableUntilStep)
-      return;
+    if (this.cheatState.invincible || shielded || this.stepCount < this.invulnerableUntilStep) {
+      return false;
+    }
     if (effect === 'lose-game' || this.livesLeft === null) {
       this.end('lost', 'hazard');
-      return;
+      return true;
     }
     this.livesLeft--;
     this.invulnerableUntilStep = this.stepCount + secondsToSteps(HIT_INVULNERABLE_SECONDS);
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    if (player) this.emitBurst(player, '#ffffff');
     this.runEventHooks('life-lost');
     if (this.livesLeft <= 0) this.end('lost', 'out-of-lives');
+    return true;
   }
 
   /** Fires each `collide` hook once when a pair starts touching. */
@@ -1022,6 +1099,8 @@ export class World {
       lives: this.livesLeft,
       invulnerable: this.stepCount < this.invulnerableUntilStep,
       grounded: this.mover.grounded,
+      message: this.messageNow?.text ?? null,
+      sounds: { ...this.soundCounts },
       powerUps: Object.fromEntries(
         [...this.activeEffects()].map((e) => [
           e,
@@ -1108,6 +1187,33 @@ export class World {
       },
       spawn: (entity, x, y) => world.spawn(entity, x, y).id,
       despawn: (id) => world.despawn(id),
+      say: (text, seconds = MESSAGE_SECONDS) => {
+        if (typeof text !== 'string' || text.trim().length === 0 || text.length > 80) {
+          throw new Error('say: text must be 1 to 80 characters.');
+        }
+        if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 30) {
+          throw new Error('say: seconds must be more than 0 and at most 30.');
+        }
+        // A new message replaces whatever is showing.
+        world.messages = [];
+        world.messageNow = {
+          text: text.trim(),
+          untilStep: world.stepCount + secondsToSteps(seconds),
+        };
+      },
+      playSound: (slot) => {
+        if (world.manifest.assets[slot]?.kind !== 'sfx') {
+          throw new Error(`playSound: ${JSON.stringify(slot)} is not an sfx slot.`);
+        }
+        world.emitSound(slot);
+      },
+      burst: (x, y, color = '#ffd43b') => {
+        if (!Number.isFinite(x) || !Number.isFinite(y))
+          throw new Error('burst: x and y must be numbers.');
+        if (!/^#[0-9a-fA-F]{6}$/.test(color))
+          throw new Error('burst: color must look like "#ffcc00".');
+        world.emitBurst({ x, y }, color);
+      },
       setVelocity: (id, vx, vy) => {
         const entity = world.entities.find((e) => e.id === id);
         if (!Number.isFinite(vx) || !Number.isFinite(vy)) {
