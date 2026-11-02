@@ -7,6 +7,7 @@
 import {
   DEFAULT_DISPLAY,
   MOVEMENT_BEHAVIORS,
+  tileCells,
   type Behavior,
   type GameManifest,
   type Hook,
@@ -294,6 +295,9 @@ export class World {
     this.invulnerableUntilStep = 0;
     this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
+    if (this.scene.tiles) {
+      for (const cell of tileCells(this.scene.tiles)) this.spawn(cell.entity, cell.x, cell.y);
+    }
     this.cam = { x: 0, y: 0 };
     this.updateCamera(true);
     this.runHooks('start');

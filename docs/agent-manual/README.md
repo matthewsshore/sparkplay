@@ -214,6 +214,31 @@ The SDK runs the rules from the manifest; no script is needed for them.
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
 
+### Tile maps
+
+Draw a level as text instead of listing coordinates. In a scene:
+
+```json
+"tiles": {
+  "size": 64,
+  "legend": { "#": "ground", "=": "platform", "*": "star", "^": "spike" },
+  "rows": [
+    "...........",
+    "....*.*....",
+    "...=====...",
+    "...........",
+    "*....^....*",
+    "###########"
+  ]
+}
+```
+
+- Each legend character places one copy of its entity in the middle of its cell. Row 0 is the
+  top. `.` and spaces are empty. `origin` moves the whole grid (default 0, 0).
+- Give tile entities the same `size` as the cells (e.g. 64 x 64) so they line up.
+- The grid must fit inside the scene (`size`), at most 2000 tiles, and the player is still
+  spawned in `spawns`, never by tiles.
+
 ### Camera
 
 - A scene bigger than the screen must set `"camera": { "follow": "<entity>" }` (usually the

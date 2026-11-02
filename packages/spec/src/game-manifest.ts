@@ -327,6 +327,64 @@ export const SpawnSchema = z.discriminatedUnion('place', [
 ]);
 export type Spawn = z.infer<typeof SpawnSchema>;
 
+/** Most tiles one scene's tile map may place. */
+export const MAX_TILES = 2000;
+
+/**
+ * A tile map: a grid of characters. Each character in `legend` places one copy of its entity
+ * centered in that cell; `.` and spaces are empty. Row 0 is the top.
+ */
+export const TileMapSchema = z.strictObject({
+  /** Cell size in pixels (cells are square). */
+  size: z.int().min(8).max(512),
+  /** Character → entity id, e.g. `{ "#": "ground", "*": "star" }`. */
+  legend: z.record(
+    z.string().regex(/^[^.\s]$/u, {
+      error: (issue) =>
+        `Invalid legend key ${JSON.stringify(issue.input)}. Use a single character other than "." and space (those mean empty).`,
+    }),
+    IdSchema,
+  ),
+  rows: z.array(z.string().max(400)).min(1).max(400),
+  /** Where the grid's top-left corner is in the world. Default (0, 0). */
+  origin: z
+    .strictObject({ x: z.number().min(0).max(WORLD_MAX), y: z.number().min(0).max(WORLD_MAX) })
+    .optional(),
+});
+export type TileMap = z.infer<typeof TileMapSchema>;
+
+/** One placed tile: which legend character, its entity, and its cell center. */
+export interface TileCell {
+  char: string;
+  entity: string;
+  row: number;
+  column: number;
+  x: number;
+  y: number;
+}
+
+/** Every tile a map places, row by row (characters not in the legend are skipped). */
+export function tileCells(tiles: TileMap): TileCell[] {
+  const cells: TileCell[] = [];
+  const ox = tiles.origin?.x ?? 0;
+  const oy = tiles.origin?.y ?? 0;
+  tiles.rows.forEach((line, row) => {
+    [...line].forEach((char, column) => {
+      const entity = Object.hasOwn(tiles.legend, char) ? tiles.legend[char] : undefined;
+      if (entity === undefined) return;
+      cells.push({
+        char,
+        entity,
+        row,
+        column,
+        x: ox + (column + 0.5) * tiles.size,
+        y: oy + (row + 0.5) * tiles.size,
+      });
+    });
+  });
+  return cells;
+}
+
 export const SceneSchema = z.strictObject({
   id: IdSchema,
   /** World size. Defaults to the display size; make it bigger for a scrolling level. */
@@ -346,6 +404,8 @@ export const SceneSchema = z.strictObject({
   music: IdSchema.optional(),
   camera: z.strictObject({ follow: IdSchema }).optional(),
   spawns: z.array(SpawnSchema).min(1).max(200),
+  /** A tile map placed after `spawns` (ground, platforms, walls, rows of stars...). */
+  tiles: TileMapSchema.optional(),
   /** Overrides `rules.win` for this scene. */
   win: WinRuleSchema.optional(),
 });
@@ -611,6 +671,50 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
     );
     if (scene.music !== undefined) checkSlot([...base, 'music'], scene.music, ['music']);
 
+    if (scene.tiles) {
+      const tiles = scene.tiles;
+      const tbase = [...base, 'tiles'];
+      for (const [char, entity] of Object.entries(tiles.legend)) {
+        const path = [...tbase, 'legend', char];
+        if (entity === manifest.player) {
+          add(
+            path,
+            `The player can't be placed by tiles; spawn it once in "spawns" with "place": "at".`,
+          );
+        } else {
+          checkEntity(path, entity);
+        }
+      }
+      const cells = tileCells(tiles);
+      if (cells.length > MAX_TILES) {
+        add(
+          [...tbase, 'rows'],
+          `The tile map places ${cells.length} tiles; the most is ${MAX_TILES}. Use bigger tiles or fewer of them.`,
+        );
+      }
+      const ox = tiles.origin?.x ?? 0;
+      const oy = tiles.origin?.y ?? 0;
+      const columns = Math.max(...tiles.rows.map((r) => [...r].length));
+      const gridW = ox + columns * tiles.size;
+      const gridH = oy + tiles.rows.length * tiles.size;
+      if (cells.length > 0 && (gridW > world.width || gridH > world.height)) {
+        add(
+          [...tbase, 'rows'],
+          `The tile map is ${gridW} x ${gridH} pixels (with its origin) but the scene is ${world.width} x ${world.height}. Make the scene bigger ("size") or the map smaller.`,
+        );
+      }
+      const used = new Set(cells.map((c) => c.char));
+      const unknown = [...new Set(tiles.rows.join('').replace(/[.\s]/gu, ''))].filter(
+        (c) => !used.has(c),
+      );
+      if (unknown.length > 0) {
+        add(
+          [...tbase, 'legend'],
+          `Characters ${quoteList(unknown)} appear in "rows" but not in "legend". Add them to the legend or use "." for empty.`,
+        );
+      }
+    }
+
     let playerSpawns = 0;
     scene.spawns.forEach((spawn, pi) => {
       const path = [...base, 'spawns', pi];
@@ -714,7 +818,10 @@ function areaInside(area: Area, world: { width: number; height: number }): boole
 /** Entities a scene can contain: its spawns, plus anything their behaviors create. */
 function producedEntities(manifest: GameManifest, scene: Scene): Set<string> {
   const found = new Set<string>();
-  const queue = scene.spawns.map((s) => s.entity);
+  const queue = [
+    ...scene.spawns.map((s) => s.entity),
+    ...(scene.tiles ? Object.values(scene.tiles.legend) : []),
+  ];
   while (queue.length > 0) {
     const id = queue.pop()!;
     if (found.has(id)) continue;

@@ -114,6 +114,11 @@ export const readableErrorMap: z.core.$ZodErrorMap = (issue) => {
       }
       return `Unknown ${key} ${JSON.stringify(value)}. ${suggestion(value, options)}Expected one of: ${quoteList(options)}.`;
     }
+    case 'invalid_key': {
+      // A bad record key: show the key and the nested reason instead of zod's generic text.
+      const nested = issue.issues[0]?.message;
+      return nested ?? `Invalid key ${JSON.stringify(issue.input)}.`;
+    }
     case 'invalid_type': {
       if (issue.input === undefined) return `Missing required value (expected ${issue.expected}).`;
       return `Expected ${issue.expected}, got ${describeInput(issue.input)}.`;

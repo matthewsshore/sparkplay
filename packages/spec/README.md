@@ -123,6 +123,11 @@ the last scene wins the game.
 **Spawns:** `{ place: "at", entity, x, y }` (one copy, centered on the point) or
 `{ place: "scatter", entity, count, area? }` (random seeded points; default area is the scene).
 
+**Tile maps:** a scene's optional `tiles` is `{ size, legend, rows, origin? }`. Each
+character in `legend` places one copy of its entity centered in its `size` x `size` cell (row 0
+at the top); `.` and spaces are empty. At most 2000 tiles; the grid must fit the scene; the
+player can't be placed by tiles.
+
 **Hooks:** `start`, `update`, `every` (`seconds`) with an optional `scene`; `collide` (`a`, `b`);
 `collect` (`entity`); `life-lost`; `win`; `lose`. A hook names a script function, never a file.
 
