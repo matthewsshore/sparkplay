@@ -72,6 +72,9 @@ export {
   JUMP_BUFFER_STEPS,
   MAX_FALL_SPEED,
   PLATFORMER_DEFAULTS,
+  AUTO_RUNNER_DEFAULTS,
+  TAP_TO_MOVE_DEFAULTS,
+  TOP_DOWN_DEFAULTS,
 } from './runtime/movement.js';
 export { hudModel, type HudModel } from './hud/hud-model.js';
 export { RESTART_DELAY_STEPS } from './hud/restart-gate.js';

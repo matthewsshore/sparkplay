@@ -6,6 +6,7 @@
  */
 import {
   DEFAULT_DISPLAY,
+  MOVEMENT_BEHAVIORS,
   type Behavior,
   type GameManifest,
   type Hook,
@@ -17,9 +18,12 @@ import { overlaps, type Body } from './collision.js';
 import { STEP_SECONDS } from './loop.js';
 import {
   afterMove,
+  autoRunnerVelocity,
   flyingVelocity,
   newMoverState,
   platformerVelocity,
+  tapToMoveVelocity,
+  topDownVelocity,
   type MoveInput,
   type MoverState,
 } from './movement.js';
@@ -35,6 +39,8 @@ import {
 } from './rules.js';
 import { Rng } from './rng.js';
 import { secondsToSteps, Timers, type TimerApi } from './timers.js';
+
+const MOVEMENT_TYPES: ReadonlySet<string> = new Set(MOVEMENT_BEHAVIORS);
 
 /** Most copies a spawner keeps alive when its `max` isn't set. */
 export const SPAWNER_DEFAULT_MAX = 10;
@@ -435,20 +441,38 @@ export class World {
     const input: MoveInput = {
       left: this.held.has('left'),
       right: this.held.has('right'),
+      up: this.held.has('up'),
+      down: this.held.has('down'),
       upPressed: pressed('up'),
       primaryPressed: pressed('primary'),
       // Screen pixels equal world pixels until the camera can scroll.
       pointer: this.pointer,
     };
-    const flying = this.behaviorOf(player, 'flying');
-    const platformer = this.behaviorOf(player, 'platformer');
-    if (flying) {
-      ({ vx: player.vx, vy: player.vy } = flyingVelocity(flying, player, input));
-    } else if (platformer) {
-      const next = platformerVelocity(platformer, player, input, this.mover);
+    const behavior = this.manifest.entities[player.entity]!.behaviors.find((b) =>
+      MOVEMENT_TYPES.has(b.type),
+    );
+    let next: { vx: number; vy: number; state?: MoverState } | undefined;
+    switch (behavior?.type) {
+      case 'flying':
+        next = flyingVelocity(behavior, player, input);
+        break;
+      case 'platformer':
+        next = platformerVelocity(behavior, player, input, this.mover);
+        break;
+      case 'auto-runner':
+        next = autoRunnerVelocity(behavior, player, input, this.mover);
+        break;
+      case 'top-down':
+        next = topDownVelocity(behavior, player, input);
+        break;
+      case 'tap-to-move':
+        next = tapToMoveVelocity(behavior, player, input, this.mover);
+        break;
+    }
+    if (next) {
       player.vx = next.vx;
       player.vy = next.vy;
-      this.mover = next.state;
+      if (next.state) this.mover = next.state;
     }
     const solids: SolidBox[] = [];
     for (const e of this.entities) {

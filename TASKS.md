@@ -23,27 +23,27 @@ Work top to bottom. Check off tasks as they're done (`- [x]`). Add newly discove
 - [x] Test API `window.__spark`:
   - getState, sendInput, setTimeScale, cheats (invincible, teleport), screenshot
   - test builds only, plus a test proving production builds strip it
-- [ ] Script API: what script functions can read and change (entities, changing score/lives; spawn/despawn/setVelocity and reading score/lives/status exist), which entities a `collide`/`collect` hook was about, and where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page).
 - [x] Standard asset slots with placeholder art (colored shapes) so games run with no generated assets.
 - [x] Blocks: **flying movement** (tap to flap), **platformer movement**, **collectibles**, **HUD** (score, lives), **win/lose conditions**. Split into:
   - [x] Part 1, game rules: collisions, collectibles (score, counts, `collect` hook), hazard contact (lives, invulnerable time, `invincible` cheat), win/lose conditions and game status, scene progression, `collide`/`life-lost`/`win`/`lose` hooks, all in `getState()`
   - [x] Part 2, movement: flying (tap to flap) and platformer (solid collision, world edges)
   - [x] Part 3, HUD: score, lives, timer, win/lose screens and play again
-  - [ ] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
 - [x] Blocks pulled forward from week 2 for Dragon Star Dash: **spawner** and **patrol** (plus removing entities that drift far outside the scene).
 - [x] Reference game 1: **Dragon Star Dash**. Tap to fly, collect 50 stars, storm clouds cost a life, 3 lives.
   - needs a working `spawner` (only 6 of the 50 stars are placed at the start) and `patrol` for drifting clouds; both are week-2 blocks, so build those two first (or start the reference game with stars placed by hand)
-- [ ] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
 
 ## Week 2 — Remaining blocks + agent manual
 
-- [ ] Blocks: top-down movement, auto-runner, tap-to-move.
+- [x] Blocks: top-down movement, auto-runner, tap-to-move.
 - [ ] Blocks: physics/collision helpers, camera follow, tile maps, simple level generation.
   - camera scroll must live in the world (deterministic); convert `input.pointer` from screen to world pixels
 - [ ] Blocks: hazards (contact damage done in week 1); enemies with chase, shoot and waves behaviors (patrol done in week 1); spawners (done in week 1); power-ups (not collected yet: touching one does nothing).
 - [ ] A way for the player to defeat enemies (e.g. stomp or shoot behavior), so the manifest's `defeat` win rule can be met. Add it to the manifest schema too.
 - [ ] Export the Game Manifest as JSON Schema (`z.toJSONSchema`) for the coder agent's structured output; cross-reference checks stay in `validateGameManifest`.
 - [ ] Blocks: timers, text/dialogue, sound (sfx and music slots), particles.
+- [ ] Script API: what script functions can read and change (entities, changing score/lives; spawn/despawn/setVelocity and reading score/lives/status exist), which entities a `collide`/`collect` hook was about, and where scripts keep their own state so replays restart cleanly (module-level variables survive a replay in the same page).
+- [ ] HUD art through `ui` asset slots (hearts, clock, buttons) so asset packs can restyle it; HUD layout option for games that need the top of the screen
+- [ ] Optional on-screen buttons for `controls: "buttons"` games on touch (platformer touch controls are tap-above-to-jump / hold-to-walk for now)
 - [ ] Sneak-peek mode: time cap, first level only, sketch-art style flag, end-of-peek event.
 - [ ] Audio pipeline: convert selected Sonniss WAV files to web-friendly audio (e.g. OGG + MP3/M4A fallback) with normalized volume, keeping the license file with the output.
 - [ ] Decide how the platform hands a game its asset pack (e.g. a generated `asset-pack.json` next to the bundle that the host passes to `createGame({ assets })`); games never write paths.

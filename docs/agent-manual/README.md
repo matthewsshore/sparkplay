@@ -178,7 +178,22 @@ and the scene's bottom edge counts as ground.
 platforms the player can jump up through and land on. `getState().grounded` says whether the
 player is standing on something.
 
-`top-down`, `auto-runner` and `tap-to-move` don't move the player yet.
+**`top-down`**: `speed` (260). No gravity.
+
+- Moves in 8 directions with arrow keys/WASD, d-pad or stick (diagonals are not faster).
+- On touch, holding a finger walks the hero toward it (drag), stopping right under it.
+
+**`tap-to-move`**: `speed` (300). No gravity.
+
+- A tap sets a spot; the hero walks there in a straight line and stops exactly on it. Holding
+  and moving a finger keeps updating the spot. Keys move the hero directly and cancel the spot.
+
+**`auto-runner`**: `speed` (300), `jumpStrength` (650), `gravity` (1500).
+
+- Always runs right at `speed`. Any tap, `up`, `primary` or a swipe up jumps (with the same
+  coyote time and jump buffer as the platformer). Solids in front stop it.
+- Make the scene wide (`size.width`) and give the camera something to follow; camera follow
+  arrives with the next blocks, until then the runner stops at the scene's right edge.
 
 ### Game rules
 

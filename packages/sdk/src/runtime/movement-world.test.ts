@@ -91,3 +91,40 @@ describe('platformer (Jelly Jump)', () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe('top-down (Cat vs. Broccoli)', () => {
+  it('drags the cat toward a held finger and walks with keys, staying in the kitchen', () => {
+    const w = world(example('cat-vs-broccoli'));
+    const start = playerOf(w);
+    play(w, 30, ['primary'], { x: start.x, y: start.y - 400 });
+    expect(playerOf(w).y).toBeCloseTo(start.y - 280 * 0.5, 0);
+    play(w, 600, ['left']);
+    expect(playerOf(w).x).toBe(playerOf(w).width / 2);
+  });
+});
+
+describe('tap-to-move and auto-runner in the world', () => {
+  function withMovement(behavior: GameManifest['entities'][string]['behaviors'][number]) {
+    const m = example('cat-vs-broccoli');
+    m.entities.cat!.behaviors = [behavior];
+    return m;
+  }
+
+  it('tap-to-move walks to a tap and stops there', () => {
+    const w = world(withMovement({ type: 'tap-to-move', speed: 300 }));
+    play(w, 1, ['primary'], { x: 200, y: 600 });
+    play(w, 120);
+    expect(playerOf(w)).toMatchObject({ x: 200, y: 600, vx: 0, vy: 0 });
+  });
+
+  it('auto-runner runs right, lands on the floor and jumps', () => {
+    const w = world(withMovement({ type: 'auto-runner', speed: 200 }));
+    play(w, 120);
+    const runner = playerOf(w);
+    expect(runner.y).toBe(1280 - runner.height / 2);
+    expect(runner.x).toBeGreaterThan(360);
+    play(w, 1, ['primary'], { x: 100, y: 1200 });
+    play(w, 10);
+    expect(playerOf(w).y).toBeLessThan(runner.y - 50);
+  });
+});
