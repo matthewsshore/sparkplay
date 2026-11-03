@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HomeView } from './home-view';
+import { ReadAloud } from './read-aloud';
 import { Icon, ICON_NAMES } from './icon';
 import { KidButton } from './kid-button';
 import { GameThumb, thumbInfo } from './game-thumb';
@@ -123,5 +124,11 @@ describe('grown-up building blocks', () => {
   it('pill buttons are 44px+ tall', () => {
     for (const v of ['solid', 'outline', 'plain', 'orange'] as const)
       expect(guButtonClass(v)).toContain('min-h-target-sm');
+  });
+});
+
+describe('ReadAloud', () => {
+  it('renders nothing on the server (it appears once the browser says speech works)', () => {
+    expect(renderToStaticMarkup(<ReadAloud text="Hi!" />)).toBe('');
   });
 });

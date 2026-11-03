@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { KidButton } from '@/components/kid-button';
 import { KidShell, PixelAvatar } from '@/components/kid/ui';
+import { ReadAloud } from '@/components/read-aloud';
 import { requireKid } from '@/kid/server';
 import { createGameAction } from '../actions';
 
@@ -24,6 +25,11 @@ export default async function CreatePage() {
           <PixelAvatar />
           <p className="rounded-[14px] rounded-tl-[4px] bg-surface-raised px-4 py-3 text-[15px] leading-relaxed">
             Hi {kid.name}! What do you want to make? Pick an idea or tell me your own.
+            <span className="block">
+              <ReadAloud
+                text={`Hi ${kid.name}! What do you want to make? Pick an idea or tell me your own.`}
+              />
+            </span>
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-3" aria-label="Starter ideas">

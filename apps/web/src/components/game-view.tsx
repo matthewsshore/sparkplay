@@ -23,6 +23,7 @@ import { GameThumb, type ThumbInfo } from './game-thumb';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
+import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
 
 export interface GameViewProps {
@@ -152,6 +153,11 @@ function Planning(props: GameViewProps) {
             >
               <span className="sr-only">{m.from === 'pixel' ? 'Pixel: ' : 'You: '}</span>
               {m.text}
+              {m.from === 'pixel' && (
+                <span className="block">
+                  <ReadAloud text={m.text} />
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -221,6 +227,11 @@ function Ready(props: GameViewProps) {
           <PixelAvatar />
           <p className="rounded-[14px] rounded-bl-[4px] bg-surface-raised px-3.5 py-2.5 text-[15px]">
             I have enough to build a sneak peek. Here&apos;s the plan:
+            <span className="block">
+              <ReadAloud
+                text={`I have enough to build a sneak peek. Here's the plan for ${game.title}. ${plan.kidIdeas.join('. ')}.`}
+              />
+            </span>
           </p>
         </div>
         <section

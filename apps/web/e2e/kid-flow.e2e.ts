@@ -66,6 +66,9 @@ describe('kid flow', () => {
     await page.waitForSelector('text=Welcome back, Ari');
     await page.click('button:has-text("Create a game")');
     await page.waitForSelector('text=Who should be the hero?');
+    // Pre-readers can have Pixel's messages read aloud.
+    await page.click('button:has-text("Listen") >> nth=0');
+    await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
 
     await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
     await page.fill('#message', 'collect stars and dodge clouds');

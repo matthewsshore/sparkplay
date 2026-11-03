@@ -195,7 +195,7 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Parent dashboard (screen 10): needs-your-OK queue, kid cards with allowance use, recent games, controls, safety check.
 - [x] Admin console (screen 11): sidebar layout, KPI tiles, moderation queue, builds and AI cost.
   - Light grown-up theme. Parents: `/parent` (needs-your-OK for launch and more-launches requests, kid cards with launches used, recent games, plan without a price, launch-approval control, the week's safety summary), `/parent/games`, `/parent/kids` (add/remove), `/parent/kids/[id]`. Admin: sidebar, KPI tiles with a range filter (families, launches, first-try success, cost per launch), moderation queue, recent builds with results, AI cost by kind; every admin page restyled. Voice, sharing, play-time and billing controls wait for those features
-- [ ] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
+- [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
 - [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
 
 ### Needs the owner (accounts, providers, people)

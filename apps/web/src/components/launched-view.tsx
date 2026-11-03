@@ -19,6 +19,7 @@ import { GameThumb, type ThumbInfo } from './game-thumb';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
+import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
 
 export interface VersionRow {
@@ -232,6 +233,11 @@ export function TweakView(props: TweakViewProps) {
               >
                 <span className="sr-only">{m.from === 'pixel' ? 'Pixel: ' : 'You: '}</span>
                 {m.text}
+                {m.from === 'pixel' && (
+                  <span className="block">
+                    <ReadAloud text={m.text} />
+                  </span>
+                )}
               </span>
             </li>
           ))}
