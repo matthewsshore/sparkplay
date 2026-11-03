@@ -126,6 +126,14 @@ export function assumptions(draft: GameSpecDraft): string[] {
   return out;
 }
 
+/** "1 star", "50 stars", "3 berries" (simple English plurals; names that end in s stay). */
+export function counted(count: number, name: string): string {
+  if (count === 1 || /s$/i.test(name)) return name;
+  if (/[^aeiou]y$/i.test(name)) return `${name.slice(0, -1)}ies`;
+  if (/(x|ch|sh)$/i.test(name)) return `${name}es`;
+  return `${name}s`;
+}
+
 /** A spec value in plain words ("collect 50 star", "3 lives, lose one to storm cloud"). */
 export function plain(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
@@ -134,9 +142,9 @@ export function plain(value: unknown): string {
   const v = (value ?? {}) as Record<string, unknown>;
   switch (v.type) {
     case 'collect':
-      return `collect ${String(v.count)} ${String(v.target)}`;
+      return `collect ${String(v.count)} ${counted(Number(v.count), String(v.target))}`;
     case 'defeat':
-      return `defeat ${String(v.count)} ${String(v.target)}`;
+      return `defeat ${String(v.count)} ${counted(Number(v.count), String(v.target))}`;
     case 'reach-goal':
       return `reach the ${String(v.target)}`;
     case 'survive':
@@ -153,4 +161,96 @@ export function plain(value: unknown): string {
   if ('count' in v)
     return `${String(v.count)} levels${typeof v.progression === 'string' ? ` (${v.progression})` : ''}`;
   return JSON.stringify(value);
+}
+
+export interface MustHave {
+  /** "Hero", "Goal", "Controls", "Danger", "How you win". */
+  label: string;
+  /** In plain words; absent while still missing. */
+  value?: string;
+}
+
+export interface PlanSummary {
+  /** The five things every game needs, in the order the game plan card shows them. */
+  mustHaves: MustHave[];
+  filled: number;
+  /** What the kid said, as short sentences ("You play as a dragon"). */
+  kidIdeas: string[];
+  /** What Pixel filled in itself ("Lives: 3"), which the kid can change. */
+  pixelFilled: string[];
+  /** Ideas with no field yet (the spec's notes). */
+  extras: string[];
+}
+
+const VERB: Record<string, string> = {
+  flying: 'fly',
+  platformer: 'jump',
+  'top-down': 'move',
+  'auto-runner': 'jump',
+  'tap-to-move': 'move',
+};
+
+const short = (text: string, max = 28) => {
+  const t = text.replace(/^(a|an|the)\s+/i, '').trim();
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+};
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function controlsText(draft: GameSpecDraft): string | undefined {
+  const controls = draft.core.controls?.value;
+  const movement = draft.core.movement?.value;
+  if (!controls || !movement) return undefined;
+  const how = controls === 'buttons' ? 'use buttons' : controls;
+  return `${how} to ${VERB[movement] ?? 'move'}`;
+}
+
+function dangerText(draft: GameSpecDraft): string | undefined {
+  const lose = draft.core.lose?.value;
+  if (!lose) return undefined;
+  if (lose.type === 'lives') return lose.loseLifeOn.join(', ');
+  if (lose.type === 'timer') return `beat the clock (${lose.seconds}s)`;
+  return "none, you can't lose";
+}
+
+/** The game plan in kid words: must-haves for the plan chips, and the ready card's two lists. */
+export function planSummary(draft: GameSpecDraft): PlanSummary {
+  const { core, flavor } = draft;
+  const role = core.hero?.name?.value ?? core.hero?.role?.value;
+  const mustHaves: MustHave[] = [
+    { label: 'Hero', ...(role && { value: short(role) }) },
+    { label: 'Goal', ...(core.goal && { value: short(core.goal.value, 32) }) },
+    { label: 'Controls', ...(controlsText(draft) && { value: controlsText(draft)! }) },
+    { label: 'Danger', ...(dangerText(draft) && { value: short(dangerText(draft)!, 32) }) },
+    { label: 'How you win', ...(core.win && { value: plain(core.win.value) }) },
+  ];
+  const kidIdeas: string[] = [];
+  if (core.hero?.role?.source === 'kid')
+    kidIdeas.push(
+      `You play as ${core.hero.role.value.replace(/^(A|An|The) /, (m) => m.toLowerCase())}`,
+    );
+  if (core.goal?.source === 'kid') kidIdeas.push(cap(core.goal.value));
+  if (core.controls?.source === 'kid' && controlsText(draft))
+    kidIdeas.push(cap(controlsText(draft)!));
+  if (core.lose?.source === 'kid' && core.lose.value.type === 'lives')
+    kidIdeas.push(`${cap(core.lose.value.loseLifeOn.join(', '))} cost you a life`);
+  if (core.win?.source === 'kid') kidIdeas.push(`${cap(plain(core.win.value))} to win`);
+  for (const [label, field] of [
+    ['Things to collect', flavor.collectibles],
+    ['Hazards', flavor.hazards],
+    ['Enemies', flavor.enemies],
+    ['Music', flavor.music],
+    ['Place', flavor.setting],
+  ] as const)
+    if (field?.source === 'kid') kidIdeas.push(`${label}: ${plain(field.value)}`);
+  return {
+    mustHaves,
+    filled: mustHaves.filter((m) => m.value !== undefined).length,
+    kidIdeas,
+    // The ready card shows the few that matter most (the title is shown already; "moves by"
+    // is in the controls).
+    pixelFilled: assumptions(draft)
+      .filter((a) => !/^(Title|Moves by):/.test(a))
+      .slice(0, 4),
+    extras: draft.notes.map((n) => n.value),
+  };
 }

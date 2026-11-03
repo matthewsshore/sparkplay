@@ -63,6 +63,7 @@ describe('database', () => {
     );
     expect(result.rows.map((r) => r.tablename)).toEqual(tables);
     expect(tables).toEqual([
+      'allowance_requests',
       'builds',
       'conversations',
       'games',

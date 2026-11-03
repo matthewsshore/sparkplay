@@ -43,6 +43,13 @@
       "when": 1793655166295,
       "tag": "0005_conversation_prompt_cost",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793659808226,
+      "tag": "0006_allowances",
+      "breakpoints": true
     }
   ]
 }

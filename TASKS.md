@@ -183,6 +183,21 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Browser tests (Playwright) for the main kid flow against the fake builder.
   - `pnpm e2e` (`apps/web/e2e`): starts the built app (`next start`) with a throwaway database, fake builder, dev Pixel and games on a separate origin, then drives three flows in headless Chromium: kid (Pixel chat to ready, sneak peek game draws in the sandbox, launch, edit, go back, new-game redirect), cross-family isolation, and parent approval + admin (cost table, safety event without the email). Part of `pnpm check` after the build
 
+### UI to the owner's mocks (`docs/design/`)
+
+- [x] Design system: kid (dark) and grown-up (light) tokens, Fredoka + Nunito for grown-ups, shared components (buttons, cards, chips, badges, progress bars, bottom nav, avatars), game thumbnails drawn from the spec.
+- [x] Allowances: launches per kid per month, sneak peeks per game, edits per game (settings in one place); "ask a grown-up" requests in the parent's queue; parents can allow more (billing stub).
+  - `apps/web/src/kid/allowances.ts` (`LIMITS`: 5 launches/month, 3 sneak peeks/game, 5 edits/game, +3 per grant); failed builds don't count; `allowance_requests` (one pending per kid). UI comes with the screens
+- [x] Kid screens 1–5 and 9: My Games, Design with Pixel (game plan chips, tap-to-answer choices from Pixel), I have what I need, Building, Sneak peek ends, Out of launches.
+  - `/games` (welcome, launches left, create card, thumbnails), `/games/new` (starter ideas), `/games/[id]` states in `components/game-view.tsx`; Pixel returns up to 3 tap-to-answer `choices`; `planSummary` in `@sparkplay/pixel` drives the plan chips and ready card. Checked in a browser at phone size against the mocks
+- [x] Kid screens 6–7: launched game with "Tweak your game", undo, the new-game offer that carries characters over.
+  - `/play/[id]` (game home: Play, "Tweak your game" with suggestions and edits left, locked-at-launch note, Undo, all versions), `/play/[id]/game` (full screen, sandboxed), `/play/[id]/tweak` (change chat, yes/no, progress, "Your change is ready", new-game offer). New games from a big change carry over the hero, world, art and music (`carriedOver`)
+- [x] Parent dashboard (screen 10): needs-your-OK queue, kid cards with allowance use, recent games, controls, safety check.
+- [x] Admin console (screen 11): sidebar layout, KPI tiles, moderation queue, builds and AI cost.
+  - Light grown-up theme. Parents: `/parent` (needs-your-OK for launch and more-launches requests, kid cards with launches used, recent games, plan without a price, launch-approval control, the week's safety summary), `/parent/games`, `/parent/kids` (add/remove), `/parent/kids/[id]`. Admin: sidebar, KPI tiles with a range filter (families, launches, first-try success, cost per launch), moderation queue, recent builds with results, AI cost by kind; every admin page restyled. Voice, sharing, play-time and billing controls wait for those features
+- [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
+- [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
+
 ### Needs the owner (accounts, providers, people)
 
 - Voice for Pixel (speech-to-text and text-to-speech provider)

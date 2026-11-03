@@ -19,9 +19,18 @@ const kid = <T>(value: T) => ({ value, source: 'kid' as const, locked: false });
 
 /** The proposed spec for a request (undefined when nothing it understands changes). */
 export function proposeChange(current: GameSpec, request: string): GameSpec | undefined {
+  return proposeWithSummary(current, request)?.spec;
+}
+
+/** The proposed spec and a kid-friendly sentence about it ("The music turns spooky."). */
+export function proposeWithSummary(
+  current: GameSpec,
+  request: string,
+): { spec: GameSpec; summary: string } | undefined {
   const next = structuredClone(current);
   const text = request.toLowerCase();
   let changed = false;
+  const said: string[] = [];
 
   const lives = /\b(\d{1,2})\s+lives\b/.exec(text);
   if (lives && next.core.lose.value.type === 'lives') {
@@ -29,6 +38,9 @@ export function proposeChange(current: GameSpec, request: string): GameSpec | un
       ...next.core.lose,
       value: { ...next.core.lose.value, lives: Math.min(10, Math.max(1, Number(lives[1]))) },
     };
+    said.push(
+      `You get ${next.core.lose.value.type === 'lives' ? next.core.lose.value.lives : ''} lives`,
+    );
     changed = true;
   }
   const music =
@@ -37,13 +49,16 @@ export function proposeChange(current: GameSpec, request: string): GameSpec | un
     );
   if (music) {
     next.flavor.music = kid(`${music[1] ?? music[2]}`);
+    said.push(`The music turns ${music[1] ?? music[2]}`);
     changed = true;
   }
   if (/\b(harder|more difficult)\b/.test(text)) {
     next.flavor.difficulty = kid('hard');
+    said.push('The game gets harder');
     changed = true;
   } else if (/\b(easier)\b/.test(text)) {
     next.flavor.difficulty = kid('easy');
+    said.push('The game gets easier');
     changed = true;
   }
   const enemy = /\badd (?:a|an|some) ([a-z]+)\b/.exec(text);
@@ -52,20 +67,23 @@ export function proposeChange(current: GameSpec, request: string): GameSpec | un
     const enemies = next.flavor.enemies?.value ?? [];
     if (!enemies.some((e) => e.name === name)) {
       next.flavor.enemies = kid([...enemies, { name, behavior: 'patrol' as const }]);
+      said.push(`${/^[aeiou]/.test(name) ? 'An' : 'A'} ${name} joins the game`);
       changed = true;
     }
   }
   const color = /\b(red|blue|green|purple|pink|orange|yellow|gold)\b/.exec(text);
-  if (color && /\b(hero|dragon|cat|player|color|colour)\b/.test(text)) {
+  if (color && /\b(hero|dragon|cat|player|color|colour)\b|^make the\b/.test(text)) {
     next.core.hero = { ...next.core.hero, look: kid(`${color[1]}`) };
+    said.push(`Your hero turns ${color[1]}`);
     changed = true;
   }
   for (const [re, movement] of MOVES)
     if (re.test(text) && next.core.movement.value !== movement) {
       next.core.movement = { ...next.core.movement, value: movement };
+      said.push(`Your hero moves differently`);
       changed = true;
     }
-  return changed ? next : undefined;
+  return changed ? { spec: next, summary: `${said.join(', and ')}.` } : undefined;
 }
 
 export function devEditClassifier(): EditClassifier {
@@ -86,7 +104,8 @@ export function devEditClassifier(): EditClassifier {
         drift: 1,
       };
     else {
-      const proposed = proposeChange(current, request);
+      const proposal = proposeWithSummary(current, request);
+      const proposed = proposal?.spec;
       if (!proposed)
         result = {
           category: 'flagged',
@@ -98,7 +117,7 @@ export function devEditClassifier(): EditClassifier {
         const edit = classifyEdit(launch, current, proposed);
         result = {
           category: edit.category,
-          summary: edit.changes.map((c) => c.description).join('; ') || 'A small change.',
+          summary: proposal.summary,
           reasons: edit.reasons,
           proposed,
           drift: edit.drift,

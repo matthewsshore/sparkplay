@@ -2,39 +2,52 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './icon';
 
-export type KidButtonVariant = 'spark' | 'sky' | 'quiet';
-export type KidButtonSize = 'normal' | 'large';
+export type KidButtonVariant = 'spark' | 'sky' | 'outline' | 'skyOutline' | 'quiet';
+export type KidButtonSize = 'small' | 'normal' | 'large';
 
 const VARIANTS: Record<KidButtonVariant, string> = {
-  spark: 'bg-spark text-on-spark hover:brightness-110',
-  sky: 'bg-sky text-on-sky hover:brightness-110',
-  quiet: 'bg-surface-raised text-ink hover:bg-surface',
+  spark: 'bg-spark text-on-spark hover:brightness-105',
+  sky: 'bg-sky text-on-sky hover:brightness-105',
+  outline: 'border border-line bg-transparent text-ink hover:bg-surface',
+  skyOutline: 'border-[1.5px] border-sky bg-transparent text-sky-soft hover:bg-chip',
+  quiet: 'bg-surface-raised text-ink hover:bg-line',
 };
 
 const SIZES: Record<KidButtonSize, string> = {
-  normal: 'min-h-target px-5 text-lg',
-  large: 'min-h-target-lg px-7 text-xl',
+  small: 'min-h-target-sm px-4 text-sm font-semibold gap-2',
+  normal: 'min-h-[3.25rem] px-5 text-[15px] font-semibold gap-2',
+  large: 'min-h-target px-6 font-display text-lg font-bold gap-3',
 };
 
 export const BASE =
-  'inline-flex min-w-target items-center justify-center gap-3 rounded-button font-display font-semibold transition active:scale-95 disabled:opacity-50';
+  'inline-flex min-w-target-sm items-center justify-center rounded-button transition active:scale-[0.98] disabled:opacity-50';
 
-interface Common {
+export interface KidButtonProps {
   /** Always shown: icons never stand alone. */
   label: string;
-  icon: IconName;
+  icon?: IconName;
   variant?: KidButtonVariant;
   size?: KidButtonSize;
+  /** Full width (the mocks' stacked actions). */
+  wide?: boolean;
+  className?: string;
 }
 
-/** A big, labelled button or link with an icon; at least 56px tall and wide. */
+/** A labelled button or link (44px+ tall; main actions 56px), styled as in the mocks. */
 export function KidButton(
-  props: Common & ({ href: string } | { onClick?: () => void; type?: 'button' | 'submit' }),
+  props: KidButtonProps & ({ href: string } | { onClick?: () => void; type?: 'button' | 'submit' }),
 ) {
-  const className = `${BASE} ${VARIANTS[props.variant ?? 'spark']} ${SIZES[props.size ?? 'normal']}`;
+  const size = props.size ?? 'normal';
+  const className = [
+    BASE,
+    VARIANTS[props.variant ?? 'spark'],
+    SIZES[size],
+    props.wide ? 'w-full' : '',
+    props.className ?? '',
+  ].join(' ');
   const content: ReactNode = (
     <>
-      <Icon name={props.icon} />
+      {props.icon && <Icon name={props.icon} className={size === 'large' ? 'size-6' : 'size-5'} />}
       <span>{props.label}</span>
     </>
   );

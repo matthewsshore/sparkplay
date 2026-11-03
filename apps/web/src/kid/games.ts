@@ -13,11 +13,12 @@ import {
   type TextModel,
   type TurnOptions,
 } from '@sparkplay/pixel';
-import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
+import { validateGameSpec, type GameSpec, type GameSpecDraft } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
 import { builds, conversations, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
 
 export type Game = typeof games.$inferSelect;
@@ -46,15 +47,41 @@ export async function getGame(db: Db, kid: Kid, gameId: string): Promise<Game | 
   return game;
 }
 
-/** Starts a new game with Pixel's greeting. */
+/**
+ * What a new game started from a big change brings along ("Bring these with you"): the hero,
+ * the world and the sounds. They go into the new plan as the kid's own ideas.
+ */
+export function carriedOver(from: GameSpec): GameSpecDraft {
+  const mine = <T>(value: T) => ({ value, source: 'kid' as const, locked: false });
+  const { hero } = from.core;
+  return {
+    specVersion: 1,
+    core: {
+      hero: {
+        role: mine(hero.role.value),
+        ...(hero.name && { name: mine(hero.name.value) }),
+        ...(hero.look && { look: mine(hero.look.value) }),
+      },
+    },
+    flavor: {
+      ...(from.flavor.setting && { setting: mine(from.flavor.setting.value) }),
+      ...(from.flavor.artStyle && { artStyle: mine(from.flavor.artStyle.value) }),
+      ...(from.flavor.music && { music: mine(from.flavor.music.value) }),
+    },
+    notes: [],
+  };
+}
+
+/** Starts a new game with Pixel's greeting (optionally carrying a launched game's hero and world). */
 export async function createGame(
   db: Db,
   kid: Kid,
-  options: { startedFrom?: string } = {},
+  options: { startedFrom?: string; carry?: GameSpec } = {},
 ): Promise<Game> {
   const count = (await listGames(db, kid)).length;
   if (count >= MAX_GAMES) throw new Error(`You can have up to ${MAX_GAMES} games.`);
-  const state = startConversation(kid.age);
+  const fresh = startConversation(kid.age);
+  const state = options.carry ? { ...fresh, draft: carriedOver(options.carry) } : fresh;
   const [game] = await db
     .insert(games)
     .values({
@@ -165,13 +192,18 @@ export async function startSneakPeek(
 ): Promise<StartBuildResult> {
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'Pixel needs a bit more before it can build. Keep chatting!' };
+  if ((await gameAllowance(db, game.id)).sneakPeeks.left === 0)
+    return {
+      error: `You've used all ${LIMITS.sneakPeeksPerGame} sneak peeks for this game. Launch it, or start a new game!`,
+    };
   return requestBuild(db, runner, { gameId: game.id, kind: 'sneak-peek', spec: design.spec });
 }
 
 export type LaunchResult =
-  | { build: Build; waiting?: undefined; error?: undefined }
-  | { waiting: true; build?: undefined; error?: undefined }
-  | { error: string; build?: undefined; waiting?: undefined };
+  | { build: Build; waiting?: undefined; outOfLaunches?: undefined; error?: undefined }
+  | { waiting: true; build?: undefined; outOfLaunches?: undefined; error?: undefined }
+  | { outOfLaunches: true; build?: undefined; waiting?: undefined; error?: undefined }
+  | { error: string; build?: undefined; waiting?: undefined; outOfLaunches?: undefined };
 
 /**
  * Launches the full game from the current plan, after a sneak peek. If the family approves
@@ -181,6 +213,7 @@ export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promi
   if (game.status !== 'sneak-peek') return { error: 'Try a sneak peek first!' };
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
+  if ((await launchAllowance(db, game.kidId)).left === 0) return { outOfLaunches: true };
   const [family] = await db
     .select({ approveLaunches: parents.approveLaunches })
     .from(games)

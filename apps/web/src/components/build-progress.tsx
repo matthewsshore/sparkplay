@@ -1,31 +1,30 @@
 'use client';
 /**
- * Build progress for the kid: polls the build's status and refreshes the page when it's done.
- * Steps are shown as big icons with words, so pre-readers can follow along.
+ * Build progress (docs/design screen 4): polls the build's status and refreshes the page when
+ * it's done. The checklist uses the game's own words ("Drawing the dragon") and only ever shows
+ * steps the build has really reached.
  */
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { defaultSteps, stepIndex } from './build-steps';
+import { Icon } from './icon';
 
 interface Status {
   status: 'queued' | 'running' | 'passed' | 'failed';
   progress: { stage: string; message: string; attempt?: number } | null;
 }
 
-export const STEPS = [
-  { stage: 'queued', label: 'Getting ready' },
-  { stage: 'building', label: 'Building' },
-  { stage: 'testing', label: 'Testing' },
-  { stage: 'packing', label: 'Almost done' },
-] as const;
-
-export function stepIndex(stage: string | undefined): number {
-  if (stage === 'fixing') return 2;
-  if (stage === 'designing') return 1;
-  const i = STEPS.findIndex((s) => s.stage === stage);
-  return i < 0 ? 0 : i;
-}
-
-export function BuildProgress({ buildId, kind }: { buildId: string; kind: string }) {
+export function BuildProgress({
+  buildId,
+  kind,
+  steps = defaultSteps(),
+  compact = false,
+}: {
+  buildId: string;
+  kind: string;
+  steps?: string[];
+  compact?: boolean;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
 
@@ -56,35 +55,58 @@ export function BuildProgress({ buildId, kind }: { buildId: string; kind: string
   }, [buildId, router]);
 
   const current = stepIndex(status?.progress?.stage ?? status?.status);
-  const message =
-    status?.progress?.message ??
-    (kind === 'launch' ? 'Building your whole game' : 'Building your sneak peek');
+  const what =
+    kind === 'launch' ? 'your game' : kind === 'edit' ? 'your change' : 'your sneak peek';
   return (
-    <section
-      aria-live="polite"
-      className="flex flex-col gap-6 rounded-card bg-surface p-6 sm:p-8"
-      data-testid="build-progress"
-    >
-      <p className="font-display text-2xl font-semibold">{message}…</p>
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {STEPS.map((step, i) => (
-          <li
-            key={step.stage}
-            className={`flex min-h-target items-center justify-center rounded-button px-3 text-center font-semibold ${
-              i < current
-                ? 'bg-mint/20 text-mint'
-                : i === current
-                  ? 'animate-pulse bg-spark text-on-spark'
-                  : 'bg-surface-raised text-ink-muted'
-            }`}
-          >
-            {i < current ? '✓ ' : ''}
-            {step.label}
-          </li>
-        ))}
+    <section aria-live="polite" data-testid="build-progress" className="flex flex-col gap-5">
+      {!compact && (
+        <div
+          className="h-2.5 overflow-hidden rounded-full bg-surface-raised"
+          role="progressbar"
+          aria-label={`Building ${what}`}
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={current}
+        >
+          <div
+            className="h-full rounded-full bg-spark transition-[width] duration-700"
+            style={{ width: `${Math.max(8, (current / steps.length) * 100)}%` }}
+          />
+        </div>
+      )}
+      <ol className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+        {steps.map((label, i) => {
+          const done = i < current;
+          const now = i === current;
+          return (
+            <li key={label} className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`flex size-6 shrink-0 items-center justify-center rounded-md ${
+                  done
+                    ? 'bg-mint text-deep'
+                    : now
+                      ? 'border-2 border-spark'
+                      : 'border-2 border-line'
+                }`}
+              >
+                {done && <Icon name="check" className="size-4" />}
+              </span>
+              <span
+                className={`text-[15px] ${done ? 'font-medium text-ink' : now ? 'font-semibold text-ink' : 'text-ink-dim'}`}
+              >
+                {label}
+                {now && '…'}
+                <span className="sr-only">{done ? ' (done)' : now ? ' (now)' : ''}</span>
+              </span>
+            </li>
+          );
+        })}
       </ol>
       {status?.progress?.stage === 'fixing' && (
-        <p className="text-ink-muted">The builders found a bug and are fixing it.</p>
+        <p className="text-center text-sm text-ink-muted">
+          The builders found a bug and are fixing it.
+        </p>
       )}
     </section>
   );

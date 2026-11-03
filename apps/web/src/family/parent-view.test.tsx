@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
+import { planSummary } from '@sparkplay/pixel';
 import { GameView } from '@/components/game-view';
 import { openDb, type Db } from '@/db/client';
 import { games } from '@/db/schema';
@@ -15,8 +16,11 @@ import { devPixelModel } from '@/pixel/dev-model';
 import { addKid, findOrCreateParent, recordConsent } from './family';
 import {
   decideLaunch,
+  familyOverview,
   kidGamesForParent,
   pendingLaunches,
+  recentGames,
+  safetySummary,
   setApproveLaunches,
 } from './parent-view';
 
@@ -101,14 +105,22 @@ describe('launch approvals', () => {
       <GameView
         game={{ id: 'g', title: 'Star Quest', status: 'sneak-peek' }}
         messages={[]}
+        plan={planSummary({ specVersion: 1, core: {}, flavor: {}, notes: [] })}
         ready
-        assumptions={[]}
+        thumb={{ seed: 'g' }}
         sneakPeekKey="g/b"
         launchWaiting
+        allowance={{
+          sneakPeeksLeft: 2,
+          launchesLeft: 4,
+          launchLimit: 5,
+          asked: false,
+          resetsOn: 'December 1',
+        }}
       />,
     );
     expect(html).toContain('Waiting for a grown-up to say OK!');
-    expect(html).not.toContain('Launch my game!');
+    expect(html).not.toContain('Launch full game');
   });
 });
 
@@ -122,5 +134,32 @@ describe("a parent's view of games", () => {
     expect(list![0]!.game.id).toBe(game.id);
     expect(list![0]!.builds.map((b) => [b.kind, b.status])).toEqual([['sneak-peek', 'passed']]);
     expect(await kidGamesForParent(db, other.parent.id, kid.id)).toBeUndefined();
+  });
+});
+
+describe('parent dashboard data', () => {
+  it("summarizes each kid, the family's recent games and the week's safety events", async () => {
+    const { parent, kid, game, r } = await peeked();
+    await launchGame(db, r, game);
+    await r.idle();
+    const [overview] = await familyOverview(db, parent.id);
+    expect(overview).toMatchObject({
+      name: 'Ari',
+      age: 8,
+      games: 1,
+      launched: 1,
+      launchesUsed: 1,
+      launchesLimit: 5,
+    });
+    const recent = await recentGames(db, parent.id);
+    expect(recent.map((g) => [g.title, g.kidName, g.status])).toEqual([
+      ['Star Quest', 'Ari', 'launched'],
+    ]);
+    await chat(db, kid, game, 'my email is ari@example.com', devPixelModel());
+    const week = new Date(Date.now() - 7 * 86_400_000);
+    expect(await safetySummary(db, parent.id, week)).toEqual([{ kind: 'personal-info', count: 1 }]);
+    const other = await peeked();
+    expect(await safetySummary(db, other.parent.id, week)).toEqual([]);
+    expect(await recentGames(db, other.parent.id)).toHaveLength(1);
   });
 });

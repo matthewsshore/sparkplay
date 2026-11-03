@@ -1,36 +1,21 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { requireAdmin } from '@/admin/server';
+import { AdminNav } from '@/components/gu/admin-nav';
 
 export const metadata: Metadata = { title: 'Admin · Sparkplay', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
-const NAV = [
-  ['/admin', 'Overview'],
-  ['/admin/builds', 'Builds'],
-  ['/admin/safety', 'Safety'],
-  ['/admin/prompts', 'Pixel prompts'],
-  ['/admin/prompts/classifier', 'Edit classifier'],
-] as const;
-
+/** Screen 11 (docs/design): the admin console's frame, a dark sidebar and a light page. */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-6 px-4 py-6 text-base sm:px-8">
-      <nav className="flex flex-wrap items-center gap-2" aria-label="Admin">
-        <span className="mr-4 font-display text-xl font-bold">Sparkplay admin</span>
-        {NAV.map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex min-h-target items-center rounded-button px-4 hover:bg-surface"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {children}
+    <div className="theme-gu flex min-h-dvh flex-col bg-[#eef1f8] lg:flex-row">
+      <aside className="flex shrink-0 flex-col gap-4 bg-gu-side p-4 lg:w-56 lg:gap-6 lg:p-5">
+        <p className="font-gu-display text-xl font-semibold text-white">Sparkplay Admin</p>
+        <AdminNav />
+      </aside>
+      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
     </div>
   );
 }

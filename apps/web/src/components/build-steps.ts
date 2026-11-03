@@ -1,0 +1,27 @@
+/** Build checklist steps (shared by server screens and the client progress component). */
+/** Where each build stage is in the four-step checklist. */
+export function stepIndex(stage: string | undefined): number {
+  switch (stage) {
+    case 'building':
+    case 'designing':
+      return 1;
+    case 'testing':
+    case 'fixing':
+      return 2;
+    case 'packing':
+      return 3;
+    case 'passed':
+      return 4;
+    default:
+      return 0;
+  }
+}
+
+export function defaultSteps(words: { hero?: string; extras?: string } = {}): string[] {
+  return [
+    'Planning the game',
+    words.hero ? `Drawing the ${words.hero}` : 'Drawing your world',
+    words.extras ? `Adding ${words.extras} and testing` : 'Testing that it works',
+    'Getting it ready to play',
+  ];
+}

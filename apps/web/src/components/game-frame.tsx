@@ -17,9 +17,24 @@ export function bundleUrl(
   return `${origin.replace(/\/$/, '')}/bundles/${bundleKey}/${file}`;
 }
 
-export function GameFrame({ bundleKey, title }: { bundleKey: string; title: string }) {
+export function GameFrame({
+  bundleKey,
+  title,
+  fill = false,
+}: {
+  bundleKey: string;
+  title: string;
+  /** Fill the screen (the full-screen game page) instead of a framed card. */
+  fill?: boolean;
+}) {
   return (
-    <div className="aspect-[3/4] w-full overflow-hidden rounded-card border-4 border-surface-raised bg-black sm:aspect-video">
+    <div
+      className={
+        fill
+          ? 'flex-1 bg-black'
+          : 'aspect-[3/4] w-full overflow-hidden rounded-card border border-line bg-black'
+      }
+    >
       <iframe
         src={bundleUrl(bundleKey)}
         title={title}

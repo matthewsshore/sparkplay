@@ -1,7 +1,10 @@
 export {
   EMPTY_DRAFT,
   FALLBACK_REPLY,
+  CHOICE_MAX_LENGTH,
+  GREETING_CHOICES,
   GREETINGS,
+  MAX_CHOICES,
   HISTORY_MESSAGES,
   pixelTurn,
   startConversation,
@@ -26,7 +29,16 @@ export {
   type AgeBand,
   type PixelPrompt,
 } from './prompt.js';
-export { assumptions, checkReadiness, CONTROLS_FOR, plain, type Readiness } from './readiness.js';
+export {
+  assumptions,
+  checkReadiness,
+  CONTROLS_FOR,
+  plain,
+  planSummary,
+  type MustHave,
+  type PlanSummary,
+  type Readiness,
+} from './readiness.js';
 export {
   kidSystemPrompt,
   simMarkdown,

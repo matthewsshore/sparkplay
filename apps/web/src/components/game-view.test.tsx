@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { stepIndex } from './build-progress';
+import { stepIndex } from './build-steps';
+import { planSummary } from '@sparkplay/pixel';
 import { GameView, type GameViewProps } from './game-view';
 
 vi.mock('next/navigation', () => ({
@@ -15,48 +16,107 @@ vi.mock('next/navigation', () => ({
 
 const game = { id: 'g1', title: 'Star Quest', status: 'draft' as const };
 const messages = [
-  { from: 'pixel' as const, text: 'Who should be the hero?' },
-  { from: 'kid' as const, text: 'a dragon' },
+  { from: 'pixel' as const, text: 'Who should be the hero?', choices: ['A dragon', 'A cat'] },
 ];
+const plan = planSummary({
+  specVersion: 1,
+  core: { hero: { role: { value: 'a dragon', source: 'kid', locked: false } } },
+  flavor: {},
+  notes: [{ value: 'rainbow sneezes', source: 'kid', locked: false }],
+});
+const allowance = {
+  sneakPeeksLeft: 3,
+  launchesLeft: 4,
+  launchLimit: 5,
+  asked: false,
+  resetsOn: 'December 1',
+};
 const render = (props: Partial<GameViewProps>) =>
   renderToStaticMarkup(
-    <GameView game={game} messages={messages} ready={false} assumptions={[]} {...props} />,
+    <GameView
+      game={game}
+      messages={messages}
+      plan={plan}
+      ready={false}
+      thumb={{ seed: 'g1' }}
+      allowance={allowance}
+      {...props}
+    />,
   );
 
 describe('GameView', () => {
-  it('shows the chat with Pixel and a message box', () => {
+  it('planning: the game plan card, the chat, tap-to-answer choices and a message box', () => {
     const html = render({});
+    expect(html).toContain('1 of 5 must-haves');
+    expect(html).toContain('Hero: dragon');
+    expect(html).toContain('How you win: ?');
+    expect(html).toContain('Extra: rainbow sneezes');
     expect(html).toContain('Who should be the hero?');
-    expect(html).toContain('a dragon');
+    expect(html).toContain('data-testid="choices"');
+    expect(html).toContain('value="A dragon"');
     expect(html).toContain('name="message"');
-    expect(html).not.toContain('data-testid="ready"');
   });
 
-  it('shows the "I have what I need" moment with assumptions', () => {
-    const html = render({ ready: true, assumptions: ['Controls: tap', 'Lives: 3'] });
-    expect(html).toContain('I have what I need!');
+  it('ready: the plan with your ideas, what Pixel filled in, and build sneak peek', () => {
+    const ready = planSummary({
+      specVersion: 1,
+      core: {
+        hero: { role: { value: 'a dragon', source: 'kid', locked: false } },
+        controls: { value: 'tap', source: 'assumed', locked: false },
+      },
+      flavor: {},
+      notes: [],
+    });
+    const html = render({ ready: true, plan: ready });
+    expect(html).toContain('data-testid="ready"');
+    expect(html).toContain('You play as a dragon');
     expect(html).toContain('Controls: tap');
-    expect(html).toContain('Make my sneak peek');
+    expect(html).toContain('Change');
+    expect(html).toContain('Build sneak peek');
+    expect(html).toContain('3 sneak peeks left for this game');
+    // "Add more ideas first" goes back to the chat.
+    expect(render({ ready: true, plan: ready, chat: true })).toContain('name="message"');
   });
 
-  it('shows progress instead of the chat box while building', () => {
-    const html = render({ ready: true, activeBuild: { id: 'b1', kind: 'sneak-peek' } });
+  it("building: the checklist in the game's words, no chat", () => {
+    const html = render({
+      ready: true,
+      activeBuild: { id: 'b1', kind: 'sneak-peek' },
+      words: { hero: 'dragon', extras: 'storm clouds' },
+    });
     expect(html).toContain('data-testid="build-progress"');
     expect(html).toContain('Building your sneak peek');
+    expect(html).toContain('Drawing the dragon');
     expect(html).not.toContain('name="message"');
-    expect(html).not.toContain('Make my sneak peek');
   });
 
-  it('shows the sneak peek in a sandboxed frame with a launch button', () => {
-    const html = render({
-      game: { ...game, status: 'sneak-peek' },
-      sneakPeekKey: 'g1/b1',
-      ready: true,
-    });
+  it('sneak peek: the game sandboxed, launch, change something, play again', () => {
+    const html = render({ game: { ...game, status: 'sneak-peek' }, sneakPeekKey: 'g1/b1' });
     expect(html).toMatch(/<iframe[^>]*src="\/bundles\/g1\/b1\/index.html"/);
     expect(html).toMatch(/<iframe[^>]*sandbox="allow-scripts"/);
     expect(html).not.toContain('allow-same-origin');
-    expect(html).toContain('Launch my game!');
+    expect(html).toContain('Launch full game');
+    expect(html).toContain('Change something');
+    expect(html).toContain('Play again');
+    expect(html).toContain('Uses 1 of your 4 launches left');
+  });
+
+  it('out of launches: ask a grown-up, then asked', () => {
+    const out = render({
+      game: { ...game, status: 'sneak-peek' },
+      sneakPeekKey: 'g1/b1',
+      outOfLaunches: true,
+    });
+    expect(out).toContain('All 5 launches used this month');
+    expect(out).toContain('reset on December 1');
+    expect(out).toContain('Ask a grown-up');
+    const asked = render({
+      game: { ...game, status: 'sneak-peek' },
+      sneakPeekKey: 'g1/b1',
+      outOfLaunches: true,
+      allowance: { ...allowance, asked: true },
+    });
+    expect(asked).toContain('data-testid="asked"');
   });
 
   it('says when a build got stuck', () => {
@@ -64,12 +124,10 @@ describe('GameView', () => {
   });
 
   it('points a launched game to its play page', () => {
-    const html = render({ game: { ...game, status: 'launched' } });
-    expect(html).toContain('href="/play/g1"');
-    expect(html).not.toContain('name="message"');
+    expect(render({ game: { ...game, status: 'launched' } })).toContain('href="/play/g1"');
   });
 
-  it('maps build stages to progress steps', () => {
+  it('maps build stages to checklist steps', () => {
     expect(stepIndex('queued')).toBe(0);
     expect(stepIndex('building')).toBe(1);
     expect(stepIndex('fixing')).toBe(2);

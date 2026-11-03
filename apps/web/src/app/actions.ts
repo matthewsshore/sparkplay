@@ -6,6 +6,7 @@ import { getDb } from '@/db/client';
 import { getBuildRunner } from '@/builds';
 import { addKid, recordConsent, removeKid } from '@/family/family';
 import { decideLaunch, setApproveLaunches } from '@/family/parent-view';
+import { decideAllowanceRequest } from '@/kid/allowances';
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -44,8 +45,8 @@ export async function addKidAction(form: FormData) {
     name: text(form, 'name'),
     age: text(form, 'age'),
   });
-  if (result.error) fail('/parent', result.error);
-  redirect('/parent');
+  if (result.error) fail('/parent/kids', result.error);
+  redirect('/parent/kids');
 }
 
 export async function removeKidAction(form: FormData) {
@@ -56,7 +57,7 @@ export async function removeKidAction(form: FormData) {
   const playing = await auth.kid();
   await removeKid(await getDb(), parent.id, kidId);
   if (playing?.id === kidId) auth.clearKid();
-  redirect('/parent');
+  redirect('/parent/kids');
 }
 
 export async function pickKidAction(form: FormData) {
@@ -85,6 +86,19 @@ export async function decideLaunchAction(form: FormData) {
     parent.id,
     text(form, 'gameId'),
     text(form, 'decision') === 'approve',
+  );
+  if (result.error) fail('/parent', result.error);
+  redirect('/parent');
+}
+
+export async function decideAllowanceAction(form: FormData) {
+  const parent = await (await getAuth()).parent();
+  if (!parent) redirect('/parent');
+  const result = await decideAllowanceRequest(
+    await getDb(),
+    parent.id,
+    text(form, 'requestId'),
+    text(form, 'decision') === 'grant',
   );
   if (result.error) fail('/parent', result.error);
   redirect('/parent');

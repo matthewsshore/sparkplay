@@ -14,13 +14,13 @@ export function ClassifierTest(props: {
   const [request, setRequest] = useState('');
   const [result, setResult] = useState<ClassifierTestResult | null>(null);
   const [pending, startTransition] = useTransition();
-  const select = 'min-h-target rounded-button bg-night px-2';
+  const select = 'min-h-target rounded-button bg-white px-2';
   return (
     <section
-      className="flex flex-col gap-4 rounded-card bg-surface p-5"
+      className="flex flex-col gap-4 rounded-gu bg-gu-card p-5"
       data-testid="classifier-test"
     >
-      <h2 className="font-display text-2xl font-semibold">Try it</h2>
+      <h2 className="font-gu-display text-2xl font-semibold">Try it</h2>
       <div className="flex flex-wrap gap-3">
         <label className="flex items-center gap-2">
           Instructions
@@ -79,7 +79,7 @@ export function ClassifierTest(props: {
           onChange={(e) => setRequest(e.target.value)}
           placeholder="A kid's change request, e.g. make the music spooky"
           aria-label="Change request"
-          className="min-h-target flex-1 rounded-button border-2 border-surface-raised bg-night px-3"
+          className="min-h-target flex-1 rounded-button border-2 border-gu-line bg-white px-3"
         />
         <button
           disabled={pending}
@@ -91,14 +91,14 @@ export function ClassifierTest(props: {
       {result && (
         <div data-testid="classifier-result">
           {result.error ? (
-            <p className="text-coral">{result.error}</p>
+            <p className="text-gu-red">{result.error}</p>
           ) : (
             <>
               <p>
                 <strong>{result.category}</strong> · drift {result.drift?.toFixed(2)} ·{' '}
                 {result.summary}
               </p>
-              <ul className="mt-2 list-inside list-disc text-ink-muted">
+              <ul className="mt-2 list-inside list-disc text-gu-muted">
                 {(result.reasons ?? []).map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}

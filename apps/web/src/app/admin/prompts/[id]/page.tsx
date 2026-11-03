@@ -14,9 +14,12 @@ export default async function PromptVersionPage({ params }: { params: Promise<{ 
   return (
     <main className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="font-display text-3xl font-bold">Pixel prompt v{version.number}</h1>
-        {version.active && <span className="text-spark">● live</span>}
-        <Link href={`/admin/prompts/new?from=${version.id}`} className="text-sky hover:underline">
+        <h1 className="font-gu-display text-3xl font-bold">Pixel prompt v{version.number}</h1>
+        {version.active && <span className="text-gu-orange">● live</span>}
+        <Link
+          href={`/admin/prompts/new?from=${version.id}`}
+          className="text-gu-blue hover:underline"
+        >
           Edit as new
         </Link>
       </div>
@@ -30,8 +33,8 @@ export default async function PromptVersionPage({ params }: { params: Promise<{ 
         ] as const
       ).map(([age, label]) => (
         <details key={age}>
-          <summary className="cursor-pointer text-ink-muted">Full prompt for {label}</summary>
-          <pre className="mt-2 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 text-sm">
+          <summary className="cursor-pointer text-gu-muted">Full prompt for {label}</summary>
+          <pre className="mt-2 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-gu bg-gu-card p-4 text-sm">
             {renderPixelPrompt(prompt, age)}
           </pre>
         </details>

@@ -45,16 +45,32 @@ describe('design tokens', () => {
     ['on-sky', 'sky'],
     ['spark', 'night'],
     ['focus', 'night'],
+    ['ink-muted', 'surface-raised'],
+    ['chip-ink', 'chip'],
+    ['mint', 'mint-bg'],
+    ['amber', 'amber-bg'],
+    ['sky-soft', 'night'],
+    ['gu-ink', 'gu-bg'],
+    ['gu-ink', 'gu-card'],
+    ['gu-muted', 'gu-card'],
+    ['gu-muted', 'gu-soft'],
+    ['gu-card', 'gu-blue'],
+    ['gu-on-orange', 'gu-orange'],
+    ['gu-green', 'gu-green-bg'],
+    ['gu-amber', 'gu-amber-bg'],
+    ['gu-blue', 'gu-card'],
+    ['gu-card', 'gu-side'],
   ])('%s on %s has at least 4.5:1 contrast', (fg, bg) => {
     expect(contrast(color(fg), color(bg))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('touch targets are large (at least 56px; main actions bigger)', () => {
+  it('touch targets: 56px for main actions, never under 44px', () => {
     expect(rem(tokens['spacing-target'])).toBeGreaterThanOrEqual(56);
     expect(rem(tokens['spacing-target-lg'])).toBeGreaterThan(rem(tokens['spacing-target']));
+    expect(rem(tokens['spacing-target-sm'])).toBeGreaterThanOrEqual(44);
   });
 
-  it('body text is at least 18px', () => {
-    expect(rem(tokens['text-base'])).toBeGreaterThanOrEqual(18);
+  it('body text is at least 16px', () => {
+    expect(rem(tokens['text-base'])).toBeGreaterThanOrEqual(16);
   });
 });

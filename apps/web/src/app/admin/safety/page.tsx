@@ -23,36 +23,36 @@ export default async function AdminSafety({
   const rows = await safetyQueue(await getDb(), { reviewed });
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">Safety events</h1>
-      <p className="text-ink-muted">
+      <h1 className="font-gu-display text-3xl font-bold">Safety events</h1>
+      <p className="text-gu-muted">
         Kids are shown by age only. Personal information was removed before it was stored; events
         say what kind was removed, never the value.
       </p>
       <nav className="flex gap-2" aria-label="Filter safety events">
         <Link
           href="/admin/safety"
-          className={`flex min-h-target items-center rounded-button px-4 ${!reviewed ? 'bg-spark text-on-spark' : 'bg-surface'}`}
+          className={`flex min-h-target items-center rounded-button px-4 ${!reviewed ? 'bg-gu-blue text-white' : 'bg-gu-card'}`}
         >
           To review
         </Link>
         <Link
           href="/admin/safety?reviewed=1"
-          className={`flex min-h-target items-center rounded-button px-4 ${reviewed ? 'bg-spark text-on-spark' : 'bg-surface'}`}
+          className={`flex min-h-target items-center rounded-button px-4 ${reviewed ? 'bg-gu-blue text-white' : 'bg-gu-card'}`}
         >
           Reviewed
         </Link>
       </nav>
-      {rows.length === 0 && <p className="text-ink-muted">Nothing here.</p>}
+      {rows.length === 0 && <p className="text-gu-muted">Nothing here.</p>}
       <ul className="flex flex-col gap-3" data-testid="safety-events">
         {rows.map(({ event, kidAge, gameTitle }) => (
           <li
             key={event.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-5 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-gu bg-gu-card px-5 py-3"
           >
             <span>
               <strong>{event.kind}</strong> · age {kidAge}
               {gameTitle && <> · {gameTitle}</>} · turn {event.turn ?? '-'} ·{' '}
-              <span className="text-ink-muted">{time.format(event.createdAt)}</span>
+              <span className="text-gu-muted">{time.format(event.createdAt)}</span>
               <br />
               {event.detail}
             </span>
@@ -61,7 +61,7 @@ export default async function AdminSafety({
                 <input type="hidden" name="eventId" value={event.id} />
                 <button
                   type="submit"
-                  className="min-h-target rounded-button bg-surface-raised px-4 hover:bg-night"
+                  className="min-h-target rounded-button bg-gu-soft px-4 hover:bg-gu-line"
                 >
                   Mark reviewed
                 </button>

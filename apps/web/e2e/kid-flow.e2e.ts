@@ -33,6 +33,8 @@ async function signUpFamily(page: Page, email: string, kid: string, age: string)
   await page.click('button:has-text("Sign in")');
   await page.check('input[name=consent]');
   await page.click('button:has-text("Continue")');
+  await page.waitForSelector('text=Needs your OK');
+  await page.goto(`${app.url}/parent/kids`);
   await page.fill('input[name=name]', kid);
   await page.selectOption('select[name=age]', age);
   await page.click('button:has-text("Add a kid")');
@@ -41,7 +43,7 @@ async function signUpFamily(page: Page, email: string, kid: string, age: string)
 
 async function say(page: Page, text: string, waitFor: string) {
   await page.fill('#message', text);
-  await page.click('button:has-text("Send")');
+  await page.click('button[aria-label="Send"]');
   await page.waitForSelector(`li:has-text("${waitFor}")`);
 }
 
@@ -61,44 +63,54 @@ describe('kid flow', () => {
 
     await page.goto(app.url);
     await page.click('button:has-text("Ari")');
-    await page.waitForSelector('text=Hi Ari!');
-    await page.click('button:has-text("Make a game")');
+    await page.waitForSelector('text=Welcome back, Ari');
+    await page.click('button:has-text("Create a game")');
     await page.waitForSelector('text=Who should be the hero?');
+    // Pre-readers can have Pixel's messages read aloud.
+    await page.click('button:has-text("Listen") >> nth=0');
+    await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
 
     await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
-    await say(page, 'collect stars and dodge clouds', 'I think I have what I need!');
-    const ready = await page.textContent('[data-testid=ready]');
-    expect(ready).toContain('I have what I need!');
+    await page.fill('#message', 'collect stars and dodge clouds');
+    await page.click('button[aria-label="Send"]');
+    const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
+    expect(ready).toContain('Star Quest');
     expect(ready).toContain('Controls: tap');
 
-    await page.click('button:has-text("Make my sneak peek")');
+    await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
     const peekSrc = await gameRuns(page);
     expect(peekSrc).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
 
-    await page.click('button:has-text("Launch my game!")');
-    await page.waitForSelector('text=Your game is live!', { timeout: 30_000 });
+    await page.click('button:has-text("Launch full game")');
+    await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
-    await page.waitForSelector('[data-testid=versions]');
+    await page.waitForSelector('[data-testid=tweak-card]');
+    await page.click('a:has-text("Play")');
     await gameRuns(page);
+    await page.click('a[aria-label="Close the game"]');
 
-    await page.fill('#change', 'make the music spooky');
-    await page.click('button:has-text("Ask Pixel")');
+    // Tap a suggestion: Pixel proposes a small change, the kid says yes, it builds.
+    await page.click('[data-testid=suggestions] button:has-text("Spooky music")');
     const pending = await page.waitForSelector('[data-testid=pending-edit]');
     expect(await pending.textContent()).toContain('Small change');
     await page.click('button:has-text("Yes, do it!")');
-    await page.waitForSelector('li:has-text("Version 3")', { timeout: 30_000 });
-    expect(await page.textContent('[data-testid=versions]')).toContain(
-      'Changed: make the music spooky',
+    await page.waitForSelector('[data-testid=change-done]', { timeout: 30_000 });
+    await page.click('a[aria-label="Back to the game"]');
+    expect(await page.textContent('[data-testid=current-version]')).toContain(
+      'Version 3 · Changed: Spooky music',
     );
 
-    await page.click('button:has-text("Go back to this one")');
-    await page.waitForSelector('li:has-text("Went back to version 2")');
+    await page.click('button:has-text("Undo")');
+    await page.waitForSelector('[data-testid=current-version]:has-text("Went back to version 2")');
 
+    // A big change becomes a new game that brings the hero along.
     await page.fill('#change', 'make it a racing game');
-    await page.click('button:has-text("Ask Pixel")');
-    await page.click('[data-testid=new-game-offer] button');
-    await page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
+    await page.click('button[aria-label="Ask Pixel"]');
+    const offer = await page.waitForSelector('[data-testid=new-game-offer]');
+    expect(await offer.textContent()).toContain('Bring these with you');
+    await page.click('button:has-text("Start the new game")');
+    await page.waitForURL(/\/games\/[0-9a-f-]{36}/);
     await page.waitForSelector('li:has-text("make it a racing game")');
 
     await page.goto(`${app.url}/games`);
@@ -112,7 +124,7 @@ describe('kid flow', () => {
     await signUpFamily(owner.page, 'owner@example.test', 'Bo', '9');
     await owner.page.goto(app.url);
     await owner.page.click('button:has-text("Bo")');
-    await owner.page.click('button:has-text("Make a game")');
+    await owner.page.click('button:has-text("Create a game")');
     await owner.page.waitForURL(/\/games\/[0-9a-f-]{36}$/);
     const gameUrl = owner.page.url();
 
@@ -120,7 +132,7 @@ describe('kid flow', () => {
     await signUpFamily(other.page, 'other@example.test', 'Cy', '9');
     await other.page.goto(app.url);
     await other.page.click('button:has-text("Cy")');
-    await other.page.waitForSelector('text=Hi Cy!');
+    await other.page.waitForSelector('text=Welcome back, Cy');
     await other.page.goto(gameUrl);
     await other.page.waitForURL(/\/games$/);
     await owner.context.close();
@@ -132,31 +144,34 @@ describe('grown-ups and admin', () => {
   it('a parent approves a launch, and an admin sees builds and safety events', async () => {
     const { context, page, errors } = await phone();
     await signUpFamily(page, 'approver@example.test', 'Dee', '10');
+    await page.goto(`${app.url}/parent`);
     await page.check('input[name=approve]');
     await page.click('button:has-text("Save")');
     await page.waitForSelector('input[name=approve]:checked');
 
     await page.goto(app.url);
     await page.click('button:has-text("Dee")');
-    await page.click('button:has-text("Make a game")');
+    await page.click('button:has-text("Create a game")');
     await page.waitForSelector('#message');
     await say(
       page,
       'a bunny that jumps, my email is dee@example.com',
       'What should your hero collect?',
     );
-    await say(page, 'collect carrots', 'I think I have what I need!');
-    await page.click('button:has-text("Make my sneak peek")');
+    await page.fill('#message', 'collect carrots');
+    await page.click('button[aria-label="Send"]');
+    await page.waitForSelector('[data-testid=ready]');
+    await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
-    await page.click('button:has-text("Launch my game!")');
+    await page.click('button:has-text("Launch full game")');
     await page.waitForSelector('[data-testid=launch-waiting]');
 
     await page.goto(`${app.url}/parent`);
-    expect(await page.textContent('[data-testid=pending-launches]')).toContain(
+    expect(await page.textContent('[data-testid=needs-ok]')).toContain(
       'Dee wants to launch Carrot Quest',
     );
     await page.click('button:has-text("Approve")');
-    await page.click('a:has-text("Games")');
+    await page.click('a:has-text("Dee")');
     await page.waitForSelector('td:has-text("Launch")');
     // The launch build runs in the background; reload until it has worked.
     for (let i = 0; i < 20 && !(await page.textContent('main'))?.includes('Launched'); i++) {

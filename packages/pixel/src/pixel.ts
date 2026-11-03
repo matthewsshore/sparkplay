@@ -13,7 +13,7 @@ import {
   type GameSpecDraft,
   type PatchOp,
 } from '@sparkplay/spec';
-import { removePersonalInfo, type PersonalInfoKind } from './personal-info.js';
+import { removePersonalInfo, REMOVED, type PersonalInfoKind } from './personal-info.js';
 import { DEFAULT_PIXEL_PROMPT, renderPixelPrompt, turnText, type PixelPrompt } from './prompt.js';
 import { assumptions, checkReadiness, type Readiness } from './readiness.js';
 
@@ -37,6 +37,8 @@ export interface ChatMessage {
   from: 'kid' | 'pixel';
   /** What was said (personal information already removed). */
   text: string;
+  /** Pixel only: short answers the kid can tap instead of typing (at most 3). */
+  choices?: string[];
 }
 
 export interface PixelState {
@@ -61,6 +63,8 @@ export interface TurnResult {
   spec?: GameSpec;
   /** Model calls this turn (1, or 2 after a fix round). */
   calls: number;
+  /** Short answers the kid can tap (from Pixel's reply). */
+  choices: string[];
 }
 
 export const EMPTY_DRAFT: GameSpecDraft = { specVersion: 1, core: {}, flavor: {}, notes: [] };
@@ -71,13 +75,24 @@ export const GREETINGS = {
   older: "Hey, I'm Pixel. Tell me about the game you want to make: what's the idea?",
 } as const;
 
+/** Tap-to-answer choices for the greeting (none for the oldest kids). */
+export const GREETING_CHOICES = {
+  little: ['A dragon', 'A cat', 'A robot'],
+  middle: ['A flying game', 'A jumping game', 'A racing game'],
+  older: [],
+} as const;
+
+export const MAX_CHOICES = 3;
+export const CHOICE_MAX_LENGTH = 40;
+
 export function startConversation(age: number): PixelState {
   const band = age <= 7 ? 'little' : age <= 10 ? 'middle' : 'older';
+  const choices = [...GREETING_CHOICES[band]];
   return {
     version: 1,
     age,
     draft: structuredClone(EMPTY_DRAFT),
-    messages: [{ from: 'pixel', text: GREETINGS[band] }],
+    messages: [{ from: 'pixel', text: GREETINGS[band], ...(choices.length > 0 && { choices }) }],
     unsupported: [],
     safetyEvents: [],
     turns: 0,
@@ -106,6 +121,17 @@ interface Answer {
   safety: SafetyAction;
   safetyNote?: string;
   unsupported: string[];
+  choices: string[];
+}
+
+/** Pixel's tap-to-answer choices: short strings only, at most 3, personal information removed. */
+function cleanChoices(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((c): c is string => typeof c === 'string')
+    .map((c) => removePersonalInfo(c.trim()).text)
+    .filter((c) => c.length > 0 && c.length <= CHOICE_MAX_LENGTH && !c.includes(REMOVED))
+    .slice(0, MAX_CHOICES);
 }
 
 function parseAnswer(text: string): { answer?: Answer; errors: string[] } {
@@ -136,6 +162,7 @@ function parseAnswer(text: string): { answer?: Answer; errors: string[] } {
       safety,
       ...(typeof o.safetyNote === 'string' && { safetyNote: o.safetyNote }),
       unsupported,
+      choices: cleanChoices(o.choices),
     },
     errors: [],
   };
@@ -230,6 +257,8 @@ export async function pixelTurn(
   if (safety !== 'ok')
     events.push({ turn, kind: safety, detail: answer?.safetyNote ?? `Pixel chose "${safety}".` });
 
+  // Choices only make sense with an accepted answer (not after a failed turn).
+  const choices = answer?.choices ?? [];
   const readiness = checkReadiness(draft, unsupported);
   const full = readiness.ready ? validateGameSpec(draft) : undefined;
   const next: PixelState = {
@@ -239,7 +268,7 @@ export async function pixelTurn(
     messages: [
       ...state.messages,
       { from: 'kid', text: clean.text },
-      { from: 'pixel', text: reply },
+      { from: 'pixel', text: reply, ...(choices.length > 0 && { choices }) },
     ],
     safetyEvents: [...state.safetyEvents, ...events],
     turns: turn,
@@ -252,5 +281,6 @@ export async function pixelTurn(
     assumptions: assumptions(draft),
     ...(full?.ok && { spec: full.value }),
     calls,
+    choices,
   };
 }

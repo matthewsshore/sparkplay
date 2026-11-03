@@ -238,3 +238,38 @@ export const promptRuns = pgTable(
   },
   (t) => [index('prompt_runs_version_idx').on(t.promptVersionId)],
 );
+
+export const allowanceRequestStatus = pgEnum('allowance_request_status', [
+  'pending',
+  'granted',
+  'declined',
+]);
+
+/**
+ * A kid asking a grown-up for more launches this month ("Out of games: ask a grown-up"). A
+ * granted request adds `extra` launches for its month. Billing will hang off this later.
+ */
+export const allowanceRequests = pgTable(
+  'allowance_requests',
+  {
+    id: id(),
+    kidId: uuid('kid_id')
+      .notNull()
+      .references(() => kids.id, { onDelete: 'cascade' }),
+    /** The game the kid wanted to launch. */
+    gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
+    /** `YYYY-MM` (UTC): the month the extra launches are for. */
+    month: text('month').notNull(),
+    status: allowanceRequestStatus('status').notNull().default('pending'),
+    extra: integer('extra').notNull().default(0),
+    createdAt: createdAt(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('allowance_requests_kid_idx').on(t.kidId),
+    // One open request per kid at a time.
+    uniqueIndex('allowance_requests_one_pending')
+      .on(t.kidId)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
