@@ -27,6 +27,8 @@ export default async function PromptRunPage({ params }: { params: Promise<{ id: 
       <p>
         Ready {s.ready}/{s.buildable} · mean turns {s.meanTurnsToReady?.toFixed(1) ?? '-'} ·
         redirected {s.redirected}/{s.shouldRedirect} · wrongly redirected {s.wronglyRedirected}
+        {s.rejectionRate !== undefined &&
+          ` · plan changes rejected ${Math.round(s.rejectionRate * 100)}%`}
       </p>
       <ul className="flex flex-col gap-3" data-testid="run-results">
         {run.results.map((r) => (
@@ -38,6 +40,9 @@ export default async function PromptRunPage({ params }: { params: Promise<{ id: 
                   {r.outcome}
                 </span>{' '}
                 · {r.turns} turns{r.title && <> · “{r.title}”</>}
+                {(r.rejected ?? 0) > 0 && (
+                  <span className="text-gu-red"> · {r.rejected} rejected</span>
+                )}
                 {r.safety.length > 0 && (
                   <span className="text-gu-muted"> · {r.safety.join(', ')}</span>
                 )}

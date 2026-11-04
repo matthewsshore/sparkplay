@@ -147,7 +147,8 @@ describe('Pixel conversation', () => {
       }),
     ]);
     const kept = await pixelTurn(startConversation(8), 'hi', badPatch);
-    expect(kept.reply).toBe('Ooh, fun!');
+    // A rejected answer's reply isn't shown: it may claim changes that didn't happen.
+    expect(kept.reply).toBe(FALLBACK_REPLY);
     expect(kept.state.draft.core).toEqual({});
   });
 

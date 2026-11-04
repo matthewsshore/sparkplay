@@ -240,6 +240,8 @@ export interface RunResult {
   turns: number;
   title?: string;
   safety: string[];
+  /** Turns where Pixel's plan change was rejected. */
+  rejected?: number;
   transcript: { from: 'kid' | 'pixel'; text: string }[];
 }
 

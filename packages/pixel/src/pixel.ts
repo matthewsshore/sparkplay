@@ -14,7 +14,13 @@ import {
   type PatchOp,
 } from '@sparkplay/spec';
 import { removePersonalInfo, REMOVED, type PersonalInfoKind } from './personal-info.js';
-import { DEFAULT_PIXEL_PROMPT, renderPixelPrompt, turnText, type PixelPrompt } from './prompt.js';
+import {
+  DEFAULT_PIXEL_PROMPT,
+  renderPixelPrompt,
+  SPEC_FORMAT,
+  turnText,
+  type PixelPrompt,
+} from './prompt.js';
 import { assumptions, checkReadiness, type Readiness } from './readiness.js';
 
 /** The part of a model client Pixel needs (the coder agent's clients fit). */
@@ -216,7 +222,6 @@ export async function pixelTurn(
 
   let calls = 0;
   let accepted: { answer: Answer; draft: GameSpecDraft } | undefined;
-  let lastReply: string | undefined;
   let errors: string[] = [];
   for (let round = 0; round < 2 && !accepted; round++) {
     const response = await model.generate({ system, messages: [...messages] });
@@ -224,7 +229,6 @@ export async function pixelTurn(
     const parsed = parseAnswer(response.text);
     errors = parsed.errors;
     if (parsed.answer) {
-      lastReply = parsed.answer.reply;
       try {
         const patched = validateGameSpecDraft(applyPatch(state.draft, parsed.answer.patch));
         if (!patched.ok) errors = patched.errors;
@@ -241,7 +245,7 @@ export async function pixelTurn(
       messages.push({ role: 'assistant', content: response.text });
       messages.push({
         role: 'user',
-        content: `That answer has problems. Fix them and answer again in the same format.\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>`,
+        content: `That answer has problems. Fix them and answer again in the same format.\n<errors>\n${errors.map((e) => `- ${e}`).join('\n')}\n</errors>\n\n${SPEC_FORMAT}`,
       });
     }
   }
@@ -251,7 +255,9 @@ export async function pixelTurn(
   const unsupported = answer ? answer.unsupported : state.unsupported;
   // A reply is only shown if it is safe to show: from an accepted answer, or (when the patch
   // failed twice) the last reply, which keeps the conversation going without changing the spec.
-  const reply = removePersonalInfo(answer?.reply ?? lastReply ?? FALLBACK_REPLY).text;
+  // Only an accepted answer's reply is shown: a rejected one may claim changes that didn't
+  // happen ("3 hearts it is!" while the plan stayed the same).
+  const reply = removePersonalInfo(answer?.reply ?? FALLBACK_REPLY).text;
   if (!accepted) events.push({ turn, kind: 'model-error', detail: errors.slice(0, 3).join('; ') });
   const safety = answer?.safety ?? 'ok';
   if (safety !== 'ok')
