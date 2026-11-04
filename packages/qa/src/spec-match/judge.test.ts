@@ -79,3 +79,11 @@ describe('judgeSpecMatch', () => {
     expect(SPEC_MATCH_ROLE).toContain("Don't flag simple placeholder art");
   });
 });
+
+describe('the vision judge knows how checkpoints are taken', () => {
+  it('explains the separate end run and the following camera', () => {
+    expect(SPEC_MATCH_ROLE).toContain('a score of 0 there is normal');
+    expect(SPEC_MATCH_ROLE).toContain('The camera follows the player');
+    expect(SPEC_MATCH_ROLE).toContain('pencil outlines');
+  });
+});

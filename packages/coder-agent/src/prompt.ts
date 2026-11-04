@@ -54,7 +54,9 @@ export function qaFixRequestText(
       `- [${f.severity}] ${f.layer} (${f.suspectedArea}): ${f.message.length > 600 ? `${f.message.slice(0, 600)}...` : f.message}`,
   );
   if (failures.length > shown.length) lines.push(`- ...and ${failures.length - shown.length} more`);
-  return `The game failed QA. Fix every blocker and major problem below (minor ones too if it is easy), without changing what the kid asked for. A failed scenario is a test the QA agent wrote from the kid's spec: change the game so it keeps that promise. ${answer}\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
+  return `The game failed QA. Fix every blocker and major problem below (minor ones too if it is easy), without changing what the kid asked for. A failed scenario is a test the QA agent wrote from the kid's spec: change the game so it keeps that promise.
+
+Keep everything the spec asks for: the number of lives, how you win (target and count), how you lose, and every hazard, enemy and collectible the kid named must stay in the game. Start from your last answer and change only what these failures need; keep the rest as it was. If a failure seems to ask you to break the spec (more lives than the kid chose, removing a hazard), fix it another way. ${answer}\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
 }
 
 export interface ParsedAnswer {

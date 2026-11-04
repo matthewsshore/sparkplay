@@ -32,11 +32,35 @@ export const PALETTES: Readonly<Record<ImageKind, readonly string[]>> = {
   hero: ['#4dabf7', '#38d9a9', '#9775fa', '#f783ac'],
   enemy: ['#ff6b6b', '#ff922b', '#e64980'],
   collectible: ['#ffd43b', '#fab005', '#69db7c', '#66d9e8'],
-  hazard: ['#845ef7', '#5c7cfa', '#495057'],
+  // Hazards are the one thing a kid must spot: warning colors only (no grays).
+  hazard: ['#ff5400', '#e64980', '#845ef7'],
   terrain: ['#a9746e', '#8d6e63', '#74b816'],
   background: ['#22254a', '#2b2f5c', '#1e3a5f', '#2f4858'],
   ui: ['#f1f3f5', '#dee2e6'],
 };
+
+/**
+ * Colors that a slot's name suggests ("lava" is orange-red, "gold-coin" gold), so placeholders
+ * read as what they are before real art. Checked in order; the first word found wins.
+ */
+export const NAMED_COLORS: readonly (readonly [RegExp, string])[] = [
+  [/lava|fire|flame|magma|ember|spike/, '#ff5400'],
+  [/coin|gold|key|star|sun|crown|treasure|honey|banana/, '#ffd43b'],
+  [/water|ocean|sea|wave|ice|sky|bubble|rain/, '#4dabf7'],
+  [/grass|leaf|leaves|tree|bush|plant|frog|slime|apple-green|lime/, '#69db7c'],
+  [/cloud|ghost|snow|egg|milk/, '#e9ecef'],
+  [/berry|cherry|apple|strawberry|heart|ruby|tomato/, '#ff6b6b'],
+  [/carrot|orange|pumpkin|fox/, '#ff922b'],
+  [/grape|plum|gem|crystal|magic|potion/, '#9775fa'],
+  [/rock|stone|wall|metal|robot/, '#adb5bd'],
+  [/wood|log|crate|dirt|mud|chocolate/, '#a9746e'],
+];
+
+/** The color a slot's id suggests, if any. */
+export function namedColor(slotId: string): string | undefined {
+  const id = slotId.toLowerCase();
+  return NAMED_COLORS.find(([re]) => re.test(id))?.[1];
+}
 
 /** Stable 32-bit hash of a string (FNV-1a). Visual only; not game randomness. */
 export function hashString(text: string): number {
@@ -60,7 +84,10 @@ export function placeholderFor(slotId: string, slot: AssetSlot): Placeholder {
   const palette = PALETTES[slot.kind];
   return {
     shape: DEFAULT_SHAPES[slot.kind],
-    color: palette[hashString(slotId) % palette.length]!,
+    // Backgrounds stay in their dark palette so everything in front stands out.
+    color:
+      (slot.kind === 'background' ? undefined : namedColor(slotId)) ??
+      palette[hashString(slotId) % palette.length]!,
   };
 }
 
