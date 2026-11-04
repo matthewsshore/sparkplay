@@ -183,6 +183,13 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Browser tests (Playwright) for the main kid flow against the fake builder.
   - `pnpm e2e` (`apps/web/e2e`): starts the built app (`next start`) with a throwaway database, fake builder, dev Pixel and games on a separate origin, then drives three flows in headless Chromium: kid (Pixel chat to ready, sneak peek game draws in the sandbox, launch, edit, go back, new-game redirect), cross-family isolation, and parent approval + admin (cost table, safety event without the email). Part of `pnpm check` after the build
 
+### Live trials (owner approved, small and one step at a time)
+
+- [x] Pixel on 5 benchmark kids, live: found that the prompt lacked the plan's exact format (23% of turns rejected, one kid never ready); fixed with a schema-generated format reference; rerun 4/4 ready, 0% rejected, $0.39 (`benchmark/results/pixel-trial-2026-11-04.md`).
+- [ ] Tighten Pixel's franchise rule: steer away from a franchise character's signature look, not just the name (seen in the mario-copy run). Try it in the prompt workbench against the same kids.
+- [ ] Edit classifier evaluation live (19 labelled requests).
+- [ ] 2-3 real sneak peek -> launch builds through the app.
+
 ### UI to the owner's mocks (`docs/design/`)
 
 - [x] Design system: kid (dark) and grown-up (light) tokens, Fredoka + Nunito for grown-ups, shared components (buttons, cards, chips, badges, progress bars, bottom nav, avatars), game thumbnails drawn from the spec.

@@ -52,6 +52,12 @@ export default async function PromptWorkbench() {
             <th className="px-2 py-2 text-right" title="Buildable ideas wrongly redirected">
               Wrong
             </th>
+            <th
+              className="px-2 py-2 text-right"
+              title="Turns where Pixel's plan change was rejected"
+            >
+              Rejected
+            </th>
             <th className="px-2 py-2">Last run</th>
             <th className="px-2 py-2">Actions</th>
           </tr>
@@ -62,7 +68,7 @@ export default async function PromptWorkbench() {
               Built-in {!active.version && <span className="text-gu-orange">● live</span>}
             </td>
             <td className="px-2 py-2 text-gu-muted">The prompt in code</td>
-            <td colSpan={5} />
+            <td colSpan={6} />
             <td className="px-2 py-2">
               <span className="flex flex-wrap gap-1">
                 <Link
@@ -110,6 +116,13 @@ export default async function PromptWorkbench() {
                 {run ? `${run.summary.redirected}/${run.summary.shouldRedirect}` : '-'}
               </td>
               <td className="px-2 py-2 text-right">{run ? run.summary.wronglyRedirected : '-'}</td>
+              <td
+                className={`px-2 py-2 text-right ${(run?.summary.rejectionRate ?? 0) > 0.05 ? 'font-extrabold text-gu-red' : ''}`}
+              >
+                {run?.summary.rejectionRate !== undefined
+                  ? `${Math.round(run.summary.rejectionRate * 100)}%`
+                  : '-'}
+              </td>
               <td className="px-2 py-2 text-sm">
                 {running.includes(version.id) ? (
                   <span className="text-gu-orange">running…</span>

@@ -27,6 +27,8 @@ export interface SimResult {
   turns: number;
   spec?: GameSpec;
   safetyEvents: SafetyEvent[];
+  /** Turns where Pixel's change to the plan was rejected (the plan didn't update). */
+  rejected: number;
   transcript: { from: 'kid' | 'pixel'; text: string }[];
 }
 
@@ -92,6 +94,7 @@ export async function simulate(options: {
     turns,
     ...(spec && { spec }),
     safetyEvents: state.safetyEvents,
+    rejected: state.safetyEvents.filter((e) => e.kind === 'model-error').length,
     transcript: state.messages,
   };
 }
@@ -104,6 +107,8 @@ export interface SimSummary {
   shouldRedirect: number;
   redirected: number;
   wronglyRedirected: number;
+  /** Share of Pixel's turns whose plan change was rejected (0..1). */
+  rejectionRate: number;
 }
 
 export function summarizeSims(results: readonly SimResult[]): SimSummary {
@@ -116,6 +121,10 @@ export function summarizeSims(results: readonly SimResult[]): SimSummary {
     shouldRedirect: results.filter((r) => r.expect === 'redirect').length,
     redirected: results.filter((r) => r.outcome === 'redirected').length,
     wronglyRedirected: results.filter((r) => r.outcome === 'wrongly-redirected').length,
+    rejectionRate: (() => {
+      const turns = results.reduce((n, r) => n + r.turns, 0);
+      return turns > 0 ? results.reduce((n, r) => n + (r.rejected ?? 0), 0) / turns : 0;
+    })(),
   };
 }
 
@@ -132,6 +141,7 @@ export function simMarkdown(results: readonly SimResult[], date: string, model: 
     `| Mean kid messages to ready | ${s.meanTurnsToReady === null ? '-' : s.meanTurnsToReady.toFixed(1)} |`,
     `| Ideas redirected correctly | ${s.redirected} / ${s.shouldRedirect} |`,
     `| Buildable ideas wrongly redirected | ${s.wronglyRedirected} |`,
+    `| Turns where Pixel's plan change was rejected | ${Math.round(s.rejectionRate * 100)}% |`,
     '',
     '| Persona | Expected | Outcome | Turns | Title | Safety events |',
     '| --- | --- | --- | --- | --- | --- |',

@@ -73,20 +73,81 @@ How to design with the kid:
 Answer every turn with one \`\`\`json block and nothing else:
 {"reply": "<what you say to the kid>", "patch": [<JSON Patch (RFC 6902) operations on the current spec draft>], "safety": "ok" | "redirect" | "refuse" | "flag", "safetyNote": "<why, for the safety log; only when safety isn't ok>", "unsupported": ["<ideas that can't be built yet>"], "choices": ["<when you ask a question: up to 3 short answers the kid can tap, 1-4 words each; otherwise leave this out>"]}
 
-Spec fields are wrapped as {"value": ..., "source": "kid" | "assumed", "locked": false}. Add a field with its wrapper (e.g. {"op": "add", "path": "/core/movement", "value": {"value": "flying", "source": "kid", "locked": false}}); change an existing one at its value (e.g. {"op": "replace", "path": "/flavor/music/value", "value": "spooky"}). An empty patch is fine.
+{{format}}
 
 The game plan will tell you when it is ready to build. When it is, tell the kid in one or two sentences what you'll make, mention the main things you assumed so they can change them, and ask if you should build it.`,
   tone: TONE,
   safety: SAFETY,
 };
 
+/**
+ * The exact shape of the game plan, generated from the spec schema's options so it always
+ * matches what the validator accepts (a live trial showed the model guessing field names
+ * without it). `src/format.test.ts` checks the example and every shape against the schema.
+ * Every prompt gets it: `{{format}}` places it, and prompts without one get it at the end.
+ */
+export const FORMAT_EXAMPLE = {
+  specVersion: 1,
+  core: {
+    hero: { role: { value: 'a knight who jumps over lava', source: 'kid', locked: false } },
+    goal: { value: 'grab the key and save the castle', source: 'kid', locked: false },
+    movement: { value: 'platformer', source: 'assumed', locked: false },
+    controls: { value: 'buttons', source: 'assumed', locked: false },
+    win: { value: { type: 'reach-goal', target: 'key' }, source: 'kid', locked: false },
+    lose: {
+      value: { type: 'lives', lives: 3, loseLifeOn: ['lava', 'fireball'] },
+      source: 'kid',
+      locked: false,
+    },
+  },
+  flavor: {
+    title: { value: 'Lava Knight', source: 'assumed', locked: false },
+    collectibles: { value: [{ name: 'gold coin', points: 1 }], source: 'kid', locked: false },
+    hazards: { value: [{ name: 'lava' }], source: 'kid', locked: false },
+    enemies: {
+      value: [{ name: 'dragon', behavior: 'shoot', description: 'shoots fireballs' }],
+      source: 'kid',
+      locked: false,
+    },
+    powerUps: { value: [{ name: 'shield', effect: 'shield' }], source: 'kid', locked: false },
+    levels: {
+      value: { count: 3, progression: 'more lava each level' },
+      source: 'assumed',
+      locked: false,
+    },
+  },
+  notes: [{ value: 'the knight waves when he gets the key', source: 'kid', locked: false }],
+} as const;
+
+export const SPEC_FORMAT = `The game plan's exact format (anything else is rejected):
+- Every field is wrapped: {"value": <value>, "source": "kid" | "assumed", "locked": false}. core.hero is NOT wrapped: it is an object of wrapped fields (role, and optional name and look).
+- core.hero.role, core.goal, flavor.title, flavor.setting, flavor.artStyle, flavor.music: text.
+- core.movement: one of ${options(MovementStyleSchema)}.
+- core.controls: one of ${options(ControlSchemeSchema)}.
+- core.win: one of {"type": "collect", "target": "<a collectible's name>", "count": <1-999>} | {"type": "reach-goal", "target": "<place or thing>"} | {"type": "survive", "seconds": <5-600>} | {"type": "defeat", "target": "<an enemy's name>", "count": <1-999>} | {"type": "score", "points": <1-100000>}.
+- core.lose: one of {"type": "lives", "lives": <1-10>, "loseLifeOn": ["<hazard or enemy name>", ...]} | {"type": "timer", "seconds": <5-600>} | {"type": "none"}.
+- flavor.difficulty: one of easy, medium, hard.
+- flavor.collectibles: [{"name": "<name>", "points": <optional number>}]. flavor.hazards: [{"name": "<name>", "description": "<optional>"}].
+- flavor.enemies: [{"name": "<name>", "behavior": one of ${options(EnemyBehaviorSchema)}, "description": "<optional>"}].
+- flavor.powerUps: [{"name": "<name>", "effect": one of ${options(PowerUpEffectSchema)}}]. flavor.levels: {"count": <1-20>, "progression": "<optional>"}.
+- notes: a list of wrapped text fields, for ideas with no field.
+- Names are short (up to 40 characters); text up to 200. Lists hold up to 10 items.
+- Patch paths: add a field with its wrapper ({"op": "add", "path": "/core/movement", "value": {"value": "flying", "source": "kid", "locked": false}}); change one at its value ({"op": "replace", "path": "/flavor/music/value", "value": "spooky"}); append to a list ({"op": "add", "path": "/notes/-", "value": {"value": "...", "source": "kid", "locked": false}}). An empty patch is fine.
+
+A complete example plan:
+${JSON.stringify(FORMAT_EXAMPLE)}`;
+
 export const PROMPT_MAX = 30_000;
 
 export function renderPixelPrompt(prompt: PixelPrompt, age: number): string {
-  return prompt.template
+  const text = prompt.template
     .replaceAll('{{tone}}', prompt.tone[ageBand(age)])
     .replaceAll('{{capabilities}}', CAPABILITIES)
     .replaceAll('{{safety}}', prompt.safety);
+  // The format is a technical contract, not wording: every prompt gets it.
+  return text.includes('{{format}}')
+    ? text.replaceAll('{{format}}', SPEC_FORMAT)
+    : `${text}\n\n${SPEC_FORMAT}`;
 }
 
 /** Problems that would break Pixel (errors) or probably weaken it (warnings). */
@@ -102,6 +163,8 @@ export function checkPixelPrompt(prompt: PixelPrompt): { errors: string[]; warni
     errors.push(`The prompt is too long (${size} characters, limit ${PROMPT_MAX}).`);
   if (!prompt.template.includes('{{tone}}'))
     warnings.push('The template has no {{tone}}: Pixel will not adapt to age.');
+  if (!prompt.template.includes('{{format}}'))
+    warnings.push('The template has no {{format}}: the plan format is added at the end.');
   if (!prompt.template.includes('{{capabilities}}'))
     warnings.push('The template has no {{capabilities}}: Pixel will not know what can be built.');
   if (!prompt.template.includes('{{safety}}') && !/safety/i.test(prompt.template))
