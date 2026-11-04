@@ -250,9 +250,14 @@ generated assets:
 | `background`   | full-screen tiled layer with soft dots |
 | `sfx`, `music` | silent (until the sound block exists)  |
 
-- Set a slot's `placeholder` (`shape` and `color`) to choose the look; otherwise the color is
-  picked from a bright palette for the kind, different for each slot id.
+- Set a slot's `placeholder` (`shape` and `color`) to choose the look. Otherwise the slot id
+  suggests the color when it names something familiar (`lava` orange-red, `gold-coin` and `key`
+  gold, `water` blue, `grass` green, `cloud` white, `rock` gray), and a bright palette for the
+  kind fills in the rest, different for each slot id. Pick colors that make hazards stand out
+  from the ground: kids must see at a glance what to avoid.
 - Each entity is drawn at its own `size` (the shape fills it, with a darker outline).
+- Sneak peeks draw the same shapes as colored pencil outlines on graph paper (sketch art), in
+  each slot's own color, so the colors you choose matter there too.
 - The first background layer of a scene is solid; later layers only draw their dots, so they
   stay see-through. `parallax` sets how much each layer moves with the camera.
 - Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,

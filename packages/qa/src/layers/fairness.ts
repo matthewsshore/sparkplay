@@ -212,7 +212,7 @@ export async function fairness(
       failures.push(
         fail(
           'major',
-          `The game is over in seconds: the bot lost after ${quick.map((r) => `${r.seconds.toFixed(1)} s`).join(', ')} (every try${quick[0]?.loseReason ? `, ${quick[0].loseReason}` : ''}). Give the player more time, lives, room or slower dangers.`,
+          `The game is over in seconds: the bot lost after ${quick.map((r) => `${r.seconds.toFixed(1)} s`).join(', ')} (every try${quick[0]?.loseReason ? `, ${quick[0].loseReason}` : ''}). Make it easier without changing the kid's rules (keep the lives, goal and hazards the spec asks for): a safe start, more room between dangers, slower or fewer moving dangers, or lower jumps.`,
           'src/manifest.json (rules, hazards, enemy speeds, spawn points)',
           saveReplay(context, quick[0]!, 'fairness-quick-loss'),
         ),

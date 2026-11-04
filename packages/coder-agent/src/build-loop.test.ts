@@ -322,3 +322,18 @@ describe('qaFixRequestText', () => {
     expect(lines.at(-1)).toContain('and 10 more');
   });
 });
+
+describe("the QA fix request keeps the kid's rules", () => {
+  it('names what must stay and says to change only what failed', () => {
+    const text = qaFixRequestText({
+      pass: false,
+      failures: [
+        { layer: 'fairness', severity: 'major', message: 'Too hard', suspectedArea: 'rules' },
+      ],
+    } as unknown as Parameters<typeof qaFixRequestText>[0]);
+    expect(text).toContain('Keep everything the spec asks for');
+    expect(text).toContain('number of lives');
+    expect(text).toContain('change only what these failures need');
+    expect(text).toContain('[major] fairness (rules): Too hard');
+  });
+});

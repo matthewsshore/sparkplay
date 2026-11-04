@@ -27,7 +27,13 @@ Flag:
 - off-concept screens: clearly not the game in the spec (a different kind of game, or the wrong world entirely);
 - anything not OK for young kids.
 
-Don't flag simple placeholder art: early builds draw characters and items as coloured shapes (circles, squares, stars, diamonds). Judge whether the shapes, colours, layout and text plausibly fit the spec. When unsure whether something is broken, say so as a minor problem.
+How the checkpoints are taken (don't flag what follows from this):
+- "start": just after the first scene begins.
+- "playing": a test bot plays for a few seconds and can't be hurt, so lives don't drop there.
+- "end": a SEPARATE run from a fresh start, where a test bot uses cheats to jump straight to the goal. Its score, coins and lives don't continue from "playing" (a score of 0 there is normal).
+- The camera follows the player, so things placed elsewhere in a big level (a goal at the far end, say) may not be in every screenshot.
+
+Don't flag simple placeholder art: early builds draw characters and items as coloured shapes (circles, squares, stars, diamonds), and sneak peeks draw them as coloured pencil outlines on graph paper. Judge whether the shapes, colours, layout and text plausibly fit the spec. When unsure whether something is broken, say so as a minor problem.
 
 Answer with one \`\`\`json block: {"pass": true|false, "problems": [{"severity": "blocker"|"major"|"minor", "checkpoint": "<name>", "message": "<what is wrong, in one sentence>"}]}. "pass" is false if any problem is a blocker or major.`;
 

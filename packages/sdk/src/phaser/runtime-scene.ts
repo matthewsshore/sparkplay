@@ -203,7 +203,7 @@ export class RuntimeScene extends Phaser.Scene {
     g.destroy();
   }
 
-  /** Sneak-peek look: graph paper backgrounds and pencil outlines with a faint tint. */
+  /** Sneak-peek look: graph paper backgrounds and colored pencil outlines with a light tint. */
   private makeSketch(
     g: Phaser.GameObjects.Graphics,
     slot: string,
@@ -244,12 +244,15 @@ export class RuntimeScene extends Phaser.Scene {
               { x: pad, y: pad + h },
             ]
           : shapePoints(shape, w, h).map((p) => ({ x: p.x + pad, y: p.y + pad }));
-    g.fillStyle(colorToNumber(color), 0.2);
+    // Pencil outlines in the slot's own color (as in the sneak peek design), over a light
+    // tint, so a hazard still reads as a hazard: lava stays orange, coins stay gold.
+    const pencil = colorToNumber(lighten(color, 0.1));
+    g.fillStyle(colorToNumber(color), 0.32);
     g.fillPoints(points, true);
     // Two slightly offset strokes look hand-drawn.
-    g.lineStyle(3, 0xffffff, 0.9);
+    g.lineStyle(3, pencil, 1);
     g.strokePoints(points, true);
-    g.lineStyle(2, 0xffffff, 0.4);
+    g.lineStyle(2, pencil, 0.5);
     g.strokePoints(
       points.map((p, i) => ({ x: p.x + (i % 2 ? 1.5 : -1.5), y: p.y + (i % 3 ? 1 : -1) })),
       true,

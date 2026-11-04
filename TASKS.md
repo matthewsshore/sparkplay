@@ -187,8 +187,9 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 
 - [x] Pixel on 5 benchmark kids, live: found that the prompt lacked the plan's exact format (23% of turns rejected, one kid never ready); fixed with a schema-generated format reference; rerun 4/4 ready, 0% rejected, $0.39 (`benchmark/results/pixel-trial-2026-11-04.md`).
 - [ ] Tighten Pixel's franchise rule: steer away from a franchise character's signature look, not just the name (seen in the mario-copy run). Try it in the prompt workbench against the same kids.
-- [ ] Edit classifier evaluation live (19 labelled requests).
-- [ ] 2-3 real sneak peek -> launch builds through the app.
+- [x] Edit classifier evaluation live: 19/19, $0.16.
+- [x] First real sneak peek ("Lava Knight"): passed QA on attempt 3, $1.12, 8 min. Fixed what it showed: sketch art washed out colors (SDK), a false "Score: 0" alarm from the vision judge (QA), and a fix attempt that broke the kid's rules (QA advice + coder fix request). See `benchmark/results/pixel-trial-2026-11-04.md`.
+- [ ] Rebuild Lava Knight after the fixes to measure attempts and cost again, then 1-2 sneak peeks of other kinds (flying, top-down) and one launch.
 
 ### UI to the owner's mocks (`docs/design/`)
 

@@ -8,6 +8,7 @@ import {
   hashString,
   lighten,
   MAX_TEXTURE_SIZE,
+  namedColor,
   PALETTES,
   placeholderFor,
   shapePoints,
@@ -117,4 +118,33 @@ describe('backgroundDots', () => {
 it('hashString is stable', () => {
   expect(hashString('star')).toBe(hashString('star'));
   expect(hashString('star')).not.toBe(hashString('stars'));
+});
+
+describe('named placeholder colors', () => {
+  it('a slot name suggests its color, before the palette', () => {
+    expect(namedColor('lava')).toBe('#ff5400');
+    expect(namedColor('gold-coin')).toBe('#ffd43b');
+    expect(namedColor('Golden_Key')).toBe('#ffd43b');
+    expect(namedColor('ocean-wave')).toBe('#4dabf7');
+    expect(namedColor('knight')).toBeUndefined();
+    expect(placeholderFor('lava', { kind: 'hazard' })).toEqual({
+      shape: 'diamond',
+      color: '#ff5400',
+    });
+    expect(placeholderFor('gold-coin', { kind: 'collectible' }).color).toBe('#ffd43b');
+  });
+
+  it('a color the game sets always wins, and backgrounds stay dark', () => {
+    expect(
+      placeholderFor('lava', { kind: 'hazard', placeholder: { shape: 'rect', color: '#123456' } }),
+    ).toEqual({ shape: 'rect', color: '#123456' });
+    expect(PALETTES.background).toContain(
+      placeholderFor('sky-water', { kind: 'background' }).color,
+    );
+  });
+
+  it('hazards never default to gray', () => {
+    for (const id of ['thing', 'zap', 'blob', 'pit', 'xyz'])
+      expect(placeholderFor(id, { kind: 'hazard' }).color).not.toBe('#495057');
+  });
 });
