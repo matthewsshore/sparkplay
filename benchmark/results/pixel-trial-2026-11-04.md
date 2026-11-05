@@ -54,3 +54,25 @@ What the trial showed, and what changed:
   suggested more lives, and the fix request didn't say what must stay. QA's advice now keeps the
   kid's rules, and the fix request names what must not change (lives, win and lose, every named
   hazard, enemy and collectible) and asks for the smallest change.
+
+## Rebuild of "Lava Knight" after those fixes (2026-11-05)
+
+Failed QA on all 3 attempts: $0.96 and 6 minutes in all.
+
+| Attempt | Coder        | QA   | Caught                                                                       |
+| ------- | ------------ | ---- | ---------------------------------------------------------------------------- |
+| 1       | $0.30, 69 s  | fail | 2 scenarios expect level 2 after the key; 1 minor vision note                |
+| 2       | $0.21, 83 s  | fail | the same 2 scenarios                                                         |
+| 3       | $0.26, 105 s | fail | the same 2 scenarios, and now too hard (all 3 lives lost in 6.5 s every try) |
+
+- **The sketch colors and the vision judge fixes worked.** The vision judge raised only one
+  minor note (the knight starts partly behind the touch buttons), against 4 before, and lives,
+  lava and the win rule all stayed as the kid asked.
+- **QA asked for something a sneak peek can't do (QA bug).** The scenario writer didn't know
+  the build was a sneak peek, which only plays level 1, so it wrote two scenarios expecting
+  level 2 after the key. No game could pass them, and every fix attempt went to them; the
+  first build only passed because its writer happened not to test levels. The writer is now
+  told when it's writing for a sneak peek, and scenarios that expect a later level are sent
+  back to it as errors.
+- **Attempt 3 got too hard while chasing those scenarios.** This should go away once the
+  impossible scenarios do; watch for it in the next build.

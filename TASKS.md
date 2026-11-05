@@ -189,7 +189,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [ ] Tighten Pixel's franchise rule: steer away from a franchise character's signature look, not just the name (seen in the mario-copy run). Try it in the prompt workbench against the same kids.
 - [x] Edit classifier evaluation live: 19/19, $0.16.
 - [x] First real sneak peek ("Lava Knight"): passed QA on attempt 3, $1.12, 8 min. Fixed what it showed: sketch art washed out colors (SDK), a false "Score: 0" alarm from the vision judge (QA), and a fix attempt that broke the kid's rules (QA advice + coder fix request). See `benchmark/results/pixel-trial-2026-11-04.md`.
-- [ ] Rebuild Lava Knight after the fixes to measure attempts and cost again, then 1-2 sneak peeks of other kinds (flying, top-down) and one launch.
+- [x] Rebuild Lava Knight after the fixes to measure attempts and cost again (failed 3/3, $0.96: QA wrote level-2 scenarios a sneak peek can't reach; fixed in the scenario writer).
+- [ ] Rebuild Lava Knight once more to confirm the scenario writer fix, then 1-2 sneak peeks of other kinds (flying, top-down) and one launch.
 
 ### UI to the owner's mocks (`docs/design/`)
 

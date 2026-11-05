@@ -122,6 +122,48 @@ describe('writeScenarios', () => {
   });
 });
 
+describe('sneak peeks', () => {
+  const nextLevel = {
+    name: 'the goal moves to the next level',
+    steps: [{ do: 'waitUntil', expect: 'sceneIndex', op: '==', value: 1, seconds: 10 }],
+  };
+  const firstLevel = {
+    name: 'starts on the first level',
+    steps: [{ expect: 'sceneIndex', op: '==', value: 0 }],
+  };
+
+  it('tells the writer only the first scene plays', () => {
+    expect(scenarioRequestText(spec, manifest, { sneakPeek: true })).toContain(
+      'only scene 0 plays',
+    );
+    expect(scenarioRequestText(spec, manifest)).not.toContain('sneak peek');
+  });
+
+  it('rejects scenarios that need a later scene, only in a sneak peek', () => {
+    const list = [...handWritten, nextLevel, firstLevel];
+    const peek = parseScenarioAnswer(answer(list), manifest, { sneakPeek: true });
+    expect(peek.errors).toEqual([
+      'scenario 3 ("the goal moves to the next level"): this is a sneak peek, so only scene 0 plays; don\'t expect a later scene.',
+    ]);
+    expect(peek.scenarios.map((s) => s.name)).toContain('starts on the first level');
+    expect(parseScenarioAnswer(answer(list), manifest).errors).toEqual([]);
+  });
+
+  it('sends the later-scene error back to the writer', async () => {
+    const model = fakeModel([answer([...handWritten, nextLevel]), answer(handWritten)]);
+    const result = await writeScenarios({
+      spec,
+      manifest,
+      model,
+      system: 'format',
+      sneakPeek: true,
+    });
+    expect(result).toMatchObject({ ok: true, calls: 2 });
+    const first = model.requests[0] as { messages: { content: string }[] };
+    expect(first.messages[0]!.content).toContain('This build is a sneak peek');
+  });
+});
+
 describe('saveSpecScenarios', () => {
   it('replaces earlier spec scenarios and keeps hand-written ones', () => {
     const game = mkdtempSync(join(tmpdir(), 'spec-scenarios-'));
