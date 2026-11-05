@@ -86,8 +86,35 @@ export function scenarioWriterSystemPrompt(): string {
   return `${SCENARIO_WRITER_ROLE}\n\n<scenario_format>\n${format}</scenario_format>\n\n${examples()}`;
 }
 
-export function scenarioRequestText(spec: GameSpec, manifest: GameManifest): string {
-  return `Write scenario tests for this game.\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n<game_facts>\n${gameFacts(manifest)}\n</game_facts>`;
+/** Told to the writer when the build is a sneak peek. */
+export const SNEAK_PEEK_NOTE =
+  'This build is a sneak peek: only scene 0 plays. Winning scene 0 ends the peek and `status` reads "won"; the game never moves to scene 1. Test only what happens in scene 0: no `sceneIndex` above 0, nothing that needs a later level.';
+
+export function scenarioRequestText(
+  spec: GameSpec,
+  manifest: GameManifest,
+  options: { sneakPeek?: boolean } = {},
+): string {
+  const peek = options.sneakPeek ? `\n\n${SNEAK_PEEK_NOTE}` : '';
+  return `Write scenario tests for this game.${peek}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n<game_facts>\n${gameFacts(manifest)}\n</game_facts>`;
+}
+
+/** True when a scenario needs a scene after the first (impossible in a sneak peek). */
+function needsLaterScene(scenario: Scenario): boolean {
+  return scenario.steps.some((step) => {
+    if (!('expect' in step) || step.expect !== 'sceneIndex') return false;
+    const value = step.value;
+    if (typeof value !== 'number') return false;
+    switch (step.op) {
+      case '==':
+      case '>=':
+        return value >= 1;
+      case '>':
+        return value >= 0;
+      default:
+        return false;
+    }
+  });
 }
 
 /** Entity ids a scenario uses (teleport targets and quantities). */
@@ -106,6 +133,7 @@ function entityRefs(scenario: Scenario): string[] {
 export function parseScenarioAnswer(
   text: string,
   manifest: GameManifest,
+  options: { sneakPeek?: boolean } = {},
 ): { scenarios: Scenario[]; errors: string[] } {
   const block = /```json\s*\n([\s\S]*?)```/.exec(text);
   if (!block) return { scenarios: [], errors: ['There is no ```json block.'] };
@@ -134,7 +162,12 @@ export function parseScenarioAnswer(
       errors.push(
         `scenario ${i} ("${result.scenario.name}"): there is no entity "${id}" in the game.`,
       );
-    if (unknown.length === 0) scenarios.push(result.scenario);
+    const later = options.sneakPeek === true && needsLaterScene(result.scenario);
+    if (later)
+      errors.push(
+        `scenario ${i} ("${result.scenario.name}"): this is a sneak peek, so only scene 0 plays; don't expect a later scene.`,
+      );
+    if (unknown.length === 0 && !later) scenarios.push(result.scenario);
   });
   return { scenarios, errors };
 }
@@ -154,16 +187,19 @@ export async function writeScenarios(options: {
   model: TextModel;
   maxFixRounds?: number;
   system?: string;
+  /** The build is a sneak peek: only the first scene plays. */
+  sneakPeek?: boolean;
 }): Promise<WriteScenariosResult> {
+  const peek = { sneakPeek: options.sneakPeek ?? false };
   const system = options.system ?? scenarioWriterSystemPrompt();
   const messages: { role: 'user' | 'assistant'; content: string }[] = [
-    { role: 'user', content: scenarioRequestText(options.spec, options.manifest) },
+    { role: 'user', content: scenarioRequestText(options.spec, options.manifest, peek) },
   ];
   const maxRounds = options.maxFixRounds ?? 1;
   for (let round = 0, calls = 1; ; round++, calls++) {
     const response = await options.model.generate({ system, messages: [...messages] });
     messages.push({ role: 'assistant', content: response.text });
-    const parsed = parseScenarioAnswer(response.text, options.manifest);
+    const parsed = parseScenarioAnswer(response.text, options.manifest, peek);
     if (parsed.errors.length === 0)
       return { ok: true, scenarios: parsed.scenarios, errors: [], calls };
     if (round >= maxRounds) return { ok: false, ...parsed, calls };

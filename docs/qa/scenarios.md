@@ -54,7 +54,7 @@ A save (`save`): `{ "save": "score", "as": "before" }` remembers a quantity as `
 | `score`                | Total score.                                                                                                                              |
 | `lives`                | Lives left, or `null` if the game has no lives.                                                                                           |
 | `status`               | `"playing"`, `"won"`, `"lost"`. In a sneak peek, winning the level reads as `"won"`; a peek that runs out of time reads as `"peek-over"`. |
-| `sceneIndex`           | Which scene (level) is playing, from 0.                                                                                                   |
+| `sceneIndex`           | Which scene (level) is playing, from 0. A sneak peek only plays scene 0, so the writer never expects a later scene there.                 |
 | `sceneId`              | The id of the scene that is playing.                                                                                                      |
 | `time`                 | Game seconds since the game started.                                                                                                      |
 | `message`              | The message on screen (a scene intro or a script's `say`), or `null`.                                                                     |

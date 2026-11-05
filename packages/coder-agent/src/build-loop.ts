@@ -210,6 +210,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             spec: options.spec,
             manifest: last.manifest,
             model: qaModel,
+            sneakPeek: options.mode === 'sneak-peek',
           });
           usage = addUsage(usage, qaModel.usage);
           costUsd += qaModel.costUsd;
