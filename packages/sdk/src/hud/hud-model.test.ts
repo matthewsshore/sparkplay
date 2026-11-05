@@ -53,6 +53,20 @@ describe('hudModel', () => {
     });
   });
 
+  it('shows only one countdown in a sneak peek: the one that ends first', () => {
+    const peekModel = (survive: number) => {
+      const manifest = arenaManifest();
+      manifest.rules.win = { type: 'survive', seconds: survive };
+      const world = new World(loadManifest(manifest), { seed: 1, sneakPeek: { seconds: 60 } });
+      return hudModel(world.getState(), world.manifest);
+    };
+    expect(peekModel(45)).toMatchObject({
+      timer: { seconds: 45, kind: 'survive' },
+      peek: { seconds: null },
+    });
+    expect(peekModel(90)).toMatchObject({ timer: null, peek: { seconds: 60 } });
+  });
+
   it('shows score goals capped at the target', () => {
     const manifest = arenaManifest();
     manifest.rules.win = { type: 'score', points: 50 };
