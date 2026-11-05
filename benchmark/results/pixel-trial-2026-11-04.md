@@ -95,3 +95,20 @@ Passed QA on attempt 2 of 3: $0.58 and 3.3 minutes in all (the first build: $1.1
 - "Too hard on the first try" has now happened in all three builds: the coder's first layouts
   are tight for the test bot. Worth a line in the agent manual (room between hazards) if it
   keeps up in other kinds of game.
+
+## Sneak peeks of two other kinds of game (2026-11-05)
+
+Both from plans Pixel made in the rerun; both passed on attempt 2 of 3.
+
+| Game             | Kind     | Result          | Cost  | Time  | Attempt 1 caught                                       |
+| ---------------- | -------- | --------------- | ----- | ----- | ------------------------------------------------------ |
+| Flap Flap Dragon | flying   | pass, attempt 2 | $0.46 | 133 s | no stars left to collect for the 10-star win           |
+| Broccoli Escape! | top-down | pass, attempt 2 | $0.33 | 146 s | no broccoli on screen (they spawned late), so no chase |
+
+- QA caught a real gap in each first attempt, and the coder fixed it in one round without
+  touching the kid's rules (10 stars, 60 seconds, 3 lives).
+- The vision judge noticed two countdowns in Broccoli Escape (the survive clock and the sneak
+  peek's), which is confusing for young kids. The HUD now shows only the one that ends first;
+  the "SNEAK PEEK" badge stays without its number.
+- Neither first attempt was "too hard": so far that is a platformer problem (Lava Knight), not
+  a general one.

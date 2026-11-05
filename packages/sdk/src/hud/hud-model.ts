@@ -22,8 +22,8 @@ export interface HudModel {
   powerUps: { effect: string; seconds: number }[];
   /** A message from a scene intro or a script's `say`, or null. */
   message: string | null;
-  /** Sneak peek: seconds left, or null in a full game. */
-  peek: { seconds: number } | null;
+  /** Sneak peek: seconds left (null while a sooner countdown shows), or null in a full game. */
+  peek: { seconds: number | null } | null;
   /** The end screen, once the game is won or lost (or the sneak peek is over). */
   end: { won: boolean; title: string; subtitle: string; score: number } | null;
 }
@@ -65,6 +65,14 @@ export function hudModel(state: WorldState, manifest: GameManifest): HudModel {
     timer = { seconds: remaining(win.seconds), kind: 'survive' };
   }
 
+  // A sneak peek with its own countdown would show two clocks: show only the one that ends first.
+  let peek: HudModel['peek'] =
+    state.peekSecondsLeft === null ? null : { seconds: state.peekSecondsLeft };
+  if (peek?.seconds != null && timer) {
+    if (timer.seconds <= peek.seconds) peek = { seconds: null };
+    else timer = null;
+  }
+
   let end: HudModel['end'] = null;
   if (state.status === 'peek-over') {
     const title = state.peekEndReason === 'level-done' ? 'You did it!' : "Time's up!";
@@ -94,7 +102,7 @@ export function hudModel(state: WorldState, manifest: GameManifest): HudModel {
       seconds: seconds ?? 0,
     })),
     message: state.message,
-    peek: state.peekSecondsLeft === null ? null : { seconds: state.peekSecondsLeft },
+    peek,
     end,
   };
 }

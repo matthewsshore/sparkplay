@@ -221,7 +221,8 @@ The SDK draws the HUD from the manifest's rules; games don't build their own.
 - **Goal progress** (top middle): for `collect` and `defeat` goals, the target's own picture
   and "done / target" (e.g. 12 / 50); for `score` goals, "done / target pts".
 - **Countdown** (under the goal): whole seconds left of `timeLimit`, or until a `survive`
-  goal is reached.
+  goal is reached. In a sneak peek only one clock shows: this one or the sneak peek's, whichever
+  ends first (the "SNEAK PEEK" badge stays, without its number).
 - **Level** (under the hearts): "1 / 3" when the game has more than one scene.
 - **End screen**: "You did it!" or "Oh no!" with the reason (out of lives, time's up), the
   score and a big Play again button. A tap, Space, Enter or gamepad A starts a new game after

@@ -295,7 +295,10 @@ export class Hud {
     }
 
     this.peekBadge.setVisible(model.peek !== null && model.end === null);
-    if (model.peek) this.peekBadge.setText(`SNEAK PEEK  ${model.peek.seconds}`);
+    if (model.peek)
+      this.peekBadge.setText(
+        model.peek.seconds === null ? 'SNEAK PEEK' : `SNEAK PEEK  ${model.peek.seconds}`,
+      );
 
     this.end.setVisible(model.end !== null);
     if (model.end) {
