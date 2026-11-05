@@ -192,7 +192,7 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Rebuild Lava Knight after the fixes to measure attempts and cost again (failed 3/3, $0.96: QA wrote level-2 scenarios a sneak peek can't reach; fixed in the scenario writer).
 - [x] Rebuild Lava Knight once more to confirm the scenario writer fix (passed on attempt 2, $0.58, 3.3 min).
 - [x] 1-2 sneak peeks of other kinds: flying (Flap Flap Dragon, $0.46) and top-down (Broccoli Escape!, $0.33), both passed on attempt 2. The HUD now shows one countdown in a sneak peek.
-- [ ] One launch build (the full game) from the approved Lava Knight sneak peek.
+- [x] One launch build (the full game) from the approved Lava Knight sneak peek (passed on attempt 1, $0.46, 2.1 min).
 - [ ] If platformer first attempts keep being "too hard" for the test bot, add spacing guidance for hazards to the agent manual.
 
 ### UI to the owner's mocks (`docs/design/`)
