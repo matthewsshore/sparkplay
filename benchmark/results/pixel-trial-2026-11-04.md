@@ -112,3 +112,30 @@ Both from plans Pixel made in the rerun; both passed on attempt 2 of 3.
   the "SNEAK PEEK" badge stays without its number.
 - Neither first attempt was "too hard": so far that is a platformer problem (Lava Knight), not
   a general one.
+
+## One launch: the full "Lava Knight" from its approved sneak peek (2026-11-05)
+
+Passed QA on attempt 1: $0.46 and 2.1 minutes ($0.35 coder, the rest QA's scenario writer and
+vision judge).
+
+- Three levels, 3 lives, the key wins each level; lava costs a life and sends the knight back.
+- The 8 spec scenarios now include the level-to-level ones (key → next level, all three keys
+  win), which a sneak peek correctly skipped and a launch correctly tests.
+- Starting from the approved sneak peek paid off: the coder extended a game that already passed
+  rather than starting over.
+
+## Trial totals so far
+
+| Step                                      | Cost      |
+| ----------------------------------------- | --------- |
+| Pixel trial, first run                    | $1.73     |
+| Pixel rerun after the format fix          | $0.39     |
+| Edit classifier (19 requests)             | $0.16     |
+| Lava Knight sneak peek, builds 1-3        | $2.66     |
+| Flap Flap Dragon + Broccoli Escape! peeks | $0.79     |
+| Lava Knight launch                        | $0.46     |
+| **Total**                                 | **$6.18** |
+
+A whole kid journey on today's numbers: Pixel conversation (~$0.10) + sneak peek ($0.33-0.58)
+
+- launch ($0.46) ≈ **$0.90-1.15 per game**.
