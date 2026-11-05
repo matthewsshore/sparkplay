@@ -76,3 +76,22 @@ Failed QA on all 3 attempts: $0.96 and 6 minutes in all.
   back to it as errors.
 - **Attempt 3 got too hard while chasing those scenarios.** This should go away once the
   impossible scenarios do; watch for it in the next build.
+
+## Third build of "Lava Knight", with the scenario writer fix (2026-11-05)
+
+Passed QA on attempt 2 of 3: $0.58 and 3.3 minutes in all (the first build: $1.12, 3 attempts,
+8 minutes).
+
+| Attempt | Coder       | QA   | Caught                                                |
+| ------- | ----------- | ---- | ----------------------------------------------------- |
+| 1       | $0.29, 68 s | fail | too hard: the bot lost all 3 lives in 7.4 s every try |
+| 2       | $0.17, 74 s | pass | nothing (no vision notes)                             |
+
+- The 7 spec scenarios all test level 1 (lava costs a life and sends the knight back, 3 hits
+  lose, the key wins, coins score, moving and jumping).
+- The fix kept the kid's rules: 3 lives, the key wins, lava stays.
+- The game is one level, as sneak peeks should be; the earlier builds made three, which is how
+  level-2 scenarios crept in.
+- "Too hard on the first try" has now happened in all three builds: the coder's first layouts
+  are tight for the test bot. Worth a line in the agent manual (room between hazards) if it
+  keeps up in other kinds of game.
