@@ -191,6 +191,7 @@ describe('grown-ups and admin', () => {
     await page.waitForSelector('text=Welcome');
     await page.goto(`${app.url}/admin`);
     expect(await page.textContent('[data-testid=costs]')).toContain('Sneak peek');
+    expect(await page.textContent('[data-testid=family-costs]')).toContain('average across');
     await page.goto(`${app.url}/admin/safety`);
     const safety = await page.textContent('[data-testid=safety-events]');
     expect(safety).toContain('personal-info');

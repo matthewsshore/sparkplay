@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache';
 import {
   costByKind,
   daysAgo,
+  FAMILY_COST_ALERT_USD,
+  familyCosts,
   kpis,
   markReviewed,
   pixelChatCost,
@@ -53,13 +55,15 @@ export default async function AdminOverview({
   const range = RANGES.find(([r]) => r === wanted)?.[0] ?? '30';
   const since = range === 'all' ? undefined : daysAgo(Number(range));
   const db = await getDb();
-  const [stats, queue, builds, costs, chats, edits] = await Promise.all([
+  const month = new Date().toISOString().slice(0, 7);
+  const [stats, queue, builds, costs, chats, edits, family] = await Promise.all([
     kpis(db, since),
     safetyQueue(db, { limit: 5 }),
     recentBuilds(db, { limit: 6 }),
     costByKind(db),
     pixelChatCost(db, 'design'),
     pixelChatCost(db, 'edit'),
+    familyCosts(db, month),
   ]);
   const tiles = [
     ['Active families', String(stats.activeFamilies), 'Parents who gave consent'],
@@ -110,6 +114,59 @@ export default async function AdminOverview({
           </li>
         ))}
       </ul>
+
+      <GuCard
+        title="AI cost per family this month"
+        action={
+          <GuBadge tone={family.overAlert > 0 ? 'red' : family.nearAlert > 0 ? 'amber' : 'green'}>
+            {family.overAlert > 0
+              ? `${family.overAlert} over ${usd(FAMILY_COST_ALERT_USD)}`
+              : family.nearAlert > 0
+                ? `${family.nearAlert} near ${usd(FAMILY_COST_ALERT_USD)}`
+                : `All under ${usd(FAMILY_COST_ALERT_USD)}`}
+          </GuBadge>
+        }
+      >
+        <div data-testid="family-costs" className="flex flex-col gap-4">
+          <p>
+            <span className="font-gu-display text-3xl font-semibold">
+              {family.averageUsd === null ? '-' : usd(family.averageUsd)}
+            </span>{' '}
+            <span className="text-gu-muted">
+              average across {family.families} {family.families === 1 ? 'family' : 'families'} with
+              AI use · total {usd(family.totalUsd)}
+            </span>
+          </p>
+          {family.top.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left">
+                <thead className="text-sm text-gu-muted">
+                  <tr className="border-b border-gu-line">
+                    <th className="px-2 py-2 font-bold">Family</th>
+                    <th className="px-2 py-2 font-bold">Builds</th>
+                    <th className="px-2 py-2 font-bold">Pixel chats</th>
+                    <th className="px-2 py-2 font-bold">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {family.top.map((f) => (
+                    <tr key={f.parentId} className="border-b border-gu-line last:border-0">
+                      <td className="px-2 py-3 font-extrabold">{f.email}</td>
+                      <td className="px-2 py-3">{usd(f.buildsUsd)}</td>
+                      <td className="px-2 py-3">{usd(f.chatsUsd)}</td>
+                      <td className="px-2 py-3 font-bold">{usd(f.totalUsd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-sm text-gu-muted">
+            {month} (UTC). Alert line {usd(FAMILY_COST_ALERT_USD)} a month per family, as set for
+            the cost watchdog. Builds count from when they start, Pixel chats from when they begin.
+          </p>
+        </div>
+      </GuCard>
 
       <GuCard
         title="Moderation queue"
