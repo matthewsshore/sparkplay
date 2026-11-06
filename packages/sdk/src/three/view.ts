@@ -1,0 +1,436 @@
+/**
+ * Draws the world as a 3D scene with Three.js: the 3D counterpart of `phaser/runtime-scene.ts`.
+ * The world (rules, physics, camera) is the same one 2D games use; this only draws it.
+ *
+ * - The game plays on a flat plane facing the camera: world x is 3D x, world y is 3D -y.
+ * - The camera looks at the world camera's view from slightly above, so the play area matches
+ *   what a 2D game would show, with depth and light.
+ * - Slots with a `.glb` model in the asset pack draw that model; every other slot draws its
+ *   placeholder shape as a solid. Sneak peeks always use pencil-sketch shapes.
+ * - The HUD and on-screen buttons are a 2D canvas on top (`canvas-hud.ts`).
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { ResolvedSlot } from '../assets/asset-pack.js';
+import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js';
+import { hudModel } from '../hud/hud-model.js';
+import type { ScreenButton } from '../input/buttons.js';
+import type { GameSession } from '../session.js';
+import { drawHud, type HudContext } from './canvas-hud.js';
+import { clipFor } from './animation.js';
+import { depthFor, shapeGeometry, UNIT } from './shapes.js';
+
+export interface ThreeViewOptions {
+  parent: HTMLElement;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  session: GameSession;
+  /** Called every animation frame with the real frame time (runs input and the fixed-step loop). */
+  onFrame: (deltaMs: number) => void;
+  slots: readonly ResolvedSlot[];
+  buttons: readonly ScreenButton[];
+  /** Sneak-peek look: pencil outlines on graph paper, no models. */
+  sketch: boolean;
+  /** Keep the last frame readable, for test-build screenshots. */
+  preserveDrawingBuffer: boolean;
+}
+
+export interface ThreeView {
+  /** The canvas on top, which receives pointer input. */
+  readonly inputCanvas: HTMLCanvasElement;
+  /** The current frame (3D scene and HUD) as a PNG data URL. */
+  capture(): string;
+  destroy(): void;
+}
+
+/** Vertical field of view. Narrow, so the side-on view stays close to the 2D layout. */
+const FOV = 40;
+/** How much the camera looks down at the play area (share of the screen height). */
+const TILT = 0.12;
+
+interface Drawn {
+  object: THREE.Object3D;
+  slot: string;
+  /** True while a placeholder stands in for a model that is still loading. */
+  waitingForModel: boolean;
+  /** Animated models (e.g. characters): their mixer, clips by name, and the one playing. */
+  mixer?: THREE.AnimationMixer;
+  clips?: Map<string, THREE.AnimationClip>;
+  playing?: string;
+}
+
+interface LoadedModel {
+  root: THREE.Object3D;
+  clips: THREE.AnimationClip[];
+  skinned: boolean;
+}
+
+export function createThreeView(options: ThreeViewOptions): ThreeView {
+  const { width, height, session } = options;
+  const manifest = session.world.manifest;
+
+  const container = document.createElement('div');
+  container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    preserveDrawingBuffer: options.preserveDrawingBuffer,
+  });
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  renderer.setSize(width, height, false);
+  renderer.shadowMap.enabled = !options.sketch;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const hudCanvas = document.createElement('canvas');
+  hudCanvas.width = width;
+  hudCanvas.height = height;
+  for (const canvas of [renderer.domElement, hudCanvas]) {
+    canvas.style.cssText = 'position:absolute;left:0;top:0;';
+    container.appendChild(canvas);
+  }
+  const hud = hudCanvas.getContext('2d') as HudContext | null;
+
+  // Fit the game in its parent, keeping its shape (like Phaser's FIT + CENTER_BOTH).
+  const fit = () => {
+    const pw = container.clientWidth || globalThis.innerWidth || width;
+    const ph = container.clientHeight || globalThis.innerHeight || height;
+    const scale = Math.min(pw / width, ph / height);
+    const w = Math.round(width * scale);
+    const h = Math.round(height * scale);
+    for (const canvas of [renderer.domElement, hudCanvas]) {
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      canvas.style.left = `${Math.round((pw - w) / 2)}px`;
+      canvas.style.top = `${Math.round((ph - h) / 2)}px`;
+    }
+  };
+  fit();
+  globalThis.addEventListener('resize', fit);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
+  const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+
+  const sky = new THREE.HemisphereLight(0xffffff, 0x445566, options.sketch ? 2.5 : 1.6);
+  scene.add(sky);
+  const sun = new THREE.DirectionalLight(0xffffff, options.sketch ? 0 : 2.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  const shadowSize = (Math.max(width, height) * UNIT) / 1.2;
+  Object.assign(sun.shadow.camera, {
+    left: -shadowSize,
+    right: shadowSize,
+    top: shadowSize,
+    bottom: -shadowSize,
+    near: 1,
+    far: 120,
+  });
+  sun.shadow.bias = -0.0008;
+  scene.add(sun, sun.target);
+
+  // Shared geometry and materials per slot.
+  const looks = new Map<
+    string,
+    {
+      geometry: THREE.BufferGeometry;
+      material: THREE.Material;
+      edges?: THREE.EdgesGeometry;
+      edgeMaterial?: THREE.LineBasicMaterial;
+    }
+  >();
+  const lookFor = (slot: string) => {
+    let look = looks.get(slot);
+    if (!look) {
+      const { shape, color } = placeholderFor(slot, manifest.assets[slot]!);
+      const geometry = shapeGeometry(shape);
+      if (options.sketch) {
+        look = {
+          geometry,
+          material: new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.3,
+            depthWrite: false,
+          }),
+          // Balls have no sharp edges, so they get a pencil ring facing the camera instead.
+          edges: new THREE.EdgesGeometry(
+            shape === 'circle' ? new THREE.CircleGeometry(0.5, 32) : geometry,
+            30,
+          ),
+          edgeMaterial: new THREE.LineBasicMaterial({ color: lighten(color, 0.1) }),
+        };
+      } else {
+        look = {
+          geometry,
+          material: new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
+        };
+      }
+      looks.set(slot, look);
+    }
+    return look;
+  };
+
+  const placeholder = (slot: string): THREE.Object3D => {
+    const look = lookFor(slot);
+    const mesh = new THREE.Mesh(look.geometry, look.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    if (look.edges && look.edgeMaterial)
+      mesh.add(new THREE.LineSegments(look.edges, look.edgeMaterial));
+    return mesh;
+  };
+
+  // Models: loaded once per slot, then cloned for each entity. Same-site files only (lockdown).
+  const models = new Map<string, LoadedModel>();
+  const modelSlots = new Set(
+    options.sketch ? [] : options.slots.filter((s) => s.source === 'model').map((s) => s.slot),
+  );
+  const loader = new GLTFLoader();
+  let destroyed = false;
+  // Every model loads before the game starts (as 2D games load their art first), so the
+  // first frame a kid sees already has the real models. A model that fails to load falls
+  // back to its placeholder shape.
+  const loading = options.slots
+    .filter((r): r is Extract<ResolvedSlot, { source: 'model' }> => r.source === 'model')
+    .filter(() => !options.sketch)
+    .map((resolved) =>
+      loader.loadAsync(resolved.url).then(
+        (gltf) => {
+          let skinned = false;
+          gltf.scene.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+            if ((child as THREE.SkinnedMesh).isSkinnedMesh) skinned = true;
+          });
+          models.set(resolved.slot, {
+            root: normalized(gltf.scene),
+            clips: gltf.animations,
+            skinned,
+          });
+        },
+        () => {
+          console.warn(
+            `Sparkplay: couldn't load the model for slot "${resolved.slot}"; using a placeholder.`,
+          );
+          modelSlots.delete(resolved.slot);
+        },
+      ),
+    );
+
+  /** An object for a slot: its model when loaded, else the placeholder shape. */
+  const make = (slot: string): Drawn => {
+    const model = models.get(slot);
+    if (model) {
+      const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
+      if (model.clips.length === 0) return { object, slot, waitingForModel: false };
+      return {
+        object,
+        slot,
+        waitingForModel: false,
+        mixer: new THREE.AnimationMixer(object),
+        clips: new Map(model.clips.map((c) => [c.name, c])),
+      };
+    }
+    return { object: placeholder(slot), slot, waitingForModel: modelSlots.has(slot) };
+  };
+
+  // Backgrounds: the sky color, plus far-off hills for each extra layer (depth gives parallax).
+  const backdrop = new THREE.Group();
+  scene.add(backdrop);
+  const showBackground = () => {
+    backdrop.clear();
+    const layers = session.world.scene.background ?? [];
+    const first = layers[0];
+    if (options.sketch) {
+      scene.background = new THREE.Color('#23232e');
+      const size =
+        Math.max(session.world.sceneSize.width, session.world.sceneSize.height) * UNIT * 3;
+      const grid = new THREE.GridHelper(size, Math.round(size / 0.5), 0x3a3a48, 0x2c2c38);
+      grid.rotation.x = Math.PI / 2;
+      grid.position.set(
+        (session.world.sceneSize.width * UNIT) / 2,
+        -(session.world.sceneSize.height * UNIT) / 2,
+        -4,
+      );
+      backdrop.add(grid);
+      return;
+    }
+    const skyColor = first
+      ? placeholderFor(first.slot, manifest.assets[first.slot]!).color
+      : options.backgroundColor;
+    scene.background = new THREE.Color(skyColor);
+    scene.fog = new THREE.Fog(skyColor, distance * 1.2, distance * 3.5);
+    const { width: sw, height: sh } = session.world.sceneSize;
+    // Each extra layer is a row of rolling hills far behind the play area: perspective moves
+    // them slower than the level (parallax) and the haze softens them.
+    layers.slice(1).forEach((layer, i) => {
+      const color = placeholderFor(layer.slot, manifest.assets[layer.slot]!).color;
+      const material = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+      const z = -55 - i * 30;
+      const ground = -sh * UNIT;
+      for (let n = 0, x = -60; x < sw * UNIT + 60; n++) {
+        const r = 7 + ((n * 7) % 5) * 1.5;
+        const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12), material);
+        hill.scale.y = 0.55; // Rolling hills, not balls.
+        hill.position.set(x, ground - r * 0.1, z);
+        backdrop.add(hill);
+        x += r * 1.5;
+      }
+    });
+  };
+
+  const drawn = new Map<number, Drawn>();
+  const entities = new THREE.Group();
+  scene.add(entities);
+  let shownScene = -1;
+  let shownGeneration = -1;
+
+  const entityColor = (entity: string) => {
+    const asset = manifest.entities[entity]?.asset;
+    const def = asset === undefined ? undefined : manifest.assets[asset];
+    return asset !== undefined && def && isImageSlot(def)
+      ? placeholderFor(asset, def).color
+      : undefined;
+  };
+
+  let frameSeconds = 0;
+  const sync = () => {
+    const world = session.world;
+    if (shownGeneration !== session.generation) {
+      shownGeneration = session.generation;
+      entities.clear();
+      drawn.clear();
+      shownScene = -1;
+    }
+    if (shownScene !== world.sceneIndex) {
+      shownScene = world.sceneIndex;
+      showBackground();
+    }
+    // Camera: centered on the world camera's view, a little above, looking slightly down.
+    const cx = (world.camera.x + width / 2) * UNIT;
+    const cy = -(world.camera.y + height / 2) * UNIT;
+    camera.position.set(cx, cy + height * UNIT * TILT, distance);
+    camera.lookAt(cx, cy, 0);
+    sun.position.set(cx - 6, cy + 14, 18);
+    sun.target.position.set(cx, cy, 0);
+
+    const alive = new Set<number>();
+    for (const entity of world.liveEntities) {
+      const template = manifest.entities[entity.entity];
+      if (template?.asset === undefined) continue; // Invisible, e.g. a spawner.
+      alive.add(entity.id);
+      let d = drawn.get(entity.id);
+      if (d?.waitingForModel && models.has(d.slot)) {
+        entities.remove(d.object);
+        d = undefined;
+      }
+      if (!d) {
+        d = make(template.asset);
+        drawn.set(entity.id, d);
+        entities.add(d.object);
+      }
+      const kind = manifest.assets[template.asset]!.kind;
+      const depth = depthFor(kind, entity.width, entity.height);
+      d.object.position.set(entity.x * UNIT, -entity.y * UNIT, 0);
+      // Ground models overlap a little so neighboring blocks read as one strip of ground.
+      const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
+      d.object.scale.set(entity.width * UNIT * overlap, entity.height * UNIT, depth * UNIT);
+      if (d.mixer && d.clips) {
+        const name = clipFor(entity.vx, entity.vy, new Set(d.clips.keys()));
+        if (name && name !== d.playing) {
+          const next = d.mixer.clipAction(d.clips.get(name)!);
+          const previous = d.playing ? d.mixer.clipAction(d.clips.get(d.playing)!) : undefined;
+          next.reset().play();
+          if (previous) next.crossFadeFrom(previous, 0.15, false);
+          d.playing = name;
+        }
+        d.mixer.update(frameSeconds);
+      }
+      // Models of things that move turn to face where they're going (shapes stay face-on).
+      if (kind !== 'terrain' && models.has(d.slot) && !d.waitingForModel) {
+        const target =
+          entity.vx > 20 ? Math.PI / 3 : entity.vx < -20 ? -Math.PI / 3 : d.object.rotation.y;
+        d.object.rotation.y += (target - d.object.rotation.y) * 0.2;
+      }
+    }
+    for (const [id, d] of drawn) {
+      if (!alive.has(id)) {
+        entities.remove(d.object);
+        drawn.delete(id);
+      }
+    }
+    if (hud) {
+      drawHud(hud, hudModel(world.getState(), manifest), {
+        width,
+        height,
+        at: manifest.hud?.at ?? 'top',
+        buttons: options.buttons,
+        entityColor,
+      });
+    }
+  };
+
+  let last: number | undefined;
+  let frame = 0;
+  const tick = (now: number) => {
+    if (destroyed) return;
+    const delta = last === undefined ? 0 : now - last;
+    last = now;
+    options.onFrame(delta);
+    frameSeconds = Math.min(delta, 100) / 1000;
+    session.world.drainEvents(); // Sounds and effects for 3D games come later.
+    sync();
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(tick);
+  };
+  // Show the game (and start its clock) once the models are in.
+  void Promise.all(loading).then(() => {
+    if (destroyed) return;
+    options.parent.appendChild(container);
+    fit();
+    sync();
+    frame = requestAnimationFrame(tick);
+  });
+
+  return {
+    inputCanvas: hudCanvas,
+    capture() {
+      renderer.render(scene, camera);
+      const out = document.createElement('canvas');
+      out.width = width;
+      out.height = height;
+      const ctx = out.getContext('2d');
+      ctx?.drawImage(renderer.domElement, 0, 0, width, height);
+      ctx?.drawImage(hudCanvas, 0, 0, width, height);
+      return out.toDataURL('image/png');
+    },
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(frame);
+      globalThis.removeEventListener('resize', fit);
+      renderer.dispose();
+      container.remove();
+    },
+  };
+}
+
+/**
+ * A model scaled to fit a 1 x 1 x 1 box and centered on the origin, so each entity can scale
+ * it to its own size. Inside a group, so the entity's scale and turn apply around its center.
+ */
+function normalized(model: THREE.Object3D): THREE.Object3D {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const s = 1 / Math.max(size.x, size.y, 1e-6);
+  model.scale.setScalar(s);
+  model.position.set(-center.x * s, -center.y * s, -center.z * s);
+  // Keep depth proportional to width (a flat model stays flat), within the unit box.
+  const group = new THREE.Group();
+  group.add(model);
+  return group;
+}

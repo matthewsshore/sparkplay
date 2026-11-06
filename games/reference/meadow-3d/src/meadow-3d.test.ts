@@ -1,0 +1,40 @@
+/** Meadow Hop 3D: Fox Forest's level as a 3D game. Same world rules; drawn with 3D models. */
+import { describe, expect, it } from 'vitest';
+import { loadManifest, World } from '@sparkplay/sdk/headless';
+import { resolveAssets } from '../../../../packages/sdk/src/assets/asset-pack.js';
+import assets from './asset-pack.json';
+import manifestJson from './manifest.json';
+import { scripts } from './scripts';
+
+const manifest = loadManifest(manifestJson);
+const newGame = () => new World(manifest, { seed: 1, scripts });
+
+describe('Meadow Hop 3D', () => {
+  it('is a 3D game whose models fill the hero, enemy, items and ground', () => {
+    expect(manifest.display?.view).toBe('3d');
+    const models = resolveAssets(manifest, assets).filter((s) => s.source === 'model');
+    expect(models.map((s) => s.slot).sort()).toEqual([
+      'blob',
+      'branch',
+      'coin',
+      'dirt',
+      'flag',
+      'hero',
+    ]);
+  });
+
+  it('a bot that runs right and jumps over blobs reaches the flag', () => {
+    const w = newGame();
+    for (let i = 0; i < 60 * 90 && w.status === 'playing'; i++) {
+      const hero = w.player!;
+      const blob = w
+        .getState()
+        .entities.filter((e) => e.entity === 'blob' && e.x > hero.x)
+        .sort((a, b) => a.x - b.x)[0];
+      const near = blob !== undefined && blob.x - hero.x < 170;
+      w.setInput(near && w.getState().grounded ? ['right', 'up'] : ['right']);
+      w.step();
+    }
+    expect(w.getState().status).toBe('won');
+  });
+});

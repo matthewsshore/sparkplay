@@ -1,0 +1,22 @@
+{
+  "name": "holding right walks the hero right",
+  "steps": [
+    {
+      "save": "player.x",
+      "as": "start"
+    },
+    {
+      "do": "input",
+      "actions": ["right"]
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "expect": "player.x",
+      "op": ">",
+      "value": "$start"
+    }
+  ]
+}

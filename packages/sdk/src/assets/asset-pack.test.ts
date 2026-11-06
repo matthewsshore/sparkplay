@@ -42,6 +42,31 @@ describe('resolveAssets', () => {
   });
 });
 
+describe('3D models in asset packs', () => {
+  const in3d = () => {
+    const manifest = manifestWithSound();
+    manifest.display = { view: '3d' };
+    manifest.assets.sky = { kind: 'background' };
+    return manifest;
+  };
+
+  it('3D games draw .glb models for heroes and things', () => {
+    expect(resolveAssets(in3d(), { hero: 'models/hero.glb', star: 'art/star.png' })).toEqual(
+      expect.arrayContaining([
+        { slot: 'hero', source: 'model', url: 'models/hero.glb' },
+        { slot: 'star', source: 'image', url: 'art/star.png' },
+      ]),
+    );
+  });
+
+  it('2D games and background slots refuse models with a readable error', () => {
+    expect(() => resolveAssets(minimalManifest(), { hero: 'models/hero.glb' })).toThrow(
+      /this game is 2D. Set "display": \{ "view": "3d" \}/,
+    );
+    expect(() => resolveAssets(in3d(), { sky: 'models/sky.glb' })).toThrow(/can't use a 3D model/);
+  });
+});
+
 describe('isAllowedAssetUrl', () => {
   it.each(['art/hero.png', './hero.png', 'assets/pack-1/hero.webp', 'data:image/png;base64,AAAA'])(
     'allows %s',

@@ -1,0 +1,63 @@
+/**
+ * Starts the Phaser drawing layer for a 2D game. Loaded on demand by `createGame`, so a 3D game
+ * never downloads Phaser (and a 2D game never downloads Three.js).
+ */
+import Phaser from './vendor/phaser-sparkplay.js';
+import type { ResolvedSlot } from '../assets/asset-pack.js';
+import type { ScreenButton } from '../input/buttons.js';
+import type { GameSession } from '../session.js';
+import { RuntimeScene } from './runtime-scene.js';
+
+export interface PhaserViewOptions {
+  parent: string | HTMLElement;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  session: GameSession;
+  onFrame: (deltaMs: number) => void;
+  slots: readonly ResolvedSlot[];
+  buttons: readonly ScreenButton[];
+  sketch: boolean;
+  /** Called once the canvas exists, with the element that receives pointer input. */
+  onReady: (inputCanvas: HTMLCanvasElement) => void;
+}
+
+/** A drawing layer, as `createGame` sees it (2D and 3D alike). */
+export interface GameView {
+  capture(): Promise<string>;
+  destroy(): void;
+}
+
+export function startPhaserView(options: PhaserViewOptions): GameView {
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: options.parent,
+    width: options.width,
+    height: options.height,
+    backgroundColor: options.backgroundColor,
+    banner: false,
+    // Real frame times go to the fixed-step loop (see RuntimeScene.update).
+    fps: { smoothStep: false },
+    // The SDK's input layer handles all input; Phaser's would compete with it.
+    input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
+    scene: new RuntimeScene(
+      options.session,
+      options.onFrame,
+      options.slots,
+      options.buttons,
+      options.sketch,
+    ),
+  });
+  game.events.once(Phaser.Core.Events.READY, () => options.onReady(game.canvas));
+  return {
+    capture: () =>
+      new Promise<string>((resolve) => {
+        game.renderer.snapshot((image) => resolve((image as HTMLImageElement).src));
+      }),
+    destroy: () => game.destroy(true),
+  };
+}
