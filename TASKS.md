@@ -210,6 +210,21 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
 - [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
 
+### 2D and 3D games (requirement, 2026-11-06)
+
+Every game is either 2D (today's Phaser drawing) or 3D (a new Three.js drawing layer). Both share the same engine-free world: rules, physics, scoring, determinism, QA bots, replays. Step one is "3D look": today's game types drawn as 3D scenes. Free-roaming 3D comes after.
+
+- [ ] Approvals: Three.js as a new dependency (exact pinned version); Tyler's sign-off on the engineering plan (`AGENTS.md`).
+- [ ] Spike: a Three.js renderer for the existing world, side-on camera, drawing one reference game with Kenney Platformer Kit models; HUD on top; deterministic; runs in the sandboxed frame and in headless Chromium (WebGL). Show the owner before going further.
+- [ ] Manifest: `display.view` `"2d"` | `"3d"` (default 2d, not breaking); 3D model slots (`.glb`) in asset packs; static QA allows `.glb` from the pack only.
+- [ ] 3D renderer, complete: camera follow, every movement type (platformer, top-down with a tilted camera, flying, auto-runner), backgrounds, effects, power-ups, end screens; a 3D sketch look for sneak peeks.
+- [ ] Asset packs: curate the Kenney 3D kits into slot-ready packs (only the pieces used, license files kept); owner approval and a safety review before a pack is used (`AGENTS.md`). More 3D kits for themes (characters, castle, space, nature, animals).
+- [ ] Pixel: decide or ask "flat or 3D" from the kid's idea; the spec records it.
+- [ ] Coder manual and examples: how to build a 3D game; at least two 3D reference games; `manual.test.ts` covers the new options.
+- [ ] QA for 3D: smoke and frame rate in headless Chromium, vision judge told about 3D views, bundle size check.
+- [ ] Live trial: a 3D sneak peek and launch; compare attempts and cost with 2D.
+- [ ] Later: free-roaming 3D (third-person camera, 3D movement and physics, touch camera controls, QA bots that navigate in 3D) as its own game type.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
