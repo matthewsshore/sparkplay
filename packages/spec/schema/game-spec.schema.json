@@ -417,6 +417,34 @@
     "flavor": {
       "type": "object",
       "properties": {
+        "view": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "2d",
+                "3d"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
         "title": {
           "type": "object",
           "properties": {

@@ -106,4 +106,15 @@ describe('counted', () => {
     expect(counted(2, 'box')).toBe('boxes');
     expect(counted(4, 'nuts')).toBe('nuts');
   });
+
+  it('the ready card names a 3D or flat look Pixel picked', async () => {
+    const { assumptions } = await import('./readiness.js');
+    const spec = {
+      specVersion: 1,
+      core: {},
+      flavor: { view: { value: '3d', source: 'assumed', locked: false } },
+      notes: [],
+    } as unknown as Parameters<typeof assumptions>[0];
+    expect(assumptions(spec)).toContain('Look: 3D');
+  });
 });

@@ -27,6 +27,12 @@ describe('the plan format in the prompt', () => {
       expect(SPEC_FORMAT).toContain(`"type": "${option.shape.type.value}"`);
   });
 
+  it('includes the 2D or 3D look, defaulting to 3D unless the kid wants flat', () => {
+    expect(SPEC_FORMAT).toContain('flavor.view: one of 2d, 3d');
+    expect(FORMAT_EXAMPLE.flavor.view.value).toBe('3d');
+    expect(DEFAULT_PIXEL_PROMPT.template).toMatch(/set flavor\.view to 3d/);
+  });
+
   it('every prompt gets it exactly once, saved versions without {{format}} included', () => {
     const rendered = renderPixelPrompt(DEFAULT_PIXEL_PROMPT, 9);
     expect(rendered.split("The game plan's exact format").length - 1).toBe(1);

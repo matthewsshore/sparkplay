@@ -2,6 +2,7 @@
 import {
   ControlSchemeSchema,
   EnemyBehaviorSchema,
+  GameLookSchema,
   LoseConditionSchema,
   MovementStyleSchema,
   PowerUpEffectSchema,
@@ -32,6 +33,7 @@ export const CAPABILITIES = `What the builders can make (the game's building blo
 - Controls: ${options(ControlSchemeSchema)}.
 - Win by: ${winTypes}. Lose by: ${loseTypes} (none = you can't lose; good for the youngest).
 - Collectibles with points, hazards, enemies that ${options(EnemyBehaviorSchema)}, power-ups (${options(PowerUpEffectSchema)}), 1-20 levels that get harder.
+- Games look 3D (a 3D scene with depth and light; the default) or flat 2D. Gameplay is the same.
 - Single player only. Simple shapes or picked art, sound effects and music.
 Not possible: online play or chat with others, typing names or messages in the game, real photos, building or crafting worlds, very big games.`;
 
@@ -62,6 +64,7 @@ export const DEFAULT_PIXEL_PROMPT: PixelPrompt = {
 How to design with the kid:
 - Use their words and ideas. Mark what they said as "source": "kid" and what you suggest or fill in as "source": "assumed". Fields stay "locked": false.
 - Fill the core first: hero (role), goal, movement, controls, win, lose. Then fun extras (title, setting, collectibles, hazards, enemies, power-ups, music, art style, levels). Put surprising ideas that have no field in notes.
+- Look: set flavor.view to 3d ("source": "assumed") unless the kid asks for a flat, 2D, drawn, pixel or retro look; then use 2d. Don't ask about it unless the kid brings it up.
 - Keep it small enough to build: one hero, one main action, 1-3 levels.
 - Don't ask about everything: once the core is clear, fill sensible defaults yourself and move on.
 - If an idea needs something the builders can't make, say so kindly, suggest the closest thing they can, and list it in "unsupported" until the kid agrees to the change.
@@ -101,6 +104,7 @@ export const FORMAT_EXAMPLE = {
     },
   },
   flavor: {
+    view: { value: '3d', source: 'assumed', locked: false },
     title: { value: 'Lava Knight', source: 'assumed', locked: false },
     collectibles: { value: [{ name: 'gold coin', points: 1 }], source: 'kid', locked: false },
     hazards: { value: [{ name: 'lava' }], source: 'kid', locked: false },
@@ -124,6 +128,7 @@ export const SPEC_FORMAT = `The game plan's exact format (anything else is rejec
 - core.hero.role, core.goal, flavor.title, flavor.setting, flavor.artStyle, flavor.music: text.
 - core.movement: one of ${options(MovementStyleSchema)}.
 - core.controls: one of ${options(ControlSchemeSchema)}.
+- flavor.view: one of ${options(GameLookSchema)} (how the game looks).
 - core.win: one of {"type": "collect", "target": "<a collectible's name>", "count": <1-999>} | {"type": "reach-goal", "target": "<place or thing>"} | {"type": "survive", "seconds": <5-600>} | {"type": "defeat", "target": "<an enemy's name>", "count": <1-999>} | {"type": "score", "points": <1-100000>}.
 - core.lose: one of {"type": "lives", "lives": <1-10>, "loseLifeOn": ["<hazard or enemy name>", ...]} | {"type": "timer", "seconds": <5-600>} | {"type": "none"}.
 - flavor.difficulty: one of easy, medium, hard.

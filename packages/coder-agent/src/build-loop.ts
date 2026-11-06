@@ -26,6 +26,7 @@ import {
   type Usage,
 } from '@sparkplay/model';
 import { lockedChanges } from './locked.js';
+import { withSpecView } from './models.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -196,6 +197,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       },
     };
     if (last.ok && last.manifest) {
+      last.manifest = withSpecView(last.manifest, options.spec);
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {
         id,

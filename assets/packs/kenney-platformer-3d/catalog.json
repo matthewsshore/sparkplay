@@ -1,0 +1,97 @@
+{
+  "name": "Kenney Platformer Kit (3D)",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["models/Textures/colormap.png", "License.txt"],
+  "models": [
+    {
+      "id": "character-oobi",
+      "kinds": ["hero", "enemy"],
+      "words": ["purple", "alien", "astronaut", "robot", "space"]
+    },
+    {
+      "id": "character-oodi",
+      "kinds": ["hero", "enemy"],
+      "words": ["pink", "alien", "monster", "blob", "slime"]
+    },
+    {
+      "id": "character-ooli",
+      "kinds": ["hero", "enemy"],
+      "words": ["orange", "yellow", "alien", "fox", "cat", "lion", "tiger"]
+    },
+    {
+      "id": "character-oopi",
+      "kinds": ["hero", "enemy"],
+      "words": ["red", "alien", "dragon", "fire"]
+    },
+    {
+      "id": "character-oozi",
+      "kinds": ["hero", "enemy"],
+      "words": ["green", "alien", "frog", "goblin", "zombie", "broccoli"]
+    },
+    {
+      "id": "coin-gold",
+      "kinds": ["collectible"],
+      "words": ["coin", "gold", "money", "treasure", "token"]
+    },
+    { "id": "coin-silver", "kinds": ["collectible"], "words": ["silver"] },
+    { "id": "coin-bronze", "kinds": ["collectible"], "words": ["bronze", "copper", "penny"] },
+    { "id": "star", "kinds": ["collectible"], "words": ["star", "sparkle", "shine"] },
+    { "id": "heart", "kinds": ["collectible"], "words": ["heart", "life", "love", "health"] },
+    {
+      "id": "jewel",
+      "kinds": ["collectible"],
+      "words": ["gem", "jewel", "crystal", "diamond", "ruby", "emerald"]
+    },
+    { "id": "key", "kinds": ["collectible"], "words": ["key"] },
+    {
+      "id": "chest",
+      "kinds": ["collectible"],
+      "words": ["chest", "box", "present", "gift", "loot"]
+    },
+    {
+      "id": "flag",
+      "kinds": ["collectible"],
+      "words": ["flag", "goal", "finish", "end", "castle", "home", "exit", "door"]
+    },
+    {
+      "id": "trap-spikes",
+      "kinds": ["hazard"],
+      "words": ["spike", "spikes", "thorn", "thorns", "trap"]
+    },
+    { "id": "trap-spikes-large", "kinds": ["hazard"], "words": ["big", "large"] },
+    { "id": "spike-block", "kinds": ["hazard", "enemy"], "words": ["spiky", "mace", "block"] },
+    {
+      "id": "saw",
+      "kinds": ["hazard", "enemy"],
+      "words": ["saw", "blade", "buzz", "wheel", "spin"]
+    },
+    { "id": "bomb", "kinds": ["hazard", "enemy"], "words": ["bomb", "boom", "explode", "cannon"] },
+    {
+      "id": "block-grass",
+      "kinds": ["terrain"],
+      "words": ["grass", "ground", "dirt", "earth", "land", "hill", "floor", "meadow"]
+    },
+    { "id": "block-grass-low", "kinds": ["terrain"], "words": ["step", "low"] },
+    {
+      "id": "block-snow",
+      "kinds": ["terrain"],
+      "words": ["snow", "ice", "frozen", "winter", "cloud"]
+    },
+    {
+      "id": "brick",
+      "kinds": ["terrain"],
+      "words": ["brick", "stone", "rock", "wall", "castle", "tower"]
+    },
+    { "id": "crate", "kinds": ["terrain"], "words": ["crate", "wood", "box"] },
+    {
+      "id": "platform",
+      "kinds": ["terrain"],
+      "words": ["platform", "ledge", "branch", "bridge", "plank", "shelf", "log"]
+    }
+  ],
+  "defaults": {
+    "hero": ["character-oobi", "character-ooli", "character-oozi"],
+    "enemy": ["character-oodi", "character-oopi", "character-oozi", "character-ooli"],
+    "terrain": ["block-grass"]
+  }
+}
