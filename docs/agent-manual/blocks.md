@@ -287,4 +287,6 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   their walk, run, jump and fall animations by themselves. Backgrounds and `ui` slots can't
   use models. 2D games can't use models at all.
 - 3D sneak peeks are pencil outlines on graph paper, like 2D ones, and never use models.
+- Sounds, music and sparkle bursts work the same as in 2D (`sfx` and `music` slots, the same
+  events); in 3D the sparkles fly out as small glowing bits.
 - Use `"3d"` when the Game Spec asks for a 3D game; otherwise leave `view` out.

@@ -19,6 +19,7 @@ import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
+import { Sounds } from './sound.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 
 export interface ThreeViewOptions {
@@ -284,6 +285,58 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   };
 
   const drawn = new Map<number, Drawn>();
+  // Sounds, music and sparkle bursts from world events (output only).
+  const sounds = new Sounds(options.slots);
+  loading.push(sounds.load());
+  const sparkGeometry = new THREE.SphereGeometry(0.09, 8, 6);
+  const sparkMaterials = new Map<string, THREE.MeshBasicMaterial>();
+  const sparks: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
+  const sparkles = new THREE.Group();
+  scene.add(sparkles);
+  const burst = (x: number, y: number, color: string) => {
+    let material = sparkMaterials.get(color);
+    if (!material) {
+      material = new THREE.MeshBasicMaterial({ color, transparent: true });
+      sparkMaterials.set(color, material);
+    }
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const speed = 2.5 + (i % 3) * 1.2;
+      const mesh = new THREE.Mesh(sparkGeometry, material);
+      mesh.position.set(x * UNIT, -y * UNIT, 0.6);
+      sparkles.add(mesh);
+      sparks.push({
+        mesh,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        vz: (i % 2 ? 1 : -1) * 1.5,
+        life: 0.45,
+      });
+    }
+  };
+  const playEvents = () => {
+    const events = session.world.drainEvents();
+    for (const b of events.bursts) burst(b.x, b.y, b.color);
+    // The same sound many times in one frame plays once.
+    for (const slot of new Set(events.sounds)) sounds.play(slot);
+    if (events.music !== undefined) sounds.playMusic(events.music);
+  };
+  const updateSparks = (seconds: number) => {
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const spark = sparks[i]!;
+      spark.life -= seconds;
+      if (spark.life <= 0) {
+        sparkles.remove(spark.mesh);
+        sparks.splice(i, 1);
+        continue;
+      }
+      spark.mesh.position.x += spark.vx * seconds;
+      spark.mesh.position.y += spark.vy * seconds;
+      spark.mesh.position.z += spark.vz * seconds;
+      spark.mesh.scale.setScalar(spark.life / 0.45);
+    }
+  };
+
   const entities = new THREE.Group();
   scene.add(entities);
   let shownScene = -1;
@@ -382,7 +435,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     last = now;
     options.onFrame(delta);
     frameSeconds = Math.min(delta, 100) / 1000;
-    session.world.drainEvents(); // Sounds and effects for 3D games come later.
+    playEvents();
+    updateSparks(frameSeconds);
     sync();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
@@ -412,6 +466,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       destroyed = true;
       cancelAnimationFrame(frame);
       globalThis.removeEventListener('resize', fit);
+      sounds.destroy();
       renderer.dispose();
       container.remove();
     },
