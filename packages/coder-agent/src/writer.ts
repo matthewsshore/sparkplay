@@ -7,6 +7,7 @@ import { copyFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
+import { attachModels } from './models.js';
 
 const TEMPLATE = join(repoRoot, 'games', 'reference', 'blank');
 
@@ -63,9 +64,12 @@ export function writeGame(
     )}\n`,
   );
   writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
+  const models =
+    manifest.display?.view === '3d' && !options.sneakPeek ? attachModels(manifest, dir) : {};
   writeFileSync(
     join(dir, 'src', 'asset-pack.json'),
-    `${JSON.stringify(options.assets ?? {}, null, 2)}\n`,
+    `${JSON.stringify({ ...models, ...options.assets }, null, 2)}\n`,
   );
   if (scripts) writeFileSync(join(dir, 'src', 'scripts.ts'), scripts);
   const createOptions = ["parent: 'game'", 'manifest', 'assets'];

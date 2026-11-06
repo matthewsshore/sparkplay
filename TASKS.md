@@ -214,18 +214,21 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 
 Every game is either 2D (today's Phaser drawing) or 3D (a new Three.js drawing layer). Both share the same engine-free world: rules, physics, scoring, determinism, QA bots, replays. Step one is "3D look": today's game types drawn as 3D scenes. Free-roaming 3D comes after.
 
-- [x] Approvals: Three.js approved by Matt (pinned `three` 0.186.1, `@types/three` 0.186.0). Tyler to review the engineering approach (`AGENTS.md`).
+- [x] Approvals: Three.js approved by Matt (pinned `three` 0.186.1, `@types/three` 0.186.0). Matt: no need to wait on Tyler for this work.
 - [x] Spike: `packages/sdk/src/three/` draws the shared world in 3D (side-on camera from slightly above, lights and shadows, placeholder solids, `.glb` models with walk/run/jump/fall animations, hills for extra background layers, a 2D canvas HUD with on-screen buttons, pencil-sketch sneak peeks). Models load before the game shows. Reference game `meadow-3d` (Fox Forest's level, Kenney Platformer Kit models) passes QA. Each game's build includes only its own drawing layer (`__SPARK_VIEW__`): 3D games 220 KB gzip, 2D unchanged at 244 KB.
 - [x] Manifest: `display.view` `"2d"` | `"3d"` (default 2d, not breaking); `.glb` models in asset packs for 3D games (heroes, enemies, collectibles, hazards, terrain); 2D games and background/ui slots refuse them; QA requires the `__SPARK_VIEW__` build line.
 - [x] 3D sounds, music and sparkles: `three/sound.ts` (Web Audio: pack sounds, a beep for slots without a file, looping scene music, starts on the first tap) and 3D sparkle bursts. `meadow-3d` uses three stand-in Kenney sounds (CC0, converted to M4A at -16 LUFS).
 - [ ] Owner: upload Kenney **Digital Audio** (jumps, power-ups, coins), **Music Jingles** (win/lose) and a background music source; then replace the stand-in sounds and add music to the 3D reference game.
-- [ ] 3D renderer, rest: top-down games with a tilted camera; check flying and auto-runner; power-up looks; real-art HUD icons; phone frame rate.
-- [ ] Build the coder's games with models: the builder copies a pack's `.glb` files (and their shared texture) into the game's `public/` folder and writes the asset pack.
-- [ ] Asset packs: curate the Kenney 3D kits into slot-ready packs (only the pieces used, license files kept); owner approval and a safety review before a pack is used (`AGENTS.md`). More 3D kits for themes (characters, castle, space, nature, animals).
-- [ ] Pixel: decide or ask "flat or 3D" from the kid's idea; the spec records it.
+- [x] Top-down and tap-to-move 3D games lie flat like a board seen from above (64°); characters face where they walk.
+- [ ] 3D renderer, rest: check flying and auto-runner; power-up looks; real-art HUD icons; phone frame rate.
+- [x] The builder makes 3D games: the build loop sets `display.view` from the plan's `flavor.view` (`withSpecView`), and a 3D launch gets models picked by slot kind and name (`pickModels`, plain code, no model calls) copied into the game with the texture and license (`attachModels` in `writeGame`). Sneak peeks stay sketches. The web app serves `.glb`.
+- [x] Model pack: `assets/packs/kenney-platformer-3d` (25 Kenney Platformer Kit models with a catalog of kinds and words, shared texture, CC0 license; 1.4 MB).
+- [ ] More 3D kits for themes (characters such as knights, cats and dragons; castle, space, nature, animals). Today every hero and enemy is one of five little aliens.
+- [x] Pixel: the plan has `flavor.view` (`2d` | `3d`); Pixel sets 3D unless the kid asks for a flat, drawn, pixel or retro look; the ready card shows "Look: 3D". Not part of edit drift (a look change is an edit, not a new game).
 - [ ] Coder manual and examples: how to build a 3D game; at least two 3D reference games; `manual.test.ts` covers the new options.
 - [ ] QA for 3D: smoke and frame rate in headless Chromium, vision judge told about 3D views, bundle size check.
-- [ ] Live trial: a 3D sneak peek and launch; compare attempts and cost with 2D.
+- [x] Live trial: Lava Knight in 3D passed QA on attempt 1 as a sneak peek ($0.41) and a launch ($0.30), cheaper than the 2D builds of the same plan (`benchmark/results/pixel-trial-2026-11-04.md`).
+- [ ] Framing of side-on levels on a tall screen (2D and 3D): the level sits in a thin strip at the bottom, behind the on-screen buttons, under mostly empty sky. Keep the play area above the buttons (camera offset, ground filled below) and use the height better.
 - [ ] Later: free-roaming 3D (third-person camera, 3D movement and physics, touch camera controls, QA bots that navigate in 3D) as its own game type.
 
 ### Repo

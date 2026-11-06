@@ -289,4 +289,9 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
 - 3D sneak peeks are pencil outlines on graph paper, like 2D ones, and never use models.
 - Sounds, music and sparkle bursts work the same as in 2D (`sfx` and `music` slots, the same
   events); in 3D the sparkles fly out as small glowing bits.
-- Use `"3d"` when the Game Spec asks for a 3D game; otherwise leave `view` out.
+- The Game Spec's `flavor.view` says which look the kid's game has, and the platform sets
+  `display.view` from it after you answer, so you may leave `view` out. Never change the game's
+  rules to suit the look.
+- The platform also picks the 3D models for a launch from its model pack, by each slot's kind
+  and name, so name slots for what they are (`gold-coin`, `spikes`, `grass`, `ledge`): good
+  names get the right models. Slots with no matching model keep their placeholder shape.

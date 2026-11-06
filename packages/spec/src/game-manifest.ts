@@ -20,7 +20,7 @@ import {
   validateWith,
   type ValidationResult,
 } from './errors.js';
-import { ControlSchemeSchema, PowerUpEffectSchema } from './game-spec.js';
+import { ControlSchemeSchema, GAME_LOOKS, PowerUpEffectSchema } from './game-spec.js';
 
 /** Current Game Manifest schema version. Bump on breaking changes and add a migration. */
 export const MANIFEST_VERSION = 1;
@@ -507,7 +507,7 @@ export type Hook = z.infer<typeof HookSchema>;
 // ---------- Manifest ----------
 
 /** How a game is drawn: flat (`2d`, the default) or as a 3D scene (`3d`). Gameplay is the same. */
-export const GAME_VIEWS = ['2d', '3d'] as const;
+export const GAME_VIEWS = GAME_LOOKS;
 export type GameView = (typeof GAME_VIEWS)[number];
 
 export const DisplaySchema = z.strictObject({

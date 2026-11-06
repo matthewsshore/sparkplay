@@ -140,7 +140,14 @@ export const CoreSchema = z.strictObject({
   lose: field(LoseConditionSchema),
 });
 
+/** How the game looks: `3d` (a 3D scene) or `2d` (flat). Gameplay is the same either way. */
+export const GAME_LOOKS = ['2d', '3d'] as const;
+export const GameLookSchema = z.enum(GAME_LOOKS);
+export type GameLook = z.infer<typeof GameLookSchema>;
+
 export const FlavorSchema = z.strictObject({
+  /** Flat (`2d`) or a 3D scene (`3d`). Without it, games are built flat. */
+  view: field(GameLookSchema).optional(),
   title: field(name()).optional(),
   setting: field(text()).optional(),
   artStyle: field(text()).optional(),

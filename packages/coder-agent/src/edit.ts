@@ -13,6 +13,7 @@ import { sandboxQaRunner } from './build-loop.js';
 import { coderSystemPrompt } from './coder.js';
 import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
+import { withSpecView } from './models.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
 import { repoRoot } from './manual.js';
@@ -215,6 +216,7 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
     };
     attempts.push(log);
     if (!accepted) break; // The coder couldn't make a valid edit; keep the launched game.
+    accepted.manifest = withSpecView(accepted.manifest, options.spec);
     best = accepted;
     gameDir = writeGame(accepted.manifest, accepted.scripts, { id, root }).dir;
     // The launched game's scenarios re-run; for an edited spec the QA agent rewrites the spec

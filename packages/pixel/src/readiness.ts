@@ -115,6 +115,10 @@ export function assumptions(draft: GameSpecDraft): string[] {
   say('Lose', core.lose);
   say('Title', flavor.title);
   say('Place', flavor.setting);
+  say(
+    'Look',
+    flavor.view && { ...flavor.view, value: flavor.view.value === '3d' ? '3D' : 'Flat (2D)' },
+  );
   say('Art', flavor.artStyle);
   say('Music', flavor.music);
   say('Difficulty', flavor.difficulty);

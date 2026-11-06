@@ -17,6 +17,7 @@ import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js'
 import { hudModel } from '../hud/hud-model.js';
 import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
+import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
 import { Sounds } from './sound.js';
@@ -50,6 +51,8 @@ export interface ThreeView {
 const FOV = 40;
 /** How much the camera looks down at the play area (share of the screen height). */
 const TILT = 0.12;
+/** How steeply top-down games are seen from above (radians from the floor). */
+const GROUND_ANGLE = THREE.MathUtils.degToRad(64);
 
 interface Drawn {
   object: THREE.Object3D;
@@ -71,6 +74,12 @@ interface LoadedModel {
 export function createThreeView(options: ThreeViewOptions): ThreeView {
   const { width, height, session } = options;
   const manifest = session.world.manifest;
+  // Top-down games lie flat like a board seen from above at an angle; the others stand up
+  // like a stage seen from the front.
+  const playerMovement = manifest.entities[manifest.player]?.behaviors.find((b) =>
+    (MOVEMENT_BEHAVIORS as readonly string[]).includes(b.type),
+  )?.type;
+  const ground = playerMovement === 'top-down' || playerMovement === 'tap-to-move';
 
   const container = document.createElement('div');
   container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
@@ -251,21 +260,43 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const size =
         Math.max(session.world.sceneSize.width, session.world.sceneSize.height) * UNIT * 3;
       const grid = new THREE.GridHelper(size, Math.round(size / 0.5), 0x3a3a48, 0x2c2c38);
-      grid.rotation.x = Math.PI / 2;
-      grid.position.set(
-        (session.world.sceneSize.width * UNIT) / 2,
-        -(session.world.sceneSize.height * UNIT) / 2,
-        -4,
-      );
+      if (ground) {
+        grid.position.set(
+          (session.world.sceneSize.width * UNIT) / 2,
+          0,
+          (session.world.sceneSize.height * UNIT) / 2,
+        );
+      } else {
+        grid.rotation.x = Math.PI / 2;
+        grid.position.set(
+          (session.world.sceneSize.width * UNIT) / 2,
+          -(session.world.sceneSize.height * UNIT) / 2,
+          -4,
+        );
+      }
       backdrop.add(grid);
       return;
     }
     const skyColor = first
       ? placeholderFor(first.slot, manifest.assets[first.slot]!).color
       : options.backgroundColor;
+    const { width: sw, height: sh } = session.world.sceneSize;
+    if (ground) {
+      // The first layer is the floor; around it, a darker version of the same color.
+      scene.background = new THREE.Color(skyColor).multiplyScalar(0.55);
+      scene.fog = null;
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
+        new THREE.MeshStandardMaterial({ color: skyColor, roughness: 1 }),
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
+      floor.receiveShadow = true;
+      backdrop.add(floor);
+      return;
+    }
     scene.background = new THREE.Color(skyColor);
     scene.fog = new THREE.Fog(skyColor, distance * 1.2, distance * 3.5);
-    const { width: sw, height: sh } = session.world.sceneSize;
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
     // them slower than the level (parallax) and the haze softens them.
     layers.slice(1).forEach((layer, i) => {
@@ -303,7 +334,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const angle = (i / 12) * Math.PI * 2;
       const speed = 2.5 + (i % 3) * 1.2;
       const mesh = new THREE.Mesh(sparkGeometry, material);
-      mesh.position.set(x * UNIT, -y * UNIT, 0.6);
+      if (ground) mesh.position.set(x * UNIT, 0.6, y * UNIT);
+      else mesh.position.set(x * UNIT, -y * UNIT, 0.6);
       sparkles.add(mesh);
       sparks.push({
         mesh,
@@ -366,10 +398,23 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     // Camera: centered on the world camera's view, a little above, looking slightly down.
     const cx = (world.camera.x + width / 2) * UNIT;
     const cy = -(world.camera.y + height / 2) * UNIT;
-    camera.position.set(cx, cy + height * UNIT * TILT, distance);
-    camera.lookAt(cx, cy, 0);
-    sun.position.set(cx - 6, cy + 14, 18);
-    sun.target.position.set(cx, cy, 0);
+    if (ground) {
+      // From above and in front, looking down at the middle of the view.
+      const cz = -cy;
+      camera.position.set(
+        cx,
+        distance * Math.sin(GROUND_ANGLE),
+        cz + distance * Math.cos(GROUND_ANGLE),
+      );
+      camera.lookAt(cx, 0, cz);
+      sun.position.set(cx - 6, 20, cz + 8);
+      sun.target.position.set(cx, 0, cz);
+    } else {
+      camera.position.set(cx, cy + height * UNIT * TILT, distance);
+      camera.lookAt(cx, cy, 0);
+      sun.position.set(cx - 6, cy + 14, 18);
+      sun.target.position.set(cx, cy, 0);
+    }
 
     const alive = new Set<number>();
     for (const entity of world.liveEntities) {
@@ -388,12 +433,26 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       }
       const kind = manifest.assets[template.asset]!.kind;
       const depth = depthFor(kind, entity.width, entity.height);
-      d.object.position.set(entity.x * UNIT, -entity.y * UNIT, 0);
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
-      d.object.scale.set(entity.width * UNIT * overlap, entity.height * UNIT, depth * UNIT);
+      if (ground) {
+        // On the floor: the 2D footprint lies flat and the height stands up.
+        const tall = kind === 'terrain' ? depth : Math.min(entity.width, entity.height);
+        d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        d.object.scale.set(
+          entity.width * UNIT * overlap,
+          tall * UNIT,
+          entity.height * UNIT * overlap,
+        );
+      } else {
+        d.object.position.set(entity.x * UNIT, -entity.y * UNIT, 0);
+        d.object.scale.set(entity.width * UNIT * overlap, entity.height * UNIT, depth * UNIT);
+      }
       if (d.mixer && d.clips) {
-        const name = clipFor(entity.vx, entity.vy, new Set(d.clips.keys()));
+        // On the floor nothing jumps: walk or run by speed.
+        const name = ground
+          ? clipFor(Math.hypot(entity.vx, entity.vy), 0, new Set(d.clips.keys()))
+          : clipFor(entity.vx, entity.vy, new Set(d.clips.keys()));
         if (name && name !== d.playing) {
           const next = d.mixer.clipAction(d.clips.get(name)!);
           const previous = d.playing ? d.mixer.clipAction(d.clips.get(d.playing)!) : undefined;
@@ -405,9 +464,22 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       }
       // Models of things that move turn to face where they're going (shapes stay face-on).
       if (kind !== 'terrain' && models.has(d.slot) && !d.waitingForModel) {
-        const target =
-          entity.vx > 20 ? Math.PI / 3 : entity.vx < -20 ? -Math.PI / 3 : d.object.rotation.y;
-        d.object.rotation.y += (target - d.object.rotation.y) * 0.2;
+        const moving = Math.hypot(entity.vx, entity.vy) > 20;
+        const target = ground
+          ? moving
+            ? Math.atan2(entity.vx, entity.vy)
+            : d.object.rotation.y
+          : entity.vx > 20
+            ? Math.PI / 3
+            : entity.vx < -20
+              ? -Math.PI / 3
+              : d.object.rotation.y;
+        // Turn the short way round.
+        const turn = Math.atan2(
+          Math.sin(target - d.object.rotation.y),
+          Math.cos(target - d.object.rotation.y),
+        );
+        d.object.rotation.y += turn * 0.2;
       }
     }
     for (const [id, d] of drawn) {
