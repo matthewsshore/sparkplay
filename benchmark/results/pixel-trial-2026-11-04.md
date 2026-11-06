@@ -139,3 +139,23 @@ vision judge).
 A whole kid journey on today's numbers: Pixel conversation (~$0.10) + sneak peek ($0.33-0.58)
 
 - launch ($0.46) ≈ **$0.90-1.15 per game**.
+
+## First live 3D build: "Lava Knight" in 3D (2026-11-06)
+
+The same plan as the 2D builds with `flavor.view: 3d`, built as a sneak peek and then launched
+from it. Both passed QA on attempt 1.
+
+| Build           | Result          | Cost  | Time  | 2D, same plan                |
+| --------------- | --------------- | ----- | ----- | ---------------------------- |
+| Sneak peek (3D) | pass, attempt 1 | $0.41 | 101 s | $0.58, attempt 2 (3rd build) |
+| Launch (3D)     | pass, attempt 1 | $0.30 | 133 s | $0.46, attempt 1             |
+
+- Three levels, 3 lives, the key wins, lava costs a life; the knight is the purple alien
+  (the only characters in the model pack are five aliens), coins, key, stone and ledges are
+  Kenney models picked by name; lava has no model and stays an orange block.
+- The 3D build was not more expensive: the coder writes the same manifest; the look and models
+  are added by the platform.
+- The vision judge raised the same two minor notes on both builds: **the level sits in a thin
+  strip at the bottom of the portrait screen, partly behind the on-screen buttons, with most of
+  the screen empty sky.** This is the camera framing of side-on levels on a tall screen, in 2D
+  as well; worth fixing in the SDK rather than per game.

@@ -227,7 +227,8 @@ Every game is either 2D (today's Phaser drawing) or 3D (a new Three.js drawing l
 - [x] Pixel: the plan has `flavor.view` (`2d` | `3d`); Pixel sets 3D unless the kid asks for a flat, drawn, pixel or retro look; the ready card shows "Look: 3D". Not part of edit drift (a look change is an edit, not a new game).
 - [ ] Coder manual and examples: how to build a 3D game; at least two 3D reference games; `manual.test.ts` covers the new options.
 - [ ] QA for 3D: smoke and frame rate in headless Chromium, vision judge told about 3D views, bundle size check.
-- [ ] Live trial: a 3D sneak peek and launch; compare attempts and cost with 2D.
+- [x] Live trial: Lava Knight in 3D passed QA on attempt 1 as a sneak peek ($0.41) and a launch ($0.30), cheaper than the 2D builds of the same plan (`benchmark/results/pixel-trial-2026-11-04.md`).
+- [ ] Framing of side-on levels on a tall screen (2D and 3D): the level sits in a thin strip at the bottom, behind the on-screen buttons, under mostly empty sky. Keep the play area above the buttons (camera offset, ground filled below) and use the height better.
 - [ ] Later: free-roaming 3D (third-person camera, 3D movement and physics, touch camera controls, QA bots that navigate in 3D) as its own game type.
 
 ### Repo
