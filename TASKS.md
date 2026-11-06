@@ -210,6 +210,11 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
 - [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
 
+### Repo
+
+- [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
+- [ ] Owner: in GitHub settings, require the `check` job to pass before merging to main (branch protection).
+
 ### Needs the owner (accounts, providers, people)
 
 - Voice for Pixel (speech-to-text and text-to-speech provider)
