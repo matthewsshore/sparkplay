@@ -103,7 +103,7 @@ Once all three hold, Pixel offers to build and states its assumptions to the kid
 
 ## 6. SDK design
 
-**Engine.** TypeScript on Phaser 3, built with Vite.
+**Engine.** TypeScript, built with Vite. Games are 2D or 3D: 2D games draw with Phaser 3, 3D games with Three.js. Both run the same engine-free world (rules, physics, determinism, test API), so QA, replays and the manifest work the same for both.
 
 **Games are a manifest plus small scripts.**
 - The manifest describes scenes, entities, behaviors, rules and asset slots.
@@ -353,3 +353,4 @@ below; nothing in this summary comes from a real model call yet.
 | 2026-11-05 | The QA scenario writer is told when a build is a sneak peek (only scene 0 plays); scenarios that expect a later scene are sent back as errors | The Lava Knight rebuild failed all 3 attempts on scenarios that expected level 2, which a sneak peek never reaches |
 | 2026-11-05 | In a sneak peek the HUD shows one countdown: the game's own (time limit or survive) or the sneak peek's, whichever ends first; the badge keeps saying "SNEAK PEEK" | A live top-down sneak peek showed a 60-second survive clock and a 75-second sneak peek clock at once |
 | 2026-11-06 | `AGENTS.md` added as the source of truth for the company's business agents: owners (Tyler: tech; Matt: product, growth, customers and safety, finance), automation levels, rules for every agent, build order; their tasks are in `TASKS.md` under their phase | The cofounders' org plan for running Sparkplay with AI agents; product and engineering work stays first |
+| 2026-11-06 | Building both 2D and 3D games is a requirement. 3D games get a Three.js drawing layer over the same engine-free world; each game picks `2d` or `3d`. First 3D step is "3D look" for today's game types; free-roaming 3D is a later game type | Owner requirement. The world was kept free of Phaser, so a second renderer reuses rules, QA bots, replays and the manifest instead of a rewrite |
