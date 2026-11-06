@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { GameSpec } from '@sparkplay/spec';
 import { openDb, type Db } from '@/db/client';
-import { builds, games, kids, parents, safetyEvents } from '@/db/schema';
+import { builds, conversations, games, kids, parents, safetyEvents } from '@/db/schema';
 import {
   costByKind,
   daysAgo,
+  familyCosts,
   kpis,
   getBuild,
   isAdmin,
@@ -160,5 +161,50 @@ describe('admin data', () => {
     expect(daysAgo(7, new Date('2026-11-08T00:00:00Z')).toISOString()).toBe(
       '2026-11-01T00:00:00.000Z',
     );
+  });
+
+  it('adds up AI cost per family per month, against the $8 alert', async () => {
+    const month = new Date().toISOString().slice(0, 7);
+    const [big] = await db
+      .insert(parents)
+      .values({ email: 'big-family@example.test', displayName: 'B' })
+      .returning();
+    const [kid] = await db
+      .insert(kids)
+      .values({ parentId: big!.id, name: 'Bo', age: 8 })
+      .returning();
+    const [game] = await db
+      .insert(games)
+      .values({ kidId: kid!.id, title: 'Big Game', status: 'launched' })
+      .returning();
+    await db.insert(builds).values([
+      { gameId: game!.id, kind: 'launch', spec, status: 'passed', costUsd: 8.5, attempts: 1 },
+      {
+        gameId: game!.id,
+        kind: 'sneak-peek',
+        spec,
+        status: 'passed',
+        costUsd: 1,
+        attempts: 1,
+        createdAt: new Date('2020-01-15T00:00:00Z'),
+      },
+    ]);
+    await db
+      .insert(conversations)
+      .values({ gameId: game!.id, phase: 'design', state: {}, costUsd: 0.25 });
+    // The first family (0.4 + 0.6 + 1.5 in builds) is near the alert at 75% of $3.
+    const result = await familyCosts(db, month, { alertUsd: 3 });
+    expect(result.families).toBe(2);
+    expect(result.top[0]).toMatchObject({
+      email: 'big-family@example.test',
+      buildsUsd: 8.5,
+      chatsUsd: 0.25,
+    });
+    expect(result.top[0]!.totalUsd).toBeCloseTo(8.75);
+    expect(result.top[1]!.totalUsd).toBeCloseTo(2.5);
+    expect(result.averageUsd).toBeCloseTo((8.75 + 2.5) / 2);
+    expect(result).toMatchObject({ overAlert: 1, nearAlert: 1 });
+    expect(await familyCosts(db, '2020-01')).toMatchObject({ families: 1, overAlert: 0 });
+    expect(await familyCosts(db, '2019-06')).toMatchObject({ families: 0, averageUsd: null });
   });
 });

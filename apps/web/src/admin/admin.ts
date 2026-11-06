@@ -2,7 +2,7 @@
  * The admin view's data: builds and failures, QA reports, AI cost per kind of build, and safety
  * events waiting for review. Read-only except marking safety events reviewed.
  */
-import { and, count, desc, eq, gte, isNotNull, isNull, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { builds, conversations, games, kids, parents, safetyEvents } from '@/db/schema';
 
@@ -236,4 +236,100 @@ export async function kpis(db: Db, since?: Date): Promise<Kpis> {
 /** The moment `days` days ago (for "last 7 days" style ranges). */
 export function daysAgo(days: number, now: Date = new Date()): Date {
   return new Date(now.getTime() - days * 86_400_000);
+}
+
+/** AI cost per family per month that the cost watchdog alerts on (`AGENTS.md`). */
+export const FAMILY_COST_ALERT_USD = 8;
+/** "Near" the alert: at or above this share of it. */
+export const FAMILY_COST_NEAR = 0.75;
+
+export interface FamilyCost {
+  parentId: string;
+  email: string;
+  totalUsd: number;
+  buildsUsd: number;
+  chatsUsd: number;
+}
+
+export interface FamilyCosts {
+  /** `YYYY-MM` (UTC). */
+  month: string;
+  /** Families with any AI cost this month. */
+  families: number;
+  totalUsd: number;
+  /** Average over families with any AI cost (null when none). */
+  averageUsd: number | null;
+  /** Families at or over the alert. */
+  overAlert: number;
+  /** Families from 75% of the alert up to it. */
+  nearAlert: number;
+  /** Most expensive first. */
+  top: FamilyCost[];
+}
+
+/**
+ * AI cost per family for one UTC month: builds by when they started, Pixel conversations by
+ * when they started (a conversation's whole cost counts in its first month).
+ */
+export async function familyCosts(
+  db: Db,
+  month: string,
+  options: { limit?: number; alertUsd?: number } = {},
+): Promise<FamilyCosts> {
+  const [year, mon] = month.split('-').map(Number) as [number, number];
+  const start = new Date(Date.UTC(year, mon - 1, 1));
+  const end = new Date(Date.UTC(year, mon, 1));
+  const [buildRows, chatRows] = await Promise.all([
+    db
+      .select({
+        parentId: parents.id,
+        email: parents.email,
+        total: sum(builds.costUsd).mapWith(Number),
+      })
+      .from(builds)
+      .innerJoin(games, eq(games.id, builds.gameId))
+      .innerJoin(kids, eq(kids.id, games.kidId))
+      .innerJoin(parents, eq(parents.id, kids.parentId))
+      .where(and(gte(builds.createdAt, start), lt(builds.createdAt, end)))
+      .groupBy(parents.id, parents.email),
+    db
+      .select({
+        parentId: parents.id,
+        email: parents.email,
+        total: sum(conversations.costUsd).mapWith(Number),
+      })
+      .from(conversations)
+      .innerJoin(games, eq(games.id, conversations.gameId))
+      .innerJoin(kids, eq(kids.id, games.kidId))
+      .innerJoin(parents, eq(parents.id, kids.parentId))
+      .where(and(gte(conversations.createdAt, start), lt(conversations.createdAt, end)))
+      .groupBy(parents.id, parents.email),
+  ]);
+  const byFamily = new Map<string, FamilyCost>();
+  const entry = (parentId: string, email: string) => {
+    let f = byFamily.get(parentId);
+    if (!f) {
+      f = { parentId, email, totalUsd: 0, buildsUsd: 0, chatsUsd: 0 };
+      byFamily.set(parentId, f);
+    }
+    return f;
+  };
+  for (const r of buildRows) entry(r.parentId, r.email).buildsUsd += r.total ?? 0;
+  for (const r of chatRows) entry(r.parentId, r.email).chatsUsd += r.total ?? 0;
+  const all = [...byFamily.values()]
+    .map((f) => ({ ...f, totalUsd: f.buildsUsd + f.chatsUsd }))
+    .filter((f) => f.totalUsd > 0)
+    .sort((a, b) => b.totalUsd - a.totalUsd);
+  const alert = options.alertUsd ?? FAMILY_COST_ALERT_USD;
+  const totalUsd = all.reduce((t, f) => t + f.totalUsd, 0);
+  return {
+    month,
+    families: all.length,
+    totalUsd,
+    averageUsd: all.length > 0 ? totalUsd / all.length : null,
+    overAlert: all.filter((f) => f.totalUsd >= alert).length,
+    nearAlert: all.filter((f) => f.totalUsd >= alert * FAMILY_COST_NEAR && f.totalUsd < alert)
+      .length,
+    top: all.slice(0, options.limit ?? 5),
+  };
 }

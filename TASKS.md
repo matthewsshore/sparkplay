@@ -232,7 +232,8 @@ Product and engineering work above comes first. Each agent lives in `agents/<age
 ### Closed beta
 
 - [ ] Customer support, trust and safety, compliance, product insights, lifecycle and retention, marketing strategist, creative.
-- [ ] Platform ops and cost watchdog: alert when AI cost per family drifts toward $8/month. Needs AI cost per family per month in the admin view (today it shows cost per launch and by kind).
+- [x] AI cost per family per month in the admin view: average, families over or near the $8 alert line, most expensive families (`familyCosts` in `apps/web/src/admin/admin.ts`).
+- [ ] Platform ops and cost watchdog: alert when AI cost per family drifts toward $8/month (reads `familyCosts`).
 
 ### Public launch
 
