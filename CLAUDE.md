@@ -4,7 +4,7 @@ Sparkplay lets kids aged 5–12 create their own games by talking to an AI game 
 
 ## Start of every session
 
-1. Read `PLANNING.md` (what we're building and why) and `TASKS.md` (what to do next).
+1. Read `PLANNING.md` (what we're building and why) and `TASKS.md` (what to do next). `AGENTS.md` defines the company's business agents (marketing, finance, support, safety) and who approves what; follow it when building or changing any of them.
 2. Work on the **first unchecked task** in `TASKS.md` unless told otherwise. Do one task at a time.
 3. When a task is done, check it off in `TASKS.md`. If you discovered new work, add it as a new task in the right place.
 4. If a decision changes the design, add it to the Decisions log in `PLANNING.md`.

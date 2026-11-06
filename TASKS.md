@@ -186,7 +186,7 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 ### Live trials (owner approved, small and one step at a time)
 
 - [x] Pixel on 5 benchmark kids, live: found that the prompt lacked the plan's exact format (23% of turns rejected, one kid never ready); fixed with a schema-generated format reference; rerun 4/4 ready, 0% rejected, $0.39 (`benchmark/results/pixel-trial-2026-11-04.md`).
-- [ ] Tighten Pixel's franchise rule: steer away from a franchise character's signature look, not just the name (seen in the mario-copy run). Try it in the prompt workbench against the same kids.
+- [ ] Tighten Pixel's franchise rule: steer away from a franchise character's signature look, not just the name (seen in the mario-copy run). Try it in the prompt workbench against the same kids Pixel safety rule change: needs Tyler's and Matt's approval (`AGENTS.md`).
 - [x] Edit classifier evaluation live: 19/19, $0.16.
 - [x] First real sneak peek ("Lava Knight"): passed QA on attempt 3, $1.12, 8 min. Fixed what it showed: sketch art washed out colors (SDK), a false "Score: 0" alarm from the vision judge (QA), and a fix attempt that broke the kid's rules (QA advice + coder fix request). See `benchmark/results/pixel-trial-2026-11-04.md`.
 - [x] Rebuild Lava Knight after the fixes to measure attempts and cost again (failed 3/3, $0.96: QA wrote level-2 scenarios a sneak peek can't reach; fixed in the scenario writer).
@@ -216,6 +216,27 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - Real auth and verifiable parental consent (after the children's privacy lawyer)
 - Hosting: Vercel project, Postgres provider, object storage + CDN for game bundles, the separate game domain
 - Orchestrator (Temporal or Inngest), image and sound generation providers, Stripe + RevenueCat
+
+## Business agents (`AGENTS.md`)
+
+Product and engineering work above comes first. Each agent lives in `agents/<agent-name>/` (`prompt.md`, `tools.json`, `schedule`) with a dry-run mode; test in dry-run first.
+
+### Now
+
+- [ ] Decide where business agents run (scheduled cloud sessions, Managed Agents or another scheduler) and where they write outputs, the approval queue and the change log. Needs the owners.
+- [ ] Chief of staff: weekly brief to both cofounders (key numbers, decisions needed, approvals waiting); routes approvals; keeps the Decisions log current. Needs email or Slack for the cofounders.
+- [ ] Finance analyst: weekly actuals against the per-family model (revenue, AI cost per launch, hosting, CAC, churn), tax dates, CPA package. Needs read-only books and bank access. Starting point: `benchmark/results/unit-costs-2026-11-05.md`.
+- [ ] Marketing analyst: CAC and trial-to-paid by ad and channel. Needs Meta ads MCP, Stripe and RevenueCat (read).
+- [ ] Social: drafts Instagram and Facebook posts into a review queue; publishes approved ones. Needs a Business Instagram linked to the Facebook Page and a Meta connector.
+
+### Closed beta
+
+- [ ] Customer support, trust and safety, compliance, product insights, lifecycle and retention, marketing strategist, creative.
+- [ ] Platform ops and cost watchdog: alert when AI cost per family drifts toward $8/month. Needs AI cost per family per month in the admin view (today it shows cost per launch and by kind).
+
+### Public launch
+
+- [ ] Ads operator (campaigns always launch paused), asset studio.
 
 ## Success criteria for Phase 0
 
