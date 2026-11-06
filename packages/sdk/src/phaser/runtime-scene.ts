@@ -23,6 +23,7 @@ import type { World } from '../runtime/world.js';
 import type { GameSession } from '../session.js';
 import type { ScreenButton } from '../input/buttons.js';
 import { Effects } from './effects.js';
+import { groundFillColor } from '../ground-fill.js';
 import { Hud, HUD_ART_SLOTS, type HudArt } from './hud.js';
 
 /** Texture key for an image slot. */
@@ -38,6 +39,7 @@ interface BackgroundLayer {
 export class RuntimeScene extends Phaser.Scene {
   private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
   private backgrounds: BackgroundLayer[] = [];
+  private groundFill: Phaser.GameObjects.Rectangle | undefined;
   private shownSceneIndex = -1;
   private shownGeneration = -1;
   private hud: Hud | undefined;
@@ -293,8 +295,21 @@ export class RuntimeScene extends Phaser.Scene {
     if (this.shownSceneIndex !== this.world.sceneIndex) {
       this.shownSceneIndex = this.world.sceneIndex;
       const { width, height } = this.world.sceneSize;
-      this.cameras.main.setBounds(0, 0, width, height);
+      // Side-on games may look below the scene (GROUND_BAND); that strip is more ground.
+      const band = this.world.groundBand;
+      this.cameras.main.setBounds(0, 0, width, height + band);
       this.showBackground();
+      this.groundFill?.destroy();
+      this.groundFill = undefined;
+      if (band > 0) {
+        const color = this.sketch
+          ? '#2c2c38'
+          : groundFillColor(this.world.manifest, this.world.liveEntities);
+        this.groundFill = this.add
+          .rectangle(0, height, width, band, colorToNumber(color))
+          .setOrigin(0)
+          .setDepth(-500);
+      }
     }
     const camera = this.cameras.main;
     // The world owns the camera (deterministic); Phaser just shows that view.
