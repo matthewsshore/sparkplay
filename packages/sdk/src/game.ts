@@ -1,10 +1,9 @@
-import Phaser from './phaser/vendor/phaser-sparkplay.js';
 import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
 import { InputMapper } from './input/mapper.js';
-import { RuntimeScene } from './phaser/runtime-scene.js';
+import type { GameView } from './phaser/start.js';
 import { FixedStepLoop } from './runtime/loop.js';
 import { ErrorReporter, type GameInfo } from './error-report.js';
 import { RestartGate } from './hud/restart-gate.js';
@@ -24,6 +23,13 @@ declare const __SPARK_TEST__: boolean | undefined;
  * bundler drops every test-API branch and module.
  */
 const TEST_BUILD = typeof __SPARK_TEST__ !== 'undefined' && __SPARK_TEST__;
+
+/**
+ * Build flag set by each game's vite.config.ts from its manifest: `"2d"` or `"3d"`. With it,
+ * the bundler leaves out the drawing layer the game doesn't use. Undefined elsewhere (unit
+ * tests), where the manifest decides at run time.
+ */
+declare const __SPARK_VIEW__: string | undefined;
 
 /** A running game. Games never get the underlying Phaser objects. */
 export interface SparkGame {
@@ -138,27 +144,78 @@ export function createGame(options: GameOptions): SparkGame {
     input.gamepads(readGamepads(navigator));
     loop.advance(deltaMs);
   };
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: resolved.parent,
-    width: resolved.width,
-    height: resolved.height,
-    backgroundColor: resolved.backgroundColor,
-    banner: false,
-    // Real frame times go to the fixed-step loop (see RuntimeScene.update).
-    fps: { smoothStep: false },
-    // The SDK's input layer handles all input; Phaser's would compete with it.
-    input: { keyboard: false, mouse: false, touch: false, gamepad: false },
-    scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
-    },
-    scene: new RuntimeScene(session, onFrame, resolved.slots, buttons, peek?.sketch ?? false),
-  });
-
+  const manifestView = resolved.manifest.display?.view ?? '2d';
+  if (typeof __SPARK_VIEW__ !== 'undefined' && __SPARK_VIEW__ !== manifestView) {
+    throw new Error(
+      `createGame: this build is for a ${__SPARK_VIEW__} game but the manifest says "${manifestView}". Rebuild the game.`,
+    );
+  }
+  const view3d =
+    typeof __SPARK_VIEW__ !== 'undefined' ? __SPARK_VIEW__ === '3d' : manifestView === '3d';
+  let destroyed = false;
   let detachInput: (() => void) | undefined;
   let removeTestApi: (() => void) | undefined;
-  let destroyed = false;
+  let view: GameView | undefined;
+  const attachInput = (canvas: HTMLCanvasElement) => {
+    if (destroyed) return;
+    const tiltRequest = tiltPermissionRequest();
+    detachInput = attachDomInput(canvas, window, input, {
+      buttons,
+      width: resolved.width,
+      height: resolved.height,
+      tilt: resolved.manifest.controls === 'tilt',
+      ...(tiltRequest && { requestTiltPermission: tiltRequest }),
+    });
+  };
+  const sketch = peek?.sketch ?? false;
+  // Each drawing layer is its own file, loaded on demand: 2D games never download Three.js
+  // and 3D games never download Phaser.
+  const started: Promise<GameView> = view3d
+    ? import('./three/view.js').then(({ createThreeView }) => {
+        const parent =
+          typeof resolved.parent === 'string'
+            ? document.getElementById(resolved.parent)
+            : resolved.parent;
+        if (!parent)
+          throw new Error(`createGame: no element with id ${JSON.stringify(resolved.parent)}.`);
+        const three = createThreeView({
+          parent,
+          width: resolved.width,
+          height: resolved.height,
+          backgroundColor: resolved.backgroundColor,
+          session,
+          onFrame,
+          slots: resolved.slots,
+          buttons,
+          sketch,
+          preserveDrawingBuffer: TEST_BUILD,
+        });
+        attachInput(three.inputCanvas);
+        return {
+          capture: () => Promise.resolve(three.capture()),
+          destroy: () => three.destroy(),
+        };
+      })
+    : import('./phaser/start.js').then(({ startPhaserView }) =>
+        startPhaserView({
+          parent: resolved.parent,
+          width: resolved.width,
+          height: resolved.height,
+          backgroundColor: resolved.backgroundColor,
+          session,
+          onFrame,
+          slots: resolved.slots,
+          buttons,
+          sketch,
+          onReady: attachInput,
+        }),
+      );
+  started
+    .then((v) => {
+      if (destroyed) v.destroy();
+      else view = v;
+    })
+    .catch((error: unknown) => reporter.report(error, 'window', infoOf()));
 
   if (TEST_BUILD) {
     testInput = new TestInput();
@@ -167,10 +224,7 @@ export function createGame(options: GameOptions): SparkGame {
       loop,
       testInput,
       runStep,
-      screenshot: () =>
-        new Promise<string>((resolve) => {
-          game.renderer.snapshot((image) => resolve((image as HTMLImageElement).src));
-        }),
+      screenshot: () => started.then((v) => v.capture()),
     });
     removeTestApi = installTestApi(window, api);
   }
@@ -182,18 +236,6 @@ export function createGame(options: GameOptions): SparkGame {
   window.addEventListener('error', onWindowError);
   window.addEventListener('unhandledrejection', onRejection);
 
-  game.events.once(Phaser.Core.Events.READY, () => {
-    if (destroyed) return;
-    const tiltRequest = tiltPermissionRequest();
-    detachInput = attachDomInput(game.canvas, window, input, {
-      buttons,
-      width: resolved.width,
-      height: resolved.height,
-      tilt: resolved.manifest.controls === 'tilt',
-      ...(tiltRequest && { requestTiltPermission: tiltRequest }),
-    });
-  });
-
   return {
     get seed() {
       return session.world.seed;
@@ -204,7 +246,7 @@ export function createGame(options: GameOptions): SparkGame {
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onRejection);
       removeTestApi?.();
-      game.destroy(true);
+      view?.destroy();
     },
   };
 }

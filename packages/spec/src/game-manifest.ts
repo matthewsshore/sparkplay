@@ -506,10 +506,16 @@ export type Hook = z.infer<typeof HookSchema>;
 
 // ---------- Manifest ----------
 
+/** How a game is drawn: flat (`2d`, the default) or as a 3D scene (`3d`). Gameplay is the same. */
+export const GAME_VIEWS = ['2d', '3d'] as const;
+export type GameView = (typeof GAME_VIEWS)[number];
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
   backgroundColor: ColorSchema.optional(),
+  /** `2d` (default): drawn flat. `3d`: drawn as a 3D scene with the same rules and physics. */
+  view: z.enum(GAME_VIEWS).optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

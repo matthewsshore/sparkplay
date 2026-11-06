@@ -1,0 +1,29 @@
+{
+  "name": "stomping a blob defeats it and says Boing",
+  "steps": [
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "blob",
+        "dy": -120
+      }
+    },
+    {
+      "do": "waitUntil",
+      "expect": "defeated.blob",
+      "op": "==",
+      "value": 1,
+      "seconds": 1
+    },
+    {
+      "expect": "lives",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "expect": "message",
+      "op": "==",
+      "value": "Boing!"
+    }
+  ]
+}

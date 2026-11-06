@@ -11,6 +11,7 @@ Complete, tested games in `games/reference`. Each folder has `src/manifest.json`
 | `robo-rush`         | auto-runner | Camera, generated obstacle course, reach-goal                         |
 | `fox-forest`        | platformer  | Tile map, one-way platforms, stompable enemies, on-screen buttons     |
 | `cat-vs-broccoli`   | top-down    | Waves of chasing enemies, survive timer, power-up, `say` script       |
+| `meadow-3d`         | platformer  | `display.view: "3d"`: Fox Forest's level drawn in 3D with models      |
 
 Five more small examples (manifest only) live in [`examples/`](examples/):
 

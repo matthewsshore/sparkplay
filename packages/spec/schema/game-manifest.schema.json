@@ -27,6 +27,13 @@
         "backgroundColor": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "2d",
+            "3d"
+          ]
         }
       },
       "additionalProperties": false

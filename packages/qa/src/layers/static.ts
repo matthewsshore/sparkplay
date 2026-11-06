@@ -57,6 +57,15 @@ export function checkTemplate(gameDir: string): QaFailure[] {
       ),
     );
   }
+  if (vite && !vite.includes('__SPARK_VIEW__: JSON.stringify(gameView())')) {
+    failures.push(
+      fail(
+        'major',
+        'vite.config.ts must define __SPARK_VIEW__ from the manifest, or the game ships both the 2D and 3D drawing layers. Copy it from games/reference/blank.',
+        'vite.config.ts',
+      ),
+    );
+  }
   const html = read(gameDir, 'index.html');
   if (!html) failures.push(fail('blocker', 'index.html is missing.', 'index.html'));
   else if (!html.includes(`content="${GAME_CSP}"`)) {

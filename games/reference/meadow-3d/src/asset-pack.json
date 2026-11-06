@@ -1,0 +1,11 @@
+{
+  "hero": "models/character-oobi.glb",
+  "blob": "models/character-oodi.glb",
+  "coin": "models/coin-gold.glb",
+  "flag": "models/flag.glb",
+  "dirt": "models/block-grass.glb",
+  "branch": "models/platform.glb",
+  "ding": "sounds/ding.m4a",
+  "boing": "sounds/boing.m4a",
+  "ouch": "sounds/ouch.m4a"
+}

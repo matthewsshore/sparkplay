@@ -214,10 +214,13 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 
 Every game is either 2D (today's Phaser drawing) or 3D (a new Three.js drawing layer). Both share the same engine-free world: rules, physics, scoring, determinism, QA bots, replays. Step one is "3D look": today's game types drawn as 3D scenes. Free-roaming 3D comes after.
 
-- [ ] Approvals: Three.js as a new dependency (exact pinned version); Tyler's sign-off on the engineering plan (`AGENTS.md`).
-- [ ] Spike: a Three.js renderer for the existing world, side-on camera, drawing one reference game with Kenney Platformer Kit models; HUD on top; deterministic; runs in the sandboxed frame and in headless Chromium (WebGL). Show the owner before going further.
-- [ ] Manifest: `display.view` `"2d"` | `"3d"` (default 2d, not breaking); 3D model slots (`.glb`) in asset packs; static QA allows `.glb` from the pack only.
-- [ ] 3D renderer, complete: camera follow, every movement type (platformer, top-down with a tilted camera, flying, auto-runner), backgrounds, effects, power-ups, end screens; a 3D sketch look for sneak peeks.
+- [x] Approvals: Three.js approved by Matt (pinned `three` 0.186.1, `@types/three` 0.186.0). Tyler to review the engineering approach (`AGENTS.md`).
+- [x] Spike: `packages/sdk/src/three/` draws the shared world in 3D (side-on camera from slightly above, lights and shadows, placeholder solids, `.glb` models with walk/run/jump/fall animations, hills for extra background layers, a 2D canvas HUD with on-screen buttons, pencil-sketch sneak peeks). Models load before the game shows. Reference game `meadow-3d` (Fox Forest's level, Kenney Platformer Kit models) passes QA. Each game's build includes only its own drawing layer (`__SPARK_VIEW__`): 3D games 220 KB gzip, 2D unchanged at 244 KB.
+- [x] Manifest: `display.view` `"2d"` | `"3d"` (default 2d, not breaking); `.glb` models in asset packs for 3D games (heroes, enemies, collectibles, hazards, terrain); 2D games and background/ui slots refuse them; QA requires the `__SPARK_VIEW__` build line.
+- [x] 3D sounds, music and sparkles: `three/sound.ts` (Web Audio: pack sounds, a beep for slots without a file, looping scene music, starts on the first tap) and 3D sparkle bursts. `meadow-3d` uses three stand-in Kenney sounds (CC0, converted to M4A at -16 LUFS).
+- [ ] Owner: upload Kenney **Digital Audio** (jumps, power-ups, coins), **Music Jingles** (win/lose) and a background music source; then replace the stand-in sounds and add music to the 3D reference game.
+- [ ] 3D renderer, rest: top-down games with a tilted camera; check flying and auto-runner; power-up looks; real-art HUD icons; phone frame rate.
+- [ ] Build the coder's games with models: the builder copies a pack's `.glb` files (and their shared texture) into the game's `public/` folder and writes the asset pack.
 - [ ] Asset packs: curate the Kenney 3D kits into slot-ready packs (only the pieces used, license files kept); owner approval and a safety review before a pack is used (`AGENTS.md`). More 3D kits for themes (characters, castle, space, nature, animals).
 - [ ] Pixel: decide or ask "flat or 3D" from the kid's idea; the spec records it.
 - [ ] Coder manual and examples: how to build a 3D game; at least two 3D reference games; `manual.test.ts` covers the new options.

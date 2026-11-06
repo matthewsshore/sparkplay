@@ -25,6 +25,10 @@
   },
   "dependencies": {
     "@sparkplay/spec": "workspace:*",
-    "phaser": "3.90.0"
+    "phaser": "3.90.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0"
   }
 }

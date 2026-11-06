@@ -44,7 +44,9 @@ describe('static layer', () => {
   it('catches template changes: test API flag, CSP, asset pack wiring, extra dependencies', () => {
     const dir = copyGame();
     edit(dir, 'vite.config.ts', (s) =>
-      s.replace("JSON.stringify(mode === 'test')", 'JSON.stringify(true)'),
+      s
+        .replace("JSON.stringify(mode === 'test')", 'JSON.stringify(true)')
+        .replace('__SPARK_VIEW__: JSON.stringify(gameView()),', ''),
     );
     edit(dir, 'index.html', (s) =>
       s.replace(/<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/, ''),
@@ -63,6 +65,7 @@ describe('static layer', () => {
     );
     expect(messages).toEqual([
       expect.stringMatching(/^blocker vite\.config\.ts: .*__SPARK_TEST__/),
+      expect.stringMatching(/^major vite\.config\.ts: .*__SPARK_VIEW__/),
       expect.stringMatching(/^blocker index\.html: .*Content-Security-Policy/),
       expect.stringMatching(/^major src\/main\.ts: .*asset-pack\.json/),
       expect.stringMatching(/^blocker package\.json: .*lodash/),

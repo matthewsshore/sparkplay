@@ -263,3 +263,30 @@ generated assets:
   stay see-through. `parallax` sets how much each layer moves with the camera.
 - Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,
   or whose file fails to load, falls back to its placeholder. Game code never passes packs.
+
+## 2D or 3D
+
+Every game is drawn either flat or as a 3D scene. Set `display.view`:
+
+```json
+"display": { "view": "3d" }
+```
+
+- `"2d"` (the default when `view` is left out): drawn flat, as described above.
+- `"3d"`: the same game drawn as a 3D scene: lights, shadows, depth, and a camera looking at
+  the play area from slightly above. **Gameplay is identical**: positions, sizes, physics,
+  collisions, rules, the HUD and the controls work exactly as in 2D. Write the manifest the
+  same way; only the look changes.
+- In 3D, placeholders become solids in the slot's color and shape (a circle is a ball, a
+  rectangle a block, a star a thick star). Terrain is drawn twice as deep as it is tall, so
+  ground and platforms look like chunky blocks.
+- Extra background layers become far-off rolling hills in the layer's color; the first layer's
+  color is the sky.
+- A 3D game's asset pack can give heroes, enemies, collectibles, hazards and terrain a `.glb`
+  model. Models of things that move turn toward where they're heading, and characters play
+  their walk, run, jump and fall animations by themselves. Backgrounds and `ui` slots can't
+  use models. 2D games can't use models at all.
+- 3D sneak peeks are pencil outlines on graph paper, like 2D ones, and never use models.
+- Sounds, music and sparkle bursts work the same as in 2D (`sfx` and `music` slots, the same
+  events); in 3D the sparkles fly out as small glowing bits.
+- Use `"3d"` when the Game Spec asks for a 3D game; otherwise leave `view` out.
