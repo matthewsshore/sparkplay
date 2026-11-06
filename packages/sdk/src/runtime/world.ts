@@ -80,6 +80,13 @@ export const BLASTER_DEFAULT_SPEED = 600;
 /** How far the camera moves toward its target each step (0..1). */
 export const CAMERA_EASE = 0.2;
 
+/**
+ * Side-on games (platformer, auto-runner) on a phone have the on-screen buttons along the
+ * bottom. The camera may look this far (screen pixels) below the scene's bottom edge, so the
+ * ground sits above the buttons instead of behind them; renderers fill that strip with ground.
+ */
+export const GROUND_BAND = 220;
+
 /** Most copies a spawner keeps alive when its `max` isn't set. */
 export const SPAWNER_DEFAULT_MAX = 10;
 /** Entities this far (pixels) outside the scene are removed. */
@@ -908,6 +915,14 @@ export class World {
     this.messageNow = next ? { text: next.text, untilStep: this.stepCount + next.steps } : null;
   }
 
+  /** How far below the scene the camera may look (screen pixels): see GROUND_BAND. */
+  get groundBand(): number {
+    const movement = this.manifest.entities[this.manifest.player]?.behaviors.find((b) =>
+      MOVEMENT_TYPES.has(b.type),
+    )?.type;
+    return movement === 'platformer' || movement === 'auto-runner' ? GROUND_BAND : 0;
+  }
+
   /** Camera view's top-left corner in world pixels. */
   get camera(): Point {
     return { ...this.cam };
@@ -926,13 +941,18 @@ export class World {
     const follow = this.scene.camera?.follow;
     const target =
       follow === undefined ? undefined : this.entities.find((e) => e.entity === follow);
-    if (!target) return;
+    const band = this.groundBand;
+    if (!target) {
+      // A scene without a camera stays put, lifted above the buttons in side-on games.
+      if (snap) this.cam = { x: 0, y: band };
+      return;
+    }
     const view = displaySize(this.manifest);
     const { width, height } = this.sceneSize;
     const clamp = (v: number, max: number) => Math.min(Math.max(0, max), Math.max(0, v));
     const want = {
       x: clamp(target.x - view.width / 2, width - view.width),
-      y: clamp(target.y - view.height / 2, height - view.height),
+      y: clamp(target.y - view.height / 2, height - view.height + band),
     };
     const ease = (from: number, to: number) => {
       const next = from + (to - from) * CAMERA_EASE;

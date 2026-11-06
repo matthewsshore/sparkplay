@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadManifest } from './manifest.js';
 import { minimalManifest } from './test-manifests.js';
-import { World, type ScriptFn } from './world.js';
+import { GROUND_BAND, World, type ScriptFn } from './world.js';
 
 const examples = join(import.meta.dirname, '..', '..', '..', 'spec', 'examples', 'manifests');
 const jelly = () =>
@@ -17,9 +17,19 @@ describe('camera', () => {
   });
 
   it('starts centered on the followed entity, clamped to the scene', () => {
-    // Jelly Jump level 1 is 720 x 1800; the jelly starts near the bottom.
+    // Jelly Jump level 1 is 720 x 1800; the jelly starts near the bottom. It's a platformer,
+    // so the camera may look GROUND_BAND below the scene to keep the ground above the buttons.
     const w = new World(jelly(), { seed: 1 });
-    expect(w.getState().camera).toEqual({ x: 0, y: 1800 - 1280 });
+    expect(w.getState().camera).toEqual({ x: 0, y: 1800 - 1280 + GROUND_BAND });
+  });
+
+  it('lifts side-on games above the on-screen buttons, and only those', () => {
+    const platformer = minimalManifest();
+    platformer.entities.hero!.behaviors = [{ type: 'platformer' }];
+    const w = new World(platformer, { seed: 1 });
+    expect(w.groundBand).toBe(GROUND_BAND);
+    expect(w.getState().camera).toEqual({ x: 0, y: GROUND_BAND }); // No camera: lifted anyway.
+    expect(new World(minimalManifest(), { seed: 1 }).groundBand).toBe(0); // Top-down.
   });
 
   it('eases after the target and never shows outside the scene', () => {

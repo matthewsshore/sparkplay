@@ -150,8 +150,14 @@ The SDK runs the rules from the manifest; no script is needed for them.
 
 - A scene bigger than the screen must set `"camera": { "follow": "<entity>" }` (usually the
   player); validation fails otherwise.
-- The camera centers on that entity, eases after it, and never shows outside the scene.
-  Scenes that fit the screen don't scroll.
+- The camera centers on that entity, eases after it, and never shows outside the scene,
+  except below it in side-on games (below). Scenes that fit the screen don't scroll.
+- **Side-on games** (`platformer`, `auto-runner`) keep the on-screen buttons clear of the
+  level: the camera may look 220 pixels below the scene's bottom edge, and the SDK draws more
+  ground there. So the bottom of the scene shows just above the buttons, and the top 220
+  pixels of a screen-sized scene are off screen. Put the ground on the scene's bottom row as
+  usual, keep important things out of the top 400 pixels of a screen-sized scene (the HUD is
+  there too), and use the height between: platforms, coins and enemies at different heights.
 - `context.input.pointer` is in world pixels, so it lines up with entity positions even when
   the camera has scrolled. The HUD stays fixed on screen.
 

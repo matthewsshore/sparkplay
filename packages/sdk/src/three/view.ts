@@ -21,6 +21,7 @@ import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
 import { Sounds } from './sound.js';
+import { groundFillColor } from '../ground-fill.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 
 export interface ThreeViewOptions {
@@ -251,6 +252,23 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   // Backgrounds: the sky color, plus far-off hills for each extra layer (depth gives parallax).
   const backdrop = new THREE.Group();
   scene.add(backdrop);
+  /** Side-on games may look below the scene (GROUND_BAND): that strip is more ground. */
+  const addGroundFill = (sw: number, sh: number) => {
+    const band = session.world.groundBand;
+    if (band <= 0) return;
+    const color = options.sketch
+      ? '#2c2c38'
+      : groundFillColor(manifest, session.world.liveEntities);
+    const depth = 128;
+    const fill = new THREE.Mesh(
+      new THREE.BoxGeometry(sw * UNIT + 40, band * UNIT, depth * UNIT),
+      new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+    );
+    fill.position.set((sw * UNIT) / 2, -(sh + band / 2) * UNIT, 0);
+    fill.receiveShadow = true;
+    backdrop.add(fill);
+  };
+
   const showBackground = () => {
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
@@ -275,6 +293,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         );
       }
       backdrop.add(grid);
+      if (!ground) addGroundFill(session.world.sceneSize.width, session.world.sceneSize.height);
       return;
     }
     const skyColor = first
@@ -297,6 +316,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
     scene.background = new THREE.Color(skyColor);
     scene.fog = new THREE.Fog(skyColor, distance * 1.2, distance * 3.5);
+    addGroundFill(sw, sh);
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
     // them slower than the level (parallax) and the haze softens them.
     layers.slice(1).forEach((layer, i) => {
