@@ -1,10 +1,7 @@
 {
   "date": "2026-11-10",
   "model": "claude-opus-5-5",
-  "stages": [
-    "sneak-peek",
-    "launch"
-  ],
+  "stages": ["sneak-peek", "launch"],
   "results": [
     {
       "id": "bee-flowers",
