@@ -101,13 +101,19 @@ export function pickModels(
   for (const { slot, kind } of slots) {
     const def = { kind };
     const users = usersOf(slot);
-    const words = new Set([slot, ...users.map(([id]) => id)].flatMap(wordsOf));
+    const names = [slot, ...users.map(([id]) => id)];
+    const words = new Set(names.flatMap(wordsOf));
+    // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
+    // a "lava-knight" a knight. It counts double.
+    const heads = new Set(names.map((n) => wordsOf(n).at(-1)).filter((w) => w !== undefined));
     let best: ModelRef | undefined;
     let bestScore = 0;
     for (const { ref, pack, model } of all) {
       if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
         continue;
-      const matches = model.words.filter((w) => words.has(w)).length;
+      const matches =
+        model.words.filter((w) => words.has(w)).length +
+        model.words.filter((w) => heads.has(w)).length;
       if (matches === 0) continue;
       const score = matches + (usedPacks.has(pack) ? 0.5 : 0);
       if (score > bestScore) {

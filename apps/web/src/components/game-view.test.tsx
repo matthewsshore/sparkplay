@@ -101,6 +101,19 @@ describe('GameView', () => {
     expect(html).toContain('Uses 1 of your 4 launches left');
   });
 
+  it('sneak peek: says when the launch got stuck (and that it used no launch)', () => {
+    const html = render({
+      game: { ...game, status: 'sneak-peek' },
+      sneakPeekKey: 'g1/b1',
+      failedBuild: { kind: 'launch' },
+    });
+    expect(html).toContain('builders got stuck making your full game');
+    expect(html).toContain('use up a launch');
+    expect(
+      render({ game: { ...game, status: 'sneak-peek' }, sneakPeekKey: 'g1/b1' }),
+    ).not.toContain('builders got stuck');
+  });
+
   it('out of launches: ask a grown-up, then asked', () => {
     const out = render({
       game: { ...game, status: 'sneak-peek' },

@@ -350,6 +350,16 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
       </div>
       <section className="mt-auto flex flex-col gap-3 rounded-t-[22px] border-t border-line bg-surface px-5 pb-6 pt-5">
         <ErrorNote error={props.error} />
+        {props.failedBuild?.kind === 'launch' && (
+          <p
+            role="alert"
+            data-testid="build-failed"
+            className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
+          >
+            Oops! The builders got stuck making your full game. It didn&apos;t use up a launch: try
+            again, or change something first.
+          </p>
+        )}
         <h1 className="font-display text-[22px] font-bold">That&apos;s the sneak peek</h1>
         <p className="text-[15px] text-ink-muted">
           The full game adds more levels, final art, music and a win screen.
