@@ -397,6 +397,7 @@ describe('real builder (with a fake coder agent)', () => {
     const builder = realBuilder({
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
       bundle: (gameDir, outDir) => {
         bundled.push(`${gameDir} -> ${outDir}`);
         return Promise.resolve();
@@ -409,6 +410,11 @@ describe('real builder (with a fake coder agent)', () => {
     expect(out.source).toEqual({ manifest, scripts: 'export {}' });
     expect(out.bundleDir).toBe(join(j.workDir, 'dist'));
     expect(calls[0]!.options).toMatchObject({ mode: 'launch', approvedPeek: peek });
+    // Games are written inside the repo (a temp folder outside it can't build), one id per build.
+    expect(calls[0]!.options).toMatchObject({
+      root: join('/repo', 'games', 'generated'),
+      id: expect.stringMatching(/^web-[a-z0-9-]+$/) as string,
+    });
     expect(bundled).toEqual([`/tmp/game -> ${join(j.workDir, 'dist')}`]);
     expect(stages).toEqual(['building', 'fixing', 'testing', 'packing']);
   });
@@ -419,6 +425,7 @@ describe('real builder (with a fake coder agent)', () => {
     const builder = realBuilder({
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
       bundle: () => Promise.resolve(),
     });
     const out = await builder.build(job({ kind: 'edit', base, request: 'spooky music' }).job);
@@ -433,6 +440,7 @@ describe('real builder (with a fake coder agent)', () => {
     const failing = realBuilder({
       agent: () => Promise.resolve(agent(false).coder),
       model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
       bundle: () => Promise.resolve(),
     });
     const failed = await failing.build(job().job);
@@ -442,6 +450,7 @@ describe('real builder (with a fake coder agent)', () => {
     const badBundle = realBuilder({
       agent: () => Promise.resolve(agent().coder),
       model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
       bundle: () => Promise.reject(new Error('vite exploded\nstack')),
     });
     expect((await badBundle.build(job().job)).error).toBe(

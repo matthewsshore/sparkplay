@@ -8,7 +8,7 @@
  * Playwright) until a real build runs.
  */
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { ModelClient } from '@sparkplay/model';
@@ -60,7 +60,14 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
       progress({ stage: 'building', message: 'Building your game', attempt: 1 });
       const coder = await agent();
       const client = await model();
-      const root = join(job.workDir, 'games');
+      // Games must live inside the repo, at the same depth as the reference games: their
+      // tsconfig extends the repo's base config and their build needs the repo's Vite. A
+      // temp folder outside the repo can't build at all. Each build gets its own id.
+      const repo =
+        options.repoRoot ??
+        (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent')).repoRoot;
+      const root = join(repo, 'games', 'generated');
+      const id = `web-${basename(job.workDir).replace(/^sparkplay-build-/, '')}`.toLowerCase();
       const result =
         job.kind === 'edit'
           ? await coder.editGame({
@@ -69,6 +76,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               spec: job.spec,
               model: client,
               root,
+              id,
             })
           : await coder.buildGameFromSpec({
               spec: job.spec,
@@ -76,6 +84,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               mode: job.kind,
               ...(job.kind === 'launch' && job.base && { approvedPeek: job.base }),
               root,
+              id,
               onAttempt: (log) => {
                 // After each attempt: a failing QA run means the next attempt fixes it.
                 if (log.qa && !log.qa.pass)
