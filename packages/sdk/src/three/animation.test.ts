@@ -18,4 +18,10 @@ describe('clipFor', () => {
     expect(clipFor(0, 0, new Set(['static']))).toBe('static');
     expect(clipFor(0, 0, new Set())).toBeUndefined();
   });
+
+  it('uses "run" for packs that call it that (people and animals)', () => {
+    expect(clipFor(150, 0, new Set(['idle', 'run', 'jump']))).toBe('run');
+    expect(clipFor(300, 0, new Set(['idle', 'walk', 'run']))).toBe('run');
+    expect(clipFor(150, 0, new Set(['idle', 'walk', 'run']))).toBe('walk');
+  });
 });

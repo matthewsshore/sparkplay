@@ -1,0 +1,59 @@
+{
+  "name": "Kenney Animated Characters (people)",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["License.txt"],
+  "models": [
+    {
+      "id": "character-boy",
+      "kinds": ["hero", "enemy"],
+      "words": [
+        "boy",
+        "kid",
+        "child",
+        "person",
+        "human",
+        "man",
+        "knight",
+        "prince",
+        "king",
+        "adventurer",
+        "explorer",
+        "pirate",
+        "ninja",
+        "wizard",
+        "farmer",
+        "hero"
+      ]
+    },
+    {
+      "id": "character-girl",
+      "kinds": ["hero", "enemy"],
+      "words": ["girl", "princess", "queen", "woman", "lady", "fairy", "witch", "sister"]
+    },
+    {
+      "id": "character-skater-boy",
+      "kinds": ["hero", "enemy"],
+      "words": ["skater", "skateboard", "skateboarder", "teen", "cool"]
+    },
+    {
+      "id": "character-skater-girl",
+      "kinds": ["hero", "enemy"],
+      "words": ["skater", "skateboard", "skateboarder", "girl"]
+    },
+    {
+      "id": "character-cyborg",
+      "kinds": ["hero", "enemy"],
+      "words": ["cyborg", "android", "superhero", "future", "spy"]
+    },
+    {
+      "id": "character-zombie-boy",
+      "kinds": ["enemy"],
+      "words": ["zombie", "undead"]
+    },
+    {
+      "id": "character-zombie-girl",
+      "kinds": ["enemy"],
+      "words": ["zombie", "undead"]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "name": "Kenney Nature Kit",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["License.txt"],
+  "models": [
+    {
+      "id": "ground-grass",
+      "kinds": ["terrain"],
+      "words": ["grass", "meadow", "field", "lawn", "park"]
+    },
+    {
+      "id": "cliff-block-rock",
+      "kinds": ["terrain"],
+      "words": ["cliff", "mountain", "rock", "rocky", "boulder"]
+    },
+    {
+      "id": "cliff-block-stone",
+      "kinds": ["terrain"],
+      "words": ["stone", "cave", "canyon"]
+    },
+    {
+      "id": "bridge-wood",
+      "kinds": ["terrain"],
+      "words": ["bridge", "plank", "wooden"]
+    },
+    {
+      "id": "log",
+      "kinds": ["terrain", "hazard"],
+      "words": ["log", "trunk", "wood"]
+    },
+    {
+      "id": "fence-simple",
+      "kinds": ["terrain"],
+      "words": ["fence", "farm"]
+    },
+    {
+      "id": "tree-default",
+      "kinds": ["terrain"],
+      "words": ["tree", "forest", "woods"]
+    },
+    {
+      "id": "tree-pine-default-a",
+      "kinds": ["terrain"],
+      "words": ["pine", "christmas", "evergreen"]
+    },
+    {
+      "id": "tree-palm",
+      "kinds": ["terrain"],
+      "words": ["palm", "beach", "island", "jungle"]
+    },
+    {
+      "id": "plant-bush-large",
+      "kinds": ["terrain", "hazard"],
+      "words": ["bush", "hedge", "shrub"]
+    },
+    {
+      "id": "rock-large-a",
+      "kinds": ["hazard"],
+      "words": ["rock", "boulder", "stone"]
+    },
+    {
+      "id": "cactus-tall",
+      "kinds": ["hazard", "enemy"],
+      "words": ["cactus", "desert", "prickly"]
+    },
+    {
+      "id": "campfire-logs",
+      "kinds": ["hazard"],
+      "words": ["campfire", "fire", "flame", "flames", "bonfire"]
+    },
+    {
+      "id": "mushroom-red",
+      "kinds": ["collectible", "hazard"],
+      "words": ["mushroom", "toadstool"]
+    },
+    {
+      "id": "flower-red-a",
+      "kinds": ["collectible"],
+      "words": ["flower", "rose", "tulip", "red"]
+    },
+    {
+      "id": "flower-yellow-a",
+      "kinds": ["collectible"],
+      "words": ["flower", "daisy", "sunflower", "yellow"]
+    },
+    {
+      "id": "crop-carrot",
+      "kinds": ["collectible"],
+      "words": ["carrot", "veggie", "vegetable"]
+    },
+    {
+      "id": "crop-pumpkin",
+      "kinds": ["collectible"],
+      "words": ["pumpkin", "halloween"]
+    },
+    {
+      "id": "crop-melon",
+      "kinds": ["collectible"],
+      "words": ["melon", "watermelon", "fruit"]
+    },
+    {
+      "id": "crop-turnip",
+      "kinds": ["collectible"],
+      "words": ["turnip", "radish", "beet"]
+    }
+  ]
+}

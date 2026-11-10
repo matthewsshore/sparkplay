@@ -1,0 +1,72 @@
+{
+  "name": "Kenney Space Kit",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["License.txt"],
+  "models": [
+    {
+      "id": "astronaut-a",
+      "kinds": ["hero", "enemy"],
+      "words": ["astronaut", "spaceman", "cosmonaut", "space"]
+    },
+    {
+      "id": "astronaut-b",
+      "kinds": ["hero", "enemy"],
+      "words": ["astronaut", "spacewoman"]
+    },
+    {
+      "id": "alien",
+      "kinds": ["enemy", "hero"],
+      "words": ["alien", "martian", "ufo", "invader"]
+    },
+    {
+      "id": "craft-speeder-a",
+      "kinds": ["hero", "enemy"],
+      "words": ["spaceship", "ship", "rocket", "starship", "jet", "spacecraft"]
+    },
+    {
+      "id": "craft-racer",
+      "kinds": ["hero", "enemy"],
+      "words": ["racer", "racecar", "race", "car"]
+    },
+    {
+      "id": "rover",
+      "kinds": ["hero", "enemy"],
+      "words": ["rover", "buggy", "truck"]
+    },
+    {
+      "id": "turret-single",
+      "kinds": ["enemy", "hazard"],
+      "words": ["turret", "laser", "cannon", "robot"]
+    },
+    {
+      "id": "meteor",
+      "kinds": ["hazard", "enemy"],
+      "words": ["meteor", "asteroid", "comet", "meteorite"]
+    },
+    {
+      "id": "rock-crystals",
+      "kinds": ["collectible"],
+      "words": ["crystal", "crystals", "gem", "energy", "power"]
+    },
+    {
+      "id": "satellite-dish",
+      "kinds": ["collectible"],
+      "words": ["satellite", "dish", "antenna", "radio"]
+    },
+    {
+      "id": "barrel",
+      "kinds": ["collectible", "hazard"],
+      "words": ["barrel", "fuel", "tank"]
+    },
+    {
+      "id": "terrain",
+      "kinds": ["terrain"],
+      "words": ["moon", "planet", "mars", "space", "lunar", "crater"]
+    },
+    {
+      "id": "platform-large",
+      "kinds": ["terrain"],
+      "words": ["station", "metal", "deck", "pad"]
+    }
+  ]
+}

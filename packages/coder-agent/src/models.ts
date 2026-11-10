@@ -1,16 +1,17 @@
 /**
- * 3D models for built games. A 3D game's launch gets real models from a model pack
- * (`assets/packs/<pack>/catalog.json`): each slot is matched to a model by its kind and the
- * words in its name (`gold-coin` -> the gold coin, `spikes` -> the spike trap, `ground` -> a
- * grass block). Plain code, no model calls: the same manifest always gets the same models.
- * Slots with no good match keep their placeholder shape. Sneak peeks never get models.
+ * 3D models for built games. A 3D game's launch gets real models from the model packs in
+ * `assets/packs` (one folder per kit, listed in `index.json`): each slot is matched to a model
+ * by its kind and the words in its name (`gold-coin` -> a gold coin, `cat` -> the cat,
+ * `castle-wall` -> a castle wall). Plain code, no model calls: the same manifest always gets the
+ * same models. Slots with no good match keep their placeholder shape. Sneak peeks never get
+ * models.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameManifest, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 
-export const DEFAULT_MODEL_PACK = join(repoRoot, 'assets', 'packs', 'kenney-platformer-3d');
+export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
 
 /** Slot kinds that can have a model. */
 const MODEL_KINDS = ['hero', 'enemy', 'collectible', 'hazard', 'terrain'] as const;
@@ -24,15 +25,33 @@ export interface ModelEntry {
 
 export interface ModelCatalog {
   name: string;
-  /** Files every game with models needs (shared texture, license), relative to the pack. */
+  /** Files every game using this pack needs (shared texture, license), relative to the pack. */
   shared: string[];
   models: ModelEntry[];
-  /** Fallbacks in order when nothing matches by name. */
+}
+
+export interface ModelLibrary {
+  /** Packs in search order. */
+  packs: { id: string; catalog: ModelCatalog }[];
+  /** Fallbacks (`pack/model`) in order when nothing matches a slot by name. */
   defaults: Partial<Record<ModelKind, string[]>>;
 }
 
-export function loadCatalog(packDir: string = DEFAULT_MODEL_PACK): ModelCatalog {
-  return JSON.parse(readFileSync(join(packDir, 'catalog.json'), 'utf8')) as ModelCatalog;
+/** A picked model: `pack/model`. */
+export type ModelRef = `${string}/${string}`;
+
+export function loadLibrary(dir: string = MODEL_PACKS_DIR): ModelLibrary {
+  const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as {
+    packs: string[];
+    defaults: ModelLibrary['defaults'];
+  };
+  return {
+    packs: index.packs.map((id) => ({
+      id,
+      catalog: JSON.parse(readFileSync(join(dir, id, 'catalog.json'), 'utf8')) as ModelCatalog,
+    })),
+    defaults: index.defaults,
+  };
 }
 
 /** Lowercase words in a name, with simple plurals made singular ("gold-coins" -> gold, coin). */
@@ -44,15 +63,25 @@ export function wordsOf(name: string): string[] {
     .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
 }
 
-const isCharacter = (id: string) => id.startsWith('character-');
-
 /**
- * Picks a model for each slot that can have one: slot id -> model id. Characters are never
- * shared between the hero and enemies, so kids can tell them apart.
+ * Picks a model for each slot that can have one: slot id -> `pack/model`. A character (a model
+ * that can be a hero) is never shared between the hero and enemies, so kids can tell them
+ * apart. On a tie, a pack the game already uses wins (things look like they belong together),
+ * then the pack listed first.
  */
-export function pickModels(manifest: GameManifest, catalog: ModelCatalog): Record<string, string> {
-  const picks: Record<string, string> = {};
+export function pickModels(
+  manifest: GameManifest,
+  library: ModelLibrary,
+): Record<string, ModelRef> {
+  const picks: Record<string, ModelRef> = {};
   const usedCharacters = new Set<string>();
+  const usedPacks = new Set<string>();
+  const all: { ref: ModelRef; pack: string; model: ModelEntry }[] = library.packs.flatMap(
+    ({ id: pack, catalog }) =>
+      catalog.models.map((model) => ({ ref: `${pack}/${model.id}` as const, pack, model })),
+  );
+  const isCharacter = (ref: string) =>
+    all.find((m) => m.ref === ref)?.model.kinds.includes('hero') ?? false;
   // The hero first, so enemies get different characters.
   const slots = Object.entries(manifest.assets)
     .filter((e): e is [string, (typeof e)[1] & { kind: ModelKind }] =>
@@ -62,62 +91,71 @@ export function pickModels(manifest: GameManifest, catalog: ModelCatalog): Recor
   for (const [slot, def] of slots) {
     const users = Object.entries(manifest.entities).filter(([, e]) => e.asset === slot);
     const words = new Set([slot, ...users.map(([id]) => id)].flatMap(wordsOf));
-    const candidates = catalog.models.filter(
-      (m) => m.kinds.includes(def.kind) && !(isCharacter(m.id) && usedCharacters.has(m.id)),
-    );
-    let best: ModelEntry | undefined;
+    let best: ModelRef | undefined;
     let bestScore = 0;
-    for (const model of candidates) {
-      const score = model.words.filter((w) => words.has(w)).length;
+    for (const { ref, pack, model } of all) {
+      if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
+        continue;
+      const matches = model.words.filter((w) => words.has(w)).length;
+      if (matches === 0) continue;
+      const score = matches + (usedPacks.has(pack) ? 0.5 : 0);
       if (score > bestScore) {
-        best = model;
+        best = ref;
         bestScore = score;
       }
     }
-    let pick = best?.id;
+    let pick = best;
     if (!pick && def.kind === 'terrain') {
       // One-way platforms look like platforms; other ground like ground.
       const oneWay = users.some(([, e]) =>
         e.behaviors.some((b) => b.type === 'solid' && 'oneWay' in b && b.oneWay === true),
       );
-      pick = oneWay && catalog.models.some((m) => m.id === 'platform') ? 'platform' : undefined;
+      const platform: ModelRef = 'kenney-platformer-3d/platform';
+      if (oneWay && all.some((m) => m.ref === platform)) pick = platform;
     }
-    pick ??= (catalog.defaults[def.kind] ?? []).find(
-      (id) => !(isCharacter(id) && usedCharacters.has(id)),
-    );
+    pick ??= (library.defaults[def.kind] ?? []).find(
+      (ref) => all.some((m) => m.ref === ref) && !(isCharacter(ref) && usedCharacters.has(ref)),
+    ) as ModelRef | undefined;
     if (!pick) continue; // Keeps its placeholder shape.
     picks[slot] = pick;
+    usedPacks.add(pick.split('/')[0]!);
     if (isCharacter(pick)) usedCharacters.add(pick);
   }
   return picks;
 }
 
 /**
- * Copies the picked models (and the pack's shared files) into a game folder's `public/models`
- * and returns the asset pack entries for them (slot id -> relative URL).
+ * Copies the picked models (and each used pack's shared files) into the game folder as
+ * `public/models/<pack>/...` and returns the asset pack entries (slot id -> relative URL).
+ * Each pack keeps its own folder, so packs whose textures share a file name never collide.
  */
 export function attachModels(
   manifest: GameManifest,
   gameDir: string,
-  packDir: string = DEFAULT_MODEL_PACK,
+  dir: string = MODEL_PACKS_DIR,
 ): Record<string, string> {
-  if (!existsSync(join(packDir, 'catalog.json'))) return {};
-  const catalog = loadCatalog(packDir);
-  const picks = pickModels(manifest, catalog);
-  if (Object.keys(picks).length === 0) return {};
-  const out = join(gameDir, 'public');
-  const copy = (rel: string, to = rel) => {
-    mkdirSync(dirname(join(out, to)), { recursive: true });
-    copyFileSync(join(packDir, rel), join(out, to));
+  if (!existsSync(join(dir, 'index.json'))) return {};
+  const library = loadLibrary(dir);
+  const picks = pickModels(manifest, library);
+  const out = join(gameDir, 'public', 'models');
+  const copy = (pack: string, rel: string) => {
+    // `models/x` lands in `public/models/<pack>/x`; other files (the license) beside them.
+    const to = join(out, pack, rel.replace(/^models\//, ''));
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(join(dir, pack, rel), to);
   };
-  for (const file of catalog.shared)
-    copy(file, file.startsWith('models/') ? file : join('models', file));
-  const pack: Record<string, string> = {};
-  for (const [slot, id] of Object.entries(picks)) {
-    copy(join('models', `${id}.glb`));
-    pack[slot] = `models/${id}.glb`;
+  const packs = new Set(Object.values(picks).map((ref) => ref.split('/')[0]!));
+  for (const pack of packs) {
+    for (const file of library.packs.find((p) => p.id === pack)?.catalog.shared ?? [])
+      copy(pack, file);
   }
-  return pack;
+  const assetPack: Record<string, string> = {};
+  for (const [slot, ref] of Object.entries(picks)) {
+    const [pack, id] = ref.split('/') as [string, string];
+    copy(pack, `models/${id}.glb`);
+    assetPack[slot] = `models/${pack}/${id}.glb`;
+  }
+  return assetPack;
 }
 
 /**

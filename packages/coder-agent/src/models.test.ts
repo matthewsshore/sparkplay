@@ -4,17 +4,34 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { attachModels, loadCatalog, pickModels, withSpecView, wordsOf } from './models.js';
+import {
+  attachModels,
+  loadLibrary,
+  MODEL_PACKS_DIR,
+  pickModels,
+  withSpecView,
+  wordsOf,
+} from './models.js';
 
 const reference = (game: string): GameManifest =>
   GameManifestSchema.parse(
     JSON.parse(readFileSync(join(repoRoot, 'games/reference', game, 'src/manifest.json'), 'utf8')),
   );
-const catalog = loadCatalog();
+const library = loadLibrary();
 const temps: string[] = [];
 afterAll(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
+
+/** A manifest with the given slots, each used by an entity of the same name. */
+function withSlots(slots: Record<string, GameManifest['assets'][string]['kind']>): GameManifest {
+  const manifest = reference('fox-forest');
+  manifest.assets = Object.fromEntries(Object.entries(slots).map(([id, kind]) => [id, { kind }]));
+  manifest.entities = Object.fromEntries(
+    Object.keys(slots).map((id) => [id, { asset: id, behaviors: [] }]),
+  );
+  return manifest;
+}
 
 describe('3D model picks', () => {
   it('splits names into singular words', () => {
@@ -22,57 +39,106 @@ describe('3D model picks', () => {
     expect(wordsOf('Lava_Knight')).toEqual(['lava', 'knight']);
   });
 
-  it('matches slots by kind and name, with different characters for hero and enemies', () => {
-    expect(pickModels(reference('fox-forest'), catalog)).toEqual({
-      fox: 'character-ooli',
-      slime: 'character-oodi',
-      coin: 'coin-gold',
-      flag: 'flag',
-      dirt: 'block-grass',
-      branch: 'platform',
+  it('matches slots by kind and name across packs', () => {
+    expect(pickModels(reference('fox-forest'), library)).toEqual({
+      fox: 'kenney-cube-pets/animal-fox',
+      slime: 'kenney-platformer-3d/character-oodi',
+      coin: 'kenney-platformer-3d/coin-gold',
+      flag: 'kenney-platformer-3d/flag',
+      dirt: 'kenney-platformer-3d/block-grass',
+      branch: 'kenney-platformer-3d/platform',
+    });
+    expect(pickModels(reference('cat-vs-broccoli'), library)).toMatchObject({
+      cat: 'kenney-cube-pets/animal-cat',
+      broccoli: 'kenney-platformer-3d/character-oozi',
+    });
+    // A fish snack is something to collect, not a creature: no animal for it.
+    expect(pickModels(reference('cat-vs-broccoli'), library)['fish-snack']).toBeUndefined();
+  });
+
+  it('gives people, animals, castles and space things the right models', () => {
+    expect(
+      pickModels(
+        withSlots({
+          knight: 'hero',
+          'castle-wall': 'terrain',
+          banner: 'collectible',
+          zombie: 'enemy',
+          carrot: 'collectible',
+          campfire: 'hazard',
+        }),
+        library,
+      ),
+    ).toEqual({
+      knight: 'kenney-characters/character-boy',
+      'castle-wall': 'kenney-castle/wall',
+      banner: 'kenney-castle/flag-banner-long',
+      zombie: 'kenney-characters/character-zombie-boy',
+      carrot: 'kenney-nature/crop-carrot',
+      campfire: 'kenney-nature/campfire-logs',
+    });
+    expect(
+      pickModels(
+        withSlots({ astronaut: 'hero', meteor: 'hazard', crystal: 'collectible', moon: 'terrain' }),
+        library,
+      ),
+    ).toEqual({
+      astronaut: 'kenney-space/astronaut-a',
+      meteor: 'kenney-space/meteor',
+      crystal: 'kenney-space/rock-crystals',
+      moon: 'kenney-space/terrain',
     });
   });
 
   it('falls back to defaults, and leaves things with no good model as placeholders', () => {
-    const manifest = reference('fox-forest');
-    manifest.assets = {
-      knight: { kind: 'hero' },
-      lava: { kind: 'hazard' },
-      'gold-coin': { kind: 'collectible' },
-      key: { kind: 'collectible' },
-      stone: { kind: 'terrain' },
-      sky: { kind: 'background' },
-    };
-    manifest.entities = {
-      knight: { ...manifest.entities.fox!, asset: 'knight' },
-      lava: { asset: 'lava', behaviors: [{ type: 'hazard' }] },
-      coin: { asset: 'gold-coin', behaviors: [] },
-      key: { asset: 'key', behaviors: [] },
-      stone: { asset: 'stone', behaviors: [{ type: 'solid' }] },
-    };
-    expect(pickModels(manifest, catalog)).toEqual({
-      knight: 'character-oobi',
-      'gold-coin': 'coin-gold',
-      key: 'key',
-      stone: 'brick',
+    expect(
+      pickModels(
+        withSlots({ hero: 'hero', lava: 'hazard', key: 'collectible', stone: 'terrain' }),
+        library,
+      ),
+    ).toEqual({
+      hero: 'kenney-characters/character-boy',
+      key: 'kenney-platformer-3d/key',
+      stone: 'kenney-platformer-3d/brick',
     });
   });
 
-  it('every catalog model and shared file exists', () => {
-    const pack = join(repoRoot, 'assets/packs/kenney-platformer-3d');
-    for (const model of catalog.models)
-      expect(existsSync(join(pack, 'models', `${model.id}.glb`)), model.id).toBe(true);
-    for (const file of catalog.shared) expect(existsSync(join(pack, file)), file).toBe(true);
+  it('never gives the hero and an enemy the same character', () => {
+    const picks = pickModels(withSlots({ cat: 'hero', 'cat-enemy': 'enemy' }), library);
+    expect(picks.cat).toBe('kenney-cube-pets/animal-cat');
+    expect(picks['cat-enemy']).not.toBe(picks.cat);
   });
 
-  it('copies the picked models, their texture and the license into the game', () => {
+  it('every catalog model and shared file exists', () => {
+    for (const { id, catalog } of library.packs) {
+      for (const model of catalog.models)
+        expect(existsSync(join(MODEL_PACKS_DIR, id, 'models', `${model.id}.glb`)), model.id).toBe(
+          true,
+        );
+      for (const file of catalog.shared)
+        expect(existsSync(join(MODEL_PACKS_DIR, id, file)), `${id}/${file}`).toBe(true);
+    }
+    for (const refs of Object.values(library.defaults))
+      for (const ref of refs ?? []) {
+        const [pack, id] = ref.split('/');
+        expect(existsSync(join(MODEL_PACKS_DIR, pack!, 'models', `${id!}.glb`)), ref).toBe(true);
+      }
+  });
+
+  it('copies each pack into its own folder with its texture and license', () => {
     const dir = mkdtempSync(join(tmpdir(), 'models-'));
     temps.push(dir);
     const pack = attachModels(reference('fox-forest'), dir);
-    expect(pack.coin).toBe('models/coin-gold.glb');
-    expect(existsSync(join(dir, 'public/models/coin-gold.glb'))).toBe(true);
-    expect(existsSync(join(dir, 'public/models/Textures/colormap.png'))).toBe(true);
-    expect(existsSync(join(dir, 'public/models/License.txt'))).toBe(true);
+    expect(pack.fox).toBe('models/kenney-cube-pets/animal-fox.glb');
+    expect(pack.coin).toBe('models/kenney-platformer-3d/coin-gold.glb');
+    for (const file of [
+      'kenney-cube-pets/animal-fox.glb',
+      'kenney-cube-pets/Textures/colormap.png',
+      'kenney-cube-pets/License.txt',
+      'kenney-platformer-3d/coin-gold.glb',
+      'kenney-platformer-3d/Textures/colormap.png',
+    ])
+      expect(existsSync(join(dir, 'public/models', file)), file).toBe(true);
   });
 
   it('draws the game the way the plan says', () => {

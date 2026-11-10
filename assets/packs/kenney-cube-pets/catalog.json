@@ -1,0 +1,127 @@
+{
+  "name": "Kenney Cube Pets",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["models/Textures/colormap.png", "License.txt"],
+  "models": [
+    {
+      "id": "animal-cat",
+      "kinds": ["hero", "enemy"],
+      "words": ["cat", "kitty", "kitten"]
+    },
+    {
+      "id": "animal-dog",
+      "kinds": ["hero", "enemy"],
+      "words": ["dog", "puppy", "pup", "doggy"]
+    },
+    {
+      "id": "animal-bunny",
+      "kinds": ["hero", "enemy"],
+      "words": ["bunny", "rabbit", "hare"]
+    },
+    {
+      "id": "animal-fox",
+      "kinds": ["hero", "enemy"],
+      "words": ["fox"]
+    },
+    {
+      "id": "animal-penguin",
+      "kinds": ["hero", "enemy"],
+      "words": ["penguin"]
+    },
+    {
+      "id": "animal-lion",
+      "kinds": ["hero", "enemy"],
+      "words": ["lion"]
+    },
+    {
+      "id": "animal-tiger",
+      "kinds": ["hero", "enemy"],
+      "words": ["tiger"]
+    },
+    {
+      "id": "animal-panda",
+      "kinds": ["hero", "enemy"],
+      "words": ["panda"]
+    },
+    {
+      "id": "animal-monkey",
+      "kinds": ["hero", "enemy"],
+      "words": ["monkey", "ape", "chimp"]
+    },
+    {
+      "id": "animal-elephant",
+      "kinds": ["hero", "enemy"],
+      "words": ["elephant"]
+    },
+    {
+      "id": "animal-giraffe",
+      "kinds": ["hero", "enemy"],
+      "words": ["giraffe"]
+    },
+    {
+      "id": "animal-pig",
+      "kinds": ["hero", "enemy"],
+      "words": ["pig", "piggy", "piglet"]
+    },
+    {
+      "id": "animal-cow",
+      "kinds": ["hero", "enemy"],
+      "words": ["cow", "calf"]
+    },
+    {
+      "id": "animal-chick",
+      "kinds": ["hero", "enemy"],
+      "words": ["chick", "chicken", "duck", "duckling", "hen"]
+    },
+    {
+      "id": "animal-bee",
+      "kinds": ["hero", "enemy"],
+      "words": ["bee", "bumblebee", "wasp"]
+    },
+    {
+      "id": "animal-fish",
+      "kinds": ["hero", "enemy"],
+      "words": ["fish", "goldfish"]
+    },
+    {
+      "id": "animal-crab",
+      "kinds": ["hero", "enemy"],
+      "words": ["crab"]
+    },
+    {
+      "id": "animal-deer",
+      "kinds": ["hero", "enemy"],
+      "words": ["deer", "reindeer"]
+    },
+    {
+      "id": "animal-beaver",
+      "kinds": ["hero", "enemy"],
+      "words": ["beaver"]
+    },
+    {
+      "id": "animal-caterpillar",
+      "kinds": ["hero", "enemy"],
+      "words": ["caterpillar", "worm", "bug"]
+    },
+    {
+      "id": "animal-hog",
+      "kinds": ["hero", "enemy"],
+      "words": ["hog", "boar", "warthog"]
+    },
+    {
+      "id": "animal-koala",
+      "kinds": ["hero", "enemy"],
+      "words": ["koala"]
+    },
+    {
+      "id": "animal-parrot",
+      "kinds": ["hero", "enemy"],
+      "words": ["parrot", "bird"]
+    },
+    {
+      "id": "animal-polar",
+      "kinds": ["hero", "enemy"],
+      "words": ["polar", "bear"]
+    }
+  ]
+}

@@ -298,6 +298,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
 - The Game Spec's `flavor.view` says which look the kid's game has, and the platform sets
   `display.view` from it after you answer, so you may leave `view` out. Never change the game's
   rules to suit the look.
-- The platform also picks the 3D models for a launch from its model pack, by each slot's kind
-  and name, so name slots for what they are (`gold-coin`, `spikes`, `grass`, `ledge`): good
-  names get the right models. Slots with no matching model keep their placeholder shape.
+- The platform also picks the 3D models for a launch from its model packs, by each slot's kind
+  and name, so name slots for what they are: good names get the right models. The packs have
+  people (`knight`, `princess`, `skater`, `zombie`), 24 animals (`cat`, `dog`, `bunny`, `fox`,
+  `penguin`, `lion`, `bee`, ...), castle pieces (`castle-wall`, `tower`, `gate`, `banner`),
+  nature (`tree`, `rock`, `mushroom`, `flower`, `carrot`, `pumpkin`, `campfire`, `cactus`,
+  `log`), space (`astronaut`, `alien`, `spaceship`, `meteor`, `crystal`, `moon`) and platformer
+  pieces (`gold-coin`, `key`, `star`, `heart`, `gem`, `spikes`, `saw`, `grass`, `ledge`).
+  Slots with no matching model keep their placeholder shape (lava, for example).

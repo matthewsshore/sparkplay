@@ -1,0 +1,25 @@
+{
+  "about": "Model packs for 3D games, in the order they are searched. Each pack has its own folder (models, shared texture, license, catalog.json). defaults: fallbacks (pack/model) when no model matches a slot's name.",
+  "packs": [
+    "kenney-characters",
+    "kenney-cube-pets",
+    "kenney-platformer-3d",
+    "kenney-castle",
+    "kenney-nature",
+    "kenney-space"
+  ],
+  "defaults": {
+    "hero": [
+      "kenney-characters/character-boy",
+      "kenney-characters/character-girl",
+      "kenney-platformer-3d/character-oobi"
+    ],
+    "enemy": [
+      "kenney-platformer-3d/character-oodi",
+      "kenney-platformer-3d/character-oopi",
+      "kenney-platformer-3d/character-oozi",
+      "kenney-platformer-3d/character-ooli"
+    ],
+    "terrain": ["kenney-platformer-3d/block-grass"]
+  }
+}
