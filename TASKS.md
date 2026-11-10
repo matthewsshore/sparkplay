@@ -197,7 +197,8 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 
 - [x] Mini benchmark (10 ideas + 1 redirect, 3D, $7.86): 8/10 passed, redirect correct. Fixed what it showed: no fallback models (a wrong model is worse than a shape), `ui` character slots matched by role, judge told models come from a fixed library, sneak-peek scenarios limited to 50 s of waiting, text limits in Pixel's and the drafter's format, furniture/roof words (`benchmark/results/mini-bench-2026-11-10.md`).
 - [ ] 3D characters look small on a tall phone screen: draw heroes and enemies larger than their boxes, or ask the coder for bigger characters in 3D.
-- [ ] Dress rehearsal: the web app with real Pixel and builder, played end to end; then a supervised test with a kid.
+- [x] Dress rehearsal: the web app with real Pixel and builder, played end to end by a scripted kid (chat → sneak peek → launch → change → undo available). Fixed what it found: the app's real builder wrote games outside the repo (every real build failed); a failed launch showed no message; a "ninja cat" got the boy model (the last word of a name now counts double); dark characters vanished in 3D sneak peeks; the change classifier rewrote locked fields for feel tweaks ("jump higher" became a new game) and wrote notes as plain strings; drift compared fields in key order. Final run: 2 chat turns, sneak peek 2.7 min, launch 3.5 min, change 1 min; about $1.25 for the whole journey.
+- [ ] Supervised test with a kid (the owner's family): app running in a session with real Pixel and builder.
 
 ### UI to the owner's mocks (`docs/design/`)
 

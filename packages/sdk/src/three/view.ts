@@ -163,12 +163,17 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const { shape, color } = placeholderFor(slot, manifest.assets[slot]!);
       const geometry = shapeGeometry(shape);
       if (options.sketch) {
+        // On dark graph paper a dark color would vanish: pencils are at least mid-bright.
+        const pencil =
+          new THREE.Color(color).getHSL({ h: 0, s: 0, l: 0 }).l < 0.45
+            ? lighten(color, 0.45)
+            : color;
         look = {
           geometry,
           material: new THREE.MeshBasicMaterial({
-            color,
+            color: pencil,
             transparent: true,
-            opacity: 0.3,
+            opacity: 0.4,
             depthWrite: false,
           }),
           // Balls have no sharp edges, so they get a pencil ring facing the camera instead.
@@ -176,7 +181,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             shape === 'circle' ? new THREE.CircleGeometry(0.5, 32) : geometry,
             30,
           ),
-          edgeMaterial: new THREE.LineBasicMaterial({ color: lighten(color, 0.1) }),
+          edgeMaterial: new THREE.LineBasicMaterial({ color: lighten(pencil, 0.15) }),
         };
       } else {
         look = {

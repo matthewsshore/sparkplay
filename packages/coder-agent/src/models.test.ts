@@ -90,6 +90,21 @@ describe('3D model picks', () => {
     });
   });
 
+  it('the last word of a name is the thing itself', () => {
+    expect(
+      pickModels(
+        withSlots({ 'ninja-cat': 'hero', 'barking-dog': 'enemy', 'gold-fish': 'collectible' }),
+        library,
+      ),
+    ).toMatchObject({
+      'ninja-cat': 'kenney-cube-pets/animal-cat',
+      'barking-dog': 'kenney-cube-pets/animal-dog',
+    });
+    expect(pickModels(withSlots({ 'lava-knight': 'hero' }), library)).toEqual({
+      'lava-knight': 'kenney-characters/character-boy',
+    });
+  });
+
   it('never guesses: things with no matching model keep their placeholder shape', () => {
     // A person for a dinosaur would be worse than a green shape (and the coder can't fix it).
     expect(
