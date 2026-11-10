@@ -45,3 +45,12 @@ with two ideas at a time.
 
 - 3D characters look small on a tall phone screen (they fill the same small boxes as 2D shapes).
 - Two of ten launches took 3 tries; cost per finished game was $0.31-1.54 (median about $0.80).
+
+## Re-run of the two failures with the fixes ($0.75)
+
+- **bee-flowers: pass** ($0.68): the drafter kept to the text limits; the bee and red flower
+  models were picked.
+- **whack-mole: not finished.** Its sneak peek passed, then the Anthropic account's credit ran
+  out ("credit balance is too low") during the launch. To re-run after the credit is topped up.
+
+Benchmark spend today: $8.61. With the earlier trials: about $15.50 in all.
