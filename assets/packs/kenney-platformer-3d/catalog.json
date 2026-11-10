@@ -6,7 +6,7 @@
     {
       "id": "character-oobi",
       "kinds": ["hero", "enemy"],
-      "words": ["purple", "alien", "astronaut", "robot", "space"]
+      "words": ["purple", "alien", "space", "blob"]
     },
     {
       "id": "character-oodi",
@@ -16,7 +16,7 @@
     {
       "id": "character-ooli",
       "kinds": ["hero", "enemy"],
-      "words": ["orange", "yellow", "alien", "fox", "cat", "lion", "tiger"]
+      "words": ["orange", "yellow", "alien"]
     },
     {
       "id": "character-oopi",
@@ -33,16 +33,36 @@
       "kinds": ["collectible"],
       "words": ["coin", "gold", "money", "treasure", "token"]
     },
-    { "id": "coin-silver", "kinds": ["collectible"], "words": ["silver"] },
-    { "id": "coin-bronze", "kinds": ["collectible"], "words": ["bronze", "copper", "penny"] },
-    { "id": "star", "kinds": ["collectible"], "words": ["star", "sparkle", "shine"] },
-    { "id": "heart", "kinds": ["collectible"], "words": ["heart", "life", "love", "health"] },
+    {
+      "id": "coin-silver",
+      "kinds": ["collectible"],
+      "words": ["silver"]
+    },
+    {
+      "id": "coin-bronze",
+      "kinds": ["collectible"],
+      "words": ["bronze", "copper", "penny"]
+    },
+    {
+      "id": "star",
+      "kinds": ["collectible"],
+      "words": ["star", "sparkle", "shine"]
+    },
+    {
+      "id": "heart",
+      "kinds": ["collectible"],
+      "words": ["heart", "life", "love", "health"]
+    },
     {
       "id": "jewel",
       "kinds": ["collectible"],
       "words": ["gem", "jewel", "crystal", "diamond", "ruby", "emerald"]
     },
-    { "id": "key", "kinds": ["collectible"], "words": ["key"] },
+    {
+      "id": "key",
+      "kinds": ["collectible"],
+      "words": ["key"]
+    },
     {
       "id": "chest",
       "kinds": ["collectible"],
@@ -51,27 +71,43 @@
     {
       "id": "flag",
       "kinds": ["collectible"],
-      "words": ["flag", "goal", "finish", "end", "castle", "home", "exit", "door"]
+      "words": ["flag", "goal", "finish", "end", "home", "exit"]
     },
     {
       "id": "trap-spikes",
       "kinds": ["hazard"],
       "words": ["spike", "spikes", "thorn", "thorns", "trap"]
     },
-    { "id": "trap-spikes-large", "kinds": ["hazard"], "words": ["big", "large"] },
-    { "id": "spike-block", "kinds": ["hazard", "enemy"], "words": ["spiky", "mace", "block"] },
+    {
+      "id": "trap-spikes-large",
+      "kinds": ["hazard"],
+      "words": ["big", "large"]
+    },
+    {
+      "id": "spike-block",
+      "kinds": ["hazard", "enemy"],
+      "words": ["spiky", "mace", "block"]
+    },
     {
       "id": "saw",
       "kinds": ["hazard", "enemy"],
       "words": ["saw", "blade", "buzz", "wheel", "spin"]
     },
-    { "id": "bomb", "kinds": ["hazard", "enemy"], "words": ["bomb", "boom", "explode", "cannon"] },
+    {
+      "id": "bomb",
+      "kinds": ["hazard", "enemy"],
+      "words": ["bomb", "boom", "explode", "cannon"]
+    },
     {
       "id": "block-grass",
       "kinds": ["terrain"],
       "words": ["grass", "ground", "dirt", "earth", "land", "hill", "floor", "meadow"]
     },
-    { "id": "block-grass-low", "kinds": ["terrain"], "words": ["step", "low"] },
+    {
+      "id": "block-grass-low",
+      "kinds": ["terrain"],
+      "words": ["step", "low"]
+    },
     {
       "id": "block-snow",
       "kinds": ["terrain"],
@@ -80,18 +116,17 @@
     {
       "id": "brick",
       "kinds": ["terrain"],
-      "words": ["brick", "stone", "rock", "wall", "castle", "tower"]
+      "words": ["brick", "stone", "rock"]
     },
-    { "id": "crate", "kinds": ["terrain"], "words": ["crate", "wood", "box"] },
+    {
+      "id": "crate",
+      "kinds": ["terrain"],
+      "words": ["crate", "wood", "box"]
+    },
     {
       "id": "platform",
       "kinds": ["terrain"],
       "words": ["platform", "ledge", "branch", "bridge", "plank", "shelf", "log"]
     }
-  ],
-  "defaults": {
-    "hero": ["character-oobi", "character-ooli", "character-oozi"],
-    "enemy": ["character-oodi", "character-oopi", "character-oozi", "character-ooli"],
-    "terrain": ["block-grass"]
-  }
+  ]
 }

@@ -1,0 +1,57 @@
+{
+  "name": "Kenney Castle Kit",
+  "license": "CC0 (see License.txt). From kenney.nl.",
+  "shared": ["models/Textures/colormap.png", "License.txt"],
+  "models": [
+    {
+      "id": "wall",
+      "kinds": ["terrain"],
+      "words": ["wall", "castle", "brick", "stone", "fort", "fortress"]
+    },
+    {
+      "id": "tower-square",
+      "kinds": ["terrain"],
+      "words": ["tower", "castle", "turret", "keep"]
+    },
+    {
+      "id": "ground",
+      "kinds": ["terrain"],
+      "words": ["courtyard", "path"]
+    },
+    {
+      "id": "bridge-straight",
+      "kinds": ["terrain"],
+      "words": ["bridge", "drawbridge"]
+    },
+    {
+      "id": "stairs-stone",
+      "kinds": ["terrain"],
+      "words": ["stair", "stairs", "step"]
+    },
+    {
+      "id": "gate",
+      "kinds": ["collectible"],
+      "words": ["gate", "door", "exit", "entrance"]
+    },
+    {
+      "id": "flag-banner-long",
+      "kinds": ["collectible"],
+      "words": ["banner", "flag", "goal", "castle"]
+    },
+    {
+      "id": "siege-catapult",
+      "kinds": ["hazard", "enemy"],
+      "words": ["catapult", "cannon", "siege"]
+    },
+    {
+      "id": "rocks-large",
+      "kinds": ["hazard", "terrain"],
+      "words": ["boulder", "rock", "rocks"]
+    },
+    {
+      "id": "tree-large",
+      "kinds": ["terrain"],
+      "words": ["tree", "oak"]
+    }
+  ]
+}

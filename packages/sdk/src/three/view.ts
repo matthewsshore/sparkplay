@@ -52,6 +52,8 @@ export interface ThreeView {
 const FOV = 40;
 /** How much the camera looks down at the play area (share of the screen height). */
 const TILT = 0.12;
+/** How much taller than their box rigged people are drawn (they're thin; boxes are square). */
+const PERSON_SCALE = 1.6;
 /** How steeply top-down games are seen from above (radians from the floor). */
 const GROUND_ANGLE = THREE.MathUtils.degToRad(64);
 
@@ -64,9 +66,13 @@ interface Drawn {
   mixer?: THREE.AnimationMixer;
   clips?: Map<string, THREE.AnimationClip>;
   playing?: string;
+  /** A rigged person: drawn taller than its box, with its own proportions. */
+  person?: boolean;
 }
 
 interface LoadedModel {
+  /** Drawn taller than its box (see PERSON_SCALE). */
+  person: boolean;
   root: THREE.Object3D;
   clips: THREE.AnimationClip[];
   skinned: boolean;
@@ -218,7 +224,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             if ((child as THREE.SkinnedMesh).isSkinnedMesh) skinned = true;
           });
           models.set(resolved.slot, {
-            root: normalized(gltf.scene),
+            person: isPerson(gltf.scene, skinned),
+            root: normalized(gltf.scene, skinned && isPerson(gltf.scene, skinned)),
             clips: gltf.animations,
             skinned,
           });
@@ -237,11 +244,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const model = models.get(slot);
     if (model) {
       const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
-      if (model.clips.length === 0) return { object, slot, waitingForModel: false };
+      const person = model.person;
+      if (model.clips.length === 0) return { object, slot, waitingForModel: false, person };
       return {
         object,
         slot,
         waitingForModel: false,
+        person,
         mixer: new THREE.AnimationMixer(object),
         clips: new Map(model.clips.map((c) => [c.name, c])),
       };
@@ -455,7 +464,20 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const depth = depthFor(kind, entity.width, entity.height);
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
-      if (ground) {
+      if (d.person && models.has(d.slot)) {
+        // People are tall and thin: drawn PERSON_SCALE times the box's height, in their own
+        // proportions, feet on the box's bottom (or on the floor). Only the look changes.
+        const tall =
+          (ground ? Math.max(entity.width, entity.height) : entity.height) * PERSON_SCALE;
+        if (ground) d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        else
+          d.object.position.set(
+            entity.x * UNIT,
+            (-(entity.y + entity.height / 2) + tall / 2) * UNIT,
+            0,
+          );
+        d.object.scale.setScalar(tall * UNIT);
+      } else if (ground) {
         // On the floor: the 2D footprint lies flat and the height stands up.
         const tall = kind === 'terrain' ? depth : Math.min(entity.width, entity.height);
         d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
@@ -569,11 +591,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
  * A model scaled to fit a 1 x 1 x 1 box and centered on the origin, so each entity can scale
  * it to its own size. Inside a group, so the entity's scale and turn apply around its center.
  */
-function normalized(model: THREE.Object3D): THREE.Object3D {
+/** A rigged model much taller than it is deep: a person (not a roundish creature). */
+function isPerson(model: THREE.Object3D, skinned: boolean): boolean {
+  if (!skinned) return false;
+  const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+  return size.y > size.z * 2;
+}
+
+function normalized(model: THREE.Object3D, skinned = false): THREE.Object3D {
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
-  const s = 1 / Math.max(size.x, size.y, 1e-6);
+  // Rigged people come in a T-pose (arms out), so their height is what should fit.
+  const s = 1 / Math.max(skinned ? size.y : Math.max(size.x, size.y), 1e-6);
   model.scale.setScalar(s);
   model.position.set(-center.x * s, -center.y * s, -center.z * s);
   // Keep depth proportional to width (a flat model stays flat), within the unit box.
