@@ -90,16 +90,27 @@ describe('3D model picks', () => {
     });
   });
 
-  it('falls back to defaults, and leaves things with no good model as placeholders', () => {
+  it('never guesses: things with no matching model keep their placeholder shape', () => {
+    // A person for a dinosaur would be worse than a green shape (and the coder can't fix it).
     expect(
       pickModels(
-        withSlots({ hero: 'hero', lava: 'hazard', key: 'collectible', stone: 'terrain' }),
+        withSlots({ dinosaur: 'hero', lava: 'hazard', key: 'collectible', stone: 'terrain' }),
         library,
       ),
     ).toEqual({
-      hero: 'kenney-characters/character-boy',
       key: 'kenney-platformer-3d/key',
       stone: 'kenney-platformer-3d/brick',
+    });
+  });
+
+  it('matches characters filed as ui slots by what they do', () => {
+    const manifest = withSlots({ mouse: 'ui', 'mouse-ear': 'ui', cat: 'ui', table: 'terrain' });
+    manifest.player = 'mouse';
+    manifest.entities.mouse!.behaviors = [{ type: 'tap-to-move' }];
+    manifest.entities.cat!.behaviors = [{ type: 'chase' }];
+    expect(pickModels(manifest, library)).toEqual({
+      cat: 'kenney-cube-pets/animal-cat',
+      table: 'kenney-platformer-3d/crate',
     });
   });
 
@@ -118,11 +129,6 @@ describe('3D model picks', () => {
       for (const file of catalog.shared)
         expect(existsSync(join(MODEL_PACKS_DIR, id, file)), `${id}/${file}`).toBe(true);
     }
-    for (const refs of Object.values(library.defaults))
-      for (const ref of refs ?? []) {
-        const [pack, id] = ref.split('/');
-        expect(existsSync(join(MODEL_PACKS_DIR, pack!, 'models', `${id!}.glb`)), ref).toBe(true);
-      }
   });
 
   it('copies each pack into its own folder with its texture and license', () => {

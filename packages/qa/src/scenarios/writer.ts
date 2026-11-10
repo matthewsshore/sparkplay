@@ -87,8 +87,10 @@ export function scenarioWriterSystemPrompt(): string {
 }
 
 /** Told to the writer when the build is a sneak peek. */
-export const SNEAK_PEEK_NOTE =
-  'This build is a sneak peek: only scene 0 plays. Winning scene 0 ends the peek and `status` reads "won"; the game never moves to scene 1. Test only what happens in scene 0: no `sceneIndex` above 0, nothing that needs a later level.';
+/** Most game time (seconds) a sneak-peek scenario may spend in `wait` steps. */
+export const PEEK_WAIT_LIMIT = 50;
+
+export const SNEAK_PEEK_NOTE = `This build is a sneak peek: only scene 0 plays, and the peek ends after about 75 seconds of play (then \`status\` reads "peek-over"). Winning scene 0 ends the peek and \`status\` reads "won"; the game never moves to scene 1. Test only what happens in scene 0: no \`sceneIndex\` above 0, nothing that needs a later level, and no scenario that waits more than ${PEEK_WAIT_LIMIT} seconds in total (so don't test a long timer running out).`;
 
 export function scenarioRequestText(
   spec: GameSpec,
@@ -97,6 +99,14 @@ export function scenarioRequestText(
 ): string {
   const peek = options.sneakPeek ? `\n\n${SNEAK_PEEK_NOTE}` : '';
   return `Write scenario tests for this game.${peek}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n<game_facts>\n${gameFacts(manifest)}\n</game_facts>`;
+}
+
+/** Seconds a scenario spends in plain `wait` steps. */
+function waitSeconds(scenario: Scenario): number {
+  return scenario.steps.reduce(
+    (sum, step) => sum + ('do' in step && step.do === 'wait' ? step.seconds : 0),
+    0,
+  );
 }
 
 /** True when a scenario needs a scene after the first (impossible in a sneak peek). */
@@ -167,7 +177,13 @@ export function parseScenarioAnswer(
       errors.push(
         `scenario ${i} ("${result.scenario.name}"): this is a sneak peek, so only scene 0 plays; don't expect a later scene.`,
       );
-    if (unknown.length === 0 && !later) scenarios.push(result.scenario);
+    const waited = waitSeconds(result.scenario);
+    const tooLong = options.sneakPeek === true && waited > PEEK_WAIT_LIMIT;
+    if (tooLong)
+      errors.push(
+        `scenario ${i} ("${result.scenario.name}"): it waits ${waited} seconds, but a sneak peek ends after about 75 seconds; keep waits under ${PEEK_WAIT_LIMIT} seconds in total.`,
+      );
+    if (unknown.length === 0 && !later && !tooLong) scenarios.push(result.scenario);
   });
   return { scenarios, errors };
 }

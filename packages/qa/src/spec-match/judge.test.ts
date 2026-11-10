@@ -86,4 +86,9 @@ describe('the vision judge knows how checkpoints are taken', () => {
     expect(SPEC_MATCH_ROLE).toContain('The camera follows the player');
     expect(SPEC_MATCH_ROLE).toContain('pencil outlines');
   });
+
+  it('tells the judge 3D models come from a fixed library', () => {
+    expect(SPEC_MATCH_ROLE).toMatch(/ready-made models from a fixed library/);
+    expect(SPEC_MATCH_ROLE).toMatch(/a person for a dinosaur/);
+  });
 });

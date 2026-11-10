@@ -195,6 +195,10 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] One launch build (the full game) from the approved Lava Knight sneak peek (passed on attempt 1, $0.46, 2.1 min).
 - [ ] If platformer first attempts keep being "too hard" for the test bot, add spacing guidance for hazards to the agent manual.
 
+- [x] Mini benchmark (10 ideas + 1 redirect, 3D, $7.86): 8/10 passed, redirect correct. Fixed what it showed: no fallback models (a wrong model is worse than a shape), `ui` character slots matched by role, judge told models come from a fixed library, sneak-peek scenarios limited to 50 s of waiting, text limits in Pixel's and the drafter's format, furniture/roof words (`benchmark/results/mini-bench-2026-11-10.md`).
+- [ ] 3D characters look small on a tall phone screen: draw heroes and enemies larger than their boxes, or ask the coder for bigger characters in 3D.
+- [ ] Dress rehearsal: the web app with real Pixel and builder, played end to end; then a supervised test with a kid.
+
 ### UI to the owner's mocks (`docs/design/`)
 
 - [x] Design system: kid (dark) and grown-up (light) tokens, Fredoka + Nunito for grown-ups, shared components (buttons, cards, chips, badges, progress bars, bottom nav, avatars), game thumbnails drawn from the spec.

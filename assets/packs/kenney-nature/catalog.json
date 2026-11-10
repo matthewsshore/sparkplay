@@ -70,7 +70,7 @@
     },
     {
       "id": "mushroom-red",
-      "kinds": ["collectible", "hazard"],
+      "kinds": ["collectible", "hazard", "terrain"],
       "words": ["mushroom", "toadstool"]
     },
     {

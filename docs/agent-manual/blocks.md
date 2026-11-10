@@ -263,6 +263,10 @@ generated assets:
   kind fills in the rest, different for each slot id. Pick colors that make hazards stand out
   from the ground: kids must see at a glance what to avoid.
 - Each entity is drawn at its own `size` (the shape fills it, with a darker outline).
+- **One slot per character, of its real kind.** The player's slot is a `hero` slot, enemies use
+  `enemy`, and so on; `ui` is only for the HUD. Don't build a character out of several pieces
+  (separate ear, nose or tail entities moved by a script): 3D games give each character slot a
+  whole model, and the pieces would float around it.
 - Sneak peeks draw the same shapes as colored pencil outlines on graph paper (sketch art), in
   each slot's own color, so the colors you choose matter there too.
 - The first background layer of a scene is solid; later layers only draw their dots, so they

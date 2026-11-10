@@ -125,7 +125,7 @@ export const FORMAT_EXAMPLE = {
 
 export const SPEC_FORMAT = `The game plan's exact format (anything else is rejected):
 - Every field is wrapped: {"value": <value>, "source": "kid" | "assumed", "locked": false}. core.hero is NOT wrapped: it is an object of wrapped fields (role, and optional name and look).
-- core.hero.role, core.goal, flavor.title, flavor.setting, flavor.artStyle, flavor.music: text.
+- core.hero.role, core.goal, flavor.title, flavor.setting, flavor.artStyle, flavor.music: text. Keep every text short: titles up to 40 characters, other text (descriptions, progression) up to 200, notes up to 300.
 - core.movement: one of ${options(MovementStyleSchema)}.
 - core.controls: one of ${options(ControlSchemeSchema)}.
 - flavor.view: one of ${options(GameLookSchema)} (how the game looks).
