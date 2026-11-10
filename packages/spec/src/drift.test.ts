@@ -20,6 +20,16 @@ describe('specChanges', () => {
     expect(specDrift(launch, launch)).toBe(0);
   });
 
+  it('ignores the order fields are written in', () => {
+    const reordered = edit((s) => {
+      const win = s.core.win.value as Record<string, unknown>;
+      s.core.win.value = Object.fromEntries(
+        Object.entries(win).reverse(),
+      ) as typeof s.core.win.value;
+    });
+    expect(specChanges(launch, reordered)).toEqual([]);
+  });
+
   it('treats tweaks as minor', () => {
     const s = edit((s) => {
       s.core.hero.look = kid('green with big wings');

@@ -19,6 +19,10 @@ export const CLASSIFIER_ROLE = `You help Sparkplay, where kids aged 5-12 make ga
 
 Answer with one \`\`\`json block holding exactly one of these objects:
 - {"patch": [...], "summary": "..."}: a JSON Patch (RFC 6902) against the current spec that makes the change, and one short sentence saying what changes. Spec fields are wrapped as {"value": ..., "source": "kid", "locked": false}; a new field needs the whole wrapper (e.g. {"op": "add", "path": "/flavor/enemies", "value": {"value": [{"name": "owl", "behavior": "patrol"}], "source": "kid", "locked": false}}), an existing one only needs its value changed (e.g. {"op": "replace", "path": "/flavor/music/value", "value": "spooky"}). Change only what the kid asked for. Write the change honestly even if it touches a locked field: whether it is allowed is decided afterwards.
+  Where a change goes:
+  - New things (a new enemy, collectible, hazard or power-up) go in their flavor lists, never in notes.
+  - A change to how the hero moves (fly instead of jump), the goal, the controls, or how you win or lose goes in that core field, honestly, even though it is locked.
+  - Only tweaks to how things feel, with no field of their own (jump higher, run faster, more coins, a bigger hero), go in a note: {"op": "add", "path": "/notes/-", "value": {"value": "The cat jumps higher.", "source": "kid", "locked": false}}. Every note is wrapped like that, never a plain string. Never reword the hero's role or the goal just to describe such a tweak.
 - {"newGame": true, "summary": "..."}: the request is a different game that the spec can't describe as a change (e.g. "make it a racing game").
 - {"flag": "..."}: the request isn't OK for a kids' game: real people's names or likenesses, well-known franchise characters or worlds, personal information (real names, addresses, schools), chat with other players, or anything scary, violent or mean beyond cartoon level. Say why in a few words. When unsure, flag.`;
 
@@ -47,6 +51,21 @@ type Parsed =
   | { kind: 'new-game'; summary: string }
   | { kind: 'flag'; reason: string };
 
+/**
+ * Notes added as plain strings get the field wrapper they need (a common slip that would
+ * otherwise reject a perfectly good small change).
+ */
+export function wrapPlainNotes(patch: unknown): unknown {
+  if (!Array.isArray(patch)) return patch;
+  return patch.map((op: unknown) => {
+    const o = op as { op?: unknown; path?: unknown; value?: unknown };
+    const toNotes = typeof o.path === 'string' && /^\/notes\/(-|\d+)$/.test(o.path);
+    if (toNotes && (o.op === 'add' || o.op === 'replace') && typeof o.value === 'string')
+      return { ...o, value: { value: o.value, source: 'kid', locked: false } };
+    return op;
+  });
+}
+
 function parseClassifierAnswer(text: string): { parsed?: Parsed; errors: string[] } {
   const block = /```json\s*\n([\s\S]*?)```/.exec(text);
   if (!block) return { errors: ['Answer with one ```json block.'] };
@@ -61,7 +80,7 @@ function parseClassifierAnswer(text: string): { parsed?: Parsed; errors: string[
   const summary = typeof o.summary === 'string' ? o.summary : '';
   if (o.newGame === true) return { parsed: { kind: 'new-game', summary }, errors: [] };
   if ('patch' in o) {
-    const { patch, errors } = validatePatch(o.patch);
+    const { patch, errors } = validatePatch(wrapPlainNotes(o.patch));
     return patch ? { parsed: { kind: 'patch', patch, summary }, errors: [] } : { errors };
   }
   return { errors: ['The object needs "patch", "newGame" or "flag".'] };

@@ -28,6 +28,25 @@ describe('classifyEditRequest', () => {
     expect(result.drift).toBeGreaterThan(0);
   });
 
+  it('a feel tweak written as a plain-string note is still a small change', async () => {
+    const result = await classifyEditRequest({
+      launch,
+      request: 'add more stars',
+      model: answer({
+        patch: [{ op: 'add', path: '/notes/-', value: 'Lots more stars in every level.' }],
+        summary: 'More stars.',
+      }),
+    });
+    expect(result.category).toBe('minor');
+    expect(result.proposed?.notes.at(-1)).toEqual(kid('Lots more stars in every level.'));
+  });
+
+  it('tells the model to put feel tweaks in notes, never in core fields', () => {
+    expect(CLASSIFIER_ROLE).toMatch(/Never reword the hero's role or the goal/);
+    expect(CLASSIFIER_ROLE).toMatch(/how the hero moves .* goes in that core field/);
+    expect(CLASSIFIER_ROLE).toMatch(/"path": "\/notes\/-"/);
+  });
+
   it('a new enemy is an extension', async () => {
     const result = await classifyEditRequest({
       launch,

@@ -45,7 +45,16 @@ export const DRIFT_WEIGHTS = {
 
 const TOTAL_WEIGHT = Object.values(DRIFT_WEIGHTS).reduce((a, b) => a + b, 0);
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** JSON with object keys sorted, so the same value written in another key order compares equal. */
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_key, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : value,
+  );
+const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const show = (v: unknown) =>
   v === undefined ? '(none)' : typeof v === 'string' ? v : JSON.stringify(v);
 const names = (list: readonly { name: string }[] | undefined) =>
