@@ -149,6 +149,24 @@ describe('sneak peeks', () => {
     expect(parseScenarioAnswer(answer(list), manifest).errors).toEqual([]);
   });
 
+  it('rejects sneak-peek scenarios that wait longer than a peek lasts', () => {
+    const longTimer = {
+      name: 'running out the 90 second timer loses the game',
+      steps: [
+        { do: 'wait', seconds: 90 },
+        { expect: 'status', op: '==', value: 'lost' },
+      ],
+    };
+    const peek = parseScenarioAnswer(answer([...handWritten, longTimer]), manifest, {
+      sneakPeek: true,
+    });
+    expect(peek.errors).toEqual([
+      expect.stringMatching(/^scenario 3 .*waits 90 seconds, but a sneak peek ends after about 75/),
+    ]);
+    expect(parseScenarioAnswer(answer([...handWritten, longTimer]), manifest).errors).toEqual([]);
+    expect(scenarioRequestText(spec, manifest, { sneakPeek: true })).toContain('75 seconds');
+  });
+
   it('sends the later-scene error back to the writer', async () => {
     const model = fakeModel([answer([...handWritten, nextLevel]), answer(handWritten)]);
     const result = await writeScenarios({

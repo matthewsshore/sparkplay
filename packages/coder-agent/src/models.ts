@@ -33,24 +33,18 @@ export interface ModelCatalog {
 export interface ModelLibrary {
   /** Packs in search order. */
   packs: { id: string; catalog: ModelCatalog }[];
-  /** Fallbacks (`pack/model`) in order when nothing matches a slot by name. */
-  defaults: Partial<Record<ModelKind, string[]>>;
 }
 
 /** A picked model: `pack/model`. */
 export type ModelRef = `${string}/${string}`;
 
 export function loadLibrary(dir: string = MODEL_PACKS_DIR): ModelLibrary {
-  const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as {
-    packs: string[];
-    defaults: ModelLibrary['defaults'];
-  };
+  const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as { packs: string[] };
   return {
     packs: index.packs.map((id) => ({
       id,
       catalog: JSON.parse(readFileSync(join(dir, id, 'catalog.json'), 'utf8')) as ModelCatalog,
     })),
-    defaults: index.defaults,
   };
 }
 
@@ -82,14 +76,31 @@ export function pickModels(
   );
   const isCharacter = (ref: string) =>
     all.find((m) => m.ref === ref)?.model.kinds.includes('hero') ?? false;
+  const usersOf = (slot: string) =>
+    Object.entries(manifest.entities).filter(([, e]) => e.asset === slot);
+  /**
+   * The kind a slot is matched as: its own kind, except that a `ui` slot drawing the player
+   * counts as the hero, and one drawing something that chases or patrols as an enemy (coders
+   * sometimes file characters under `ui`).
+   */
+  const kindOf = (slot: string, kind: string): ModelKind | undefined => {
+    if ((MODEL_KINDS as readonly string[]).includes(kind)) return kind as ModelKind;
+    if (kind !== 'ui') return undefined;
+    const users = usersOf(slot);
+    if (users.some(([id]) => id === manifest.player)) return 'hero';
+    const moves = users.some(([, e]) =>
+      e.behaviors.some((b) => b.type === 'chase' || b.type === 'patrol'),
+    );
+    return moves ? 'enemy' : undefined;
+  };
   // The hero first, so enemies get different characters.
   const slots = Object.entries(manifest.assets)
-    .filter((e): e is [string, (typeof e)[1] & { kind: ModelKind }] =>
-      (MODEL_KINDS as readonly string[]).includes(e[1].kind),
-    )
-    .sort(([, a], [, b]) => Number(b.kind === 'hero') - Number(a.kind === 'hero'));
-  for (const [slot, def] of slots) {
-    const users = Object.entries(manifest.entities).filter(([, e]) => e.asset === slot);
+    .map(([slot, def]) => ({ slot, kind: kindOf(slot, def.kind) }))
+    .filter((e): e is { slot: string; kind: ModelKind } => e.kind !== undefined)
+    .sort((a, b) => Number(b.kind === 'hero') - Number(a.kind === 'hero'));
+  for (const { slot, kind } of slots) {
+    const def = { kind };
+    const users = usersOf(slot);
     const words = new Set([slot, ...users.map(([id]) => id)].flatMap(wordsOf));
     let best: ModelRef | undefined;
     let bestScore = 0;
@@ -113,10 +124,9 @@ export function pickModels(
       const platform: ModelRef = 'kenney-platformer-3d/platform';
       if (oneWay && all.some((m) => m.ref === platform)) pick = platform;
     }
-    pick ??= (library.defaults[def.kind] ?? []).find(
-      (ref) => all.some((m) => m.ref === ref) && !(isCharacter(ref) && usedCharacters.has(ref)),
-    ) as ModelRef | undefined;
-    if (!pick) continue; // Keeps its placeholder shape.
+    // No good match: the slot keeps its placeholder shape. A wrong model (a person for a
+    // dinosaur) is worse than a colored shape, and the coder can't change the platform's pick.
+    if (!pick) continue;
     picks[slot] = pick;
     usedPacks.add(pick.split('/')[0]!);
     if (isCharacter(pick)) usedCharacters.add(pick);

@@ -116,12 +116,25 @@
     {
       "id": "brick",
       "kinds": ["terrain"],
-      "words": ["brick", "stone", "rock"]
+      "words": ["brick", "stone", "rock", "roof", "rooftop", "chimney", "building", "house", "city"]
     },
     {
       "id": "crate",
       "kinds": ["terrain"],
-      "words": ["crate", "wood", "box"]
+      "words": [
+        "crate",
+        "wood",
+        "box",
+        "table",
+        "chair",
+        "cupboard",
+        "shelf",
+        "desk",
+        "furniture",
+        "counter",
+        "bookshelf",
+        "dresser"
+      ]
     },
     {
       "id": "platform",
