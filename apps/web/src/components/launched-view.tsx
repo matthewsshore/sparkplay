@@ -47,138 +47,156 @@ export function LaunchedView(props: LaunchedViewProps) {
   const [current, previous] = versions;
   return (
     <KidShell nav="games">
-      <div className="relative">
-        <GameThumb info={props.thumb} className="h-[210px] rounded-none" />
-        <Link
-          href="/games"
-          aria-label="Back to games"
-          className="absolute left-3 top-4 flex size-11 items-center justify-center rounded-xl bg-deep/80 text-ink"
-        >
-          <Icon name="back" className="size-6" />
-        </Link>
-      </div>
-      <div className="flex flex-col gap-4 px-4 pb-6 pt-5">
-        <div>
-          <h1 className="font-display text-[26px] font-bold">{game.title}</h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            Launched {props.launchedOn} · Version {current?.number ?? 1}
-          </p>
+      {/* On computers: the game and Play on the left, changes and versions on the right. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-10 lg:pb-10 lg:pt-10">
+        <div className="lg:sticky lg:top-10">
+          <div className="relative">
+            <GameThumb
+              info={props.thumb}
+              className="h-[210px] rounded-none lg:h-[340px] lg:rounded-card"
+            />
+            <Link
+              href="/games"
+              aria-label="Back to games"
+              className="absolute left-3 top-4 flex size-11 items-center justify-center rounded-xl bg-deep/80 text-ink"
+            >
+              <Icon name="back" className="size-6" />
+            </Link>
+          </div>
+          <div className="flex flex-col gap-4 px-4 pt-5 lg:px-0 lg:pt-6">
+            <div>
+              <h1 className="font-display text-[26px] font-bold lg:text-[38px]">{game.title}</h1>
+              <p className="mt-1 text-[13px] text-ink-muted">
+                Launched {props.launchedOn} · Version {current?.number ?? 1}
+              </p>
+            </div>
+            <ErrorNote error={props.error} />
+            <KidButton href={`/play/${game.id}/game`} icon="play" label="Play" size="large" wide />
+          </div>
         </div>
-        <ErrorNote error={props.error} />
-        <KidButton href={`/play/${game.id}/game`} icon="play" label="Play" size="large" wide />
-
-        <section
-          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4"
-          data-testid="tweak-card"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-[17px] font-bold">Tweak your game</h2>
-            <span className="text-xs font-semibold text-sky-soft">
-              {props.editsLeft} of {props.editsLimit} edits left
-            </span>
-          </div>
-          {props.editsLeft > 0 ? (
-            <>
-              <form action={editChatAction} className="relative flex gap-2">
-                <input type="hidden" name="gameId" value={game.id} />
-                <VoiceButton inputId="change" />
-                <label htmlFor="change" className="sr-only">
-                  What should Pixel change?
-                </label>
-                <input
-                  id="change"
-                  name="message"
-                  required
-                  maxLength={500}
-                  autoComplete="off"
-                  placeholder="What should Pixel change?"
-                  className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-night px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
-                />
-                <button
-                  type="submit"
-                  aria-label="Ask Pixel"
-                  className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-spark text-on-spark"
-                >
-                  <Icon name="send" className="size-6" />
-                </button>
-              </form>
-              <div className="flex flex-wrap gap-2" data-testid="suggestions">
-                {props.suggestions.map((s) => (
-                  <form key={s} action={editChatAction}>
-                    <input type="hidden" name="gameId" value={game.id} />
-                    <input type="hidden" name="message" value={s} />
-                    <button
-                      type="submit"
-                      className="flex min-h-target-sm items-center rounded-xl bg-chip px-3 text-sm font-medium text-chip-ink hover:brightness-110"
-                    >
-                      {s}
-                    </button>
-                  </form>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-ink-muted">
-              You&apos;ve used every change for this game. Start a new one to keep creating!
-            </p>
-          )}
-          <p className="flex items-start gap-2 border-t border-line pt-3 text-[13px] text-ink-muted">
-            <Icon name="lock" className="mt-0.5 size-4 shrink-0" />
-            Locked at launch: {props.locked}.
-          </p>
-        </section>
-
-        {current && (
-          <div
-            className="flex items-center justify-between gap-3 px-1"
-            data-testid="current-version"
+        <div className="flex flex-col gap-4 px-4 pb-6 pt-4 lg:px-0 lg:pt-0">
+          <section
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4"
+            data-testid="tweak-card"
           >
-            <span className="text-[15px]">
-              Version {current.number} · {current.label}
-            </span>
-            {previous && (
-              <form action={restoreAction}>
-                <input type="hidden" name="gameId" value={game.id} />
-                <input type="hidden" name="versionId" value={previous.id} />
-                <KidButton type="submit" icon="undo" label="Undo" variant="outline" size="small" />
-              </form>
-            )}
-          </div>
-        )}
-
-        {versions.length > 1 && (
-          <details
-            className="rounded-card border border-line bg-surface p-4"
-            data-testid="versions"
-          >
-            <summary className="cursor-pointer font-semibold">All versions</summary>
-            <ol className="mt-3 flex flex-col gap-2">
-              {versions.map((v, i) => (
-                <li key={v.id} className="flex min-h-target-sm items-center justify-between gap-3">
-                  <span className="text-sm">
-                    <strong>Version {v.number}</strong> · {v.label}
-                  </span>
-                  {i === 0 ? (
-                    <span className="rounded-md bg-mint-bg px-2 py-0.5 text-[11px] font-semibold uppercase text-mint">
-                      Playing
-                    </span>
-                  ) : (
-                    <form action={restoreAction}>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[17px] font-bold">Tweak your game</h2>
+              <span className="text-xs font-semibold text-sky-soft">
+                {props.editsLeft} of {props.editsLimit} edits left
+              </span>
+            </div>
+            {props.editsLeft > 0 ? (
+              <>
+                <form action={editChatAction} className="relative flex gap-2">
+                  <input type="hidden" name="gameId" value={game.id} />
+                  <VoiceButton inputId="change" />
+                  <label htmlFor="change" className="sr-only">
+                    What should Pixel change?
+                  </label>
+                  <input
+                    id="change"
+                    name="message"
+                    required
+                    maxLength={500}
+                    autoComplete="off"
+                    placeholder="What should Pixel change?"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-night px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Ask Pixel"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-spark text-on-spark"
+                  >
+                    <Icon name="send" className="size-6" />
+                  </button>
+                </form>
+                <div className="flex flex-wrap gap-2" data-testid="suggestions">
+                  {props.suggestions.map((s) => (
+                    <form key={s} action={editChatAction}>
                       <input type="hidden" name="gameId" value={game.id} />
-                      <input type="hidden" name="versionId" value={v.id} />
+                      <input type="hidden" name="message" value={s} />
                       <button
                         type="submit"
-                        className="min-h-target-sm rounded-xl px-3 text-sm font-semibold text-sky-soft hover:bg-chip"
+                        className="flex min-h-target-sm items-center rounded-xl bg-chip px-3 text-sm font-medium text-chip-ink hover:brightness-110"
                       >
-                        Go back to this one
+                        {s}
                       </button>
                     </form>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </details>
-        )}
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                You&apos;ve used every change for this game. Start a new one to keep creating!
+              </p>
+            )}
+            <p className="flex items-start gap-2 border-t border-line pt-3 text-[13px] text-ink-muted">
+              <Icon name="lock" className="mt-0.5 size-4 shrink-0" />
+              Locked at launch: {props.locked}.
+            </p>
+          </section>
+
+          {current && (
+            <div
+              className="flex items-center justify-between gap-3 px-1"
+              data-testid="current-version"
+            >
+              <span className="text-[15px]">
+                Version {current.number} · {current.label}
+              </span>
+              {previous && (
+                <form action={restoreAction}>
+                  <input type="hidden" name="gameId" value={game.id} />
+                  <input type="hidden" name="versionId" value={previous.id} />
+                  <KidButton
+                    type="submit"
+                    icon="undo"
+                    label="Undo"
+                    variant="outline"
+                    size="small"
+                  />
+                </form>
+              )}
+            </div>
+          )}
+
+          {versions.length > 1 && (
+            <details
+              className="rounded-card border border-line bg-surface p-4"
+              data-testid="versions"
+            >
+              <summary className="cursor-pointer font-semibold">All versions</summary>
+              <ol className="mt-3 flex flex-col gap-2">
+                {versions.map((v, i) => (
+                  <li
+                    key={v.id}
+                    className="flex min-h-target-sm items-center justify-between gap-3"
+                  >
+                    <span className="text-sm">
+                      <strong>Version {v.number}</strong> · {v.label}
+                    </span>
+                    {i === 0 ? (
+                      <span className="rounded-md bg-mint-bg px-2 py-0.5 text-[11px] font-semibold uppercase text-mint">
+                        Playing
+                      </span>
+                    ) : (
+                      <form action={restoreAction}>
+                        <input type="hidden" name="gameId" value={game.id} />
+                        <input type="hidden" name="versionId" value={v.id} />
+                        <button
+                          type="submit"
+                          className="min-h-target-sm rounded-xl px-3 text-sm font-semibold text-sky-soft hover:bg-chip"
+                        >
+                          Go back to this one
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </div>
       </div>
     </KidShell>
   );
@@ -208,7 +226,7 @@ const CATEGORY = {
 export function TweakView(props: TweakViewProps) {
   const { game, messages, pending, newGame, activeBuild } = props;
   return (
-    <KidShell>
+    <KidShell width="narrow">
       <TopBar
         back={`/play/${game.id}`}
         backLabel="Back to the game"
@@ -227,7 +245,7 @@ export function TweakView(props: TweakViewProps) {
             >
               {m.from === 'pixel' && <PixelAvatar size="sm" />}
               <span
-                className={`px-3.5 py-2.5 text-[15px] leading-relaxed ${
+                className={`px-3.5 py-2.5 text-[15px] leading-relaxed lg:text-[17px] ${
                   m.from === 'pixel'
                     ? 'rounded-[14px] rounded-bl-[4px] bg-surface-raised'
                     : 'rounded-[14px] rounded-br-[4px] bg-sky text-on-sky'

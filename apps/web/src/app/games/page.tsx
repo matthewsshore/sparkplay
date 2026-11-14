@@ -45,12 +45,12 @@ export default async function GamesPage({
 
   return (
     <KidShell nav="games">
-      <header className="flex items-center justify-between px-5 pb-2 pt-7">
+      <header className="flex items-center justify-between px-5 pb-2 pt-7 lg:px-0 lg:pt-12">
         <div className="flex flex-col gap-1">
           <p className="font-display text-[13px] font-bold tracking-[0.12em] text-ink-muted">
             SPARKPLAY
           </p>
-          <h1 className="font-display text-[26px] font-bold leading-tight">
+          <h1 className="font-display text-[26px] font-bold leading-tight lg:text-[40px]">
             Welcome back, {kid.name}
           </h1>
         </div>
@@ -59,52 +59,62 @@ export default async function GamesPage({
         </Link>
       </header>
 
-      <div className="mx-5 mt-2 flex flex-col gap-1.5" data-testid="launch-allowance">
-        <div className="flex justify-between text-[13px] font-medium text-ink-muted">
-          <span>Launches this month</span>
-          <span className="font-semibold text-ink">
-            {allowance.left} of {allowance.limit} left
-          </span>
+      <div className="lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center lg:gap-6">
+        <div
+          className="mx-5 mt-2 flex flex-col gap-1.5 lg:order-2 lg:mx-0 lg:mt-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-5"
+          data-testid="launch-allowance"
+        >
+          <div className="flex justify-between text-[13px] font-medium text-ink-muted">
+            <span>Launches this month</span>
+            <span className="font-semibold text-ink">
+              {allowance.left} of {allowance.limit} left
+            </span>
+          </div>
+          <ProgressBar
+            value={allowance.left}
+            max={allowance.limit}
+            label="Launches left this month"
+          />
         </div>
-        <ProgressBar
-          value={allowance.left}
-          max={allowance.limit}
-          label="Launches left this month"
-        />
+
+        <form action={createGameAction} className="mx-5 mt-4 lg:order-1 lg:mx-0 lg:mt-0">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3.5 rounded-[18px] bg-spark p-[18px] text-left text-on-spark transition hover:brightness-105 active:scale-[0.99] lg:p-6"
+          >
+            <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-deep text-spark">
+              <Icon name="plus" className="size-7" />
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="font-display text-[21px] font-bold lg:text-[26px]">
+                Create a game
+              </span>
+              <span className="text-sm font-medium lg:text-base">Tell Pixel your idea</span>
+            </span>
+          </button>
+        </form>
       </div>
 
-      <div className="mx-5 mt-4">
+      <div className="mx-5 mt-4 lg:mx-0">
         <ErrorNote error={error} />
       </div>
 
-      <form action={createGameAction} className="mx-5 mt-4">
-        <button
-          type="submit"
-          className="flex w-full items-center gap-3.5 rounded-[18px] bg-spark p-[18px] text-left text-on-spark transition hover:brightness-105 active:scale-[0.99]"
-        >
-          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-deep text-spark">
-            <Icon name="plus" className="size-7" />
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <span className="font-display text-[21px] font-bold">Create a game</span>
-            <span className="text-sm font-medium">Tell Pixel your idea</span>
-          </span>
-        </button>
-      </form>
-
-      <div className="mx-5 mb-3 mt-6 flex items-baseline justify-between">
-        <h2 className="font-display text-xl font-bold">Your games</h2>
+      <div className="mx-5 mb-3 mt-6 flex items-baseline justify-between lg:mx-0 lg:mb-4 lg:mt-10">
+        <h2 className="font-display text-xl font-bold lg:text-2xl">Your games</h2>
         <p className="text-[13px] font-medium text-ink-muted">
           {games.length} {games.length === 1 ? 'game' : 'games'}
         </p>
       </div>
 
       {games.length === 0 ? (
-        <p className="mx-5 rounded-card border border-dashed border-line p-6 text-center text-ink-muted">
+        <p className="mx-5 rounded-card border border-dashed border-line p-6 text-center text-ink-muted lg:mx-0 lg:p-12 lg:text-lg">
           No games yet. Make your first one with Pixel!
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 px-5 pb-6" data-testid="game-list">
+        <ul
+          className="grid grid-cols-2 gap-3 px-5 pb-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5 lg:px-0 lg:pb-12"
+          data-testid="game-list"
+        >
           {games.map((game) => (
             <li key={game.id}>
               <Link
