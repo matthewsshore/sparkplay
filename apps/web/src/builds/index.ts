@@ -15,7 +15,6 @@ import { localBundleStore, type BundleStore } from './store';
 
 export type BuilderChoice = { name: 'fake' | 'real'; reason: string };
 
-
 export function chooseBuilder(
   env: Record<string, string | undefined> = process.env,
 ): BuilderChoice {
