@@ -26,7 +26,16 @@ const kid = (value: unknown) => ({ value, source: 'kid', locked: false });
 describe('Pixel conversation', () => {
   it('greets in a tone that fits the age', () => {
     expect(startConversation(6).messages[0]!.text).toMatch(/Who should be the hero\?/);
-    expect(startConversation(12).messages[0]!.text).toMatch(/what's the idea\?/);
+    expect(startConversation(12).messages[0]!.text).toMatch(/What's the idea\?/);
+  });
+
+  it("hints at games that build well, and that big games can't be copied", () => {
+    expect(startConversation(6).messages[0]!.text).toMatch(/animals/);
+    expect(startConversation(9).messages[0]!.text).toMatch(/can't copy games like Minecraft/);
+    expect(startConversation(12).messages[0]!.text).toMatch(/new game in that style/);
+    for (const age of [6, 9])
+      for (const choice of startConversation(age).messages[0]!.choices ?? [])
+        expect(choice.length).toBeLessThanOrEqual(40);
   });
 
   it('applies the spec patch, tracks readiness and keeps the transcript', async () => {

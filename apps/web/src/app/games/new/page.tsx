@@ -10,9 +10,9 @@ export const dynamic = 'force-dynamic';
 
 /** Starter ideas a kid can tap instead of typing (each starts a game with Pixel). */
 const STARTERS = [
-  { idea: 'a dragon that flies and collects stars', label: 'Flying dragon' },
+  { idea: 'a parrot that flies and collects stars', label: 'Flying parrot' },
   { idea: 'a bunny that jumps over rocks', label: 'Jumping bunny' },
-  { idea: 'a robot running through a city', label: 'Running robot' },
+  { idea: 'an astronaut on the moon collecting crystals', label: 'Moon astronaut' },
   { idea: 'a cat in a garden dodging broccoli', label: 'Garden cat' },
 ];
 

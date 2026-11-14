@@ -75,16 +75,25 @@ export interface TurnResult {
 
 export const EMPTY_DRAFT: GameSpecDraft = { specVersion: 1, core: {}, flavor: {}, notes: [] };
 
+/**
+ * Pixel's first message, by age. Besides saying hello it hints at what the builders do best
+ * (animal heroes, jumping, running and flying, collecting and dodging), so kids start from
+ * ideas that build well and get real 3D characters, and (for older kids) that copies of big
+ * games aren't possible but a new game in that style is.
+ */
 export const GREETINGS = {
-  little: "Hi! I'm Pixel! Let's make a game together! Who should be the hero?",
-  middle: "Hi, I'm Pixel! I help kids make their own games. What kind of game do you want to make?",
-  older: "Hey, I'm Pixel. Tell me about the game you want to make: what's the idea?",
+  little:
+    "Hi! I'm Pixel! Let's make a game together! I'm great at games with animals, like a cat that jumps or a bunny that dodges spikes. Who should be the hero?",
+  middle:
+    "Hi, I'm Pixel! I help kids make their own games. I'm best at jumping, running and flying games: an animal, an astronaut or a little alien hero collecting coins or stars and dodging dangers. I can't copy games like Minecraft, but I can make a brand-new one! What do you want to make?",
+  older:
+    "Hey, I'm Pixel. Tell me about the game you want to make. I'm best at platform, runner, flying and top-down games: a hero (an animal, an astronaut, a little alien) collecting things and dodging dangers. I can't copy big games like Minecraft or Mario, but a new game in that style works. What's the idea?",
 } as const;
 
-/** Tap-to-answer choices for the greeting (none for the oldest kids). */
+/** Tap-to-answer choices for the greeting: ideas that build well (none for the oldest kids). */
 export const GREETING_CHOICES = {
-  little: ['A dragon', 'A cat', 'A robot'],
-  middle: ['A flying game', 'A jumping game', 'A racing game'],
+  little: ['A cat', 'A bunny', 'A penguin'],
+  middle: ['A ninja cat on rooftops', 'An astronaut on the moon', 'A bunny dodging bombs'],
   older: [],
 } as const;
 

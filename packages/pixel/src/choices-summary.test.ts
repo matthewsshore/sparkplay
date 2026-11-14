@@ -12,7 +12,7 @@ const assumed = <T>(value: T) => ({ value, source: 'assumed' as const, locked: f
 
 describe('tap-to-answer choices', () => {
   it('the greeting offers choices to younger kids only', () => {
-    expect(startConversation(6).messages[0]!.choices).toEqual(['A dragon', 'A cat', 'A robot']);
+    expect(startConversation(6).messages[0]!.choices).toEqual(['A cat', 'A bunny', 'A penguin']);
     expect(startConversation(9).messages[0]!.choices).toHaveLength(3);
     expect(startConversation(12).messages[0]!.choices).toBeUndefined();
   });

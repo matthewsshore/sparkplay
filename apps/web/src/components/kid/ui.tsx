@@ -114,12 +114,15 @@ export function TopBar({
   title,
   subtitle,
   leading,
+  trailing,
 }: {
   back: string;
   backLabel?: string;
   title?: string;
   subtitle?: string;
   leading?: ReactNode;
+  /** At the right end, e.g. the "Pixel talks" switch. */
+  trailing?: ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-bar px-4 pb-3 pt-5">
@@ -137,6 +140,7 @@ export function TopBar({
           {subtitle && <span className="text-xs font-medium text-ink-muted">{subtitle}</span>}
         </div>
       )}
+      {trailing}
     </header>
   );
 }

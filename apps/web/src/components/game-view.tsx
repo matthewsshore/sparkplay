@@ -25,6 +25,7 @@ import { KidButton } from './kid-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
+import { AutoSpeak, TalkToggle } from './pixel-voice';
 import { VoiceButton } from './voice-button';
 
 export interface GameViewProps {
@@ -85,7 +86,9 @@ function Planning(props: GameViewProps) {
         title="Pixel"
         subtitle={game.title === 'My new game' ? 'Game designer' : game.title}
         leading={<PixelAvatar />}
+        trailing={<TalkToggle />}
       />
+      <AutoSpeak text={last?.from === 'pixel' ? last.text : ''} />
       {/* On computers: the chat on the left, the game plan beside it. */}
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <section
@@ -234,6 +237,9 @@ function Ready(props: GameViewProps) {
           <PixelAvatar />
           <p className="rounded-[14px] rounded-bl-[4px] bg-surface-raised px-3.5 py-2.5 text-[15px]">
             I have enough to build a sneak peek. Here&apos;s the plan:
+            <AutoSpeak
+              text={`I have enough to build a sneak peek. Here's the plan for ${game.title}. ${plan.kidIdeas.join('. ')}.`}
+            />
             <span className="block">
               <ReadAloud
                 text={`I have enough to build a sneak peek. Here's the plan for ${game.title}. ${plan.kidIdeas.join('. ')}.`}
