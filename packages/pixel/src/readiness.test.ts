@@ -36,8 +36,38 @@ describe('checkReadiness', () => {
       'core.controls',
       'core.win',
       'core.lose',
+      'flavor.camera',
     ]);
     expect(r.missing[2]!.question).toMatch(/fly, jump/);
+    expect(r.missing[6]!.question).toMatch(/behind the hero.*from the side.*from above/);
+  });
+
+  it('asks where the game is seen from, and checks the movement fits', () => {
+    const noCamera = checkReadiness(draft((d) => delete d.flavor.camera));
+    expect(noCamera.ready).toBe(false);
+    expect(noCamera.missing.map((m) => m.field)).toEqual(['flavor.camera']);
+    const behind = checkReadiness(draft((d) => (d.flavor.camera = kid('behind' as const))));
+    expect(behind.unbuildable).toEqual([
+      "Seen behind the hero, the hero can't use flying movement (try top-down, tap-to-move).",
+    ]);
+    const flat = checkReadiness(
+      draft((d) => {
+        d.flavor.camera = kid('behind' as const);
+        d.core.movement = kid('top-down' as const);
+        d.core.controls = kid('drag' as const);
+        d.flavor.view = kid('2d' as const);
+      }),
+    );
+    expect(flat.unbuildable).toEqual(['Behind the hero needs the 3D look (flavor.view 3d).']);
+    const above = checkReadiness(
+      draft((d) => {
+        d.flavor.camera = kid('above' as const);
+        d.core.movement = kid('top-down' as const);
+        d.core.controls = kid('drag' as const);
+        d.flavor.view = kid('2d' as const);
+      }),
+    );
+    expect(above.ready).toBe(true);
   });
 
   it('finds contradictions', () => {

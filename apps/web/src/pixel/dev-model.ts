@@ -10,6 +10,7 @@
  * It also redirects a few obviously violent words, to show the safety path.
  */
 import type { TextModel } from '@sparkplay/pixel';
+import { cameraFor } from '@sparkplay/spec';
 
 const kid = (value: unknown) => ({ value, source: 'kid', locked: false });
 const assumed = (value: unknown) => ({ value, source: 'assumed', locked: false });
@@ -103,6 +104,7 @@ export function devPixelModel(): TextModel {
                 : ['A bunny', 'A robot', 'A cat'],
             patch: [
               { op: 'add', path: '/core/movement', value: kid(movement) },
+              { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
             ],
             safety: 'ok',
@@ -122,6 +124,7 @@ export function devPixelModel(): TextModel {
               { op: 'add', path: '/core/hero', value: { role: kid(role) } },
               { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
               { op: 'add', path: '/core/movement', value: assumed(movement) },
+              { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
             ],
             safety: 'ok',
@@ -153,6 +156,7 @@ export function devPixelModel(): TextModel {
             choices: ['Stars', 'Coins', 'Gems'],
             patch: [
               { op: 'add', path: '/core/movement', value: kid(movement) },
+              { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
               { op: 'add', path: '/core/goal', value: assumed('explore and collect things') },
             ],

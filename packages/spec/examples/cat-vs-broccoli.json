@@ -7,25 +7,61 @@
         "source": "kid",
         "locked": false
       },
-      "name": { "value": "Whiskers", "source": "kid", "locked": false }
+      "name": {
+        "value": "Whiskers",
+        "source": "kid",
+        "locked": false
+      }
     },
     "goal": {
       "value": "run around the kitchen and stay away from the broccoli until time runs out",
       "source": "assumed",
       "locked": false
     },
-    "movement": { "value": "top-down", "source": "assumed", "locked": false },
-    "controls": { "value": "drag", "source": "assumed", "locked": false },
-    "win": { "value": { "type": "survive", "seconds": 60 }, "source": "assumed", "locked": false },
+    "movement": {
+      "value": "top-down",
+      "source": "assumed",
+      "locked": false
+    },
+    "controls": {
+      "value": "drag",
+      "source": "assumed",
+      "locked": false
+    },
+    "win": {
+      "value": {
+        "type": "survive",
+        "seconds": 60
+      },
+      "source": "assumed",
+      "locked": false
+    },
     "lose": {
-      "value": { "type": "lives", "lives": 3, "loseLifeOn": ["broccoli"] },
+      "value": {
+        "type": "lives",
+        "lives": 3,
+        "loseLifeOn": ["broccoli"]
+      },
       "source": "assumed",
       "locked": false
     }
   },
   "flavor": {
-    "title": { "value": "Cat vs. Broccoli", "source": "kid", "locked": false },
-    "setting": { "value": "a big messy kitchen", "source": "kid", "locked": false },
+    "camera": {
+      "value": "behind",
+      "source": "kid",
+      "locked": false
+    },
+    "title": {
+      "value": "Cat vs. Broccoli",
+      "source": "kid",
+      "locked": false
+    },
+    "setting": {
+      "value": "a big messy kitchen",
+      "source": "kid",
+      "locked": false
+    },
     "enemies": {
       "value": [
         {
@@ -38,18 +74,36 @@
       "locked": false
     },
     "collectibles": {
-      "value": [{ "name": "fish snack", "points": 5 }],
+      "value": [
+        {
+          "name": "fish snack",
+          "points": 5
+        }
+      ],
       "source": "assumed",
       "locked": false
     },
     "powerUps": {
-      "value": [{ "name": "catnip", "effect": "speed" }],
+      "value": [
+        {
+          "name": "catnip",
+          "effect": "speed"
+        }
+      ],
       "source": "kid",
       "locked": false
     },
-    "music": { "value": "silly and fast", "source": "assumed", "locked": false }
+    "music": {
+      "value": "silly and fast",
+      "source": "assumed",
+      "locked": false
+    }
   },
   "notes": [
-    { "value": "the broccoli say 'eat me!' in a funny voice", "source": "kid", "locked": false }
+    {
+      "value": "the broccoli say 'eat me!' in a funny voice",
+      "source": "kid",
+      "locked": false
+    }
   ]
 }

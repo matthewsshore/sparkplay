@@ -180,6 +180,15 @@ export function attachModels(
  */
 export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined): GameManifest {
   const view = spec?.flavor.view?.value;
-  if (!view || manifest.display?.view === view) return manifest;
-  return { ...manifest, display: { ...manifest.display, view } };
+  // A walk-around game the kid wants seen from above; behind the hero is the 3D default.
+  const camera = spec?.flavor.camera?.value === 'above' ? 'above' : undefined;
+  if (
+    (!view || manifest.display?.view === view) &&
+    (!camera || manifest.display?.camera === camera)
+  )
+    return manifest;
+  return {
+    ...manifest,
+    display: { ...manifest.display, ...(view && { view }), ...(camera && { camera }) },
+  };
 }

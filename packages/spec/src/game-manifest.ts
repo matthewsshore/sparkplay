@@ -510,12 +510,20 @@ export type Hook = z.infer<typeof HookSchema>;
 export const GAME_VIEWS = GAME_LOOKS;
 export type GameView = (typeof GAME_VIEWS)[number];
 
+/**
+ * Where a 3D walk-around game (top-down or tap-to-move hero) is seen from: `behind` the hero
+ * (the default) or from `above`, like a board. Side-on games ignore it.
+ */
+export const GAME_CAMERAS_3D = ['behind', 'above'] as const;
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
   backgroundColor: ColorSchema.optional(),
   /** `2d` (default): drawn flat. `3d`: drawn as a 3D scene with the same rules and physics. */
   view: z.enum(GAME_VIEWS).optional(),
+  /** 3D walk-around games: `behind` the hero (default) or from `above`. */
+  camera: z.enum(GAME_CAMERAS_3D).optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

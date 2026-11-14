@@ -34,6 +34,13 @@
             "2d",
             "3d"
           ]
+        },
+        "camera": {
+          "type": "string",
+          "enum": [
+            "behind",
+            "above"
+          ]
         }
       },
       "additionalProperties": false
