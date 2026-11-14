@@ -6,6 +6,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/fredoka';
 import '@fontsource-variable/nunito';
 import './globals.css';
+import { AppErrors } from '@/components/app-errors';
 
 export const metadata: Metadata = {
   title: 'Sparkplay',
@@ -21,7 +22,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <AppErrors />
+        {children}
+      </body>
     </html>
   );
 }

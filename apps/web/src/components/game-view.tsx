@@ -191,7 +191,7 @@ function Planning(props: GameViewProps) {
             className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3 lg:rounded-t-2xl lg:border-x lg:px-5"
           >
             <input type="hidden" name="gameId" value={game.id} />
-            <VoiceButton inputId="message" />
+            <VoiceButton inputId="message" gameId={game.id} />
             <label htmlFor="message" className="sr-only">
               Type your idea
             </label>
@@ -365,6 +365,8 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
             key={props.replay ?? 0}
             bundleKey={props.peekKey}
             title={`${game.title} sneak peek`}
+            gameId={game.id}
+            context="sneak-peek"
           />
         </div>
         <section className="mt-auto flex flex-col gap-3 rounded-t-[22px] border-t border-line bg-surface px-5 pb-6 pt-5 lg:mt-0 lg:w-[380px] lg:shrink-0 lg:rounded-card lg:border">
