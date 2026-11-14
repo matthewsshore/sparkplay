@@ -3,8 +3,8 @@
  * `SPARKPLAY_DB_DIR`, default `.data/db`). Migrations from `drizzle/` run on open. A hosted
  * Postgres replaces this once the provider is chosen.
  */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -25,6 +25,8 @@ export const MIGRATIONS_DIR = join(APP_DIR, 'drizzle');
 
 /** Opens a database and applies migrations. No `dataDir` means in memory. */
 export async function openDb(dataDir?: string): Promise<Db> {
+  // PGlite makes its own folder but not the ones above it (a fresh checkout has no `.data`).
+  if (dataDir) mkdirSync(dirname(dataDir), { recursive: true });
   const client = dataDir ? new PGlite(dataDir) : new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_DIR });

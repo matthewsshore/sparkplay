@@ -3,6 +3,7 @@
  * (`SPARKPLAY_PIXEL=real`) and a key is set, like the builder.
  */
 import type { EditClassifier, TextModel } from '@sparkplay/pixel';
+import { MISSING_KEY } from '@/missing-key';
 import { singleton } from '@/singleton';
 import { devEditClassifier } from './dev-classifier';
 import { devPixelModel } from './dev-model';
@@ -23,6 +24,8 @@ export function choosePixelModel(
 export function getPixelModel(): Promise<TextModel> {
   return singleton('pixel-model', async () => {
     const choice = choosePixelModel();
+    if (process.env.SPARKPLAY_PIXEL === 'real' && choice.name !== 'real')
+      throw new Error(MISSING_KEY('SPARKPLAY_PIXEL', 'Pixel'));
     console.log(`[pixel] using the ${choice.name} model: ${choice.reason}`);
     if (choice.name === 'dev') return devPixelModel();
     const { AnthropicModelClient, costOf } = await import(
@@ -61,6 +64,8 @@ export function measured(model: TextModel): { model: TextModel; cost: () => numb
  * with `system` (the live instructions from the workbench) or the instructions in code.
  */
 export async function getEditClassifier(system?: string): Promise<EditClassifier> {
+  if (process.env.SPARKPLAY_PIXEL === 'real' && choosePixelModel().name !== 'real')
+    throw new Error(MISSING_KEY('SPARKPLAY_PIXEL', 'Pixel'));
   if (choosePixelModel().name === 'dev') return devEditClassifier();
   const [{ classifyEditRequest }, { AnthropicModelClient, trackCost }] = await Promise.all([
     import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),

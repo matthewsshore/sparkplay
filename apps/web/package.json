@@ -5,7 +5,7 @@
   "description": "Sparkplay web app: kid app (Pixel chat, builds, play), parent area and admin view.",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @sparkplay/spec --filter @sparkplay/pixel build && NEXT_TELEMETRY_DISABLED=1 next dev",
+    "dev": "pnpm --filter \"@sparkplay/pixel...\" build && NEXT_TELEMETRY_DISABLED=1 next dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc -p tsconfig.json --noEmit",

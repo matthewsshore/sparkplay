@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { eq, getTableName } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
@@ -189,6 +190,19 @@ describe('database', () => {
       expect(readdirSync(out).sort()).toEqual(before);
     } finally {
       rmSync(out, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe('opening a database on disk', () => {
+  it('works on a fresh checkout, where the folders above it do not exist yet', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'spark-db-'));
+    try {
+      const fresh = await openDb(join(root, '.data', 'db'));
+      expect(await fresh.select().from(schema.parents)).toEqual([]);
+      await (fresh.$client as { close(): Promise<void> }).close();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);
 });
