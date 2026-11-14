@@ -9,10 +9,12 @@ import type { Builder } from './builder';
 import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
 import { BuildRunner } from './runner';
+import { MISSING_KEY } from '@/missing-key';
 import { singleton } from '@/singleton';
 import { localBundleStore, type BundleStore } from './store';
 
 export type BuilderChoice = { name: 'fake' | 'real'; reason: string };
+
 
 export function chooseBuilder(
   env: Record<string, string | undefined> = process.env,
@@ -57,6 +59,10 @@ export function buildConcurrency(env: Record<string, string | undefined> = proce
 export function getBuildRunner(): Promise<BuildRunner> {
   return singleton('build-runner', async () => {
     const choice = chooseBuilder();
+    // Asking for real builds without a key is a setup mistake: say so instead of quietly
+    // building the 2D sample games.
+    if (process.env.SPARKPLAY_BUILDER === 'real' && choice.name !== 'real')
+      throw new Error(MISSING_KEY('SPARKPLAY_BUILDER', 'builds'));
     console.log(`[builds] using the ${choice.name} builder: ${choice.reason}`);
     const runner = new BuildRunner({
       db: await getDb(),

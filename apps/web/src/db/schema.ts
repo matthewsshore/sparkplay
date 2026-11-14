@@ -193,6 +193,26 @@ export const safetyEvents = pgTable(
 );
 
 /**
+ * What happened while kids used the app, for reviewing tests and fixing problems: game runs
+ * starting and ending (score, level, seconds), errors inside games and in the app, and voice
+ * input (what the speech recognizer heard, cleaned of personal information like chat). Never
+ * personal information.
+ */
+export const activityEvents = pgTable(
+  'activity_events',
+  {
+    id: id(),
+    kidId: uuid('kid_id').references(() => kids.id, { onDelete: 'cascade' }),
+    gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
+    /** play-start, play-end, game-error, app-error or voice (`ACTIVITY_KINDS`). */
+    kind: text('kind').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index('activity_events_created_idx').on(t.createdAt)],
+);
+
+/**
  * Versions of an agent's prompt, edited in the admin prompt workbench. At most one version per
  * agent is active; with none active, the agent uses the prompt in code.
  */

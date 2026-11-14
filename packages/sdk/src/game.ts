@@ -8,6 +8,7 @@ import type { GameView } from './phaser/start.js';
 import { FixedStepLoop } from './runtime/loop.js';
 import { ErrorReporter, type GameInfo } from './error-report.js';
 import { RestartGate } from './hud/restart-gate.js';
+import { PlayReporter } from './play-report.js';
 import { installLockdown, type LockdownTarget } from './lockdown.js';
 import { GameSession } from './session.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
@@ -114,6 +115,12 @@ export function createGame(options: GameOptions): SparkGame {
   // Play again keeps a seed given to createGame (QA); otherwise each game gets a fresh one.
   const nextSeed = () => (options.seed === undefined ? randomSeed() : resolved.seed);
   const restartGate = new RestartGate();
+  // How play goes (starts, wins, losses), for the host page; only when the game is in a frame.
+  const plays =
+    inFrame &&
+    new PlayReporter(resolved.manifest.scenes.length, (event) =>
+      window.parent.postMessage({ type: 'sparkplay:play', ...event }, '*'),
+    );
   const input = new InputMapper();
   let testInput: TestInput | undefined;
   let reportedGeneration = session.generation;
@@ -135,6 +142,11 @@ export function createGame(options: GameOptions): SparkGame {
       reporter.report(error, 'loop', infoOf());
     }
     reportPeekEnd();
+    if (plays)
+      plays.update(world.status, session.generation, () => {
+        const state = world.getState();
+        return { ...state, time: world.time, sceneIndex: world.sceneIndex };
+      });
     if (restartGate.update(world.status === 'playing', sample.actions.includes('primary'))) {
       session.restart(nextSeed());
       peekReported = false;

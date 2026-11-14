@@ -50,6 +50,13 @@
       "when": 1793659808226,
       "tag": "0006_allowances",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794675441506,
+      "tag": "0007_activity_events",
+      "breakpoints": true
     }
   ]
 }

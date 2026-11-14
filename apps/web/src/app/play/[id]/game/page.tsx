@@ -26,7 +26,13 @@ export default async function GameScreen({ params }: { params: Promise<{ id: str
       </Link>
       {/* On computers the (tall) game sits framed in the middle of the screen. */}
       <div className="flex flex-1 flex-col lg:aspect-[3/4] lg:h-[calc(100dvh-48px)] lg:flex-none lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:shadow-2xl">
-        <GameFrame bundleKey={current.version.bundleKey} title={game.title} fill />
+        <GameFrame
+          bundleKey={current.version.bundleKey}
+          title={game.title}
+          fill
+          gameId={game.id}
+          context="game"
+        />
       </div>
     </main>
   );
