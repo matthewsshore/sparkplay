@@ -299,8 +299,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   color is the sky.
 - A 3D game's asset pack can give heroes, enemies, collectibles, hazards and terrain a `.glb`
   model. Models of things that move turn toward where they're heading, and characters play
-  their walk, run, jump and fall animations by themselves. Backgrounds and `ui` slots can't
-  use models. 2D games can't use models at all.
+  their walk, run, jump and fall animations by themselves. Hero and enemy models are drawn
+  1.5 times their box (items 1.35, hazards 1.25) with their feet on the box's bottom, so they
+  read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
+  shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
+  models at all.
 - 3D sneak peeks are pencil outlines on graph paper, like 2D ones, and never use models.
 - Sounds, music and sparkle bursts work the same as in 2D (`sfx` and `music` slots, the same
   events); in 3D the sparkles fly out as small glowing bits.
