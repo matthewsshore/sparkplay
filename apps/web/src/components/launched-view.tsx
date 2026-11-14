@@ -21,6 +21,7 @@ import { KidButton } from './kid-button';
 import { FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
+import { AutoSpeak, TalkToggle } from './pixel-voice';
 import { VoiceButton } from './voice-button';
 
 export interface VersionRow {
@@ -232,7 +233,9 @@ export function TweakView(props: TweakViewProps) {
         backLabel="Back to the game"
         title={`Tweaking ${game.title}`}
         subtitle={`${props.editsLeft} of ${props.editsLimit} edits left`}
+        trailing={<TalkToggle />}
       />
+      <AutoSpeak text={messages.at(-1)?.from === 'pixel' ? messages.at(-1)!.text : ''} />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <ErrorNote error={props.error} />
         <ScrollToLatest count={messages.length} />

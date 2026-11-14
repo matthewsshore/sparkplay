@@ -6,6 +6,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon } from './icon';
+import { hush, speak } from './pixel-voice';
 
 const noSubscribe = () => () => {};
 
@@ -28,18 +29,13 @@ export function ReadAloud({ text }: { text: string }) {
   if (!supported) return null;
 
   const toggle = () => {
-    const synth = window.speechSynthesis;
-    synth.cancel();
     if (speaking) {
+      hush();
       setSpeaking(false);
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
     setSpeaking(true);
-    synth.speak(utterance);
+    speak(text, () => setSpeaking(false));
   };
 
   return (

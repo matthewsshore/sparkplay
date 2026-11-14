@@ -12,6 +12,7 @@ import { prepare, transcribe, voiceInstalled } from '@/voice/recognizer';
 import { canRecord, MicError, startRecording, type Recording } from '@/voice/recorder';
 import { cleanTranscript, isSilent, joinText } from '@/voice/transcript';
 import { Icon } from './icon';
+import { hush } from './pixel-voice';
 
 export function VoiceButton(props: {
   /** The text box the words go into. */
@@ -73,6 +74,7 @@ export function VoiceButton(props: {
 
   const begin = async () => {
     setNotice(null);
+    hush(); // Pixel stops talking so the microphone hears only the kid.
     try {
       recording.current = await startRecording();
     } catch (error) {
