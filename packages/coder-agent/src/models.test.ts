@@ -169,4 +169,20 @@ describe('3D model picks', () => {
     expect(drawn.display).toMatchObject({ view: '3d', backgroundColor: '#1e3a2f' });
     expect(withSpecView(manifest, undefined)).toBe(manifest);
   });
+
+  it('sets the from-above camera when the kid wants to see the game from above', () => {
+    const manifest = reference('cat-vs-broccoli');
+    const spec = (camera: string) =>
+      ({
+        flavor: {
+          view: { value: '3d', source: 'kid', locked: false },
+          camera: { value: camera, source: 'kid', locked: false },
+        },
+      }) as unknown as Parameters<typeof withSpecView>[1];
+    expect(withSpecView(manifest, spec('above')).display).toMatchObject({
+      view: '3d',
+      camera: 'above',
+    });
+    expect(withSpecView(manifest, spec('behind')).display?.camera).toBeUndefined();
+  });
 });

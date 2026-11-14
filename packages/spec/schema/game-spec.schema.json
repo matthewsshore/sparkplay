@@ -445,6 +445,35 @@
           ],
           "additionalProperties": false
         },
+        "camera": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "behind",
+                "side",
+                "above"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "kid",
+                "assumed"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "source",
+            "locked"
+          ],
+          "additionalProperties": false
+        },
         "title": {
           "type": "object",
           "properties": {

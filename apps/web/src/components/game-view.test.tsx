@@ -47,7 +47,7 @@ const render = (props: Partial<GameViewProps>) =>
 describe('GameView', () => {
   it('planning: the game plan card, the chat, tap-to-answer choices and a message box', () => {
     const html = render({});
-    expect(html).toContain('1 of 5 must-haves');
+    expect(html).toContain('1 of 6 must-haves');
     expect(html).toContain('Hero: dragon');
     expect(html).toContain('How you win: ?');
     expect(html).toContain('Extra: rainbow sneezes');

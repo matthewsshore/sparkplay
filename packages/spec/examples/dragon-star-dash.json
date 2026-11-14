@@ -7,45 +7,98 @@
         "source": "kid",
         "locked": true
       },
-      "name": { "value": "Ember", "source": "assumed", "locked": false },
-      "look": { "value": "small and purple with tiny wings", "source": "kid", "locked": false }
+      "name": {
+        "value": "Ember",
+        "source": "assumed",
+        "locked": false
+      },
+      "look": {
+        "value": "small and purple with tiny wings",
+        "source": "kid",
+        "locked": false
+      }
     },
     "goal": {
       "value": "fly around the sky and collect stars while dodging storm clouds",
       "source": "kid",
       "locked": true
     },
-    "movement": { "value": "flying", "source": "kid", "locked": true },
-    "controls": { "value": "tap", "source": "assumed", "locked": true },
+    "movement": {
+      "value": "flying",
+      "source": "kid",
+      "locked": true
+    },
+    "controls": {
+      "value": "tap",
+      "source": "assumed",
+      "locked": true
+    },
     "win": {
-      "value": { "type": "collect", "target": "star", "count": 50 },
+      "value": {
+        "type": "collect",
+        "target": "star",
+        "count": 50
+      },
       "source": "kid",
       "locked": true
     },
     "lose": {
-      "value": { "type": "lives", "lives": 3, "loseLifeOn": ["storm cloud"] },
+      "value": {
+        "type": "lives",
+        "lives": 3,
+        "loseLifeOn": ["storm cloud"]
+      },
       "source": "kid",
       "locked": true
     }
   },
   "flavor": {
-    "title": { "value": "Dragon Star Dash", "source": "kid", "locked": false },
+    "camera": {
+      "value": "side",
+      "source": "kid",
+      "locked": false
+    },
+    "title": {
+      "value": "Dragon Star Dash",
+      "source": "kid",
+      "locked": false
+    },
     "setting": {
       "value": "a starry night sky above sleepy hills",
       "source": "assumed",
       "locked": false
     },
-    "artStyle": { "value": "bright cartoon", "source": "assumed", "locked": false },
-    "music": { "value": "dreamy and bouncy", "source": "assumed", "locked": false },
-    "difficulty": { "value": "easy", "source": "assumed", "locked": false },
+    "artStyle": {
+      "value": "bright cartoon",
+      "source": "assumed",
+      "locked": false
+    },
+    "music": {
+      "value": "dreamy and bouncy",
+      "source": "assumed",
+      "locked": false
+    },
+    "difficulty": {
+      "value": "easy",
+      "source": "assumed",
+      "locked": false
+    },
     "collectibles": {
-      "value": [{ "name": "star", "points": 1 }],
+      "value": [
+        {
+          "name": "star",
+          "points": 1
+        }
+      ],
       "source": "kid",
       "locked": false
     },
     "hazards": {
       "value": [
-        { "name": "storm cloud", "description": "drifts across the sky and zaps on touch" }
+        {
+          "name": "storm cloud",
+          "description": "drifts across the sky and zaps on touch"
+        }
       ],
       "source": "kid",
       "locked": false

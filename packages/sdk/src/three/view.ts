@@ -86,6 +86,8 @@ const CHASE_ANGLE = THREE.MathUtils.degToRad(38);
 const CHASE_DISTANCE = 0.78;
 /** How far ahead of the hero the camera looks, as a share of the screen height. */
 const CHASE_LOOK_AHEAD = 0.3;
+/** With `display.camera: "above"`: how steeply the board is seen (radians from the floor). */
+const ABOVE_ANGLE = THREE.MathUtils.degToRad(64);
 /** The sky beyond a walk-around game's walls, by floor style. */
 const SKY_BY_FLOOR: Partial<Record<FloorStyle, string>> = {
   metal: '#0b1030',
@@ -127,6 +129,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     (MOVEMENT_BEHAVIORS as readonly string[]).includes(b.type),
   )?.type;
   const ground = playerMovement === 'top-down' || playerMovement === 'tap-to-move';
+  /** A walk-around game seen from above like a board, not from behind the hero. */
+  const above = ground && manifest.display?.camera === 'above';
 
   const container = document.createElement('div');
   container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
@@ -536,7 +540,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     // Camera: centered on the world camera's view, a little above, looking slightly down.
     const cx = (world.camera.x + width / 2) * UNIT;
     const cy = -(world.camera.y + height / 2) * UNIT;
-    if (ground) {
+    if (above) {
+      // From above and in front, looking down at the middle of the view.
+      const cz = -cy;
+      camera.position.set(
+        cx,
+        distance * Math.sin(ABOVE_ANGLE),
+        cz + distance * Math.cos(ABOVE_ANGLE),
+      );
+      camera.lookAt(cx, 0, cz);
+      sun.position.set(cx - 6, 20, cz + 8);
+      sun.target.position.set(cx, 0, cz);
+    } else if (ground) {
       // Behind the hero, low and close, looking ahead (see CHASE_ANGLE). Without a hero,
       // behind the middle of the view.
       const hero = world.player;

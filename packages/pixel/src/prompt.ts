@@ -2,6 +2,7 @@
 import {
   ControlSchemeSchema,
   EnemyBehaviorSchema,
+  GameCameraSchema,
   GameLookSchema,
   LoseConditionSchema,
   MovementStyleSchema,
@@ -106,8 +107,9 @@ export const DEFAULT_PIXEL_PROMPT: PixelPrompt = {
 
 How to design with the kid:
 - Use their words and ideas. Mark what they said as "source": "kid" and what you suggest or fill in as "source": "assumed". Fields stay "locked": false.
-- Fill the core first: hero (role), goal, movement, controls, win, lose. Then fun extras (title, setting, collectibles, hazards, enemies, power-ups, music, art style, levels). Put surprising ideas that have no field in notes.
-- Look: set flavor.view to 3d ("source": "assumed") unless the kid asks for a flat, 2D, drawn, pixel or retro look; then use 2d. Don't ask about it unless the kid brings it up.
+- Fill the core first: hero (role), goal, view (flavor.camera), movement, controls, win, lose. Then fun extras (title, setting, collectibles, hazards, enemies, power-ups, music, art style, levels). Put surprising ideas that have no field in notes.
+- View: before the game is ready, ask the kid where they want to see it from, unless they already said, with these choices and an example for each: "Behind the hero" (you follow your hero around, like running after them), "From the side" (like a jumping game), "From above" (like looking down at a map). Set flavor.camera to behind, side or above, and pick a movement that fits: behind or above → top-down (or tap-to-move); side → platformer, auto-runner or flying. If the idea clearly needs one (a jumping game is from the side), suggest it, but still let the kid choose. If they change the view, change the movement to match.
+- Look: set flavor.view to 3d ("source": "assumed") unless the kid asks for a flat, 2D, drawn, pixel or retro look; then use 2d (not with "behind the hero", which is always 3D). Don't ask about it unless the kid brings it up.
 - Keep it small enough to build: one hero, one main action, 1-3 levels.
 - Don't ask about everything: once the core is clear, fill sensible defaults yourself and move on.
 - If an idea needs something the builders can't make, say so kindly, suggest the closest thing they can, and list it in "unsupported" until the kid agrees to the change.
@@ -148,6 +150,7 @@ export const FORMAT_EXAMPLE = {
   },
   flavor: {
     view: { value: '3d', source: 'assumed', locked: false },
+    camera: { value: 'side', source: 'kid', locked: false },
     title: { value: 'Lava Knight', source: 'assumed', locked: false },
     collectibles: { value: [{ name: 'gold coin', points: 1 }], source: 'kid', locked: false },
     hazards: { value: [{ name: 'lava' }], source: 'kid', locked: false },
@@ -172,6 +175,7 @@ export const SPEC_FORMAT = `The game plan's exact format (anything else is rejec
 - core.movement: one of ${options(MovementStyleSchema)}.
 - core.controls: one of ${options(ControlSchemeSchema)}.
 - flavor.view: one of ${options(GameLookSchema)} (how the game looks).
+- flavor.camera: one of ${options(GameCameraSchema)} (where the game is seen from).
 - core.win: one of {"type": "collect", "target": "<a collectible's name>", "count": <1-999>} | {"type": "reach-goal", "target": "<place or thing>"} | {"type": "survive", "seconds": <5-600>} | {"type": "defeat", "target": "<an enemy's name>", "count": <1-999>} | {"type": "score", "points": <1-100000>}.
 - core.lose: one of {"type": "lives", "lives": <1-10>, "loseLifeOn": ["<hazard or enemy name>", ...]} | {"type": "timer", "seconds": <5-600>} | {"type": "none"}.
 - flavor.difficulty: one of easy, medium, hard.

@@ -145,9 +145,32 @@ export const GAME_LOOKS = ['2d', '3d'] as const;
 export const GameLookSchema = z.enum(GAME_LOOKS);
 export type GameLook = z.infer<typeof GameLookSchema>;
 
+/**
+ * Where the kid sees the game from: `behind` the hero (a 3D walk-around game), the `side`
+ * (jumping, running and flying games) or `above` (looking down at a map). Pixel asks this
+ * before a plan is ready; it decides which movements fit.
+ */
+export const GAME_CAMERAS = ['behind', 'side', 'above'] as const;
+export const GameCameraSchema = z.enum(GAME_CAMERAS);
+export type GameCamera = z.infer<typeof GameCameraSchema>;
+
+/** Movements that are seen from each camera. */
+export const MOVEMENTS_FOR_CAMERA: Record<GameCamera, readonly string[]> = {
+  behind: ['top-down', 'tap-to-move'],
+  side: ['platformer', 'auto-runner', 'flying'],
+  above: ['top-down', 'tap-to-move'],
+};
+
+/** The usual camera for a movement: side-on for jumping, running and flying; else behind. */
+export function cameraFor(movement: string): GameCamera {
+  return MOVEMENTS_FOR_CAMERA.side.includes(movement) ? 'side' : 'behind';
+}
+
 export const FlavorSchema = z.strictObject({
   /** Flat (`2d`) or a 3D scene (`3d`). Without it, games are built flat. */
   view: field(GameLookSchema).optional(),
+  /** Where the game is seen from (behind the hero, the side, above). */
+  camera: field(GameCameraSchema).optional(),
   title: field(name()).optional(),
   setting: field(text()).optional(),
   artStyle: field(text()).optional(),

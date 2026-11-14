@@ -309,6 +309,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   flagstones; `sand`, `beach`; `wood`, `kitchen-floor`, `cabin` → planks; `ice`, `snow`;
   `water`, `pond`; anything else → tiles), drawn in the layer's color. So name the floor
   after what it is, and give it a color that fits.
+- `display.camera: "above"` shows a walk-around game from above instead, like a board seen at
+  an angle (`"behind"` is the default). The platform sets it from the Game Spec's
+  `flavor.camera` (where the kid wants to see the game from: `behind`, `side` or `above`), so
+  you may leave it out. A `side` game uses platformer, auto-runner or flying movement; `behind`
+  and `above` games use top-down or tap-to-move.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
   consoles, barrels) that the hero walks around. Keep paths between them wide.

@@ -1,12 +1,17 @@
 /**
  * Pixel's readiness check ("I have what I need"), run after every turn. Deterministic:
  *
- * 1. every core field is filled;
+ * 1. every core field is filled, and the kid has said where the game is seen from (camera);
  * 2. no contradictions (a win target that isn't in the game, nothing that costs a life, ...);
  * 3. buildable with the SDK's blocks (controls that work with the movement, and nothing Pixel
  *    itself marked as unsupported).
  */
-import { missingCoreFields, type GameSpecDraft } from '@sparkplay/spec';
+import {
+  MOVEMENTS_FOR_CAMERA,
+  missingCoreFields,
+  type GameCamera,
+  type GameSpecDraft,
+} from '@sparkplay/spec';
 
 export interface Readiness {
   ready: boolean;
@@ -24,6 +29,15 @@ const QUESTIONS: Record<string, string> = {
   'core.controls': 'How do you control it: tap, swipe, tilt, drag, or buttons?',
   'core.win': 'How do you win?',
   'core.lose': 'How do you lose, or can you never lose?',
+  'flavor.camera':
+    'How should we see your game: from behind the hero (like running after them), from the side (like a jumping game), or from above (like looking down at a map)?',
+};
+
+/** Plain words for each camera, for the kid. */
+export const CAMERA_WORDS: Record<GameCamera, string> = {
+  behind: 'behind the hero',
+  side: 'from the side',
+  above: 'from above',
 };
 
 /** Controls that work with each movement block. */
@@ -44,7 +58,10 @@ export function checkReadiness(
   /** Ideas Pixel flagged as beyond the SDK's blocks and hasn't resolved with the kid. */
   unsupported: readonly string[] = [],
 ): Readiness {
-  const missing = missingCoreFields(draft).map((field) => ({
+  const missing = [
+    ...missingCoreFields(draft),
+    ...(draft.flavor.camera ? [] : ['flavor.camera']),
+  ].map((field) => ({
     field,
     question: QUESTIONS[field] ?? `Tell me about ${field}.`,
   }));
@@ -88,6 +105,13 @@ export function checkReadiness(
     unbuildable.push(
       `"${controls}" controls don't work with ${movement} movement (try ${CONTROLS_FOR[movement]!.join(', ')}).`,
     );
+  const camera = flavor.camera?.value;
+  if (camera && movement && !MOVEMENTS_FOR_CAMERA[camera].includes(movement))
+    unbuildable.push(
+      `Seen ${CAMERA_WORDS[camera]}, the hero can't use ${movement} movement (try ${MOVEMENTS_FOR_CAMERA[camera].join(', ')}).`,
+    );
+  if (camera === 'behind' && flavor.view?.value === '2d')
+    unbuildable.push('Behind the hero needs the 3D look (flavor.view 3d).');
   unbuildable.push(...unsupported.map((u) => `Not possible yet: ${u}`));
 
   return {
@@ -119,6 +143,7 @@ export function assumptions(draft: GameSpecDraft): string[] {
     'Look',
     flavor.view && { ...flavor.view, value: flavor.view.value === '3d' ? '3D' : 'Flat (2D)' },
   );
+  say('Seen', flavor.camera && { ...flavor.camera, value: CAMERA_WORDS[flavor.camera.value] });
   say('Art', flavor.artStyle);
   say('Music', flavor.music);
   say('Difficulty', flavor.difficulty);
@@ -175,7 +200,7 @@ export interface MustHave {
 }
 
 export interface PlanSummary {
-  /** The five things every game needs, in the order the game plan card shows them. */
+  /** The six things every game needs, in the order the game plan card shows them. */
   mustHaves: MustHave[];
   filled: number;
   /** What the kid said, as short sentences ("You play as a dragon"). */
@@ -223,6 +248,7 @@ export function planSummary(draft: GameSpecDraft): PlanSummary {
   const mustHaves: MustHave[] = [
     { label: 'Hero', ...(role && { value: short(role) }) },
     { label: 'Goal', ...(core.goal && { value: short(core.goal.value, 32) }) },
+    { label: 'View', ...(flavor.camera && { value: CAMERA_WORDS[flavor.camera.value] }) },
     { label: 'Controls', ...(controlsText(draft) && { value: controlsText(draft)! }) },
     { label: 'Danger', ...(dangerText(draft) && { value: short(dangerText(draft)!, 32) }) },
     { label: 'How you win', ...(core.win && { value: plain(core.win.value) }) },
@@ -233,6 +259,7 @@ export function planSummary(draft: GameSpecDraft): PlanSummary {
       `You play as ${core.hero.role.value.replace(/^(A|An|The) /, (m) => m.toLowerCase())}`,
     );
   if (core.goal?.source === 'kid') kidIdeas.push(cap(core.goal.value));
+  if (flavor.camera?.source === 'kid') kidIdeas.push(`Seen ${CAMERA_WORDS[flavor.camera.value]}`);
   if (core.controls?.source === 'kid' && controlsText(draft))
     kidIdeas.push(cap(controlsText(draft)!));
   if (core.lose?.source === 'kid' && core.lose.value.type === 'lives')
@@ -253,7 +280,7 @@ export function planSummary(draft: GameSpecDraft): PlanSummary {
     // The ready card shows the few that matter most (the title is shown already; "moves by"
     // is in the controls).
     pixelFilled: assumptions(draft)
-      .filter((a) => !/^(Title|Moves by):/.test(a))
+      .filter((a) => !/^(Title|Moves by|Seen):/.test(a))
       .slice(0, 4),
     extras: draft.notes.map((n) => n.value),
   };
