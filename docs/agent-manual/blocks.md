@@ -40,6 +40,9 @@ standard **actions**; read them with `context.input` (blocks read them too).
 | `down`    | swipe down (one step)     | Down arrow, S  | d-pad down, left stick  |                              |
 | `primary` | held while touching (tap) | Space, Enter   | A / cross               |                              |
 
+- On a computer (no touch screen), the game shows a short hint at the bottom when it starts,
+  naming the keys for the player's movement ("← → move · Space jump"); it fades after 8
+  seconds or the first key press. Don't add your own key instructions.
 - `input.pointer` gives the touch or mouse position for drag and tap-to-move controls. A quick
   tap still shows up for one step, with its position.
 - A press that starts and ends between two game steps still counts for one step.
