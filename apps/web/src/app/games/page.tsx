@@ -4,13 +4,14 @@ import { ErrorNote } from '@/components/form';
 import { GameThumb, thumbInfo } from '@/components/game-thumb';
 import { Icon } from '@/components/icon';
 import { Avatar, KidShell, ProgressBar, StatusBadge } from '@/components/kid/ui';
-import { conversations } from '@/db/schema';
+import { coverUrl } from '@/builds/cover-url';
+import { conversations, versions } from '@/db/schema';
 import { getDb } from '@/db/client';
 import { launchAllowance } from '@/kid/allowances';
 import { listGames } from '@/kid/games';
 import { requireKid } from '@/kid/server';
 import type { GameSpecDraft } from '@sparkplay/spec';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { createGameAction } from './actions';
 
 export const metadata: Metadata = { title: 'My games · Sparkplay' };
@@ -42,6 +43,20 @@ export default async function GamesPage({
     : [];
   const draftOf = (id: string): GameSpecDraft | undefined =>
     drafts.find((d) => d.gameId === id)?.draft ?? undefined;
+  // Launched games show a frame of the game itself (the current version's cover).
+  const launched = games.filter((g) => g.status === 'launched').map((g) => g.id);
+  const playable = launched.length
+    ? await db
+        .select({ gameId: versions.gameId, bundleKey: versions.bundleKey })
+        .from(versions)
+        .where(and(inArray(versions.gameId, launched), ne(versions.kind, 'sneak-peek')))
+        .orderBy(desc(versions.number))
+    : [];
+  const thumbOf = (id: string) => {
+    const key = playable.find((v) => v.gameId === id)?.bundleKey;
+    const image = key ? coverUrl(key) : undefined;
+    return { ...thumbInfo(draftOf(id), id), ...(image && { image }) };
+  };
 
   return (
     <KidShell nav="games">
@@ -121,7 +136,7 @@ export default async function GamesPage({
                 href={game.status === 'launched' ? `/play/${game.id}` : `/games/${game.id}`}
                 className="flex h-full flex-col gap-2 rounded-card border border-line bg-surface p-2 transition hover:border-sky"
               >
-                <GameThumb info={thumbInfo(draftOf(game.id), game.id)} />
+                <GameThumb info={thumbOf(game.id)} />
                 <span className="px-1 text-[15px] font-semibold leading-tight">{game.title}</span>
                 <span className="mx-1 mb-1">
                   <StatusBadge status={game.status} />

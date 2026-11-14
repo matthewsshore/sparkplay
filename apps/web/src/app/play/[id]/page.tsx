@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { planSummary } from '@sparkplay/pixel';
+import { coverUrl } from '@/builds/cover-url';
 import { thumbInfo } from '@/components/game-thumb';
 import { LaunchedView } from '@/components/launched-view';
 import { getDb } from '@/db/client';
@@ -39,12 +40,16 @@ export default async function PlayPage({
     pick('Controls'),
     pick('How you win') && `${pick('How you win')} to win`,
   ].filter((p): p is string => Boolean(p));
+  const cover = coverUrl(current.version.bundleKey);
   const lockedText =
     parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)!}` : (parts[0] ?? '');
   return (
     <LaunchedView
       game={game}
-      thumb={thumbInfo(current.version.spec, game.id)}
+      thumb={{
+        ...thumbInfo(current.version.spec, game.id),
+        ...(cover && { image: cover }),
+      }}
       launchedOn={day.format(launched.version.createdAt)}
       versions={history.map((e) => ({
         id: e.version.id,

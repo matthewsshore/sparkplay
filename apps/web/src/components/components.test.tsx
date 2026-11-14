@@ -118,6 +118,15 @@ describe('GameThumb', () => {
       '#2a2d4f',
     );
   });
+
+  it('shows the real game when there is a cover picture', () => {
+    const html = renderToStaticMarkup(
+      <GameThumb info={{ seed: 'g1', image: '/bundles/a/b/cover.png' }} />,
+    );
+    expect(html).toContain('<img');
+    expect(html).toContain('src="/bundles/a/b/cover.png"');
+    expect(html).not.toContain('<svg');
+  });
 });
 
 describe('grown-up building blocks', () => {

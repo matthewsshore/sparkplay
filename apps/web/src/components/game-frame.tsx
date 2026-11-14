@@ -46,7 +46,8 @@ export function GameFrame({
       <iframe
         id={frameId}
         src={bundleUrl(bundleKey)}
-        title={title}
+        // A name for screen readers, not `title`: a title shows as a tooltip over the game.
+        aria-label={title}
         sandbox="allow-scripts"
         allow="autoplay; fullscreen; gamepad"
         referrerPolicy="no-referrer"
