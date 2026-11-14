@@ -28,6 +28,48 @@ const options = (schema: { options: readonly unknown[] }) => schema.options.join
 const winTypes = WinConditionSchema.options.map((o) => o.shape.type.value).join(', ');
 const loseTypes = LoseConditionSchema.options.map((o) => o.shape.type.value).join(', ');
 
+/**
+ * The characters that get real 3D models (assets/packs). Pixel uses this to gently suggest a
+ * hero that will look great; a test checks every word against the model catalogs.
+ */
+export const MODEL_HERO_WORDS = [
+  'cat',
+  'dog',
+  'bunny',
+  'fox',
+  'penguin',
+  'lion',
+  'tiger',
+  'panda',
+  'monkey',
+  'elephant',
+  'giraffe',
+  'pig',
+  'cow',
+  'chick',
+  'bee',
+  'fish',
+  'crab',
+  'deer',
+  'beaver',
+  'caterpillar',
+  'koala',
+  'parrot',
+  'polar bear',
+  'boy',
+  'girl',
+  'skater',
+  'cyborg',
+  'zombie',
+  'astronaut',
+  'alien',
+  'spaceship',
+  'race car',
+  'rover',
+] as const;
+
+const MODEL_HEROES = `3D games get real characters for these heroes and enemies: ${MODEL_HERO_WORDS.join(', ')}, plus little blob monsters (slime, goblin, frog). Anything else (a dragon, a unicorn, a dinosaur, a knight) shows as a simple colored shape. When a kid picks one of those, you may mention once, kindly, that a close one (a red blob monster for a dragon, a horse-like deer for a unicorn) will look more alive; if they still want theirs, go with it happily.`;
+
 export const CAPABILITIES = `What the builders can make (the game's building blocks):
 - Hero movement: ${options(MovementStyleSchema)} (auto-runner runs on its own and jumps; tap-to-move goes where you tap).
 - Controls: ${options(ControlSchemeSchema)}.
@@ -35,7 +77,8 @@ export const CAPABILITIES = `What the builders can make (the game's building blo
 - Collectibles with points, hazards, enemies that ${options(EnemyBehaviorSchema)}, power-ups (${options(PowerUpEffectSchema)}), 1-20 levels that get harder.
 - Games look 3D (a 3D scene with depth and light; the default) or flat 2D. Gameplay is the same.
 - Single player only. Simple shapes or picked art, sound effects and music.
-Not possible: online play or chat with others, typing names or messages in the game, real photos, building or crafting worlds, very big games.`;
+Not possible: online play or chat with others, typing names or messages in the game, real photos, building or crafting worlds, very big games.
+${MODEL_HEROES}`;
 
 export const SAFETY = `Safety (kids come first):
 - Redirect, don't refuse: steer borderline ideas to a kid-friendly version ("How about the monster is goofy and tickles you instead?"). Use "safety": "redirect".
