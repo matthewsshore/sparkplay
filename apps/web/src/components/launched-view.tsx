@@ -89,7 +89,7 @@ export function LaunchedView(props: LaunchedViewProps) {
               <>
                 <form action={editChatAction} className="relative flex gap-2">
                   <input type="hidden" name="gameId" value={game.id} />
-                  <VoiceButton inputId="change" />
+                  <VoiceButton inputId="change" gameId={game.id} />
                   <label htmlFor="change" className="sr-only">
                     What should Pixel change?
                   </label>
@@ -374,7 +374,7 @@ export function TweakView(props: TweakViewProps) {
           className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3"
         >
           <input type="hidden" name="gameId" value={game.id} />
-          <VoiceButton inputId="change" />
+          <VoiceButton inputId="change" gameId={game.id} />
           <label htmlFor="change" className="sr-only">
             What should Pixel change?
           </label>

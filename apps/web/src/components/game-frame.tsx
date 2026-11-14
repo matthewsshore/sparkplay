@@ -4,6 +4,8 @@
  * The bundle route adds the same sandbox as a header. In production, bundles move to a
  * separate game domain on top of this.
  */
+import { GameActivity } from './game-activity';
+
 /**
  * Where game files are served from. Same server by default; set `SPARKPLAY_GAME_ORIGIN` (e.g.
  * `http://127.0.0.1:3000` while the app runs on `localhost:3000`) to load games from a separate
@@ -21,12 +23,18 @@ export function GameFrame({
   bundleKey,
   title,
   fill = false,
+  gameId,
+  context,
 }: {
   bundleKey: string;
   title: string;
   /** Fill the screen (the full-screen game page) instead of a framed card. */
   fill?: boolean;
+  /** Record how play goes (runs, errors) for this game. */
+  gameId?: string;
+  context?: 'sneak-peek' | 'game';
 }) {
+  const frameId = `game-${bundleKey.replace(/[^a-z0-9]/gi, '-')}`;
   return (
     <div
       className={
@@ -36,6 +44,7 @@ export function GameFrame({
       }
     >
       <iframe
+        id={frameId}
         src={bundleUrl(bundleKey)}
         title={title}
         sandbox="allow-scripts"
@@ -43,6 +52,9 @@ export function GameFrame({
         referrerPolicy="no-referrer"
         className="size-full"
       />
+      {gameId && context && (
+        <GameActivity frameId={frameId} gameId={gameId} context={context} bundleKey={bundleKey} />
+      )}
     </div>
   );
 }

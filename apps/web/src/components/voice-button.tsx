@@ -11,11 +11,14 @@ import { NOTICES, voiceLabels, type VoiceNotice, type VoicePhase } from '@/voice
 import { prepare, transcribe, voiceInstalled } from '@/voice/recognizer';
 import { canRecord, MicError, startRecording, type Recording } from '@/voice/recorder';
 import { cleanTranscript, isSilent, joinText } from '@/voice/transcript';
+import { sendActivity } from '@/activity/client';
 import { Icon } from './icon';
 
 export function VoiceButton(props: {
   /** The text box the words go into. */
   inputId: string;
+  /** The game being talked about, for the activity log. */
+  gameId?: string;
   /** Show the button before the browser check (tests and previews). */
   initiallyAvailable?: boolean;
 }) {
@@ -44,15 +47,29 @@ export function VoiceButton(props: {
     recording.current = null;
     if (!rec) return;
     setState({ phase: 'thinking', download: null });
+    // For the activity log: how long the kid talked, how long the words took, what was heard.
+    const log = (data: Record<string, unknown>) =>
+      sendActivity('voice', { ...data, field: props.inputId }, props.gameId);
+    const started = Date.now();
+    let talked = 0;
     try {
       const samples = await rec.stop();
+      talked = Math.round((samples.length / 16_000) * 10) / 10;
       if (isSilent(samples)) {
         setNotice('silent');
+        log({ result: 'silent', seconds: talked });
         return;
       }
-      const text = cleanTranscript(
-        await transcribe(samples, (download) => setState({ phase: 'thinking', download })),
+      const heard = await transcribe(samples, (download) =>
+        setState({ phase: 'thinking', download }),
       );
+      const text = cleanTranscript(heard);
+      log({
+        result: text ? 'heard' : 'no-words',
+        heard,
+        seconds: talked,
+        waitMs: Date.now() - started,
+      });
       if (!text) {
         setNotice('silent');
         return;
@@ -66,6 +83,7 @@ export function VoiceButton(props: {
     } catch (error) {
       console.warn('Sparkplay voice input failed:', error);
       setNotice('failed');
+      log({ result: 'failed', error: String(error).slice(0, 200), seconds: talked });
     } finally {
       setState({ phase: 'idle' });
     }
@@ -76,7 +94,9 @@ export function VoiceButton(props: {
     try {
       recording.current = await startRecording();
     } catch (error) {
-      setNotice(error instanceof MicError ? error.problem : 'failed');
+      const problem = error instanceof MicError ? error.problem : 'failed';
+      setNotice(problem);
+      sendActivity('voice', { result: `mic-${problem}`, field: props.inputId }, props.gameId);
       return;
     }
     // The model downloads while the kid talks (only the first time; then it's cached).

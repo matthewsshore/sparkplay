@@ -251,6 +251,12 @@ describe('grown-ups and admin', () => {
     await page.goto(`${app.url}/admin`);
     expect(await page.textContent('[data-testid=costs]')).toContain('Sneak peek');
     expect(await page.textContent('[data-testid=family-costs]')).toContain('average across');
+    // The kid-test report: names removed, and the sneak peek's run was recorded.
+    await page.goto(`${app.url}/admin/report`);
+    const report = (await page.textContent('[data-testid=report]')) ?? '';
+    expect(report).toContain('Sparkplay kid-test report');
+    expect(report).toMatch(/runs started/);
+    expect(report).not.toContain('Dee');
     await page.goto(`${app.url}/admin/safety`);
     const safety = await page.textContent('[data-testid=safety-events]');
     expect(safety).toContain('personal-info');
