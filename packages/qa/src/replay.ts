@@ -11,8 +11,10 @@ import { openGame } from './browser-session.js';
 import type { QaContext } from './layers/layer.js';
 import { groupErrors } from './layers/smoke.js';
 import type { QaFailure, QaReport } from './report.js';
+import type { GameManifest } from '@sparkplay/spec';
 import { loadScenarios } from './scenarios/load.js';
 import { runScenario } from './scenarios/run-scenario.js';
+import { withSpawnWaits } from './scenarios/spawn-waits.js';
 
 export interface ReplayFile {
   gameId: string;
@@ -144,7 +146,14 @@ export async function replayReport(
           ? loadScenarios(gameDir).scenarios.find((s) => s.scenario.name === scenarioName)
           : undefined;
         if (scenario) {
-          const rerun = await session.page.evaluate(runScenario, scenario.scenario);
+          const manifestFile = join(gameDir, 'src', 'manifest.json');
+          const manifest = existsSync(manifestFile)
+            ? (JSON.parse(readFileSync(manifestFile, 'utf8')) as GameManifest)
+            : undefined;
+          const rerun = await session.page.evaluate(
+            runScenario,
+            withSpawnWaits(scenario.scenario, manifest),
+          );
           results.push({
             failure: failure.message,
             replayFile,
