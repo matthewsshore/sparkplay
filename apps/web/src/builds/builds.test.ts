@@ -8,7 +8,7 @@ import { openDb, type Db } from '@/db/client';
 import { builds, games, kids, parents } from '@/db/schema';
 import type { Builder, BuildJob, BuildOutput, GameSource } from './builder';
 import { fakeBuilder, pickReferenceGame } from './fake';
-import { chooseBuilder } from './index';
+import { buildConcurrency, chooseBuilder } from './index';
 import { realBuilder, type CoderAgent } from './real';
 import { BuildRunner, listVersions, requestBuild } from './runner';
 import { bundleKey, localBundleStore } from './store';
@@ -456,5 +456,42 @@ describe('real builder (with a fake coder agent)', () => {
     expect((await badBundle.build(job().job)).error).toBe(
       'The production build failed: vite exploded',
     );
+  });
+
+  it('runs two builds side by side, so a second kid does not wait for the first', async () => {
+    const first = await newGame();
+    const second = await newGame();
+    let running = 0;
+    let most = 0;
+    const releases: (() => void)[] = [];
+    const inner = fakeBuilder({ referenceRoot: referenceFixture() });
+    const builder: Builder = {
+      name: 'fake',
+      async build(job) {
+        running++;
+        most = Math.max(most, running);
+        await new Promise<void>((resolve) => releases.push(resolve));
+        running--;
+        return inner.build(job);
+      },
+    };
+    const store = localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-')));
+    const runner = new BuildRunner({ db, builder, store, concurrency: 2 });
+    await requestBuild(db, runner, { gameId: first.id, kind: 'sneak-peek', spec });
+    await requestBuild(db, runner, { gameId: second.id, kind: 'sneak-peek', spec });
+    for (let i = 0; i < 50 && releases.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(releases).toHaveLength(2); // Both started before either finished.
+    for (const release of releases) release();
+    await runner.idle();
+    expect(most).toBe(2);
+  });
+});
+
+describe('build concurrency setting', () => {
+  it('defaults to two builds at once, within 1-4', () => {
+    expect(buildConcurrency({})).toBe(2);
+    expect(buildConcurrency({ SPARKPLAY_BUILD_CONCURRENCY: '1' })).toBe(1);
+    expect(buildConcurrency({ SPARKPLAY_BUILD_CONCURRENCY: '9' })).toBe(4);
+    expect(buildConcurrency({ SPARKPLAY_BUILD_CONCURRENCY: 'lots' })).toBe(2);
   });
 });

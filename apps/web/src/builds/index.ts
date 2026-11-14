@@ -43,6 +43,16 @@ export function getBundleStore(): BundleStore {
   );
 }
 
+/**
+ * How many builds run at once (`SPARKPLAY_BUILD_CONCURRENCY`, 1-4; default 2). One at a time
+ * made the fourth kid in a room wait 20 minutes; two real builds side by side are what the
+ * benchmark runs, and fit a laptop. More needs a bigger machine (each build runs a browser).
+ */
+export function buildConcurrency(env: Record<string, string | undefined> = process.env): number {
+  const n = Number.parseInt(env.SPARKPLAY_BUILD_CONCURRENCY ?? '', 10);
+  return Number.isFinite(n) ? Math.min(4, Math.max(1, n)) : 2;
+}
+
 /** The app's build runner (one per server process); resumes queued builds on start. */
 export function getBuildRunner(): Promise<BuildRunner> {
   return singleton('build-runner', async () => {
@@ -52,6 +62,7 @@ export function getBuildRunner(): Promise<BuildRunner> {
       db: await getDb(),
       builder: createBuilder(choice),
       store: getBundleStore(),
+      concurrency: buildConcurrency(),
     });
     await runner.recover();
     return runner;

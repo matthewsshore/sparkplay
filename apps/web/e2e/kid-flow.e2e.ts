@@ -27,6 +27,16 @@ async function phone(): Promise<{ context: BrowserContext; page: Page; errors: s
   return { context, page, errors };
 }
 
+/** The same, on a laptop-sized screen (computers are the main platform). */
+async function laptop(): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.setDefaultTimeout(20_000);
+  return { context, page, errors };
+}
+
 async function signUpFamily(page: Page, email: string, kid: string, age: string) {
   await page.goto(`${app.url}/parent`);
   await page.fill('input[name=email]', email);
@@ -137,6 +147,55 @@ describe('kid flow', () => {
     await other.page.waitForURL(/\/games$/);
     await owner.context.close();
     await other.context.close();
+  });
+});
+
+describe('on a computer', () => {
+  it('uses the wide layout through the whole flow, and games say which keys to press', async () => {
+    const { context, page, errors } = await laptop();
+    await signUpFamily(page, 'laptop@example.test', 'Eli', '7');
+    await page.goto(app.url);
+    await page.click('button:has-text("Eli")');
+    await page.waitForSelector('text=Welcome back, Eli');
+    // The sidebar replaces the bottom nav.
+    expect(await page.locator('aside nav[aria-label="Main"]').isVisible()).toBe(true);
+    expect(await page.locator('nav.sticky[aria-label="Main"]').isVisible()).toBe(false);
+
+    await page.click('button:has-text("Create a game")');
+    await page.waitForSelector('text=Who should be the hero?');
+    // The game plan sits beside the chat, not above it.
+    const plan = (await page.locator('[data-testid=game-plan]').boundingBox())!;
+    const box = (await page.locator('#message').boundingBox())!;
+    expect(plan.x).toBeGreaterThan(box.x + box.width);
+    await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
+    await page.fill('#message', 'collect stars and dodge clouds');
+    await page.click('button[aria-label="Send"]');
+    await page.waitForSelector('[data-testid=ready]');
+
+    await page.click('button:has-text("Build sneak peek")');
+    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
+    await gameRuns(page);
+    // The sneak peek is big: most of the window's height.
+    const peek = (await page.locator('[data-testid=sneak-peek]').boundingBox())!;
+    expect(peek.height).toBeGreaterThan(700);
+    // No touch screen, so the game shows which key to press.
+    const game = await (
+      await page.waitForSelector('iframe[sandbox="allow-scripts"]')
+    ).contentFrame();
+    expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
+
+    await page.click('button:has-text("Launch full game")');
+    await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
+    await page.click('a:has-text("Play it")');
+    await page.waitForSelector('[data-testid=tweak-card]');
+    // Play on the left, changes on the right.
+    const play = (await page.locator('main a[href$="/game"]').boundingBox())!;
+    const tweak = (await page.locator('[data-testid=tweak-card]').boundingBox())!;
+    expect(tweak.x).toBeGreaterThan(play.x + play.width);
+    await page.click('main a[href$="/game"]');
+    await gameRuns(page);
+    expect(errors).toEqual([]);
+    await context.close();
   });
 });
 
