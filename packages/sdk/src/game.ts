@@ -2,6 +2,7 @@ import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
+import { keyHint, showKeyHint } from './input/key-hint.js';
 import { InputMapper } from './input/mapper.js';
 import type { GameView } from './phaser/start.js';
 import { FixedStepLoop } from './runtime/loop.js';
@@ -210,10 +211,18 @@ export function createGame(options: GameOptions): SparkGame {
           onReady: attachInput,
         }),
       );
+  // On a computer, say which keys to press (touch screens get on-screen buttons). Not in test
+  // builds, so QA's screenshots show only the game.
+  let removeKeyHint: (() => void) | undefined;
+  const hint = keyHint(movement, resolved.manifest.controls);
   started
     .then((v) => {
       if (destroyed) v.destroy();
-      else view = v;
+      else {
+        view = v;
+        if (hint && !touchScreen && !TEST_BUILD && typeof document !== 'undefined')
+          removeKeyHint = showKeyHint(hint);
+      }
     })
     .catch((error: unknown) => reporter.report(error, 'window', infoOf()));
 
@@ -243,6 +252,7 @@ export function createGame(options: GameOptions): SparkGame {
     destroy: () => {
       destroyed = true;
       detachInput?.();
+      removeKeyHint?.();
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onRejection);
       removeTestApi?.();
