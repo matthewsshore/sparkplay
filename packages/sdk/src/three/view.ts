@@ -22,6 +22,14 @@ import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
 import { Sounds } from './sound.js';
 import { groundFillColor } from '../ground-fill.js';
+import {
+  drawFloor,
+  FLOOR_TILE_PX,
+  floorStyle,
+  shade,
+  wallColor,
+  type FloorStyle,
+} from './floor.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 
 export interface ThreeViewOptions {
@@ -67,8 +75,27 @@ export const MODEL_BOOST: Readonly<Record<string, number>> = {
   collectible: 1.35,
   hazard: 1.25,
 };
-/** How steeply top-down games are seen from above (radians from the floor). */
-const GROUND_ANGLE = THREE.MathUtils.degToRad(64);
+/**
+ * Walk-around (top-down and tap-to-move) games are seen from behind the player: a camera low
+ * and close behind the hero, following it and looking ahead across the floor, like most 3D
+ * games. Up still moves away from the camera, so the controls and rules don't change. (Kids
+ * didn't ask for "top-down", and a view from high above made the level look like a box.)
+ */
+const CHASE_ANGLE = THREE.MathUtils.degToRad(38);
+/** How far behind the hero the camera sits, as a share of the stage camera's distance. */
+const CHASE_DISTANCE = 0.78;
+/** How far ahead of the hero the camera looks, as a share of the screen height. */
+const CHASE_LOOK_AHEAD = 0.3;
+/** The sky beyond a walk-around game's walls, by floor style. */
+const SKY_BY_FLOOR: Partial<Record<FloorStyle, string>> = {
+  metal: '#0b1030',
+  grass: '#9fd3ff',
+  stone: '#a9bccf',
+  sand: '#bfe6ff',
+  ice: '#d6eaff',
+  water: '#8fc9ff',
+  wood: '#2a2236',
+};
 
 interface Drawn {
   object: THREE.Object3D;
@@ -140,6 +167,23 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   globalThis.addEventListener('resize', fit);
 
   const scene = new THREE.Scene();
+  // Walk-around games: a soft glowing ring under the hero, so kids can always find themselves.
+  const heroRing = ground
+    ? new THREE.Mesh(
+        new THREE.RingGeometry(0.42, 0.5, 40),
+        new THREE.MeshBasicMaterial({
+          color: '#ffd166',
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        }),
+      )
+    : undefined;
+  if (heroRing) {
+    heroRing.rotation.x = -Math.PI / 2;
+    heroRing.visible = false;
+    scene.add(heroRing);
+  }
   const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
   const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
@@ -296,6 +340,44 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     backdrop.add(fill);
   };
 
+  /** One repeat of the floor pattern every FLOOR_REPEAT world pixels. */
+  const FLOOR_REPEAT = 200;
+  const floorTexture = (style: FloorStyle, color: string, slot: string, sw: number, sh: number) => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = FLOOR_TILE_PX;
+    canvas.height = FLOOR_TILE_PX;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    drawFloor(ctx, style, color, slot);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(sw / FLOOR_REPEAT, sh / FLOOR_REPEAT);
+    texture.anisotropy = 4;
+    return texture;
+  };
+  /** Low walls around the play area, so it reads as a room or a field. */
+  const addWalls = (sw: number, sh: number, color: string) => {
+    const thick = 24;
+    const tall = 56;
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
+    const walls: [number, number, number, number][] = [
+      [sw / 2, -thick / 2, sw + thick * 2, thick],
+      [sw / 2, sh + thick / 2, sw + thick * 2, thick],
+      [-thick / 2, sh / 2, thick, sh],
+      [sw + thick / 2, sh / 2, thick, sh],
+    ];
+    for (const [x, z, w, d] of walls) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w * UNIT, tall * UNIT, d * UNIT), material);
+      wall.position.set(x * UNIT, (tall / 2) * UNIT, z * UNIT);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      backdrop.add(wall);
+    }
+  };
+
   const showBackground = () => {
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
@@ -328,17 +410,26 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       : options.backgroundColor;
     const { width: sw, height: sh } = session.world.sceneSize;
     if (ground) {
-      // The first layer is the floor; around it, a darker version of the same color.
-      scene.background = new THREE.Color(skyColor).multiplyScalar(0.55);
-      scene.fog = null;
+      // The first layer is the floor, tiled in a pattern that fits its name, with low walls
+      // around the play area and a sky that fits the setting.
+      const style = first ? floorStyle(first.slot) : 'tiles';
+      const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
+      scene.background = new THREE.Color(horizon);
+      scene.fog = new THREE.Fog(horizon, distance * 1.1, distance * 3.2);
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
-        new THREE.MeshStandardMaterial({ color: skyColor, roughness: 1 }),
+        new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          roughness: style === 'ice' || style === 'water' ? 0.35 : 0.95,
+          metalness: style === 'metal' ? 0.25 : 0,
+          map: floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
+        }),
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
       floor.receiveShadow = true;
       backdrop.add(floor);
+      addWalls(sw, sh, wallColor(style, skyColor));
       return;
     }
     scene.background = new THREE.Color(skyColor);
@@ -446,16 +537,22 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const cx = (world.camera.x + width / 2) * UNIT;
     const cy = -(world.camera.y + height / 2) * UNIT;
     if (ground) {
-      // From above and in front, looking down at the middle of the view.
-      const cz = -cy;
-      camera.position.set(
-        cx,
-        distance * Math.sin(GROUND_ANGLE),
-        cz + distance * Math.cos(GROUND_ANGLE),
-      );
-      camera.lookAt(cx, 0, cz);
-      sun.position.set(cx - 6, 20, cz + 8);
-      sun.target.position.set(cx, 0, cz);
+      // Behind the hero, low and close, looking ahead (see CHASE_ANGLE). Without a hero,
+      // behind the middle of the view.
+      const hero = world.player;
+      const hx = hero ? hero.x * UNIT : cx;
+      const hz = hero ? hero.y * UNIT : -cy;
+      const back = distance * CHASE_DISTANCE;
+      const ahead = height * UNIT * CHASE_LOOK_AHEAD;
+      camera.position.set(hx, back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
+      camera.lookAt(hx, 0, hz - ahead);
+      sun.position.set(hx - 6, 20, hz + 8);
+      sun.target.position.set(hx, 0, hz);
+      if (hero && heroRing) {
+        heroRing.visible = true;
+        heroRing.position.set(hero.x * UNIT, 0.02, hero.y * UNIT);
+        heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
+      }
     } else {
       camera.position.set(cx, cy + height * UNIT * TILT, distance);
       camera.lookAt(cx, cy, 0);

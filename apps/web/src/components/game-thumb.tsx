@@ -1,7 +1,8 @@
 /**
  * A game's thumbnail, drawn from its plan like the mocks' tiles: a colored world with a
  * ground strip, the hero as a circle, the thing to collect as a star, and a cloud if there is
- * something to dodge. Deterministic, so the same game always looks the same.
+ * something to dodge. Deterministic, so the same game always looks the same. A launched game
+ * shows a frame of the real game instead (its cover, `image`).
  */
 import type { GameSpecDraft } from '@sparkplay/spec';
 
@@ -10,6 +11,8 @@ export interface ThumbInfo {
   look?: string;
   hasHazard?: boolean;
   seed: string;
+  /** A picture of the real game (its cover), shown instead of the drawing when there is one. */
+  image?: string;
 }
 
 const WORLDS: Record<string, { sky: string; ground: string; hero: string; star: string }> = {
@@ -49,6 +52,16 @@ export function GameThumb({
   info: ThumbInfo;
   className?: string;
 }) {
+  if (info.image)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a bundle file, served by the app
+      <img
+        src={info.image}
+        alt=""
+        aria-hidden="true"
+        className={`block w-full rounded-[10px] bg-deep object-cover object-[50%_62%] ${className}`}
+      />
+    );
   const world = WORLDS[info.movement ?? 'unknown'] ?? WORLDS.unknown!;
   const hero =
     LOOK_COLORS.find(([re]) => re.test(info.look?.toLowerCase() ?? ''))?.[1] ?? world.hero;

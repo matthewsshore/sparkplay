@@ -300,6 +300,18 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   ground and platforms look like chunky blocks.
 - Extra background layers become far-off rolling hills in the layer's color; the first layer's
   color is the sky.
+- Walk-around games (`top-down` and `tap-to-move` movement) are seen from **behind the hero**:
+  the camera follows the player from behind and a little above, looking ahead, always facing
+  the same way (up the screen is forward, so the controls don't change). The world is a floor
+  with low walls round its edges, and a gold ring marks the hero. The first background layer is
+  the floor: its pattern comes from the slot's name (`metal-deck`, `space-station-floor` →
+  metal plates; `grass`, `meadow`, `garden` → grass; `stone`, `castle-courtyard`, `dungeon` →
+  flagstones; `sand`, `beach`; `wood`, `kitchen-floor`, `cabin` → planks; `ice`, `snow`;
+  `water`, `pond`; anything else → tiles), drawn in the layer's color. So name the floor
+  after what it is, and give it a color that fits.
+- Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
+  trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
+  consoles, barrels) that the hero walks around. Keep paths between them wide.
 - A 3D game's asset pack can give heroes, enemies, collectibles, hazards and terrain a `.glb`
   model. Models of things that move turn toward where they're heading, and characters play
   their walk, run, jump and fall animations by themselves. Hero and enemy models are drawn

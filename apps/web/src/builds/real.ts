@@ -13,6 +13,7 @@ import { promisify } from 'node:util';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { ModelClient } from '@sparkplay/model';
 import type { Builder, BuildOutput, BuildProgress } from './builder';
+import { saveCover } from './cover';
 
 const run = promisify(execFile);
 
@@ -112,6 +113,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
       const outDir = join(job.workDir, 'dist');
       try {
         await bundle(result.gameDir, outDir);
+        saveCover(join(root, '.builds', id), outDir);
       } catch (error) {
         return {
           ok: false,
