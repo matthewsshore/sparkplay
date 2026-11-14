@@ -54,6 +54,19 @@ const FOV = 40;
 const TILT = 0.12;
 /** How much taller than their box rigged people are drawn (they're thin; boxes are square). */
 const PERSON_SCALE = 1.6;
+/**
+ * How much bigger than their box models are drawn, by slot kind. A model fitted into its box
+ * fills only about 60% of it (creatures are longer than they are tall, and round), so it looked
+ * much smaller than the 2D shape for the same box. Only the look changes: collisions keep the
+ * box, so a drawing a little bigger than what hits is also kinder to kids (near misses don't
+ * count). Terrain stays exact, so platforms line up.
+ */
+export const MODEL_BOOST: Readonly<Record<string, number>> = {
+  hero: 1.5,
+  enemy: 1.5,
+  collectible: 1.35,
+  hazard: 1.25,
+};
 /** How steeply top-down games are seen from above (radians from the floor). */
 const GROUND_ANGLE = THREE.MathUtils.degToRad(64);
 
@@ -484,16 +497,27 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         d.object.scale.setScalar(tall * UNIT);
       } else if (ground) {
         // On the floor: the 2D footprint lies flat and the height stands up.
-        const tall = kind === 'terrain' ? depth : Math.min(entity.width, entity.height);
+        const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
+        const tall = (kind === 'terrain' ? depth : Math.min(entity.width, entity.height)) * boost;
         d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
         d.object.scale.set(
-          entity.width * UNIT * overlap,
+          entity.width * UNIT * overlap * boost,
           tall * UNIT,
-          entity.height * UNIT * overlap,
+          entity.height * UNIT * overlap * boost,
         );
       } else {
-        d.object.position.set(entity.x * UNIT, -entity.y * UNIT, 0);
-        d.object.scale.set(entity.width * UNIT * overlap, entity.height * UNIT, depth * UNIT);
+        // Bigger models keep their feet on the box's bottom, so nothing sinks into the ground.
+        const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
+        d.object.position.set(
+          entity.x * UNIT,
+          (-entity.y + ((boost - 1) * entity.height) / 2) * UNIT,
+          0,
+        );
+        d.object.scale.set(
+          entity.width * UNIT * overlap * boost,
+          entity.height * UNIT * boost,
+          depth * UNIT * boost,
+        );
       }
       if (d.mixer && d.clips) {
         // On the floor nothing jumps: walk or run by speed.
@@ -596,6 +620,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
  * A model scaled to fit a 1 x 1 x 1 box and centered on the origin, so each entity can scale
  * it to its own size. Inside a group, so the entity's scale and turn apply around its center.
  */
+/** How much bigger than its box an entity is drawn: models only (placeholders fill their box). */
+export function modelBoost(kind: string, isModel: boolean): number {
+  return isModel ? (MODEL_BOOST[kind] ?? 1) : 1;
+}
+
 /** A rigged model much taller than it is deep: a person (not a roundish creature). */
 function isPerson(model: THREE.Object3D, skinned: boolean): boolean {
   if (!skinned) return false;
