@@ -14,6 +14,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'assets-source/**',
+      // On-device voice files copied in by pnpm voice:model.
+      'apps/web/public/voice/**',
       // QA work folders and test copies of games.
       '**/.qa/**',
       'games/reference/.qa-test-*/**',
