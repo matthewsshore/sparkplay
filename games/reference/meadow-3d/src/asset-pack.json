@@ -5,7 +5,8 @@
   "flag": "models/flag.glb",
   "dirt": "models/block-grass.glb",
   "branch": "models/platform.glb",
-  "ding": "sounds/ding.m4a",
-  "boing": "sounds/boing.m4a",
-  "ouch": "sounds/ouch.m4a"
+  "ding": "sounds/sfx/chime.m4a",
+  "boing": "sounds/sfx/stomp.m4a",
+  "ouch": "sounds/sfx/ouch.m4a",
+  "forest-tune": "sounds/music/adventure.m4a"
 }

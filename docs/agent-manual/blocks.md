@@ -210,9 +210,14 @@ generated levels can always be finished. The player must be `platformer` or `aut
   manifest or scripts; players can never type text.
 - **Sound**: `sfx` set on `collectible`, `power-up`, `hazard` (when it really hurts),
   `defeatable` and `blaster` plays automatically; scripts can `playSound(slot)`. A scene's
-  `music` loops. Until the asset pipeline fills a slot, sfx slots play a short beep (a
-  different pitch per slot) and music slots are silent. Sound starts after the first tap or
-  key press (browser rule).
+  `music` loops. A launched game gets real sounds and music from the platform's sound
+  library, picked by what plays each `sfx` slot (a collectible's sound is a pickup, a
+  hazard's a hurt, a blaster's a shot) and by the words in its name: name a slot after the
+  sound (`coin-ding`, `jump`, `boom`, `laser`, `splat`, `win`, `lose`), and name the music
+  slot after its mood (`happy-tune`, `adventure-tune`, `spooky-tune`, `space-tune`,
+  `calm-tune`, `fast-tune`); otherwise the game's title picks the mood. You can't choose the
+  files. Sneak peeks play a short beep per sfx slot (a different pitch per slot) and no
+  music. Sound starts after the first tap or key press (browser rule).
 - **Sparkles**: collecting (gold), defeating (red) and losing a life (white) show a little
   burst automatically; scripts can add `burst(x, y, color)`.
 - **Timers**: use `context.timers`, `every` hooks, or `rules.timeLimit` (the HUD shows the
@@ -246,16 +251,16 @@ All art and sound comes through the manifest's named asset slots, never file pat
 asset pipeline fills a slot, the SDK draws a **placeholder**, so every game runs with no
 generated assets:
 
-| Slot kind      | Default placeholder                    |
-| -------------- | -------------------------------------- |
-| `hero`         | circle                                 |
-| `enemy`        | triangle                               |
-| `collectible`  | star                                   |
-| `hazard`       | diamond                                |
-| `terrain`      | rounded rectangle                      |
-| `ui`           | rounded rectangle                      |
-| `background`   | full-screen tiled layer with soft dots |
-| `sfx`, `music` | silent (until the sound block exists)  |
+| Slot kind      | Default placeholder                       |
+| -------------- | ----------------------------------------- |
+| `hero`         | circle                                    |
+| `enemy`        | triangle                                  |
+| `collectible`  | star                                      |
+| `hazard`       | diamond                                   |
+| `terrain`      | rounded rectangle                         |
+| `ui`           | rounded rectangle                         |
+| `background`   | full-screen tiled layer with soft dots    |
+| `sfx`, `music` | a beep / silent (launches get real audio) |
 
 - Set a slot's `placeholder` (`shape` and `color`) to choose the look. Otherwise the slot id
   suggests the color when it names something familiar (`lava` orange-red, `gold-coin` and `key`

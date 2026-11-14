@@ -59,6 +59,7 @@ docs/
 - `pnpm bench [--only id,id] [--stages sneak-peek,launch] [--parallel 2]`: run the benchmark ideas through drafter → sneak peek → launch and write `benchmark/RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
 - `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
 - `pnpm voice:model`: put the on-device voice files in `apps/web/public/voice/` (Whisper model from Hugging Face, ~77 MB, once; WebAssembly engine from `node_modules`); without them the microphone button stays hidden
+- `pnpm sounds [--in <folder with the Kenney sound packs>] [--music]`: rebuild the sound library in `assets/sounds/` (effects listed in `catalog.json`, generated music loops) that launched games get their sounds from (needs ffmpeg)
 - `pnpm audio --in <folder> --out <folder> [--select <list>]`: convert WAVs to loudness-normalized OGG + M4A, keeping license files (needs ffmpeg)
 
 ## Rules that must always hold

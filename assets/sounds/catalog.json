@@ -1,0 +1,546 @@
+{
+  "name": "Sparkplay sounds",
+  "note": "Sound effects from Kenney packs (CC0) and music made for Sparkplay by scripts/music.ts. Built games get their sounds from here (packages/coder-agent/src/sounds.ts). Rebuild the files with `pnpm sounds --in <folder with the Kenney packs>` and `pnpm music`.",
+  "sounds": [
+    {
+      "id": "chime",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/confirmation_001.ogg",
+      "roles": ["collect"],
+      "words": [
+        "chime",
+        "ding",
+        "collect",
+        "pickup",
+        "gem",
+        "jewel",
+        "diamond",
+        "crystal",
+        "treasure",
+        "bell"
+      ]
+    },
+    {
+      "id": "coin-blip",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/highUp.ogg",
+      "roles": ["collect"],
+      "words": [
+        "coin",
+        "money",
+        "gold",
+        "point",
+        "score",
+        "star",
+        "fish",
+        "snack",
+        "fruit",
+        "apple",
+        "banana",
+        "carrot",
+        "cheese",
+        "cookie",
+        "candy",
+        "acorn",
+        "berry",
+        "flower",
+        "honey",
+        "bone",
+        "egg",
+        "pickup",
+        "get",
+        "collect",
+        "yum"
+      ]
+    },
+    {
+      "id": "twinkle",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/glass_002.ogg",
+      "roles": ["collect"],
+      "words": ["twinkle", "sparkle", "glitter", "shine", "magic", "fairy", "sparkly"]
+    },
+    {
+      "id": "nom",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/pluck_002.ogg",
+      "roles": ["collect"],
+      "words": ["nom", "munch", "chomp", "eat", "bite", "crunch", "gulp", "yum", "food", "snack"]
+    },
+    {
+      "id": "power-up",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/powerUp2.ogg",
+      "roles": ["power-up"],
+      "words": [
+        "power",
+        "powerup",
+        "boost",
+        "upgrade",
+        "level",
+        "grow",
+        "super",
+        "mushroom",
+        "potion",
+        "shield"
+      ]
+    },
+    {
+      "id": "power-up-2",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/powerUp5.ogg",
+      "roles": ["power-up"],
+      "words": ["speed", "fast", "rocket", "turbo", "energy", "charge", "heart", "life", "extra"]
+    },
+    {
+      "id": "ouch",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactPunch_medium_000.ogg",
+      "roles": ["hurt"],
+      "words": [
+        "ouch",
+        "hurt",
+        "hit",
+        "bonk",
+        "bump",
+        "damage",
+        "punch",
+        "oof",
+        "owie",
+        "smack",
+        "bark",
+        "growl",
+        "bite",
+        "sting",
+        "spike",
+        "thorn",
+        "cactus",
+        "sizzle",
+        "burn",
+        "scratch",
+        "claw"
+      ]
+    },
+    {
+      "id": "uh-oh",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/lowDown.ogg",
+      "roles": ["hurt", "lose"],
+      "words": ["uh", "oh", "oops", "fail", "fall", "miss", "sad", "lose", "lost", "down"]
+    },
+    {
+      "id": "stomp",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactSoft_heavy_000.ogg",
+      "roles": ["defeat"],
+      "words": ["stomp", "squash", "thud", "bounce", "boing", "land", "squish", "flatten"]
+    },
+    {
+      "id": "pop",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/drop_002.ogg",
+      "roles": ["defeat", "collect"],
+      "words": ["pop", "bubble", "balloon", "burst", "poof", "plop", "drop"]
+    },
+    {
+      "id": "laser",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/laserSmall_000.ogg",
+      "roles": ["shoot"],
+      "words": [
+        "laser",
+        "pew",
+        "shoot",
+        "shot",
+        "blast",
+        "blaster",
+        "zap",
+        "beam",
+        "fire",
+        "bullet",
+        "gun"
+      ]
+    },
+    {
+      "id": "retro-shot",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/laserRetro_000.ogg",
+      "roles": ["shoot"],
+      "words": ["retro", "arcade", "spit", "throw", "snowball", "fireball", "arrow", "spell", "ray"]
+    },
+    {
+      "id": "jump",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/phaseJump1.ogg",
+      "roles": ["jump"],
+      "words": ["jump", "hop", "leap", "boing", "spring", "flap", "flutter", "fly", "bounce"]
+    },
+    {
+      "id": "jump-2",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/phaseJump3.ogg",
+      "roles": ["jump"],
+      "words": ["double", "high", "super", "wing"]
+    },
+    {
+      "id": "boom",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/explosionCrunch_000.ogg",
+      "roles": ["defeat"],
+      "words": [
+        "boom",
+        "explode",
+        "explosion",
+        "bomb",
+        "crash",
+        "kaboom",
+        "blow",
+        "smash",
+        "meteor",
+        "asteroid",
+        "rock"
+      ]
+    },
+    {
+      "id": "click",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/select_001.ogg",
+      "roles": ["other"],
+      "words": ["click", "tap", "button", "select", "tick", "switch", "press"]
+    },
+    {
+      "id": "step",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/footstep_grass_000.ogg",
+      "roles": ["other"],
+      "words": ["step", "footstep", "walk", "run", "grass", "stomp"]
+    },
+    {
+      "id": "snow-step",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/footstep_snow_000.ogg",
+      "roles": ["other"],
+      "words": ["snow", "crunch", "ice", "penguin"]
+    },
+    {
+      "id": "clang",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactMetal_medium_000.ogg",
+      "roles": ["defeat", "hurt"],
+      "words": [
+        "clang",
+        "metal",
+        "sword",
+        "clank",
+        "armor",
+        "knight",
+        "shield",
+        "robot",
+        "iron",
+        "pan"
+      ]
+    },
+    {
+      "id": "knock",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactWood_medium_000.ogg",
+      "roles": ["other", "hurt"],
+      "words": ["knock", "wood", "log", "chop", "tree", "crate", "box", "door", "branch", "plank"]
+    },
+    {
+      "id": "smash",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactGlass_heavy_000.ogg",
+      "roles": ["defeat"],
+      "words": ["glass", "break", "smash", "shatter", "crack", "window", "ice"]
+    },
+    {
+      "id": "bell",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
+      "roles": ["win"],
+      "words": ["bell", "gong", "ring", "church", "school"]
+    },
+    {
+      "id": "dig",
+      "pack": "kenney-impact-sounds",
+      "source": "kenney_impact-sounds/Audio/impactMining_000.ogg",
+      "roles": ["other"],
+      "words": ["dig", "mine", "mining", "pickaxe", "rock", "stone", "drill"]
+    },
+    {
+      "id": "splat",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/slime_000.ogg",
+      "roles": ["hurt", "defeat"],
+      "words": [
+        "slime",
+        "splat",
+        "goo",
+        "squish",
+        "splash",
+        "mud",
+        "blob",
+        "jelly",
+        "gloop",
+        "ooze",
+        "water",
+        "fish"
+      ]
+    },
+    {
+      "id": "whoosh",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/phaserUp3.ogg",
+      "roles": ["other"],
+      "words": [
+        "whoosh",
+        "swoosh",
+        "swish",
+        "dash",
+        "zoom",
+        "warp",
+        "teleport",
+        "portal",
+        "rocket",
+        "wind"
+      ]
+    },
+    {
+      "id": "door",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/doorOpen_000.ogg",
+      "roles": ["other"],
+      "words": ["door", "open", "gate", "hatch", "unlock", "key", "chest"]
+    },
+    {
+      "id": "force-field",
+      "pack": "kenney-sci-fi-sounds",
+      "source": "kenney_sci-fi-sounds/Audio/forceField_000.ogg",
+      "roles": ["power-up"],
+      "words": ["force", "field", "shield", "bubble", "protect", "magic", "spell", "invincible"]
+    },
+    {
+      "id": "zap",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/zap1.ogg",
+      "roles": ["shoot", "hurt"],
+      "words": ["zap", "electric", "lightning", "shock", "spark", "thunder"]
+    },
+    {
+      "id": "win",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/zapThreeToneUp.ogg",
+      "roles": ["win"],
+      "words": [
+        "win",
+        "victory",
+        "yay",
+        "hooray",
+        "tada",
+        "cheer",
+        "complete",
+        "finish",
+        "goal",
+        "flag",
+        "level",
+        "clear",
+        "trophy",
+        "prize"
+      ]
+    },
+    {
+      "id": "win-2",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/threeTone1.ogg",
+      "roles": ["win"],
+      "words": ["bonus", "combo", "perfect", "great", "well", "done"]
+    },
+    {
+      "id": "lose",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/zapThreeToneDown.ogg",
+      "roles": ["lose"],
+      "words": ["lose", "lost", "game", "over", "gameover", "fail", "defeat", "dead", "boo"]
+    },
+    {
+      "id": "lose-2",
+      "pack": "kenney-digital-audio",
+      "source": "kenney_digital-audio/Audio/lowThreeTone.ogg",
+      "roles": ["lose"],
+      "words": ["sad", "wah", "sorry", "try", "again"]
+    },
+    {
+      "id": "error",
+      "pack": "kenney-interface-sounds",
+      "source": "kenney_interface-sounds/Audio/error_001.ogg",
+      "roles": ["other"],
+      "words": ["error", "wrong", "buzz", "no", "nope", "blocked", "locked"]
+    }
+  ],
+  "music": [
+    {
+      "id": "happy",
+      "mood": "happy",
+      "words": [
+        "happy",
+        "fun",
+        "sunny",
+        "meadow",
+        "park",
+        "farm",
+        "candy",
+        "cat",
+        "dog",
+        "bunny",
+        "puppy",
+        "kitten",
+        "fox",
+        "monkey",
+        "rooftop",
+        "city",
+        "town",
+        "garden",
+        "toy",
+        "party",
+        "rainbow",
+        "jungle"
+      ]
+    },
+    {
+      "id": "adventure",
+      "mood": "adventure",
+      "words": [
+        "adventure",
+        "quest",
+        "hero",
+        "knight",
+        "castle",
+        "dragon",
+        "sword",
+        "pirate",
+        "treasure",
+        "ninja",
+        "dino",
+        "dinosaur",
+        "volcano",
+        "lava",
+        "temple",
+        "island",
+        "kingdom",
+        "battle",
+        "brave",
+        "wizard",
+        "forest",
+        "mountain"
+      ]
+    },
+    {
+      "id": "spooky",
+      "mood": "spooky",
+      "words": [
+        "spooky",
+        "ghost",
+        "haunted",
+        "zombie",
+        "night",
+        "halloween",
+        "witch",
+        "skeleton",
+        "vampire",
+        "bat",
+        "cave",
+        "dark",
+        "monster",
+        "pumpkin",
+        "graveyard",
+        "creepy",
+        "mystery",
+        "shadow",
+        "sneaky",
+        "spider",
+        "owl"
+      ]
+    },
+    {
+      "id": "space",
+      "mood": "space",
+      "words": [
+        "space",
+        "rocket",
+        "alien",
+        "planet",
+        "galaxy",
+        "astronaut",
+        "moon",
+        "ufo",
+        "robot",
+        "star",
+        "stars",
+        "cosmic",
+        "meteor",
+        "asteroid",
+        "mars",
+        "spaceship",
+        "orbit",
+        "laser",
+        "robo",
+        "droid",
+        "cyber"
+      ]
+    },
+    {
+      "id": "calm",
+      "mood": "calm",
+      "words": [
+        "calm",
+        "ocean",
+        "sea",
+        "underwater",
+        "fish",
+        "beach",
+        "cloud",
+        "sky",
+        "snow",
+        "penguin",
+        "winter",
+        "flower",
+        "butterfly",
+        "bee",
+        "pond",
+        "dream",
+        "sleepy",
+        "gentle",
+        "puzzle",
+        "mouse",
+        "dreamy",
+        "lullaby",
+        "relax"
+      ]
+    },
+    {
+      "id": "fast",
+      "mood": "fast",
+      "words": [
+        "fast",
+        "race",
+        "racing",
+        "run",
+        "runner",
+        "car",
+        "dash",
+        "speed",
+        "chase",
+        "escape",
+        "hurry",
+        "zoom",
+        "turbo",
+        "kart",
+        "bike",
+        "skate",
+        "rush",
+        "arcade"
+      ]
+    }
+  ]
+}
