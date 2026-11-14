@@ -136,6 +136,20 @@ describe('GameView', () => {
     expect(render({ failedBuild: { kind: 'sneak-peek' } })).toContain('builders got stuck');
   });
 
+  it('offers Try again after a failed sneak peek of a ready plan', () => {
+    const failed = render({ failedBuild: { kind: 'sneak-peek' }, ready: true });
+    expect(failed).toContain('<span>Try again</span>');
+    // Not before the plan is ready, nor with no sneak peeks left.
+    expect(render({ failedBuild: { kind: 'sneak-peek' } })).not.toContain('Try again</span>');
+    expect(
+      render({
+        failedBuild: { kind: 'sneak-peek' },
+        ready: true,
+        allowance: { ...allowance, sneakPeeksLeft: 0 },
+      }),
+    ).not.toContain('Try again</span>');
+  });
+
   it('points a launched game to its play page', () => {
     expect(render({ game: { ...game, status: 'launched' } })).toContain('href="/play/g1"');
   });

@@ -135,15 +135,27 @@ function Planning(props: GameViewProps) {
         <div className="flex flex-1 flex-col lg:col-start-1 lg:row-start-1 lg:min-h-[calc(100dvh-90px)]">
           <div className="flex flex-1 flex-col gap-2.5 p-4 lg:px-0 lg:pt-6">
             {props.failedBuild && (
-              <p
+              <div
                 role="alert"
                 data-testid="build-failed"
-                className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
+                className="flex flex-col gap-3 rounded-card bg-coral/15 px-4 py-3 text-[15px]"
               >
-                Oops! The builders got stuck on your{' '}
-                {props.failedBuild.kind === 'launch' ? 'game' : 'sneak peek'}. Try again, or tell
-                Pixel to change something.
-              </p>
+                <p>
+                  Oops! The builders got stuck on your{' '}
+                  {props.failedBuild.kind === 'launch' ? 'game' : 'sneak peek'}. Try again, or tell
+                  Pixel to change something.
+                </p>
+                {/* A failed sneak peek can be built again from the same plan. */}
+                {props.failedBuild.kind === 'sneak-peek' &&
+                  props.ready &&
+                  game.status === 'draft' &&
+                  props.allowance.sneakPeeksLeft > 0 && (
+                    <form action={sneakPeekAction} className="lg:max-w-xs">
+                      <input type="hidden" name="gameId" value={game.id} />
+                      <KidButton type="submit" icon="sparkle" label="Try again" wide />
+                    </form>
+                  )}
+              </div>
             )}
             <ErrorNote error={props.error} />
             <ScrollToLatest count={messages.length} />
