@@ -21,8 +21,8 @@ export function HomeView({
   kid: HomeKid | undefined;
 }) {
   return (
-    <KidShell>
-      <div className="flex flex-1 flex-col gap-8 px-5 pb-8 pt-10">
+    <KidShell width="narrow" sideNav={false}>
+      <div className="flex flex-1 flex-col gap-8 px-5 pb-8 pt-10 lg:items-center lg:justify-center lg:gap-12 lg:text-center">
         <header className="flex items-center gap-3">
           <PixelAvatar />
           <p className="font-display text-[15px] font-bold tracking-[0.12em] text-ink-muted">
@@ -32,10 +32,12 @@ export function HomeView({
 
         {signedIn && kids.length > 0 ? (
           <section className="flex flex-col gap-5">
-            <h1 className="font-display text-[28px] font-bold">Who&apos;s playing?</h1>
-            <ul className="grid grid-cols-2 gap-3">
+            <h1 className="font-display text-[28px] font-bold lg:text-[40px]">
+              Who&apos;s playing?
+            </h1>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-center lg:gap-5">
               {kids.map((k) => (
-                <li key={k.id}>
+                <li key={k.id} className="lg:w-52">
                   <form action={pickKidAction}>
                     <input type="hidden" name="kidId" value={k.id} />
                     <button
@@ -52,7 +54,7 @@ export function HomeView({
           </section>
         ) : (
           <section className="flex flex-col gap-4">
-            <h1 className="font-display text-[32px] font-bold leading-tight">
+            <h1 className="font-display text-[32px] font-bold leading-tight lg:text-[48px]">
               Make your own games by talking with Pixel
             </h1>
             <p className="text-[17px] text-ink-muted">
@@ -63,7 +65,7 @@ export function HomeView({
           </section>
         )}
 
-        <footer className="mt-auto flex flex-col gap-3">
+        <footer className="mt-auto flex flex-col gap-3 lg:mt-0 lg:w-full lg:max-w-sm">
           {kid && (
             <form action={switchPlayerAction}>
               <KidButton type="submit" icon="home" label="Switch player" variant="outline" wide />

@@ -86,127 +86,132 @@ function Planning(props: GameViewProps) {
         subtitle={game.title === 'My new game' ? 'Game designer' : game.title}
         leading={<PixelAvatar />}
       />
-      <section
-        aria-label="Game plan"
-        className="mx-4 mt-3 flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-3"
-        data-testid="game-plan"
-      >
-        <div className="flex items-center justify-between">
-          <span className="font-display text-[15px] font-bold">Game plan</span>
-          <span className="text-xs font-semibold text-sky-soft">
-            {plan.filled} of {plan.mustHaves.length} must-haves
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {plan.mustHaves.map((m) => (
-            <Chip key={m.label} tone={m.value ? 'done' : 'missing'}>
-              {m.label}: {m.value ?? '?'}
-            </Chip>
-          ))}
-          {plan.extras.map((x) => (
-            <Chip key={x} tone="extra">
-              Extra: {x}
-            </Chip>
-          ))}
-        </div>
-        {props.ready && game.status === 'draft' && (
-          <Link
-            href={`/games/${game.id}`}
-            className="flex min-h-target-sm items-center justify-center gap-2 rounded-xl bg-spark font-semibold text-on-spark"
-          >
-            <Icon name="sparkle" className="size-5" /> Ready! See the plan
-          </Link>
-        )}
-        {game.status === 'sneak-peek' && (
-          <Link
-            href={`/games/${game.id}`}
-            className="flex min-h-target-sm items-center justify-center gap-2 rounded-xl border-[1.5px] border-sky font-semibold text-sky-soft"
-          >
-            <Icon name="play" className="size-5" /> Back to my sneak peek
-          </Link>
-        )}
-      </section>
-
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
-        {props.failedBuild && (
-          <p
-            role="alert"
-            data-testid="build-failed"
-            className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
-          >
-            Oops! The builders got stuck on your{' '}
-            {props.failedBuild.kind === 'launch' ? 'game' : 'sneak peek'}. Try again, or tell Pixel
-            to change something.
-          </p>
-        )}
-        <ErrorNote error={props.error} />
-        <ScrollToLatest count={messages.length} />
-        <ol className="flex flex-col gap-2.5" aria-label="Chat with Pixel">
-          {messages.map((m, i) => (
-            <li
-              key={i}
-              id={i === messages.length - 1 ? 'latest' : undefined}
-              className={`max-w-[80%] px-3.5 py-2.5 text-[15px] leading-relaxed ${
-                m.from === 'pixel'
-                  ? 'self-start rounded-[14px] rounded-bl-[4px] bg-surface-raised'
-                  : 'self-end rounded-[14px] rounded-br-[4px] bg-sky text-on-sky'
-              }`}
-            >
-              <span className="sr-only">{m.from === 'pixel' ? 'Pixel: ' : 'You: '}</span>
-              {m.text}
-              {m.from === 'pixel' && (
-                <span className="block">
-                  <ReadAloud text={m.text} />
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-        {choices.length > 0 && (
-          <div className="mt-0.5 flex flex-wrap gap-2" data-testid="choices">
-            {choices.map((c) => (
-              <form key={c} action={chatAction}>
-                <input type="hidden" name="gameId" value={game.id} />
-                <input type="hidden" name="message" value={c} />
-                <button
-                  type="submit"
-                  className="flex min-h-target-sm items-center rounded-xl border-[1.5px] border-sky px-3.5 text-sm font-semibold text-sky-soft hover:bg-chip"
-                >
-                  {c}
-                </button>
-              </form>
+      {/* On computers: the chat on the left, the game plan beside it. */}
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+        <section
+          aria-label="Game plan"
+          className="mx-4 mt-3 flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-3 lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:mt-6 lg:gap-3 lg:p-5"
+          data-testid="game-plan"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-[15px] font-bold">Game plan</span>
+            <span className="text-xs font-semibold text-sky-soft">
+              {plan.filled} of {plan.mustHaves.length} must-haves
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {plan.mustHaves.map((m) => (
+              <Chip key={m.label} tone={m.value ? 'done' : 'missing'}>
+                {m.label}: {m.value ?? '?'}
+              </Chip>
+            ))}
+            {plan.extras.map((x) => (
+              <Chip key={x} tone="extra">
+                Extra: {x}
+              </Chip>
             ))}
           </div>
-        )}
-      </div>
+          {props.ready && game.status === 'draft' && (
+            <Link
+              href={`/games/${game.id}`}
+              className="flex min-h-target-sm items-center justify-center gap-2 rounded-xl bg-spark font-semibold text-on-spark"
+            >
+              <Icon name="sparkle" className="size-5" /> Ready! See the plan
+            </Link>
+          )}
+          {game.status === 'sneak-peek' && (
+            <Link
+              href={`/games/${game.id}`}
+              className="flex min-h-target-sm items-center justify-center gap-2 rounded-xl border-[1.5px] border-sky font-semibold text-sky-soft"
+            >
+              <Icon name="play" className="size-5" /> Back to my sneak peek
+            </Link>
+          )}
+        </section>
 
-      <form
-        action={chatAction}
-        className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3"
-      >
-        <input type="hidden" name="gameId" value={game.id} />
-        <VoiceButton inputId="message" />
-        <label htmlFor="message" className="sr-only">
-          Type your idea
-        </label>
-        <input
-          id="message"
-          name="message"
-          required
-          maxLength={500}
-          autoComplete="off"
-          defaultValue={props.say ?? ''}
-          placeholder="Type your idea…"
-          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
-        />
-        <button
-          type="submit"
-          aria-label="Send"
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sky text-on-sky hover:brightness-105"
-        >
-          <Icon name="send" className="size-6" />
-        </button>
-      </form>
+        <div className="flex flex-1 flex-col lg:col-start-1 lg:row-start-1 lg:min-h-[calc(100dvh-90px)]">
+          <div className="flex flex-1 flex-col gap-2.5 p-4 lg:px-0 lg:pt-6">
+            {props.failedBuild && (
+              <p
+                role="alert"
+                data-testid="build-failed"
+                className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
+              >
+                Oops! The builders got stuck on your{' '}
+                {props.failedBuild.kind === 'launch' ? 'game' : 'sneak peek'}. Try again, or tell
+                Pixel to change something.
+              </p>
+            )}
+            <ErrorNote error={props.error} />
+            <ScrollToLatest count={messages.length} />
+            <ol className="flex flex-col gap-2.5" aria-label="Chat with Pixel">
+              {messages.map((m, i) => (
+                <li
+                  key={i}
+                  id={i === messages.length - 1 ? 'latest' : undefined}
+                  className={`max-w-[80%] px-3.5 py-2.5 text-[15px] leading-relaxed lg:max-w-[75%] lg:px-4 lg:py-3 lg:text-[17px] ${
+                    m.from === 'pixel'
+                      ? 'self-start rounded-[14px] rounded-bl-[4px] bg-surface-raised'
+                      : 'self-end rounded-[14px] rounded-br-[4px] bg-sky text-on-sky'
+                  }`}
+                >
+                  <span className="sr-only">{m.from === 'pixel' ? 'Pixel: ' : 'You: '}</span>
+                  {m.text}
+                  {m.from === 'pixel' && (
+                    <span className="block">
+                      <ReadAloud text={m.text} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {choices.length > 0 && (
+              <div className="mt-0.5 flex flex-wrap gap-2" data-testid="choices">
+                {choices.map((c) => (
+                  <form key={c} action={chatAction}>
+                    <input type="hidden" name="gameId" value={game.id} />
+                    <input type="hidden" name="message" value={c} />
+                    <button
+                      type="submit"
+                      className="flex min-h-target-sm items-center rounded-xl border-[1.5px] border-sky px-3.5 text-sm font-semibold text-sky-soft hover:bg-chip"
+                    >
+                      {c}
+                    </button>
+                  </form>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <form
+            action={chatAction}
+            className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3 lg:rounded-t-2xl lg:border-x lg:px-5"
+          >
+            <input type="hidden" name="gameId" value={game.id} />
+            <VoiceButton inputId="message" />
+            <label htmlFor="message" className="sr-only">
+              Type your idea
+            </label>
+            <input
+              id="message"
+              name="message"
+              required
+              maxLength={500}
+              autoComplete="off"
+              defaultValue={props.say ?? ''}
+              placeholder="Type your idea…"
+              className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
+            />
+            <button
+              type="submit"
+              aria-label="Send"
+              className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sky text-on-sky hover:brightness-105"
+            >
+              <Icon name="send" className="size-6" />
+            </button>
+          </form>
+        </div>
+      </div>
     </KidShell>
   );
 }
@@ -217,7 +222,7 @@ function Ready(props: GameViewProps) {
     `/games/${game.id}?chat=1&say=${encodeURIComponent(`Change ${what.split(':')[0]!.toLowerCase()}: `)}`;
   return (
     <KidShell>
-      <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-5">
+      <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:content-start lg:gap-x-10 lg:px-0 lg:pt-8">
         <Link
           href="/games"
           aria-label="Back to games"
@@ -240,9 +245,9 @@ function Ready(props: GameViewProps) {
           className="overflow-hidden rounded-card border border-line bg-surface"
           data-testid="ready"
         >
-          <GameThumb info={props.thumb} className="h-[100px] rounded-none" />
+          <GameThumb info={props.thumb} className="h-[100px] rounded-none lg:h-[200px]" />
           <div className="flex flex-col gap-3 p-4">
-            <h1 className="font-display text-[22px] font-bold">{game.title}</h1>
+            <h1 className="font-display text-[22px] font-bold lg:text-[32px]">{game.title}</h1>
             {plan.kidIdeas.length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
@@ -283,7 +288,8 @@ function Ready(props: GameViewProps) {
             )}
           </div>
         </section>
-        <div className="mt-auto flex flex-col gap-2.5">
+        <div className="mt-auto flex flex-col gap-2.5 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-5">
+          <p className="hidden font-display text-xl font-bold lg:block">Ready to build?</p>
           <form action={sneakPeekAction}>
             <input type="hidden" name="gameId" value={game.id} />
             <KidButton type="submit" icon="sparkle" label="Build sneak peek" size="large" wide />
@@ -308,8 +314,8 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
   const { game, build } = props;
   const what = build.kind === 'launch' ? 'your game' : 'your sneak peek';
   return (
-    <KidShell>
-      <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-14">
+    <KidShell width="narrow">
+      <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-14 lg:pt-20">
         <span className="flex size-[168px] items-center justify-center rounded-[38px] border border-line bg-surface">
           <span className="animate-pulse">
             <PixelAvatar size="lg" />
@@ -322,7 +328,7 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
         <div className="w-full">
           <BuildProgress buildId={build.id} kind={build.kind} steps={defaultSteps(props.words)} />
         </div>
-        <div className="mt-auto flex w-full flex-col gap-2.5">
+        <div className="mt-auto flex w-full flex-col gap-2.5 lg:mt-6">
           <FinePrint>You can leave this screen. It keeps building.</FinePrint>
           <KidButton href="/games" label="Back to games" variant="outline" wide />
         </div>
@@ -335,7 +341,7 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
   const { game, allowance } = props;
   return (
     <KidShell>
-      <div className="flex items-center justify-between px-4 pb-3 pt-5">
+      <div className="flex items-center justify-between px-4 pb-3 pt-5 lg:px-0 lg:pb-4">
         <span className="rounded-lg bg-spark px-2.5 py-1 font-display text-xs font-bold tracking-[0.12em] text-on-spark">
           SNEAK PEEK
         </span>
@@ -343,60 +349,66 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
           My games
         </Link>
       </div>
-      <div className="px-4" data-testid="sneak-peek">
-        <GameFrame
-          key={props.replay ?? 0}
-          bundleKey={props.peekKey}
-          title={`${game.title} sneak peek`}
-        />
-      </div>
-      <section className="mt-auto flex flex-col gap-3 rounded-t-[22px] border-t border-line bg-surface px-5 pb-6 pt-5">
-        <ErrorNote error={props.error} />
-        {props.failedBuild?.kind === 'launch' && (
-          <p
-            role="alert"
-            data-testid="build-failed"
-            className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
-          >
-            Oops! The builders got stuck making your full game. It didn&apos;t use up a launch: try
-            again, or change something first.
-          </p>
-        )}
-        <h1 className="font-display text-[22px] font-bold">That&apos;s the sneak peek</h1>
-        <p className="text-[15px] text-ink-muted">
-          The full game adds more levels, final art, music and a win screen.
-        </p>
-        {props.launchWaiting ? (
-          <p
-            className="rounded-xl bg-surface-raised px-4 py-3 text-center font-semibold"
-            data-testid="launch-waiting"
-          >
-            Waiting for a grown-up to say OK!
-          </p>
-        ) : (
-          <form action={launchAction}>
-            <input type="hidden" name="gameId" value={game.id} />
-            <KidButton type="submit" icon="launch" label="Launch full game" size="large" wide />
-          </form>
-        )}
-        <div className="grid grid-cols-2 gap-2.5">
-          <KidButton
-            href={`/games/${game.id}?chat=1`}
-            label="Change something"
-            variant="skyOutline"
-            className="whitespace-nowrap px-3 text-sm"
-          />
-          <KidButton
-            href={`/games/${game.id}?replay=${(props.replay ?? 0) + 1}`}
-            label="Play again"
-            variant="outline"
+      {/* On computers: the game big on the left, the buttons beside it. */}
+      <div className="flex flex-1 flex-col lg:flex-row lg:items-start lg:justify-center lg:gap-8 lg:pb-8">
+        <div
+          className="px-4 lg:aspect-[3/4] lg:h-[calc(100dvh-96px)] lg:shrink-0 lg:px-0"
+          data-testid="sneak-peek"
+        >
+          <GameFrame
+            key={props.replay ?? 0}
+            bundleKey={props.peekKey}
+            title={`${game.title} sneak peek`}
           />
         </div>
-        <FinePrint>
-          Uses 1 of your {allowance.launchesLeft} launches left. After launch, the main idea is
-          locked.
-        </FinePrint>
-      </section>
+        <section className="mt-auto flex flex-col gap-3 rounded-t-[22px] border-t border-line bg-surface px-5 pb-6 pt-5 lg:mt-0 lg:w-[380px] lg:shrink-0 lg:rounded-card lg:border">
+          <ErrorNote error={props.error} />
+          {props.failedBuild?.kind === 'launch' && (
+            <p
+              role="alert"
+              data-testid="build-failed"
+              className="rounded-card bg-coral/15 px-4 py-3 text-[15px]"
+            >
+              Oops! The builders got stuck making your full game. It didn&apos;t use up a launch:
+              try again, or change something first.
+            </p>
+          )}
+          <h1 className="font-display text-[22px] font-bold">That&apos;s the sneak peek</h1>
+          <p className="text-[15px] text-ink-muted">
+            The full game adds more levels, final art, music and a win screen.
+          </p>
+          {props.launchWaiting ? (
+            <p
+              className="rounded-xl bg-surface-raised px-4 py-3 text-center font-semibold"
+              data-testid="launch-waiting"
+            >
+              Waiting for a grown-up to say OK!
+            </p>
+          ) : (
+            <form action={launchAction}>
+              <input type="hidden" name="gameId" value={game.id} />
+              <KidButton type="submit" icon="launch" label="Launch full game" size="large" wide />
+            </form>
+          )}
+          <div className="grid grid-cols-2 gap-2.5">
+            <KidButton
+              href={`/games/${game.id}?chat=1`}
+              label="Change something"
+              variant="skyOutline"
+              className="whitespace-nowrap px-3 text-sm"
+            />
+            <KidButton
+              href={`/games/${game.id}?replay=${(props.replay ?? 0) + 1}`}
+              label="Play again"
+              variant="outline"
+            />
+          </div>
+          <FinePrint>
+            Uses 1 of your {allowance.launchesLeft} launches left. After launch, the main idea is
+            locked.
+          </FinePrint>
+        </section>
+      </div>
     </KidShell>
   );
 }
@@ -405,7 +417,7 @@ function OutOfLaunches(props: GameViewProps) {
   const { game, allowance } = props;
   const tiles = Math.min(allowance.launchLimit, 8);
   return (
-    <KidShell>
+    <KidShell width="narrow">
       <div className="flex flex-1 flex-col px-5 pb-6 pt-5" data-testid="out-of-launches">
         <Link
           href={`/games/${game.id}`}

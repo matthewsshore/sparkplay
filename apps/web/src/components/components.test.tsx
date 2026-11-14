@@ -6,7 +6,7 @@ import { Icon, ICON_NAMES } from './icon';
 import { KidButton } from './kid-button';
 import { GameThumb, thumbInfo } from './game-thumb';
 import { guButtonClass } from './gu/ui';
-import { Chip, ProgressBar, StatusBadge } from './kid/ui';
+import { Chip, KidShell, ProgressBar, StatusBadge } from './kid/ui';
 
 describe('KidButton', () => {
   it('shows the label next to a decorative icon', () => {
@@ -130,5 +130,24 @@ describe('grown-up building blocks', () => {
 describe('ReadAloud', () => {
   it('renders nothing on the server (it appears once the browser says speech works)', () => {
     expect(renderToStaticMarkup(<ReadAloud text="Hi!" />)).toBe('');
+  });
+});
+
+describe('KidShell on computers', () => {
+  it('has a sidebar nav on large screens and the bottom nav only on small ones', () => {
+    const html = renderToStaticMarkup(<KidShell nav="games">x</KidShell>);
+    expect(html).toMatch(/<aside class="[^"]*hidden[^"]*lg:flex/);
+    expect(html).toMatch(/<nav aria-label="Main" class="[^"]*sticky bottom-0[^"]*lg:hidden/);
+    expect(html).toContain('lg:max-w-[1180px]');
+  });
+
+  it('can be narrow, and has no sidebar before a kid is picked', () => {
+    const html = renderToStaticMarkup(
+      <KidShell width="narrow" sideNav={false}>
+        x
+      </KidShell>,
+    );
+    expect(html).not.toContain('<aside');
+    expect(html).toContain('lg:max-w-[760px]');
   });
 });

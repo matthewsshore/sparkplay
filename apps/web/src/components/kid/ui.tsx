@@ -6,13 +6,73 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../icon';
 
-/** The phone-width column every kid screen lives in (full width on phones). */
-export function KidShell({ children, nav }: { children: ReactNode; nav?: NavTab }) {
+/**
+ * The frame every kid screen lives in. On phones and tablets: a phone-width column with a bottom
+ * nav. On computers (lg and up): a sidebar with the nav, and the screen in a wide (games, game
+ * pages) or narrow (chats, building) centered column.
+ */
+export function KidShell({
+  children,
+  nav,
+  width = 'wide',
+  sideNav = true,
+}: {
+  children: ReactNode;
+  nav?: NavTab;
+  width?: 'wide' | 'narrow';
+  /** False before a kid is picked (the nav's pages need one). */
+  sideNav?: boolean;
+}) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-night">
-      <main className="flex flex-1 flex-col">{children}</main>
-      {nav && <BottomNav active={nav} />}
+    <div className="min-h-dvh bg-night lg:flex">
+      {sideNav && <SideNav active={nav} />}
+      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-none lg:flex-1">
+        <main
+          className={`flex flex-1 flex-col lg:mx-auto lg:w-full ${
+            width === 'wide' ? 'lg:max-w-[1180px] lg:px-6' : 'lg:max-w-[760px]'
+          }`}
+        >
+          {children}
+        </main>
+        {nav && <BottomNav active={nav} />}
+      </div>
     </div>
+  );
+}
+
+/** The computer nav: Sparkplay, Games, Create, and switching player. Hidden on phones. */
+function SideNav({ active }: { active: NavTab | undefined }) {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-8 border-r border-line bg-bar px-4 py-6 lg:flex">
+      <Link href="/games" className="flex items-center gap-3 px-2">
+        <PixelAvatar size="sm" />
+        <span className="font-display text-xl font-bold">Sparkplay</span>
+      </Link>
+      <nav aria-label="Main" className="flex flex-col gap-1">
+        {TABS.map((t) => (
+          <Link
+            key={t.tab}
+            href={t.href}
+            aria-current={t.tab === active ? 'page' : undefined}
+            className={`flex min-h-target items-center gap-3 rounded-xl px-3 text-[16px] font-semibold ${
+              t.tab === active
+                ? 'bg-chip text-sky-soft'
+                : 'text-ink-muted hover:bg-surface hover:text-ink'
+            }`}
+          >
+            <Icon name={t.icon} className="size-6" />
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      <Link
+        href="/"
+        className="mt-auto flex min-h-target items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink"
+      >
+        <Icon name="grownups" className="size-5" />
+        Switch player
+      </Link>
+    </aside>
   );
 }
 
@@ -28,7 +88,7 @@ export function BottomNav({ active }: { active: NavTab }) {
   return (
     <nav
       aria-label="Main"
-      className="sticky bottom-0 grid grid-cols-2 border-t border-line bg-bar pb-[env(safe-area-inset-bottom)]"
+      className="sticky bottom-0 grid grid-cols-2 border-t border-line bg-bar pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {TABS.map((t) => (
         <Link

@@ -86,7 +86,7 @@ describe('kid flow', () => {
     await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
     await page.waitForSelector('[data-testid=tweak-card]');
-    await page.click('a:has-text("Play")');
+    await page.click('main a[href$="/game"]'); // The Play button (the sidebar's "Sparkplay" also says play)
     await gameRuns(page);
     await page.click('a[aria-label="Close the game"]');
 

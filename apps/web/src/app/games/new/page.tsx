@@ -20,7 +20,7 @@ export default async function CreatePage() {
   const kid = await requireKid();
   return (
     <KidShell nav="create">
-      <div className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-8">
+      <div className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-8 lg:gap-8 lg:px-0 lg:pt-12">
         <div className="flex items-start gap-3">
           <PixelAvatar />
           <p className="rounded-[14px] rounded-tl-[4px] bg-surface-raised px-4 py-3 text-[15px] leading-relaxed">
@@ -32,14 +32,14 @@ export default async function CreatePage() {
             </span>
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-3" aria-label="Starter ideas">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5" aria-label="Starter ideas">
           {STARTERS.map((s) => (
             <li key={s.idea}>
               <form action={createGameAction}>
                 <input type="hidden" name="idea" value={s.idea} />
                 <button
                   type="submit"
-                  className="flex min-h-[88px] w-full items-center justify-center rounded-card border-[1.5px] border-sky px-3 text-center font-semibold text-sky-soft hover:bg-chip"
+                  className="flex min-h-[88px] w-full items-center justify-center rounded-card border-[1.5px] border-sky px-3 text-center font-semibold text-sky-soft hover:bg-chip lg:min-h-[140px] lg:text-lg"
                 >
                   {s.label}
                 </button>
@@ -47,7 +47,7 @@ export default async function CreatePage() {
             </li>
           ))}
         </ul>
-        <form action={createGameAction} className="mt-auto">
+        <form action={createGameAction} className="mt-auto lg:mt-0 lg:max-w-sm">
           <KidButton type="submit" icon="sparkle" label="My own idea" size="large" wide />
         </form>
       </div>
