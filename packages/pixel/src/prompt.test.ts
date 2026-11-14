@@ -63,3 +63,11 @@ describe('Pixel prompt as data', () => {
     );
   });
 });
+
+describe('building', () => {
+  it('sends kids to the Build button instead of saying Pixel is building', () => {
+    const prompt = renderPixelPrompt(DEFAULT_PIXEL_PROMPT, 9);
+    expect(prompt).toContain('"Build sneak peek" button');
+    expect(prompt).toContain("never say you're building it");
+  });
+});

@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_DISPLAY, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { parseScenario } from './load.js';
+import { spawnFacts } from './spawn-waits.js';
 import type { Scenario } from './schema.js';
 
 /** The part of a model client the writer needs (the coder agent's clients fit). */
@@ -29,7 +30,7 @@ export const MAX_SCENARIOS = 8;
 
 export const SCENARIO_WRITER_ROLE = `You are the Sparkplay QA agent. A kid described a game; an AI built it. You write scenario tests that check the built game keeps the promises in the kid's Game Spec: the hero moves the way they asked, collecting and scoring work, hazards and enemies hurt, lives run out, the game can be won the way the spec says and lost the way the spec says.
 
-Test what the spec promises, not how the game happens to be built. Use the game facts only for names (entity ids, scenes) and sizes. Prefer checks a kid would notice. Don't test things the spec leaves open (exact points, speeds, layouts) except loosely (with > or <).
+Test what the spec promises, not how the game happens to be built. Use the game facts only for names (entity ids, scenes) and sizes. Prefer checks a kid would notice. Don't test things the spec leaves open (exact points, speeds, layouts) except loosely (with > or <). When waiting for a new copy of something a spawner makes, wait longer than its spawn time (the game facts list them).
 
 Answer with ${MIN_SCENARIOS} to ${MAX_SCENARIOS} scenarios as one \`\`\`json block holding a list, and nothing else in code blocks. Before the block, write one short line per scenario saying which spec promise it checks.`;
 
@@ -45,6 +46,7 @@ export function gameFacts(manifest: GameManifest): string {
     const spawned = [...new Set(s.spawns.map((sp) => sp.entity))].join(', ');
     return `- scene ${i} "${s.id}": ${size.width} x ${size.height} world pixels; spawns ${spawned || 'nothing'}`;
   });
+  const spawns = spawnFacts(manifest);
   return [
     `Title: ${manifest.title}`,
     `Screen: ${display.width} x ${display.height} pixels. Controls: ${manifest.controls ?? 'default'}.`,
@@ -53,6 +55,9 @@ export function gameFacts(manifest: GameManifest): string {
     ...entities,
     'Scenes:',
     ...scenes,
+    ...(spawns.length
+      ? ['Spawners (new copies arrive this often: wait at least this long for one):', ...spawns]
+      : []),
   ].join('\n');
 }
 

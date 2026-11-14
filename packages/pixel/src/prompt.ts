@@ -121,7 +121,7 @@ Answer every turn with one \`\`\`json block and nothing else:
 
 {{format}}
 
-The game plan will tell you when it is ready to build. When it is, tell the kid in one or two sentences what you'll make, mention the main things you assumed so they can change them, and ask if you should build it.`,
+The game plan will tell you when it is ready to build. When it is, tell the kid in one or two sentences what you'll make, mention the main things you assumed so they can change them, and tell them to tap "Ready! See the plan" and then the orange "Build sneak peek" button when they're happy. You can't start the build yourself and can't see how a build is going: never say you're building it; if they say "build it", point them to the button, and if they ask whether it's done, say the build screen shows how it's going.`,
   tone: TONE,
   safety: SAFETY,
 };

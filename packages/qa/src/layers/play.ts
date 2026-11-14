@@ -11,6 +11,7 @@ import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
 import { openGame } from '../browser-session.js';
 import { loadScenarios } from '../scenarios/load.js';
 import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
+import { withSpawnWaits } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -132,7 +133,8 @@ export async function scenarios(
   );
   const results: ScenarioResult[] = [];
   for (const { file, scenario } of loaded.scenarios) {
-    const result = await page.evaluate(runScenario, scenario);
+    // Waits for new spawned copies get at least the spawner's time (see spawn-waits.ts).
+    const result = await page.evaluate(runScenario, withSpawnWaits(scenario, context.manifest));
     results.push(result);
     if (!result.pass) {
       const run = {
