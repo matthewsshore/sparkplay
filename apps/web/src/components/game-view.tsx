@@ -25,6 +25,7 @@ import { KidButton } from './kid-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
+import { VoiceButton } from './voice-button';
 
 export interface GameViewProps {
   game: { id: string; title: string; status: 'draft' | 'sneak-peek' | 'launched' | 'archived' };
@@ -184,6 +185,7 @@ function Planning(props: GameViewProps) {
         className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3"
       >
         <input type="hidden" name="gameId" value={game.id} />
+        <VoiceButton inputId="message" />
         <label htmlFor="message" className="sr-only">
           Type your idea
         </label>

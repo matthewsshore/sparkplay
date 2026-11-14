@@ -26,6 +26,8 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   undo: 'M9 7L4.5 11.5 9 16M5 11.5h9.5a4.5 4.5 0 010 9H12',
   shield: 'M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5',
+  mic: 'M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6',
+  stop: 'M7 7h10v10H7z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

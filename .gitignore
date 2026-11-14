@@ -17,3 +17,6 @@ coverage/
 .DS_Store
 .qa/
 games/generated/
+
+# On-device voice files (pnpm voice:model): model downloaded from Hugging Face, engine from node_modules
+apps/web/public/voice/

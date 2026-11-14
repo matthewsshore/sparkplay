@@ -212,8 +212,10 @@ database, so everything runs with no keys. Live runs wait for `ANTHROPIC_API_KEY
 - [x] Parent dashboard (screen 10): needs-your-OK queue, kid cards with allowance use, recent games, controls, safety check.
 - [x] Admin console (screen 11): sidebar layout, KPI tiles, moderation queue, builds and AI cost.
   - Light grown-up theme. Parents: `/parent` (needs-your-OK for launch and more-launches requests, kid cards with launches used, recent games, plan without a price, launch-approval control, the week's safety summary), `/parent/games`, `/parent/kids` (add/remove), `/parent/kids/[id]`. Admin: sidebar, KPI tiles with a range filter (families, launches, first-try success, cost per launch), moderation queue, recent builds with results, AI cost by kind; every admin page restyled. Voice, sharing, play-time and billing controls wait for those features
-- [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis; voice input waits for a provider).
-- [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, voice input, billing.
+- [x] Read-aloud of Pixel's messages for pre-readers (browser speech synthesis).
+- [x] Voice input, on the device (Matt chose on-device over a cloud provider, 2026-11-13): a microphone button next to Pixel's chat box and both "What should Pixel change?" boxes. Tap, talk, tap again; the words appear in the box for the kid to check and send (they go through the same safety checks as typing). Whisper base.en (8-bit, ~77 MB, downloaded on the first tap while the kid talks, then cached) runs in a web worker with transformers.js 4.3.2 (`apps/web/src/voice/`); no audio leaves the device or is kept, and the model and WebAssembly engine are served by the app (`pnpm voice:model` puts them in `apps/web/public/voice/`, not in git; `pnpm web` fetches them if missing), never from a CDN. Kind messages for no microphone, a blocked microphone, silence and failures; Whisper's "thank you" hallucinations in silence are dropped. Hidden when the browser can't record or the files aren't installed. Tested with Chromium's fake microphone: a spoken sentence came back word for word in 4.3 s (3.8 s the second time), with no third-party requests.
+- [ ] Voice, next: try it with real kids (Whisper is trained mostly on adult voices; switch to whisper-small or a cloud provider if it struggles); host the model files on the app's CDN when hosting is set up (the HF download is a setup step, not a runtime one); a parent setting to turn the microphone off; a line in the parent consent text that voice stays on the device; check speed on an older iPad and a cheap Android phone.
+- [ ] Later, needs design + safety work: friends and sharing (screen 8: game codes, friend requests, parent approval), play-time limits, billing.
 
 ### 2D and 3D games (requirement, 2026-11-06)
 
@@ -244,7 +246,7 @@ Every game is either 2D (today's Phaser drawing) or 3D (a new Three.js drawing l
 
 ### Needs the owner (accounts, providers, people)
 
-- Voice for Pixel (speech-to-text and text-to-speech provider)
+- Voice for Pixel: done on the device (Whisper in the browser, no provider); a cloud provider only if kids' speech needs it
 - Real auth and verifiable parental consent (after the children's privacy lawyer)
 - Hosting: Vercel project, Postgres provider, object storage + CDN for game bundles, the separate game domain
 - Orchestrator (Temporal or Inngest), image and sound generation providers, Stripe + RevenueCat

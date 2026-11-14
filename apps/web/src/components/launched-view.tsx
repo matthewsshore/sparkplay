@@ -21,6 +21,7 @@ import { KidButton } from './kid-button';
 import { FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
+import { VoiceButton } from './voice-button';
 
 export interface VersionRow {
   id: string;
@@ -78,8 +79,9 @@ export function LaunchedView(props: LaunchedViewProps) {
           </div>
           {props.editsLeft > 0 ? (
             <>
-              <form action={editChatAction} className="flex gap-2">
+              <form action={editChatAction} className="relative flex gap-2">
                 <input type="hidden" name="gameId" value={game.id} />
+                <VoiceButton inputId="change" />
                 <label htmlFor="change" className="sr-only">
                   What should Pixel change?
                 </label>
@@ -354,6 +356,7 @@ export function TweakView(props: TweakViewProps) {
           className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3"
         >
           <input type="hidden" name="gameId" value={game.id} />
+          <VoiceButton inputId="change" />
           <label htmlFor="change" className="sr-only">
             What should Pixel change?
           </label>
