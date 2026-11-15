@@ -78,7 +78,7 @@ and the scene's bottom edge counts as ground.
 
 **Solids.** Entities with a `solid` behavior block the player. With `"oneWay": true` they are
 platforms the player can jump up through and land on. `getState().grounded` says whether the
-player is standing on something.
+player is standing on something. An entity with no behaviors at all (`"behaviors": []`) is decoration: it is drawn, but nothing bumps into it, so it can't block or trap anyone. Use decorations for scenery that would otherwise get in the way.
 
 **`top-down`**: `speed` (260). No gravity.
 
@@ -322,9 +322,13 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   whole play area as usual. Scenery you add inside it as `terrain` gets models from the
   theme's kit by name: `console`, `computer`, `screen`, `crate`, `cargo`, `generator`,
   `reactor`, `tank`, `door`, `airlock`, `barrier`, `chair`, `pipe`, `planet`, `pad`.
+- Walk-around games without a theme get rolling hills on the horizon beyond the walls.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
-  consoles, barrels) that the hero walks around. Keep paths between them wide.
+  consoles, barrels) that the hero walks around. Keep paths between them wide. Decorations
+  (terrain entities with no behaviors) add life without getting in the way. The camera looks
+  from behind the hero, from the bottom of the screen, so keep scenery off the bottom edge and
+  lower corners and no bigger than about twice the hero, or it can hide the hero.
 - A 3D game's asset pack can give heroes, enemies, collectibles, hazards and terrain a `.glb`
   model. Models of things that move turn toward where they're heading, and characters play
   their walk, run, jump and fall animations by themselves. Hero and enemy models are drawn

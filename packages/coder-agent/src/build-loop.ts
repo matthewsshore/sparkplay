@@ -2,7 +2,7 @@
  * The build loop: spec -> code -> QA -> fix with the QA report -> retry (at most 3 attempts).
  * Every attempt logs its model cost and time and the QA time, and keeps its QA report.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   judgeSpecMatch,
@@ -11,6 +11,7 @@ import {
   saveSpecScenarios,
   scenariosStillValid,
   writeScenarios,
+  type LooksVerdict,
   type QaReport,
   type Scenario,
 } from '@sparkplay/qa';
@@ -26,6 +27,13 @@ import {
   type Usage,
 } from '@sparkplay/model';
 import { lockedChanges } from './locked.js';
+import {
+  factNotes,
+  looksFacts,
+  looksFixRequestText,
+  wantsLooksRetry,
+  type LooksFacts,
+} from './looks.js';
 import { withSpecView } from './models.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
@@ -37,8 +45,11 @@ export type QaRunner = (gameDir: string, workDir: string) => Promise<SandboxQaRe
 
 export interface AttemptLog {
   attempt: number;
-  /** What the coder was asked: build from the spec, or fix the last QA report. */
-  request: 'build' | 'fix-qa' | 'fix-invalid';
+  /**
+   * What the coder was asked: build from the spec, fix the last QA report, or (once, for a
+   * launch that works but looks bare) make it look better.
+   */
+  request: 'build' | 'fix-qa' | 'fix-invalid' | 'improve-looks';
   coder: {
     ok: boolean;
     calls: number;
@@ -68,7 +79,13 @@ export interface AttemptLog {
     reportPath?: string;
     /** The spec-match vision judge (outside the sandbox): problems found and its cost. */
     vision?: { failures: number; costUsd: number };
+    /** Launches: the judge's looks score (0-10) and notes, and the platform's counts. */
+    looks?: { score: number; notes: string[]; facts: LooksFacts };
   };
+  /**
+   * Set on a looks attempt that broke the game: the build kept the earlier, working attempt.
+   */
+  keptEarlier?: boolean;
 }
 
 export interface BuildResult {
@@ -119,6 +136,12 @@ export interface BuildOptions {
    * run (default true).
    */
   visionCheck?: boolean;
+  /**
+   * Launches: also score the look, and give a working launch that looks bare (below
+   * LOOKS_BAR) one attempt to look better, keeping the working version if that attempt breaks
+   * anything (default true; needs the vision check).
+   */
+  looksCheck?: boolean;
   /** Called after each attempt (progress for the CLI or the app). */
   onAttempt?: (log: AttemptLog) => void;
   system?: string;
@@ -155,9 +178,20 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   let gameDir: string | undefined;
   let ok = false;
   let scenarios: Scenario[] | undefined;
+  const looksCheck = (options.looksCheck ?? true) && options.mode !== 'sneak-peek';
+  /** The working attempt kept while a looks attempt runs, and what the looks attempt is asked. */
+  let kept: { coder: CoderResult; report: QaReport; looks: number } | undefined;
+  let looksRequest: string | undefined;
 
-  for (let attempt = 1; attempt <= maxAttempts && !ok; attempt++) {
-    const request: AttemptLog['request'] = !last ? 'build' : report ? 'fix-qa' : 'fix-invalid';
+  // A looks attempt is extra: it doesn't use up an attempt meant for fixing the game.
+  for (let attempt = 1; attempt <= maxAttempts + (looksRequest ? 1 : 0) && !ok; attempt++) {
+    const request: AttemptLog['request'] = !last
+      ? 'build'
+      : looksRequest
+        ? 'improve-looks'
+        : report
+          ? 'fix-qa'
+          : 'fix-invalid';
     const coderStart = performance.now();
     last = await generateGame({
       spec: options.spec,
@@ -175,9 +209,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         continueWith: {
           messages: last.messages,
           request:
-            request === 'fix-qa' && report
-              ? qaFixRequestText(report)
-              : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
+            request === 'improve-looks' && looksRequest
+              ? looksRequest
+              : request === 'fix-qa' && report
+                ? qaFixRequestText(report)
+                : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
         },
       }),
     });
@@ -240,6 +276,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       // Layer 5's vision judge runs here, outside the sandbox (it needs a model), on the
       // checkpoint screenshots QA saved.
       let vision: { failures: number; costUsd: number } | undefined;
+      let looks: LooksVerdict | undefined;
       if (report && (options.visionCheck ?? true)) {
         const checkpoints = loadCheckpoints(workDir);
         if (checkpoints.length > 0) {
@@ -248,7 +285,9 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             spec: options.spec,
             checkpoints,
             model: visionModel,
+            looks: looksCheck,
           });
+          looks = judged.looks;
           usage = addUsage(usage, visionModel.usage);
           costUsd += visionModel.costUsd;
           const failures = [...report.failures, ...judged.failures];
@@ -265,11 +304,41 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(result.problem !== undefined && { problem: result.problem }),
         ...(report && { reportPath: join(workDir, 'report.json') }),
         ...(vision && { vision }),
+        ...(looks &&
+          last.manifest && {
+            looks: { ...looks, facts: looksFacts(last.manifest, gameDir) },
+          }),
       };
+      // A launch that works but looks bare: one extra attempt to look better (only once). The
+      // working version is kept in case that attempt breaks it.
+      if (ok && report && looksCheck && request !== 'improve-looks' && wantsLooksRetry(looks)) {
+        kept = { coder: last, report, looks: looks.score };
+        looksRequest = looksFixRequestText(
+          looks,
+          factNotes(last.manifest, looksFacts(last.manifest, gameDir)),
+        );
+        ok = false;
+      }
       if (report)
         writeFileSync(join(workDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     } else {
       report = undefined;
+    }
+    // The looks attempt broke something, or looks worse: keep the earlier, working game.
+    if (
+      request === 'improve-looks' &&
+      kept?.coder.manifest &&
+      (!ok || (log.qa?.looks?.score ?? 0) < kept.looks)
+    ) {
+      gameDir = writeGame(kept.coder.manifest, kept.coder.scripts, { id, root }).dir;
+      if (scenarios) saveSpecScenarios(gameDir, scenarios);
+      lastValid = kept.coder;
+      report = kept.report;
+      ok = true;
+      log.keptEarlier = true;
+      // Its screenshots aren't the game kids get (the cover comes from the last attempt's).
+      const shots = join(buildDir, `attempt-${attempt}`, 'checkpoints');
+      if (existsSync(shots)) renameSync(shots, `${shots}-rejected`);
     }
     attempts.push(log);
     options.onAttempt?.(log);

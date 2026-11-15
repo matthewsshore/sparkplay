@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GameSpecSchema } from '@sparkplay/spec';
-import { judgeSpecMatch, loadCheckpoints, SPEC_MATCH_ROLE, type VisionModel } from './judge.js';
+import {
+  judgeSpecMatch,
+  loadCheckpoints,
+  LOOKS_ROLE,
+  SPEC_MATCH_ROLE,
+  type VisionModel,
+} from './judge.js';
 
 const root = join(import.meta.dirname, '..', '..', '..', '..');
 const spec = GameSpecSchema.parse(
@@ -73,6 +79,30 @@ describe('judgeSpecMatch', () => {
     expect(unreadable.failures.every((f) => f.severity === 'minor')).toBe(true);
     const none = await judgeSpecMatch({ spec, checkpoints: [], model: fake('') });
     expect(none).toMatchObject({ failures: [], answered: false });
+  });
+
+  it('scores the look when asked, without ever failing the game for it', async () => {
+    const answer = (looks: unknown) =>
+      fake(`\`\`\`json\n${JSON.stringify({ pass: true, problems: [], looks })}\n\`\`\``);
+    const model = answer({
+      score: 3.6,
+      notes: ['Add scenery.', 7, '', 'Spread the stars.', 'a', 'b'],
+    });
+    const result = await judgeSpecMatch({ spec, checkpoints, model, looks: true });
+    expect(result.looks).toEqual({ score: 4, notes: ['Add scenery.', 'Spread the stars.', 'a'] });
+    expect(result.failures).toEqual([]);
+    expect((model.requests[0] as { system: string }).system).toContain(LOOKS_ROLE);
+    // Out of range, missing, or not asked for.
+    expect(
+      (await judgeSpecMatch({ spec, checkpoints, model: answer({ score: 14 }), looks: true }))
+        .looks,
+    ).toEqual({ score: 10, notes: [] });
+    expect(
+      (await judgeSpecMatch({ spec, checkpoints, model: answer(undefined), looks: true })).looks,
+    ).toBeUndefined();
+    const plain = answer({ score: 2 });
+    expect((await judgeSpecMatch({ spec, checkpoints, model: plain })).looks).toBeUndefined();
+    expect((plain.requests[0] as { system: string }).system).not.toContain(LOOKS_ROLE);
   });
 
   it('tells the model not to flag placeholder shapes', () => {

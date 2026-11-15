@@ -31,10 +31,12 @@ export {
 export {
   judgeSpecMatch,
   loadCheckpoints,
+  LOOKS_ROLE,
   SPEC_MATCH_ROLE,
   type CheckpointImage,
   type ContentBlock,
   type JudgeResult,
+  type LooksVerdict,
   type VisionModel,
 } from './spec-match/judge.js';
 export { staticFairness } from './fairness/static-fairness.js';
