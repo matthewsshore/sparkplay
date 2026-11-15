@@ -1,0 +1,272 @@
+{
+  "date": "2026-11-15",
+  "entries": [
+    {
+      "id": "station-hamster",
+      "idea": "hamster in a ball rolling around a big space station collecting seeds, tilt the phone, I want to see it from above like a map",
+      "title": "Hamster Ball Space Roll",
+      "outcome": "fail",
+      "score": 5,
+      "notes": [
+        "Put a hamster model, or at least a small orange hamster shape, inside a see-through clear sphere so the hero reads as a hamster in a ball and not a plain orange ball.",
+        "Add walls with star-filled windows along the edges, plus scenery such as pipes, crates, plants and blinking panels, so it feels like a shiny space station and not an open tiled floor.",
+        "Scatter the seeds in curving trails and small clusters around the consoles instead of straight rows, and break up the mirror-symmetric layout."
+      ],
+      "characters": "2 of 4",
+      "scenery": 4,
+      "theme": "space-station",
+      "attempts": 3,
+      "costUsd": 1.1057712
+    },
+    {
+      "id": "ghost-maze",
+      "idea": "A little ghost in a spooky castle maze collecting candy while other ghosts chase you. 3 lives. Seen from above",
+      "title": "Candy Castle Ghost",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Name the hero and chaser slots as ghosts so the library can find ghost models instead of plain white and purple spheres",
+        "Replace the unclear brown, orange and yellow blobs at the edges with clear spooky-castle scenery like candles, candelabras, cobwebs, suits of armor and paintings",
+        "Make the maze walls darker castle stone instead of sandy tan blocks, and add flickering candle lights in the halls so it feels like a spooky castle"
+      ],
+      "characters": "0 of 3",
+      "scenery": 1,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.811515,
+      "image": "ghost-maze.jpg"
+    },
+    {
+      "id": "mouse-cheese",
+      "idea": "mouse gets cheese in a big kitchen and the cat chases you, from behind the mouse",
+      "title": "Cheese Chase",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Replace the gray rocky backdrop with kitchen walls lined with cupboards, counters, a fridge and an oven so it reads as a big kitchen.",
+        "Swap the neat grid of crates for tall table and chair legs, a dropped spoon and a mixing bowl so the room looks huge from the mouse's view.",
+        "Name the hero slot 'mouse' so the library can find a model, and scatter the cheese in loose trails instead of the straight stacked line in the middle."
+      ],
+      "characters": "1 of 3",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.8291318,
+      "image": "mouse-cheese.jpg"
+    },
+    {
+      "id": "puppy-bones",
+      "idea": "puppy in a park finding bones, behind the puppy",
+      "title": "Puppy Bone Hunt",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Draw the pond as a flat, low blue water patch with a rim of rocks or reeds instead of tall upright blue boxes that read as a wall",
+        "Replace the tall plain brown blocks with named scenery (big leafy trees, bushes, a fountain) so the library can supply real models",
+        "Add a few colourful flower beds and round bushes near the benches and trees to fill the open grass and match the sunny park in the spec"
+      ],
+      "characters": "1 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.9398598,
+      "image": "puppy-bones.jpg"
+    },
+    {
+      "id": "crab-beach",
+      "idea": "crab on the beach picking up shells and avoiding seagulls, behind the crab",
+      "title": "Crab Shell Scuttle",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Add a strip of blue sea with foamy wave edges along one side of the beach, plus a few little rock pools, so it reads as a seaside and not a sandbox.",
+        "Replace the plain blue-and-gray block wall at the back with beach scenery such as palm trees, beach umbrellas, buckets and driftwood.",
+        "Name the collectible slot 'seashell' and the hazard slot 'seagull bird' so the library can find real models instead of pink and white balls."
+      ],
+      "characters": "1 of 4",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 1.5681972000000002,
+      "image": "crab-beach.jpg"
+    },
+    {
+      "id": "fish-ocean",
+      "idea": "a fish in the ocean eating little fish and swimming away from the shark, from above",
+      "title": "Finn's Snack Dash",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Name the shark and little-fish slots plainly ('shark', 'small fish') so the library can find real fish models instead of a dark block and yellow cubes",
+        "Replace the tall green slabs with seaweed/kelp props and add more coral clusters and shells so the water reads clearly as a coral reef",
+        "Add a sandy seabed patch, rising bubbles and a few rocks to break up the large plain blue floor"
+      ],
+      "characters": "1 of 3",
+      "scenery": 1,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.5051288,
+      "image": "fish-ocean.jpg"
+    },
+    {
+      "id": "fox-flag",
+      "idea": "a fox that jumps on platforms in a forest to get to the flag, from the side",
+      "title": "Fox Forest Jump",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Fill the empty middle of the screen with a row of tall leafy trees and bushes behind the path so it reads as a sunny forest, not open sky.",
+        "Add more forest scenery along the ground: tree stumps, fallen logs, ferns and rocks between the platforms, as the spec describes.",
+        "Turn the floating green slabs and dark spheres at the top into proper leafy branches attached to tree trunks, or move them down near the path as jumpable branches."
+      ],
+      "characters": "3 of 5",
+      "scenery": 8,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 1.9672532,
+      "image": "fox-flag.jpg"
+    },
+    {
+      "id": "knight-castle",
+      "idea": "a knight that jumps over lava to save the castle and get the key, side view",
+      "title": "Knight of the Lava Castle",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Fill the empty sky band in the middle of the screen with castle scenery: a back wall or towers rising from the ground, banners, torches or windows, so the battlements don't float in the air.",
+        "Make the lava pits look like bubbling lava with a glow or some rising embers, and frame the stone floor with a few barrels, crates and a gate so the castle yard feels lived in.",
+        "Anchor the red spike hanging under the wall (put it on a ceiling ledge or remove it) and give the floating wooden ledge a support so nothing hangs in mid-air."
+      ],
+      "characters": "3 of 4",
+      "scenery": 8,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.1500528,
+      "image": "knight-castle.jpg"
+    },
+    {
+      "id": "monkey-bananas",
+      "idea": "monkey jumping on trees in the jungle getting bananas, watch out for snakes, from the side",
+      "title": "Monkey Banana Jump",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Fill the empty upper half of the screen with tall background jungle trees, big leafy canopies and hanging vines so it feels like a dense jungle, not open sky.",
+        "Replace the floating green slabs at the top with vines that hang down from the tree canopies, so they read as part of the jungle.",
+        "Place bananas in arcs along jump paths and in bunches near the treetops instead of straight rows, and add more bushes, ferns and rocks along the ground."
+      ],
+      "characters": "1 of 3",
+      "scenery": 7,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.2582968,
+      "image": "monkey-bananas.jpg"
+    },
+    {
+      "id": "snow-penguin",
+      "idea": "a penguin sliding on ice jumping over snowmen and grabbing fish, get to the igloo, side view",
+      "title": "Penguin Slide Home",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Fill the big empty sky and middle of the screen with snowy scenery: distant ice hills, more snow-covered pine trees, icicles and snow piles along the path.",
+        "Make the path look like sparkly ice rather than brown dirt blocks, for example with a pale blue ice top and some ice crystals or sparkles along it.",
+        "Name the hazard slot 'snowman' so the library can find a model; it is currently a plain white egg shape that doesn't read as a snowman."
+      ],
+      "characters": "1 of 4",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.7502688000000001,
+      "image": "snow-penguin.jpg"
+    },
+    {
+      "id": "dino-run",
+      "idea": "A dinosaur running through the jungle that jumps over logs and collects eggs. Reach the nest. From the side",
+      "title": "Dino Jungle Run",
+      "outcome": "pass",
+      "score": 3,
+      "notes": [
+        "Plant the jungle trees on the ground so their trunks reach the path, and make them bigger; add bushes, ferns, vines and rocks along both sides of the path to fill the empty sky area.",
+        "Give the ground a jungle look (green grass or brown dirt path) instead of the flat mauve-pink floor, and make the pale blue background blobs green jungle hills or foliage.",
+        "Name the hero slot 'dinosaur' so the library can find a dinosaur model instead of a green ball, and show a visible nest model at the finish."
+      ],
+      "characters": "1 of 4",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.5073266,
+      "image": "dino-run.jpg"
+    },
+    {
+      "id": "unicorn-rainbow",
+      "idea": "Unicorn that runs on a rainbow in the clouds and collects hearts and jumps over grumpy clouds, from the side",
+      "title": "Rainbow Unicorn Run",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Replace the big brown block under the rainbow with fluffy white cloud puffs so the bottom third of the screen looks like sky, not dirt.",
+        "Name the hero slot 'unicorn' (or 'horse') so the library can find a model instead of the plain white ball.",
+        "Set the hearts in little arcs above the rainbow that invite jumps, and make the grumpy clouds puffier gray cloud shapes so they don't look like rocks."
+      ],
+      "characters": "2 of 4",
+      "scenery": 1,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 2.0103156,
+      "image": "unicorn-rainbow.jpg"
+    },
+    {
+      "id": "dragon-stars",
+      "idea": "i want a dragon that flys over a castle and gets stars, from the side",
+      "title": "Castle Star Flight",
+      "outcome": "fail",
+      "score": 5,
+      "notes": [
+        "Name the hero slot 'dragon' so the library can find a dragon model instead of the helmeted alien.",
+        "Add tall castle towers with pointed roofs, flags and banners rising into the sky so the upper half of the screen isn't plain sky.",
+        "Spread the stars in a curving flight trail between the towers instead of one loose clump above the middle wall."
+      ],
+      "characters": "2 of 3",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.5691767999999999
+    },
+    {
+      "id": "owl-night",
+      "idea": "An owl that flies in a forest at night and catches fireflies. If it bumps into a tree it loses a feather. Side view",
+      "title": "Owl's Firefly Night",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Fill the empty night sky and background with rows of tree models, a glowing moon and stars, so it reads as a forest at night and not a dark void.",
+        "Name the hero slot 'owl' and the hazard slot 'tree' so the library can supply real models instead of a brown ball and brown slabs.",
+        "Make the fireflies glow, with a soft halo or light, and spread them in curving trails between the trees."
+      ],
+      "characters": "0 of 4",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.5397025999999999,
+      "image": "owl-night.jpg"
+    },
+    {
+      "id": "rocket-asteroids",
+      "idea": "rocket in space dodge rocks and grab stars, from the side",
+      "title": "Rocket Star Dash",
+      "outcome": "fail",
+      "score": 5,
+      "notes": [
+        "Fill the dark blue backdrop with a field of small twinkling background stars so it reads as outer space, not a flat colour.",
+        "Add a few big, colorful cartoon planets (ringed, striped, bright colours) as scenery in place of the dim purple blobs.",
+        "Remove or replace the flat brown parallelogram in the bottom corner with a real asteroid or space-scenery model."
+      ],
+      "characters": "3 of 3",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 0.6307688
+    }
+  ]
+}

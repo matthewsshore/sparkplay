@@ -10,6 +10,7 @@ const NAV = [
   ['/admin/prompts', 'Pixel prompts'],
   ['/admin/prompts/classifier', 'Edit classifier'],
   ['/admin/report', 'Kid-test report'],
+  ['/admin/looks', 'Looks benchmark'],
 ] as const;
 
 export function AdminNav() {

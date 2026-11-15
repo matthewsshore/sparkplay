@@ -1,0 +1,125 @@
+{
+  "about": "The looks benchmark: 15 kid ideas written as a kid would answer after Pixel asks where the game happens and how to see it. Built as 3D launches by `pnpm bench:looks`; results in benchmark/LOOKS.md.",
+  "ideas": [
+    {
+      "id": "station-hamster",
+      "text": "hamster in a ball rolling around a big space station collecting seeds, tilt the phone, I want to see it from above like a map",
+      "age": 9,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "ghost-maze",
+      "text": "A little ghost in a spooky castle maze collecting candy while other ghosts chase you. 3 lives. Seen from above",
+      "age": 10,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "mouse-cheese",
+      "text": "mouse gets cheese in a big kitchen and the cat chases you, from behind the mouse",
+      "age": 6,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "puppy-bones",
+      "text": "puppy in a park finding bones, behind the puppy",
+      "age": 5,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "crab-beach",
+      "text": "crab on the beach picking up shells and avoiding seagulls, behind the crab",
+      "age": 7,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "fish-ocean",
+      "text": "a fish in the ocean eating little fish and swimming away from the shark, from above",
+      "age": 7,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "fox-flag",
+      "text": "a fox that jumps on platforms in a forest to get to the flag, from the side",
+      "age": 7,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "knight-castle",
+      "text": "a knight that jumps over lava to save the castle and get the key, side view",
+      "age": 9,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "monkey-bananas",
+      "text": "monkey jumping on trees in the jungle getting bananas, watch out for snakes, from the side",
+      "age": 7,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "snow-penguin",
+      "text": "a penguin sliding on ice jumping over snowmen and grabbing fish, get to the igloo, side view",
+      "age": 8,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "dino-run",
+      "text": "A dinosaur running through the jungle that jumps over logs and collects eggs. Reach the nest. From the side",
+      "age": 9,
+      "genre": "auto-runner",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "unicorn-rainbow",
+      "text": "Unicorn that runs on a rainbow in the clouds and collects hearts and jumps over grumpy clouds, from the side",
+      "age": 8,
+      "genre": "auto-runner",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "dragon-stars",
+      "text": "i want a dragon that flys over a castle and gets stars, from the side",
+      "age": 6,
+      "genre": "flying",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "owl-night",
+      "text": "An owl that flies in a forest at night and catches fireflies. If it bumps into a tree it loses a feather. Side view",
+      "age": 11,
+      "genre": "flying",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "rocket-asteroids",
+      "text": "rocket in space dodge rocks and grab stars, from the side",
+      "age": 7,
+      "genre": "flying",
+      "detail": "detailed",
+      "expect": "build"
+    }
+  ]
+}

@@ -185,3 +185,19 @@ describe('runBenchmark', () => {
     expect(md).toContain('| broken | build | fail |');
   });
 });
+
+describe('a fatal error stops the run', () => {
+  it('stops at the first billing error and reports the rest as not run', async () => {
+    const ideas = loadIdeas()
+      .filter((i) => i.expect === 'build')
+      .slice(0, 4);
+    const model = new FakeModelClient(() => {
+      throw new Error('400 Your credit balance is too low to access the Anthropic API.');
+    });
+    const results = await runBenchmark({ ideas, model, parallel: 1 });
+    expect(results).toHaveLength(4);
+    expect(model.requests).toHaveLength(1);
+    expect(results[0]!.error).toMatch(/credit balance/);
+    expect(results.slice(1).every((r) => r.error?.startsWith('Not run'))).toBe(true);
+  });
+});

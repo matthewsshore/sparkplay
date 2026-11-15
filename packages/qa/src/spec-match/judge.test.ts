@@ -92,6 +92,17 @@ describe('judgeSpecMatch', () => {
     expect(result.looks).toEqual({ score: 4, notes: ['Add scenery.', 'Spread the stars.', 'a'] });
     expect(result.failures).toEqual([]);
     expect((model.requests[0] as { system: string }).system).toContain(LOOKS_ROLE);
+    const told = answer({ score: 5 });
+    await judgeSpecMatch({
+      spec,
+      checkpoints,
+      model: told,
+      looks: true,
+      libraryWords: ['cat', 'tree'],
+    });
+    expect((told.requests[0] as { system: string }).system).toContain(
+      'only has models for these words: cat, tree',
+    );
     // Out of range, missing, or not asked for.
     expect(
       (await judgeSpecMatch({ spec, checkpoints, model: answer({ score: 14 }), looks: true }))

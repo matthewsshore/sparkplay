@@ -34,7 +34,7 @@ import {
   wantsLooksRetry,
   type LooksFacts,
 } from './looks.js';
-import { withSpecView } from './models.js';
+import { libraryWords, withSpecView } from './models.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -157,6 +157,17 @@ export function sandboxQaRunner(layers?: readonly string[]): QaRunner {
   return (gameDir, workDir) =>
     runQaInSandbox(gameDir, { sandbox, workDir, ...(layers && { layers }) });
 }
+
+/** The model library's words, read once (the looks judge only suggests models that exist). */
+let cachedWords: string[] | undefined;
+const modelWords = () => {
+  try {
+    cachedWords ??= libraryWords();
+  } catch {
+    cachedWords = [];
+  }
+  return cachedWords;
+};
 
 export async function buildGameFromSpec(options: BuildOptions): Promise<BuildResult> {
   const start = performance.now();
@@ -286,6 +297,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             checkpoints,
             model: visionModel,
             looks: looksCheck,
+            ...(looksCheck && { libraryWords: modelWords() }),
           });
           looks = judged.looks;
           usage = addUsage(usage, visionModel.usage);
