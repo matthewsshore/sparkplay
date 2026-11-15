@@ -8,6 +8,7 @@ import { join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { attachModels } from './models.js';
+import { attachTheme } from './themes.js';
 import { attachSounds } from './sounds.js';
 
 const TEMPLATE = join(repoRoot, 'games', 'reference', 'blank');
@@ -68,6 +69,9 @@ export function writeGame(
   // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
   const models =
     manifest.display?.view === '3d' && !options.sneakPeek ? attachModels(manifest, dir) : {};
+  // A themed 3D launch gets its world's pieces (floor, walls, furniture).
+  if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
+    attachTheme(manifest.display.theme, dir);
   // A launch (2D or 3D) gets real sounds and music from the sound library.
   const sounds = options.sneakPeek ? {} : attachSounds(manifest, dir);
   writeFileSync(

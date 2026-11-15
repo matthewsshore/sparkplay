@@ -1,0 +1,86 @@
+{
+  "name": "Kenney Space Station Kit",
+  "license": "CC0 (see License.txt). From kenney.nl. Also the pieces of the space-station world theme (floor, walls, furniture).",
+  "shared": ["models/Textures/colormap.png", "License.txt"],
+  "models": [
+    {
+      "id": "computer-system",
+      "kinds": ["terrain"],
+      "words": [
+        "console",
+        "computer",
+        "control",
+        "controls",
+        "panel",
+        "machine",
+        "terminal",
+        "station"
+      ]
+    },
+    {
+      "id": "computer-wide",
+      "kinds": ["terrain"],
+      "words": ["screen", "monitor", "display", "tv", "television"]
+    },
+    {
+      "id": "computer-screen",
+      "kinds": ["terrain"],
+      "words": ["laptop", "keyboard", "desk"]
+    },
+    {
+      "id": "container-wide",
+      "kinds": ["terrain", "hazard"],
+      "words": ["canister", "tank", "drum", "cylinder", "generator", "battery"]
+    },
+    {
+      "id": "container-tall",
+      "kinds": ["terrain"],
+      "words": ["reactor", "engine", "core", "pillar", "column", "tower"]
+    },
+    {
+      "id": "container",
+      "kinds": ["terrain", "collectible"],
+      "words": ["capsule", "pod", "cell", "supply", "supplies"]
+    },
+    {
+      "id": "skip",
+      "kinds": ["terrain"],
+      "words": ["crate", "box", "cargo", "bin", "container", "storage"]
+    },
+    {
+      "id": "structure-panel",
+      "kinds": ["terrain"],
+      "words": ["pad", "landing", "launchpad", "floor", "tile", "deck"]
+    },
+    {
+      "id": "structure-barrier",
+      "kinds": ["terrain"],
+      "words": ["barrier", "fence", "railing", "gate", "frame"]
+    },
+    {
+      "id": "table-display-planet",
+      "kinds": ["terrain", "collectible"],
+      "words": ["planet", "globe", "hologram", "map"]
+    },
+    {
+      "id": "door-double",
+      "kinds": ["terrain"],
+      "words": ["door", "airlock", "exit", "hatch"]
+    },
+    {
+      "id": "chair",
+      "kinds": ["terrain"],
+      "words": ["chair", "seat"]
+    },
+    {
+      "id": "wall",
+      "kinds": ["terrain"],
+      "words": ["wall", "bulkhead"]
+    },
+    {
+      "id": "pipe",
+      "kinds": ["terrain"],
+      "words": ["pipe", "tube", "vent"]
+    }
+  ]
+}
