@@ -300,6 +300,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   ground and platforms look like chunky blocks.
 - Extra background layers become far-off rolling hills in the layer's color; the first layer's
   color is the sky.
+- Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
+  the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
+  towers, palms or pines from the model kits behind the level, plus clouds, or planets and
+  stars in space (`forest`, `jungle`, `castle`, `snow`, `beach`, `space`, `meadow`, `sky`). It
+  never touches the level, so build the level as usual; it fills the sky above it.
 - Walk-around games (`top-down` and `tap-to-move` movement) are seen from **behind the hero**:
   the camera follows the player from behind and a little above, looking ahead, always facing
   the same way (up the screen is forward, so the controls don't change). The world is a floor
