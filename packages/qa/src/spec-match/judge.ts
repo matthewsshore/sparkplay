@@ -51,7 +51,7 @@ export const LOOKS_ROLE = `Also score how good the game LOOKS for a kid, 0-10, f
 - polish: light and colours are pleasant and everything is easy to see.
 Be a strict art director, not a kind one; scores are for deciding whether to improve the game. Anchors: a plain floor or field with only the game's own items, or a screen that is half empty (sky, blank floor), is 4 or lower; a recognizable place with a little scenery is about 6; 8 or more means it feels like a real, full place a kid would proudly show a friend.
 Things with no model in the library are expected to be shapes: score them, but only suggest fixes the game's code can make (adding scenery, placing items, naming a slot for what it is so the library can find a model, filling empty space).
-Add to the json: "looks": {"score": <0-10>, "notes": ["<one concrete fix, e.g. add a few consoles and crates as scenery near the walls>", ...]} (at most 3 notes; none if the score is 8 or more). Looks never make "pass" false.`;
+The "looks" field is REQUIRED, even when there are problems, and comes first. Answer with one \`\`\`json block in this shape instead: {"looks": {"score": <0-10>, "notes": ["<one concrete fix, e.g. add a few consoles and crates as scenery near the walls>", ...]}, "pass": true|false, "problems": [...as above]} (at most 3 notes; none if the score is 8 or more). Looks never make "pass" false.`;
 
 export interface CheckpointImage {
   name: string;
