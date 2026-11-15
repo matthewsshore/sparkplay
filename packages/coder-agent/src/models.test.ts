@@ -9,6 +9,7 @@ import {
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
+  libraryWords,
   withSpecView,
   wordsOf,
 } from './models.js';
@@ -184,5 +185,22 @@ describe('3D model picks', () => {
       camera: 'above',
     });
     expect(withSpecView(manifest, spec('behind')).display?.camera).toBeUndefined();
+  });
+
+  it('a colour alone never picks a model', () => {
+    const picks = pickModels(
+      withSlots({ 'green-dragon': 'hero', 'purple-alien': 'enemy' }),
+      library,
+    );
+    expect(picks['green-dragon']).toBeUndefined();
+    expect(picks['purple-alien']).toBeDefined();
+  });
+
+  it('lists the words the library knows, without colours', () => {
+    const words = libraryWords(library);
+    expect(words).toContain('cat');
+    expect(words).toContain('astronaut');
+    expect(words).not.toContain('green');
+    expect(words).not.toContain('dragon');
   });
 });

@@ -103,12 +103,13 @@ describe('looks benchmark', () => {
 
   it('finds earlier runs, oldest first', () => {
     const dir = mkdtempSync(join(tmpdir(), 'looks-runs-'));
-    for (const d of ['2026-11-20', '2026-11-15'])
-      (mkdirSync(join(dir, d)),
-        writeFileSync(
-          join(dir, d, 'results.json'),
-          JSON.stringify({ date: d, model: 'm', entries: [] }),
-        ));
+    for (const d of ['2026-11-20', '2026-11-15']) {
+      mkdirSync(join(dir, d));
+      writeFileSync(
+        join(dir, d, 'results.json'),
+        JSON.stringify({ date: d, model: 'm', entries: [] }),
+      );
+    }
     mkdirSync(join(dir, 'other'));
     expect(looksRuns(dir).map((r) => r.date)).toEqual(['2026-11-15', '2026-11-20']);
   });

@@ -81,7 +81,6 @@ if (results.some((r) => r.outcome === 'error' && FATAL_ERROR.test(r.error ?? '')
 mkdirSync(dir, { recursive: true });
 const run: LooksRun = {
   date,
-  model: values.model,
   entries: results.map((r, i) => {
     const entry = looksEntry(ideas[i]!, r);
     const image = savePicture(r.launch?.cover, dir, r.id);

@@ -21,7 +21,7 @@
     {
       "id": "character-oopi",
       "kinds": ["hero", "enemy"],
-      "words": ["red", "alien", "dragon", "fire"]
+      "words": ["red", "alien", "fire"]
     },
     {
       "id": "character-oozi",

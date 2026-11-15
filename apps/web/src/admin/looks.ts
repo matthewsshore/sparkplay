@@ -27,7 +27,6 @@ export interface LooksEntry {
 export interface LooksRun {
   folder: string;
   date: string;
-  model: string;
   entries: LooksEntry[];
 }
 

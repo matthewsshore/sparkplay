@@ -89,6 +89,8 @@ export async function judgeSpecMatch(options: {
   model: VisionModel;
   /** Also score the look (launches; default false). */
   looks?: boolean;
+  /** Words the 3D model library knows, so looks notes only suggest models that exist. */
+  libraryWords?: readonly string[];
 }): Promise<JudgeResult> {
   if (options.checkpoints.length === 0) return { failures: [], answered: false, raw: '' };
   const content: ContentBlock[] = [
@@ -103,7 +105,13 @@ export async function judgeSpecMatch(options: {
     });
   }
   const response = await options.model.generate({
-    system: options.looks ? `${SPEC_MATCH_ROLE}\n\n${LOOKS_ROLE}` : SPEC_MATCH_ROLE,
+    system: options.looks
+      ? `${SPEC_MATCH_ROLE}\n\n${LOOKS_ROLE}${
+          options.libraryWords?.length
+            ? `\nThe model library only has models for these words: ${options.libraryWords.join(', ')}. Only suggest naming a slot for a model when its word is in this list; for anything else (an owl, a dinosaur, a unicorn), suggest other fixes.`
+            : ''
+        }`
+      : SPEC_MATCH_ROLE,
     messages: [{ role: 'user', content }],
   });
   const block = /```json\s*\n([\s\S]*?)```/.exec(response.text);

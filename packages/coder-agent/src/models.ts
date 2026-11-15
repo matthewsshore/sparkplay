@@ -14,6 +14,23 @@ import { pickTheme, THEME_FRIENDS } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
 
+/** Plain colours: they describe a thing but never say what it is (gold, silver, bronze do: coins). */
+const COLOR_WORDS = new Set([
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'purple',
+  'pink',
+  'white',
+  'black',
+  'gray',
+  'grey',
+  'brown',
+  'teal',
+]);
+
 /** Slot kinds that can have a model. */
 const MODEL_KINDS = ['hero', 'enemy', 'collectible', 'hazard', 'terrain'] as const;
 type ModelKind = (typeof MODEL_KINDS)[number];
@@ -47,6 +64,17 @@ export function loadLibrary(dir: string = MODEL_PACKS_DIR): ModelLibrary {
       catalog: JSON.parse(readFileSync(join(dir, id, 'catalog.json'), 'utf8')) as ModelCatalog,
     })),
   };
+}
+
+/** Every word the library's models answer to (for the looks judge), sorted. */
+export function libraryWords(library: ModelLibrary = loadLibrary()): string[] {
+  return [
+    ...new Set(
+      library.packs
+        .flatMap((p) => p.catalog.models.flatMap((m) => m.words))
+        .filter((w) => !COLOR_WORDS.has(w)),
+    ),
+  ].sort();
 }
 
 /** Lowercase words in a name, with simple plurals made singular ("gold-coins" -> gold, coin). */
@@ -106,10 +134,13 @@ export function pickModels(
     const def = { kind };
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
-    const words = new Set(names.flatMap(wordsOf));
+    // A colour alone never picks a model: a "green-dragon" is not the green blob character.
+    const words = new Set(names.flatMap(wordsOf).filter((w) => !COLOR_WORDS.has(w)));
     // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
     // a "lava-knight" a knight. It counts double.
-    const heads = new Set(names.map((n) => wordsOf(n).at(-1)).filter((w) => w !== undefined));
+    const heads = new Set(
+      names.map((n) => wordsOf(n).at(-1)).filter((w) => w !== undefined && !COLOR_WORDS.has(w)),
+    );
     let best: ModelRef | undefined;
     let bestScore = 0;
     for (const { ref, pack, model } of all) {
