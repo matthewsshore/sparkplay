@@ -1,0 +1,90 @@
+/**
+ * `pnpm bench:looks [--only id,id] [--parallel 3] [--model <id>]`
+ *
+ * Builds the looks benchmark's kid ideas as 3D launches and writes the gallery
+ * (benchmark/LOOKS.md and benchmark/looks/<date>/: pictures and results.json). Needs
+ * SPARKPLAY_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY. About $0.40-0.80 per game.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { readFileSync } from 'node:fs';
+import { GameSpecSchema } from '@sparkplay/spec';
+import { runBenchmark, type IdeaResult } from './bench.js';
+import { sandboxQaRunner } from './build-loop.js';
+import {
+  loadLooksIdeas,
+  LOOKS_DIR,
+  looksEntry,
+  looksMarkdown,
+  looksRuns,
+  savePicture,
+  type LooksRun,
+} from './looks-bench.js';
+import { repoRoot } from './manual.js';
+import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
+
+const { values } = parseArgs({
+  args: process.argv.slice(2).filter((a) => a !== '--'),
+  options: {
+    only: { type: 'string' },
+    parallel: { type: 'string', default: '3' },
+    model: { type: 'string', default: DEFAULT_MODEL },
+  },
+  strict: true,
+});
+
+const all = loadLooksIdeas();
+const only = values.only?.split(',');
+const ideas = only ? all.filter((i) => only.includes(i.id)) : all;
+if (ideas.length === 0) {
+  console.error('Usage: pnpm bench:looks [--only id,id] [--parallel 3]');
+  process.exit(2);
+}
+const example = GameSpecSchema.parse(
+  JSON.parse(readFileSync(join(repoRoot, 'packages/spec/examples/dragon-star-dash.json'), 'utf8')),
+);
+const previous = looksRuns().at(-1);
+const date = new Date().toISOString().slice(0, 10);
+const folder = previous?.date === date ? `${date}-${Date.now() % 100000}` : date;
+const dir = join(LOOKS_DIR, folder);
+const line = (r: IdeaResult) =>
+  `${r.outcome.padEnd(8)} ${r.id.padEnd(18)} looks ${String(r.launch?.looks?.score ?? '-').padEnd(3)} $${r.costUsd.toFixed(2)}  ${(r.durationMs / 1000).toFixed(0)}s  ${r.launch?.firstFailure ?? r.error ?? ''}`.slice(
+    0,
+    200,
+  );
+
+let results: IdeaResult[];
+try {
+  results = await runBenchmark({
+    ideas,
+    model: new AnthropicModelClient(values.model),
+    qa: sandboxQaRunner(),
+    stages: ['launch'],
+    parallel: Number(values.parallel),
+    example,
+    onResult: (r) => console.error(line(r)),
+  });
+} catch (error) {
+  const message = (error as Error).message;
+  console.error(
+    /authentication/i.test(message) ? NO_CREDENTIALS_MESSAGE : `The benchmark stopped: ${message}`,
+  );
+  process.exit(2);
+}
+mkdirSync(dir, { recursive: true });
+const run: LooksRun = {
+  date,
+  model: values.model,
+  entries: results.map((r, i) => {
+    const entry = looksEntry(ideas[i]!, r);
+    const image = savePicture(r.launch?.cover, dir, r.id);
+    return { ...entry, ...(image && { image }) };
+  }),
+};
+writeFileSync(join(dir, 'results.json'), `${JSON.stringify(run, null, 2)}\n`);
+writeFileSync(join(repoRoot, 'benchmark/LOOKS.md'), looksMarkdown(run, folder, previous));
+const scored = run.entries.flatMap((e) => (e.score === null ? [] : [e.score]));
+console.log(
+  `Built ${run.entries.filter((e) => e.outcome === 'pass').length} of ${run.entries.length}; mean looks ${scored.length ? (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(1) : '-'}; total $${run.entries.reduce((n, e) => n + e.costUsd, 0).toFixed(2)}. Gallery: benchmark/LOOKS.md`,
+);

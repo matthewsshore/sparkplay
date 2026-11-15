@@ -2,11 +2,12 @@
  * The benchmark: kid ideas -> spec (drafter) -> sneak peek -> launch, through the whole build
  * loop, with a summary of pass rate, attempts, time and cost (Phase 0 success criteria).
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type BuildResult, type QaRunner } from './build-loop.js';
 import { draftSpec } from './drafter.js';
+import type { LooksFacts } from './looks.js';
 import { repoRoot } from './manual.js';
 import { trackCost, type ModelClient } from '@sparkplay/model';
 
@@ -40,6 +41,38 @@ export interface StageResult {
   durationMs: number;
   costUsd: number;
   firstFailure?: string;
+  /** Launches: the looks score of the game kids would get, and the platform's counts. */
+  looks?: { score: number; notes: string[]; facts: LooksFacts };
+  /** The game kids would get: its folder, and a mid-play screenshot QA took of it. */
+  gameDir?: string;
+  cover?: string;
+}
+
+/**
+ * The looks of the game a build delivers: the last attempt's, unless a looks attempt was
+ * rejected (then the working attempt before it).
+ */
+export function deliveredLooks(r: BuildResult): StageResult['looks'] {
+  const last = r.attempts.at(-1);
+  const delivered = last?.keptEarlier
+    ? [...r.attempts.slice(0, -1)].reverse().find((a) => a.qa?.pass)
+    : last;
+  return delivered?.qa?.looks;
+}
+
+/** QA's mid-play screenshot of the delivered game (rejected attempts' are set aside). */
+export function deliveredCover(buildDir: string): string | undefined {
+  if (!existsSync(buildDir)) return undefined;
+  const attempts = readdirSync(buildDir)
+    .map((name) => /^attempt-(\d+)$/.exec(name))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .sort((a, b) => Number(b[1]) - Number(a[1]));
+  for (const m of attempts)
+    for (const shot of ['playing', 'start']) {
+      const file = join(buildDir, m[0], 'checkpoints', `${shot}.png`);
+      if (existsSync(file)) return file;
+    }
+  return undefined;
 }
 
 export interface IdeaResult {
@@ -79,12 +112,17 @@ export interface BenchOptions {
 
 const stageOf = (r: BuildResult): StageResult => {
   const first = r.report?.failures.find((f) => f.severity !== 'minor');
+  const looks = deliveredLooks(r);
+  const cover = r.ok ? deliveredCover(dirname(r.logPath)) : undefined;
   return {
     ok: r.ok,
     attempts: r.attempts.length,
     durationMs: r.totals.durationMs,
     costUsd: r.totals.costUsd,
     ...(first && { firstFailure: `${first.layer}: ${first.message.slice(0, 160)}` }),
+    ...(looks && { looks }),
+    ...(r.gameDir && { gameDir: r.gameDir }),
+    ...(cover && { cover }),
   };
 };
 
