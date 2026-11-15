@@ -1,6 +1,14 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaFailure, QaReport } from '@sparkplay/qa';
 import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spec';
@@ -260,6 +268,113 @@ describe('vision check in the build loop', () => {
     // The vision call carried the image.
     const content = qaModel.requests[0]!.messages[0]!.content;
     expect(Array.isArray(content) && content.some((b) => b.type === 'image')).toBe(true);
+  });
+});
+
+describe('looks check in the build loop', () => {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  /** QA that saves a checkpoint and returns the given reports in order. */
+  const shotQa = (reports: QaReport[]): QaRunner => {
+    let runs = 0;
+    return (_gameDir, workDir) => {
+      const file = join(workDir, 'checkpoints', 'playing.png');
+      mkdirSync(join(workDir, 'checkpoints'), { recursive: true });
+      writeFileSync(file, png);
+      writeFileSync(join(workDir, 'checkpoints.json'), JSON.stringify([{ name: 'playing', file }]));
+      return Promise.resolve({
+        report: reports[Math.min(runs++, reports.length - 1)],
+        durationMs: 1,
+      });
+    };
+  };
+  const verdict = (score: number, notes: string[] = []) =>
+    `\`\`\`json\n${JSON.stringify({ pass: true, problems: [], looks: { score, notes } })}\n\`\`\``;
+  const judge = (...scores: number[]) =>
+    new FakeModelClient((_, call) =>
+      verdict(scores[Math.min(call, scores.length - 1)]!, [
+        'Add consoles and crates near the walls.',
+      ]),
+    );
+  const build = (qaModel: FakeModelClient, qa: QaRunner, extra: object = {}) =>
+    buildGameFromSpec({
+      spec,
+      model: new FakeModelClient(() => goodAnswer),
+      qaModel,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+      ...extra,
+    });
+
+  it('gives a working launch that looks bare one attempt to look better', async () => {
+    const model = new FakeModelClient(() => goodAnswer);
+    const qaModel = judge(3, 8);
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qaModel,
+      qa: shotQa([report([])]),
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts.map((a) => a.request)).toEqual(['build', 'improve-looks']);
+    expect(result.attempts[0]!.qa?.looks).toMatchObject({ score: 3 });
+    expect(result.attempts[1]!.qa?.looks).toMatchObject({ score: 8 });
+    expect(result.attempts[1]!.keptEarlier).toBeUndefined();
+    const ask = model.requests[1]!.messages.at(-1)!.content as string;
+    expect(ask).toContain('passed QA');
+    expect(ask).toContain('Add consoles and crates near the walls.');
+    // The judge was asked about the look.
+    expect(qaModel.requests[0]!.system).toContain('LOOKS');
+  });
+
+  it('keeps the working game when the looks attempt breaks it or looks worse', async () => {
+    const broke = await build(
+      judge(3),
+      shotQa([report([]), report([failure('Crashes on start.')])]),
+    );
+    expect(broke.ok).toBe(true);
+    expect(broke.report?.pass).toBe(true);
+    expect(broke.attempts).toHaveLength(2);
+    expect(broke.attempts[1]!.keptEarlier).toBe(true);
+    // The broken attempt's screenshots can't become the game's cover.
+    const buildDir = dirname(dirname(broke.attempts[1]!.qa!.reportPath!));
+    expect(existsSync(join(buildDir, 'attempt-2', 'checkpoints'))).toBe(false);
+    expect(existsSync(join(buildDir, 'attempt-2', 'checkpoints-rejected'))).toBe(true);
+
+    const worse = await build(judge(4, 2), shotQa([report([])]));
+    expect(worse.ok).toBe(true);
+    expect(worse.attempts[1]!.keptEarlier).toBe(true);
+  });
+
+  it('asks once, even after the last fix attempt, never for sneak peeks or good looks', async () => {
+    const once = await build(judge(3, 4), shotQa([report([])]));
+    expect(once.attempts.map((a) => a.request)).toEqual(['build', 'improve-looks']);
+    expect(once.attempts[1]!.keptEarlier).toBeUndefined();
+    // The looks attempt is extra: a game that needed all three fix attempts still gets it.
+    const last = await build(
+      judge(3, 3, 3, 8),
+      shotQa([report([failure('x')]), report([failure('x')]), report([])]),
+    );
+    expect(last.ok).toBe(true);
+    expect(last.attempts.map((a) => a.request)).toEqual([
+      'build',
+      'fix-qa',
+      'fix-qa',
+      'improve-looks',
+    ]);
+    const good = await build(judge(7), shotQa([report([])]));
+    expect(good.attempts).toHaveLength(1);
+    const peekJudge = judge(2);
+    const peek = await build(peekJudge, shotQa([report([])]), { mode: 'sneak-peek' });
+    expect(peek.attempts).toHaveLength(1);
+    expect(peekJudge.requests[0]!.system).not.toContain('LOOKS');
   });
 });
 

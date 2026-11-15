@@ -101,6 +101,24 @@ describe('top-down (Cat vs. Broccoli)', () => {
     play(w, 600, ['left']);
     expect(playerOf(w).x).toBe(playerOf(w).width / 2);
   });
+
+  it('walks through decorations (no behaviors) but not through solids', () => {
+    const run = (behaviors: GameManifest['entities'][string]['behaviors']) => {
+      const m = example('cat-vs-broccoli');
+      const start = m.scenes[0]!.spawns.find((s) => s.place === 'at' && s.entity === m.player)!;
+      m.assets.crate = { kind: 'terrain' };
+      m.entities.crate = { asset: 'crate', size: { width: 120, height: 40 }, behaviors };
+      if (start.place === 'at')
+        m.scenes[0]!.spawns.push({ place: 'at', entity: 'crate', x: start.x, y: start.y - 150 });
+      const w = world(m);
+      w.setCheat('invincible', true);
+      const y = playerOf(w).y;
+      play(w, 60, ['up']);
+      return y - playerOf(w).y;
+    };
+    expect(run([])).toBeGreaterThan(200);
+    expect(run([{ type: 'solid' }])).toBeLessThan(150);
+  });
 });
 
 describe('tap-to-move and auto-runner in the world', () => {

@@ -496,6 +496,43 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     );
   };
 
+  /**
+   * Rolling hills on the horizon round a walk-around floor, so looking ahead from behind the
+   * hero shows land, not half a screen of empty sky. Fixed positions (every frame matches).
+   */
+  const addHorizon = (sw: number, sh: number, style: FloorStyle, floor: string) => {
+    const base = style === 'grass' ? '#5f9e4f' : style === 'ice' ? '#e6f0fb' : shade(floor, -0.15);
+    const cx = (sw * UNIT) / 2;
+    const cz = (sh * UNIT) / 2;
+    const reach = Math.max(sw, sh) * UNIT;
+    // Ground out to the hills, a little below the floor, so no sky shows between them.
+    const land = new THREE.Mesh(
+      new THREE.CircleGeometry(reach * 3, 48),
+      new THREE.MeshStandardMaterial({ color: shade(base, -0.05), roughness: 1 }),
+    );
+    land.rotation.x = -Math.PI / 2;
+    land.position.set(cx, -0.02, cz);
+    land.receiveShadow = true;
+    backdrop.add(land);
+    for (let ring = 0; ring < 2; ring++) {
+      const material = new THREE.MeshStandardMaterial({
+        color: shade(base, ring === 0 ? 0 : -0.12),
+        roughness: 1,
+      });
+      const count = 18 + ring * 6;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + ring * 0.13;
+        const wobble = Math.sin(i * 12.9898 + ring * 78.233) * 0.5 + 0.5;
+        const r = reach * (0.22 + wobble * 0.18) * (1 + ring * 0.5);
+        const d = reach * (0.75 + ring * 0.55);
+        const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10), material);
+        hill.scale.y = 0.45;
+        hill.position.set(cx + Math.cos(angle) * d, -r * 0.12, cz + Math.sin(angle) * d * 1.1);
+        backdrop.add(hill);
+      }
+    }
+  };
+
   const showBackground = () => {
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
@@ -552,6 +589,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       floor.receiveShadow = true;
       backdrop.add(floor);
       addWalls(sw, sh, wallColor(style, skyColor));
+      addHorizon(sw, sh, style, skyColor);
       return;
     }
     scene.background = new THREE.Color(skyColor);
@@ -678,7 +716,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const back = distance * CHASE_DISTANCE;
       const ahead = height * UNIT * CHASE_LOOK_AHEAD;
       camera.position.set(hx, back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
-      camera.lookAt(hx, 0, hz - ahead);
+      // Near the far edge, look at the edge rather than past it, so the field fills the screen
+      // instead of empty sky.
+      camera.lookAt(hx, 0, Math.max(hz - ahead, ahead * 0.25));
       sun.position.set(hx - 6, 20, hz + 8);
       sun.target.position.set(hx, 0, hz);
       if (hero && heroRing) {
