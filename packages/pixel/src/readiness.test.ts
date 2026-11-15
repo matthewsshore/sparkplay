@@ -36,10 +36,23 @@ describe('checkReadiness', () => {
       'core.controls',
       'core.win',
       'core.lose',
+      'flavor.setting',
       'flavor.camera',
     ]);
     expect(r.missing[2]!.question).toMatch(/fly, jump/);
-    expect(r.missing[6]!.question).toMatch(/behind the hero.*from the side.*from above/);
+    expect(r.missing[6]!.question).toMatch(/Where does your game happen.*space station/);
+    expect(r.missing[7]!.question).toMatch(/behind the hero.*from the side.*from above/);
+  });
+
+  it('asks where the game happens', () => {
+    const r = checkReadiness(draft((d) => delete d.flavor.setting));
+    expect(r.ready).toBe(false);
+    expect(r.missing.map((m) => m.field)).toEqual(['flavor.setting']);
+    // A place Pixel filled in itself doesn't count: the kid picks the world.
+    const assumed = checkReadiness(
+      draft((d) => (d.flavor.setting = { value: 'a forest', source: 'assumed', locked: false })),
+    );
+    expect(assumed.missing.map((m) => m.field)).toEqual(['flavor.setting']);
   });
 
   it('asks where the game is seen from, and checks the movement fits', () => {
@@ -115,7 +128,6 @@ describe('assumptions', () => {
     expect(assumptions(draft())).toEqual([
       "Hero's name: Ember",
       'Controls: tap',
-      'Place: a starry night sky above sleepy hills',
       'Art: bright cartoon',
       'Music: dreamy and bouncy',
       'Difficulty: easy',

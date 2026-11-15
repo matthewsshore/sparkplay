@@ -55,7 +55,7 @@ describe('tap-to-answer choices', () => {
 });
 
 describe('plan summary', () => {
-  it('lists the six must-haves, filled or missing', () => {
+  it('lists the seven must-haves, filled or missing', () => {
     const draft: GameSpecDraft = {
       specVersion: 1,
       core: {
@@ -72,6 +72,7 @@ describe('plan summary', () => {
     expect(s.mustHaves).toEqual([
       { label: 'Hero', value: 'dragon that flies around co…' },
       { label: 'Goal', value: 'collect stars' },
+      { label: 'Place' },
       { label: 'View' },
       { label: 'Controls', value: 'tap to fly' },
       { label: 'Danger', value: 'storm cloud' },
@@ -88,12 +89,12 @@ describe('plan summary', () => {
     expect(s.extras).toEqual(['rainbow sneezes']);
   });
 
-  it('a complete example spec has all six', () => {
+  it('a complete example spec has all seven', () => {
     const spec = JSON.parse(
       readFileSync(join(import.meta.dirname, '../../spec/examples/dragon-star-dash.json'), 'utf8'),
     ) as GameSpecDraft;
     const s = planSummary(spec);
-    expect(s.filled).toBe(6);
+    expect(s.filled).toBe(7);
     expect(s.mustHaves.find((m) => m.label === 'Hero')?.value).toBe('Ember');
     expect(s.mustHaves.find((m) => m.label === 'How you win')?.value).toBe('collect 50 stars');
   });

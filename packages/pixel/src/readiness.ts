@@ -1,7 +1,8 @@
 /**
  * Pixel's readiness check ("I have what I need"), run after every turn. Deterministic:
  *
- * 1. every core field is filled, and the kid has said where the game is seen from (camera);
+ * 1. every core field is filled, and the kid has said where the game happens (setting) and
+ *    where it is seen from (camera);
  * 2. no contradictions (a win target that isn't in the game, nothing that costs a life, ...);
  * 3. buildable with the SDK's blocks (controls that work with the movement, and nothing Pixel
  *    itself marked as unsupported).
@@ -29,6 +30,8 @@ const QUESTIONS: Record<string, string> = {
   'core.controls': 'How do you control it: tap, swipe, tilt, drag, or buttons?',
   'core.win': 'How do you win?',
   'core.lose': 'How do you lose, or can you never lose?',
+  'flavor.setting':
+    'Where does your game happen: a space station, a forest, a castle, or somewhere else?',
   'flavor.camera':
     'How should we see your game: from behind the hero (like running after them), from the side (like a jumping game), or from above (like looking down at a map)?',
 };
@@ -60,6 +63,9 @@ export function checkReadiness(
 ): Readiness {
   const missing = [
     ...missingCoreFields(draft),
+    // The place must come from the kid (said or tapped), not be filled in by Pixel: it decides
+    // which world gets built, so Pixel asks.
+    ...(draft.flavor.setting?.source === 'kid' ? [] : ['flavor.setting']),
     ...(draft.flavor.camera ? [] : ['flavor.camera']),
   ].map((field) => ({
     field,
@@ -200,7 +206,7 @@ export interface MustHave {
 }
 
 export interface PlanSummary {
-  /** The six things every game needs, in the order the game plan card shows them. */
+  /** The seven things every game needs, in the order the game plan card shows them. */
   mustHaves: MustHave[];
   filled: number;
   /** What the kid said, as short sentences ("You play as a dragon"). */
@@ -248,6 +254,7 @@ export function planSummary(draft: GameSpecDraft): PlanSummary {
   const mustHaves: MustHave[] = [
     { label: 'Hero', ...(role && { value: short(role) }) },
     { label: 'Goal', ...(core.goal && { value: short(core.goal.value, 32) }) },
+    { label: 'Place', ...(flavor.setting && { value: short(flavor.setting.value) }) },
     { label: 'View', ...(flavor.camera && { value: CAMERA_WORDS[flavor.camera.value] }) },
     { label: 'Controls', ...(controlsText(draft) && { value: controlsText(draft)! }) },
     { label: 'Danger', ...(dangerText(draft) && { value: short(dangerText(draft)!, 32) }) },

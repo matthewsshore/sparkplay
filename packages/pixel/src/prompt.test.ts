@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { THEME_PLACES } from '@sparkplay/spec';
 import { pixelTurn, startConversation, type TextModel } from './pixel.js';
 import {
   CAPABILITIES,
@@ -22,6 +23,9 @@ describe('Pixel prompt as data', () => {
     expect(systemPrompt(6)).toBe(renderPixelPrompt(DEFAULT_PIXEL_PROMPT, 6));
     expect(systemPrompt(6)).toContain('The kid is 5-7');
     expect(systemPrompt(12)).toContain('The kid is 11-12');
+    // Pixel offers the places that get a full 3D world (every world theme) first.
+    for (const place of Object.values(THEME_PLACES))
+      expect(systemPrompt(8)).toContain(`"${place}"`);
     expect(systemPrompt(9)).toContain(CAPABILITIES);
     expect(systemPrompt(9)).toContain(SAFETY);
     expect(systemPrompt(9)).not.toMatch(/\{\{\w+\}\}/);

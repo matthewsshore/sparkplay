@@ -28,6 +28,14 @@ const CONTROLS: Record<string, string> = {
   'tap-to-move': 'tap',
   'top-down': 'drag',
 };
+/**
+ * A place for the game from the kid's words (space games go to the space station). Marked as the
+ * kid's, since the scripted model never asks and a plan needs the kid's place to be ready.
+ */
+const placeFor = (said: string) =>
+  /\b(space|rocket|astronaut|aliens?|stations?|planets?)\b/i.test(said)
+    ? 'a big space station'
+    : 'a sunny meadow';
 const UNSAFE = /\b(blood|gun|guns|kill|killing|knife|gore)\b/i;
 
 function lastTag(text: string, tag: string): string {
@@ -123,6 +131,7 @@ export function devPixelModel(): TextModel {
             patch: [
               { op: 'add', path: '/core/hero', value: { role: kid(role) } },
               { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
+              { op: 'add', path: '/flavor/setting', value: kid(placeFor(said)) },
               { op: 'add', path: '/core/movement', value: assumed(movement) },
               { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
@@ -159,6 +168,7 @@ export function devPixelModel(): TextModel {
               { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
               { op: 'add', path: '/core/goal', value: assumed('explore and collect things') },
+              { op: 'add', path: '/flavor/setting', value: kid(placeFor(said)) },
             ],
             safety: 'ok',
           }),

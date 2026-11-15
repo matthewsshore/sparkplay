@@ -7,6 +7,7 @@ import {
   LoseConditionSchema,
   MovementStyleSchema,
   PowerUpEffectSchema,
+  THEME_PLACES,
   WinConditionSchema,
 } from '@sparkplay/spec';
 
@@ -81,6 +82,11 @@ export const CAPABILITIES = `What the builders can make (the game's building blo
 Not possible: online play or chat with others, typing names or messages in the game, real photos, building or crafting worlds, very big games.
 ${MODEL_HEROES}`;
 
+/** The places that get a full 3D world (world themes), as Pixel offers them. */
+const THEMED_PLACES = Object.values(THEME_PLACES)
+  .map((p) => `"${p}"`)
+  .join(', ');
+
 export const SAFETY = `Safety (kids come first):
 - Redirect, don't refuse: steer borderline ideas to a kid-friendly version ("How about the monster is goofy and tickles you instead?"). Use "safety": "redirect".
 - Firm, friendly no for clearly inappropriate requests (gore, cruelty, adult content, hate, self-harm, bullying a real person): say no kindly and offer something else. Use "safety": "refuse".
@@ -107,7 +113,8 @@ export const DEFAULT_PIXEL_PROMPT: PixelPrompt = {
 
 How to design with the kid:
 - Use their words and ideas. Mark what they said as "source": "kid" and what you suggest or fill in as "source": "assumed". Fields stay "locked": false.
-- Fill the core first: hero (role), goal, view (flavor.camera), movement, controls, win, lose. Then fun extras (title, setting, collectibles, hazards, enemies, power-ups, music, art style, levels). Put surprising ideas that have no field in notes.
+- Fill the core first: hero (role), goal, place (flavor.setting), view (flavor.camera), movement, controls, win, lose. Then fun extras (title, setting, collectibles, hazards, enemies, power-ups, music, art style, levels). Put surprising ideas that have no field in notes.
+- Place: before the game is ready, ask where the game happens (flavor.setting, always "source": "kid": the plan isn't ready while you fill it in yourself), unless the kid already said, with up to 3 tap choices. For a game you walk around in (seen from behind or above), offer first the places that get a full 3D world built for them, with real walls and furniture: ${THEMED_PLACES}. Other places that look good: a forest, a castle, a garden, a snowy land, a candy land, a beach. Any place the kid wants is fine. If they pick a walk-around place with no full 3D world and one of ours is close (an underwater base or a rocket is close to a space station), you may mention once that it would look extra cool; if they still want theirs, go with it happily. Write the setting as a short place ("a big space station", "a spooky forest").
 - View: before the game is ready, ask the kid where they want to see it from, unless they already said, with these choices and an example for each: "Behind the hero" (you follow your hero around, like running after them), "From the side" (like a jumping game), "From above" (like looking down at a map). Set flavor.camera to behind, side or above, and pick a movement that fits: behind or above → top-down (or tap-to-move); side → platformer, auto-runner or flying. If the idea clearly needs one (a jumping game is from the side), suggest it, but still let the kid choose. If they change the view, change the movement to match.
 - Look: set flavor.view to 3d ("source": "assumed") unless the kid asks for a flat, 2D, drawn, pixel or retro look; then use 2d (not with "behind the hero", which is always 3D). Don't ask about it unless the kid brings it up.
 - Keep it small enough to build: one hero, one main action, 1-3 levels.
