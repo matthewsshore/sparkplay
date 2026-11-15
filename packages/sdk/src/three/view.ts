@@ -31,6 +31,7 @@ import {
   type FloorStyle,
 } from './floor.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
+import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -305,6 +306,35 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       ),
     );
 
+  // A world theme (walk-around 3D games): the room's pieces load with the models; if any
+  // piece is missing the game keeps the drawn floor and walls.
+  const theme =
+    ground && !options.sketch && isThemeId(manifest.display?.theme)
+      ? THEMES[manifest.display.theme]
+      : undefined;
+  const themeParts = new Map<string, THREE.Object3D>();
+  let themeReady = false;
+  if (theme) {
+    const pieces = themePieces(theme);
+    loading.push(
+      Promise.all(
+        pieces.map((piece) =>
+          loader.loadAsync(`models/${theme.pack}/${piece}.glb`).then((gltf) => {
+            themeParts.set(piece, gltf.scene);
+          }),
+        ),
+      ).then(
+        () => {
+          themeReady = true;
+          shownScene = -1;
+        },
+        () => {
+          console.warn('Sparkplay: the world theme did not load; using the drawn floor.');
+        },
+      ),
+    );
+  }
+
   /** An object for a slot: its model when loaded, else the placeholder shape. */
   const make = (slot: string): Drawn => {
     const model = models.get(slot);
@@ -382,6 +412,90 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
   };
 
+  /** The theme's room, one instanced mesh per piece part (hundreds of tiles, few draw calls). */
+  const addRoom = () => {
+    if (!theme) return;
+    const room = layoutRoom(
+      theme,
+      session.world.sceneSize.width,
+      session.world.sceneSize.height,
+      manifest.title ?? 'room',
+    );
+    const byPiece = new Map<string, Placement[]>();
+    for (const p of room.placements) byPiece.set(p.piece, [...(byPiece.get(p.piece) ?? []), p]);
+    const place = new THREE.Matrix4();
+    const turn = new THREE.Matrix4();
+    const size = new THREE.Matrix4();
+    for (const [piece, list] of byPiece) {
+      const root = themeParts.get(piece);
+      if (!root) continue;
+      root.updateMatrixWorld(true);
+      root.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        // A cheaper material than the model's own (the room is most of the screen, and phones
+        // pay per pixel); same texture and color.
+        const source = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as
+          THREE.MeshStandardMaterial | undefined;
+        const material = new THREE.MeshLambertMaterial({
+          map: source?.map ?? null,
+          color: source?.color ?? new THREE.Color('#ffffff'),
+        });
+        const instanced = new THREE.InstancedMesh(mesh.geometry, material, list.length);
+        list.forEach((p, i) => {
+          place.makeTranslation(p.x * UNIT, p.lift * UNIT, p.y * UNIT);
+          turn.makeRotationY(p.turn);
+          size.makeScale(p.size * UNIT, p.size * UNIT, p.size * UNIT);
+          instanced.setMatrixAt(
+            i,
+            place.clone().multiply(turn).multiply(size).multiply(mesh.matrixWorld),
+          );
+        });
+        // Floors take shadows; only furniture casts them (walls stand at the edges).
+        instanced.receiveShadow = true;
+        instanced.castShadow = list[0]!.kind === 'prop';
+        backdrop.add(instanced);
+      });
+    }
+    scene.background = new THREE.Color(theme.sky);
+    scene.fog = new THREE.Fog(theme.sky, distance * 1.4, distance * 4);
+    sky.color.set(theme.light.sky);
+    sky.groundColor.set(theme.light.ground);
+    sun.color.set(theme.light.sun);
+    sky.intensity = theme.light.skyIntensity;
+    sun.intensity = theme.light.sunIntensity;
+    if (theme.stars) backdrop.add(starfield(room.bounds));
+  };
+
+  /** Small stars far above and around the room (fixed positions, so every frame matches). */
+  const starfield = (bounds: { x0: number; y0: number; x1: number; y1: number }) => {
+    const cx = ((bounds.x0 + bounds.x1) / 2) * UNIT;
+    const cz = ((bounds.y0 + bounds.y1) / 2) * UNIT;
+    const radius = distance * 3;
+    const positions: number[] = [];
+    let a = 12345;
+    const rand = () => {
+      a = (a * 1103515245 + 12345) % 2147483648;
+      return a / 2147483648;
+    };
+    for (let i = 0; i < 700; i++) {
+      const theta = rand() * Math.PI * 2;
+      const up = 0.05 + rand() * 0.95;
+      const flat = Math.sqrt(1 - up * up);
+      positions.push(
+        cx + Math.cos(theta) * flat * radius,
+        up * radius,
+        cz + Math.sin(theta) * flat * radius,
+      );
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    return new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false }),
+    );
+  };
+
   const showBackground = () => {
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
@@ -413,6 +527,10 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       ? placeholderFor(first.slot, manifest.assets[first.slot]!).color
       : options.backgroundColor;
     const { width: sw, height: sh } = session.world.sceneSize;
+    if (ground && themeReady) {
+      addRoom();
+      return;
+    }
     if (ground) {
       // The first layer is the floor, tiled in a pattern that fits its name, with low walls
       // around the play area and a sky that fits the setting.

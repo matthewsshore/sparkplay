@@ -516,6 +516,13 @@ export type GameView = (typeof GAME_VIEWS)[number];
  */
 export const GAME_CAMERAS_3D = ['behind', 'above'] as const;
 
+/**
+ * World themes: hand-made 3D settings the platform builds round a walk-around game (floor
+ * tiles, walls, furniture) from a model kit. The platform sets `display.theme` from the kid's
+ * setting; the SDK keeps the matching layouts.
+ */
+export const GAME_THEMES = ['space-station'] as const;
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
@@ -524,6 +531,8 @@ export const DisplaySchema = z.strictObject({
   view: z.enum(GAME_VIEWS).optional(),
   /** 3D walk-around games: `behind` the hero (default) or from `above`. */
   camera: z.enum(GAME_CAMERAS_3D).optional(),
+  /** 3D walk-around games: a world theme the platform builds round the play area. */
+  theme: z.enum(GAME_THEMES).optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

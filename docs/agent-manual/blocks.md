@@ -314,6 +314,14 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   `flavor.camera` (where the kid wants to see the game from: `behind`, `side` or `above`), so
   you may leave it out. A `side` game uses platformer, auto-runner or flying movement; `behind`
   and `above` games use top-down or tap-to-move.
+- **World themes.** When a 3D walk-around game happens somewhere the platform has a hand-made
+  world for, it sets `display.theme` (you may leave it out) and builds that place round the
+  play area: tiled floor, walls with windows and a door, and furniture in a strip outside the
+  play area. Today: `"space-station"` (space stations, spaceships, labs, and space games with
+  no other place). The room never touches the rules and nobody walks in the strip, so use the
+  whole play area as usual. Scenery you add inside it as `terrain` gets models from the
+  theme's kit by name: `console`, `computer`, `screen`, `crate`, `cargo`, `generator`,
+  `reactor`, `tank`, `door`, `airlock`, `barrier`, `chair`, `pipe`, `planet`, `pad`.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
   consoles, barrels) that the hero walks around. Keep paths between them wide.

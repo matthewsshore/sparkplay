@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameManifest, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
+import { pickTheme, THEME_FRIENDS } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
 
@@ -69,6 +70,9 @@ export function pickModels(
 ): Record<string, ModelRef> {
   const picks: Record<string, ModelRef> = {};
   const usedCharacters = new Set<string>();
+  // A themed game's scenery comes from its theme's kit first (things look like they belong).
+  const theme = manifest.display?.theme;
+  const themePacks = new Set(theme ? THEME_FRIENDS[theme] : []);
   const usedPacks = new Set<string>();
   const all: { ref: ModelRef; pack: string; model: ModelEntry }[] = library.packs.flatMap(
     ({ id: pack, catalog }) =>
@@ -115,7 +119,9 @@ export function pickModels(
         model.words.filter((w) => words.has(w)).length +
         model.words.filter((w) => heads.has(w)).length;
       if (matches === 0) continue;
-      const score = matches + (usedPacks.has(pack) ? 0.5 : 0);
+      // Ties go to the theme's kits, then to a pack the game already uses (never past a better
+      // match: a whole extra word always wins).
+      const score = matches + (themePacks.has(pack) ? 0.75 : usedPacks.has(pack) ? 0.5 : 0);
       if (score > bestScore) {
         best = ref;
         bestScore = score;
@@ -175,20 +181,26 @@ export function attachModels(
 }
 
 /**
- * The game drawn the way the plan says (`flavor.view`): the platform sets `display.view` rather
- * than trusting the coder to copy it. A plan without a look leaves the manifest as written.
+ * The game drawn the way the plan says (`flavor.view`, `flavor.camera`): the platform sets
+ * `display.view` and `display.camera` rather than trusting the coder to copy them, and gives a
+ * 3D walk-around game a world theme when its setting has one (`display.theme`). A plan without
+ * a look leaves the manifest as written.
  */
 export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined): GameManifest {
-  const view = spec?.flavor.view?.value;
+  const view = spec?.flavor.view?.value ?? manifest.display?.view;
   // A walk-around game the kid wants seen from above; behind the hero is the 3D default.
-  const camera = spec?.flavor.camera?.value === 'above' ? 'above' : undefined;
-  if (
-    (!view || manifest.display?.view === view) &&
-    (!camera || manifest.display?.camera === camera)
-  )
-    return manifest;
-  return {
-    ...manifest,
-    display: { ...manifest.display, ...(view && { view }), ...(camera && { camera }) },
+  const camera = spec?.flavor.camera?.value === 'above' ? 'above' : manifest.display?.camera;
+  const theme = view === '3d' ? (pickTheme(manifest, spec) ?? manifest.display?.theme) : undefined;
+  const display = {
+    ...manifest.display,
+    ...(view && { view }),
+    ...(camera && { camera }),
+    ...(theme && { theme }),
   };
+  if (!theme) delete display.theme;
+  const same = (['view', 'camera', 'theme'] as const).every(
+    (k) => manifest.display?.[k] === display[k],
+  );
+  if (same) return manifest;
+  return { ...manifest, display };
 }

@@ -41,6 +41,12 @@
             "behind",
             "above"
           ]
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "space-station"
+          ]
         }
       },
       "additionalProperties": false
