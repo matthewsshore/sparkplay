@@ -205,18 +205,36 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
   }
 }
 
+/** An error no retry fixes (no credit, bad key): the rest of the run would fail the same way. */
+export const FATAL_ERROR = /credit balance|billing|authentication|invalid x-api-key/i;
+
 export async function runBenchmark(options: BenchOptions): Promise<IdeaResult[]> {
   const results: IdeaResult[] = new Array<IdeaResult>(options.ideas.length);
   let next = 0;
+  let stopped = false;
   const worker = async () => {
-    while (next < options.ideas.length) {
+    while (next < options.ideas.length && !stopped) {
       const i = next++;
       results[i] = await runIdea(options.ideas[i]!, options);
+      if (results[i].outcome === 'error' && FATAL_ERROR.test(results[i].error ?? ''))
+        stopped = true;
       options.onResult?.(results[i]);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, options.parallel ?? 1) }, worker));
-  return results;
+  // Ideas never started (the run stopped on a fatal error) are reported as not run.
+  return options.ideas.map(
+    (idea, i) =>
+      results[i] ?? {
+        id: idea.id,
+        expect: idea.expect,
+        outcome: 'error',
+        error: 'Not run: the benchmark stopped after an error no retry fixes.',
+        draftCostUsd: 0,
+        costUsd: 0,
+        durationMs: 0,
+      },
+  );
 }
 
 export interface BenchSummary {

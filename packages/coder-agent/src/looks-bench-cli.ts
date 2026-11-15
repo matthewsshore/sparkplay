@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { GameSpecSchema } from '@sparkplay/spec';
-import { runBenchmark, type IdeaResult } from './bench.js';
+import { FATAL_ERROR, runBenchmark, type IdeaResult } from './bench.js';
 import { sandboxQaRunner } from './build-loop.js';
 import {
   loadLooksIdeas,
@@ -69,6 +69,12 @@ try {
   const message = (error as Error).message;
   console.error(
     /authentication/i.test(message) ? NO_CREDENTIALS_MESSAGE : `The benchmark stopped: ${message}`,
+  );
+  process.exit(2);
+}
+if (results.some((r) => r.outcome === 'error' && FATAL_ERROR.test(r.error ?? ''))) {
+  console.error(
+    'The benchmark stopped: the API refused the key (no credit or a bad key). Nothing was written.',
   );
   process.exit(2);
 }
