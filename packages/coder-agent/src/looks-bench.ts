@@ -117,7 +117,16 @@ export function meanScore(run: LooksRun): number | null {
 export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun): string {
   const built = run.entries.filter((e) => e.outcome === 'pass');
   const avg = meanScore(run);
-  const before = previous ? meanScore(previous) : null;
+  // Compare like with like: the last run's score on the same games (a run may build only some).
+  const ids = new Set(run.entries.map((e) => e.id));
+  const same = previous && { ...previous, entries: previous.entries.filter((e) => ids.has(e.id)) };
+  const before = same ? meanScore(same) : null;
+  const avgSame = same
+    ? meanScore({
+        ...run,
+        entries: run.entries.filter((e) => same.entries.some((p) => p.id === e.id)),
+      })
+    : null;
   const cost = run.entries.reduce((n, e) => n + e.costUsd, 0);
   const cell = (s: string) => s.replace(/\|/g, '/').replace(/\s+/g, ' ');
   const rows = [...run.entries]
@@ -135,7 +144,18 @@ export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun
     `Run on ${run.date} with \`pnpm bench:looks\`: ${run.entries.length} kid ideas built as 3D launches, best looking first. A score is QA's looks judge (0-10: place, characters, scenery, arrangement, polish) on the game a kid would get, after the build's looks attempt.`,
     '',
     `- Built: ${built.length} of ${run.entries.length}`,
-    `- Mean looks score: ${avg === null ? '-' : avg.toFixed(1)}${before !== null && previous ? ` (last run, ${previous.date}: ${before.toFixed(1)})` : ''}`,
+    `- Mean looks score: ${avg === null ? '-' : avg.toFixed(1)}`,
+    ...(before !== null && previous && avgSame !== null
+      ? [
+          `- The same ${same!.entries.length} games: ${avgSame.toFixed(1)} now, ${before.toFixed(1)} on ${previous.date}`,
+        ]
+      : []),
+    ...run.entries
+      .filter((e) => same?.entries.some((p) => p.id === e.id))
+      .map((e) => {
+        const was = same!.entries.find((p) => p.id === e.id)!.score;
+        return `  - ${e.title ?? e.id}: ${was ?? '-'} → ${e.score ?? '-'}`;
+      }),
     `- At or above the bar (7): ${run.entries.filter((e) => (e.score ?? 0) >= 7).length}`,
     `- Cost: $${cost.toFixed(2)}`,
     '',

@@ -49,27 +49,39 @@ export interface StageResult {
 }
 
 /**
- * The looks of the game a build delivers: the last attempt's, unless a looks attempt was
- * rejected (then the working attempt before it).
+ * The attempt whose game a build delivers: the last one, unless a looks attempt was rejected
+ * (then the working attempt before it).
  */
-export function deliveredLooks(r: BuildResult): StageResult['looks'] {
+export function deliveredAttempt(
+  r: Pick<BuildResult, 'attempts'>,
+): BuildResult['attempts'][number] | undefined {
   const last = r.attempts.at(-1);
-  const delivered = last?.keptEarlier
-    ? [...r.attempts.slice(0, -1)].reverse().find((a) => a.qa?.pass)
-    : last;
-  return delivered?.qa?.looks;
+  return last?.keptEarlier ? [...r.attempts.slice(0, -1)].reverse().find((a) => a.qa?.pass) : last;
 }
 
-/** QA's mid-play screenshot of the delivered game (rejected attempts' are set aside). */
-export function deliveredCover(buildDir: string): string | undefined {
+/** The looks of the game a build delivers. */
+export function deliveredLooks(r: Pick<BuildResult, 'attempts'>): StageResult['looks'] {
+  return deliveredAttempt(r)?.qa?.looks;
+}
+
+/**
+ * QA's mid-play screenshot of the delivered game: from the delivered attempt when given (a
+ * build folder can hold older attempts from an earlier build of the same game), else the
+ * newest attempt with screenshots (rejected attempts' are set aside).
+ */
+export function deliveredCover(buildDir: string, attempt?: number): string | undefined {
   if (!existsSync(buildDir)) return undefined;
-  const attempts = readdirSync(buildDir)
-    .map((name) => /^attempt-(\d+)$/.exec(name))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .sort((a, b) => Number(b[1]) - Number(a[1]));
-  for (const m of attempts)
+  const names =
+    attempt !== undefined
+      ? [`attempt-${attempt}`]
+      : readdirSync(buildDir)
+          .map((name) => /^attempt-(\d+)$/.exec(name))
+          .filter((m): m is RegExpExecArray => m !== null)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .map((m) => m[0]);
+  for (const name of names)
     for (const shot of ['playing', 'start']) {
-      const file = join(buildDir, m[0], 'checkpoints', `${shot}.png`);
+      const file = join(buildDir, name, 'checkpoints', `${shot}.png`);
       if (existsSync(file)) return file;
     }
   return undefined;
@@ -113,7 +125,7 @@ export interface BenchOptions {
 const stageOf = (r: BuildResult): StageResult => {
   const first = r.report?.failures.find((f) => f.severity !== 'minor');
   const looks = deliveredLooks(r);
-  const cover = r.ok ? deliveredCover(dirname(r.logPath)) : undefined;
+  const cover = r.ok ? deliveredCover(dirname(r.logPath), deliveredAttempt(r)?.attempt) : undefined;
   return {
     ok: r.ok,
     attempts: r.attempts.length,

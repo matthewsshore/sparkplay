@@ -2,7 +2,7 @@
  * The build loop: spec -> code -> QA -> fix with the QA report -> retry (at most 3 attempts).
  * Every attempt logs its model cost and time and the QA time, and keeps its QA report.
  */
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   judgeSpecMatch,
@@ -176,6 +176,10 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   // Reports and the build log live next to the game, so rewriting the game keeps them.
   const buildDir = join(root, '.builds', id);
   mkdirSync(buildDir, { recursive: true });
+  // A new build of the same game starts clean: older attempts' reports and screenshots would
+  // be mistaken for this build's (the cover is taken from the attempt folders).
+  for (const name of readdirSync(buildDir))
+    if (/^attempt-\d+$/.test(name)) rmSync(join(buildDir, name), { recursive: true, force: true });
   const logPath = join(buildDir, 'build-log.json');
   const qa = options.qa ?? sandboxQaRunner();
   const system = options.system ?? coderSystemPrompt();

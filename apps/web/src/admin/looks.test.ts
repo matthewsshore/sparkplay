@@ -47,6 +47,8 @@ describe('looks gallery', () => {
     expect(looksImage('2026-11-15', 'g0.jpg', dir)).toBe(join(dir, '2026-11-15', 'g0.jpg'));
     expect(looksImage('2026-11-15', 'missing.jpg', dir)).toBeNull();
     expect(looksImage('..', 'g0.jpg', dir)).toBeNull();
+    expect(looksImage('2026-11-15-backdrops', 'g0.jpg', dir)).toBeNull(); // a valid name, no file
+    expect(looksImage('2026-11-15-../x', 'g0.jpg', dir)).toBeNull();
     expect(looksImage('2026-11-15', '../results.json', dir)).toBeNull();
     expect(looksImage('2026-11-15', 'results.json', dir)).toBeNull();
   });
