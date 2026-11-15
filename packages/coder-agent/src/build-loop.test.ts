@@ -310,6 +310,26 @@ describe('looks check in the build loop', () => {
       ...extra,
     });
 
+  it('a new build of the same game clears older attempts', async () => {
+    const root = tempRoot();
+    const once = (reports: QaReport[]) =>
+      buildGameFromSpec({
+        spec,
+        model: new FakeModelClient(() => goodAnswer),
+        qaModel: judge(8),
+        qa: shotQa(reports),
+        root,
+        id: 'same-game',
+        system: 'm',
+        specScenarios: false,
+      });
+    await once([report([failure('x')]), report([failure('x')]), report([])]);
+    await once([report([])]);
+    expect(
+      readdirSync(join(root, '.builds', 'same-game')).filter((n) => n.startsWith('attempt-')),
+    ).toEqual(['attempt-1']);
+  });
+
   it('gives a working launch that looks bare one attempt to look better', async () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qaModel = judge(3, 8);

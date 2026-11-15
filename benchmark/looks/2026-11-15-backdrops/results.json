@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-15",
+  "entries": [
+    {
+      "id": "fox-flag",
+      "idea": "a fox that jumps on platforms in a forest to get to the flag, from the side",
+      "title": "Fox Forest Leap",
+      "outcome": "pass",
+      "score": 7,
+      "notes": [
+        "Add mushrooms, flowers, rocks and mossy logs on top of the grass platforms and along the ground so the forest feels lived-in.",
+        "Vary platform heights and swap some block stacks for log and tree-stump pieces, as the spec describes, so the level isn't one flat wall of identical blocks.",
+        "Fill the empty sky in the upper half with more oak, pine and bush scenery at different depths, in richer greens than the washed-out pale trees."
+      ],
+      "characters": "3 of 4",
+      "scenery": 3,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.8477243999999999,
+      "image": "fox-flag.jpg"
+    },
+    {
+      "id": "monkey-bananas",
+      "idea": "monkey jumping on trees in the jungle getting bananas, watch out for snakes, from the side",
+      "title": "Banana Treetop Jump",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Plant the floating green ball-on-stick shapes on the ground as trees or remove them; they hang in the sky and look broken.",
+        "Make the snakes stand out: give them a bright green or striped body on the branches so kids can tell them from the dark twisted props under the platforms.",
+        "Fill the empty upper sky with a denser jungle canopy: more palm and tree models, hanging vines, and bushes and flowers along the ground."
+      ],
+      "characters": "1 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.0348836000000001,
+      "image": "monkey-bananas.jpg"
+    },
+    {
+      "id": "knight-castle",
+      "idea": "a knight that jumps over lava to save the castle and get the key, side view",
+      "title": "Knight's Lava Leap",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Fill the plain dark-gray band under the path with lava glow, rocky cliff or boulders so the bottom of the screen isn't empty.",
+        "Name the hero slot 'knight' so the library can pick an armored knight instead of a man in a sweater.",
+        "Add castle scenery along the path, such as banners, flags, barrels and a gate near the key, so it feels like a castle road and not just a brick strip."
+      ],
+      "characters": "3 of 5",
+      "scenery": 7,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.3190162,
+      "image": "knight-castle.jpg"
+    },
+    {
+      "id": "snow-penguin",
+      "idea": "a penguin sliding on ice jumping over snowmen and grabbing fish, get to the igloo, side view",
+      "title": "Penguin Slide to the Igloo",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Make the ground strip a pale blue/white icy floor instead of dark brown, and add snow patches, ice tiles or snowy rocks so it reads as slippery ice",
+        "Name the collectible slot 'fish' so the library can use a fish model instead of the orange diamond, and build each snowman from two or three stacked white spheres instead of a single egg shape",
+        "Fill the empty dark band at the bottom of the screen with snow drifts, ice crystals or more evergreens along the track"
+      ],
+      "characters": "1 of 4",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.3601524,
+      "image": "snow-penguin.jpg"
+    },
+    {
+      "id": "dino-run",
+      "idea": "A dinosaur running through the jungle that jumps over logs and collects eggs. Reach the nest. From the side",
+      "title": "Dino Jungle Run",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Make the ground a green grass or dirt jungle path instead of flat pink, and fill the empty bottom third with grass, bushes and rocks in front of the track.",
+        "Add more jungle scenery close to the path, such as bush, tree, log, mushroom and boulder models, so the run feels dense and leafy rather than a few palms on a strip.",
+        "Build the dinosaur hero from a few shapes (round body, head, tail, small spikes) instead of a single green ball, and place eggs in little arcs over the logs so they follow the jumps."
+      ],
+      "characters": "1 of 4",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.4028964,
+      "image": "dino-run.jpg"
+    }
+  ]
+}

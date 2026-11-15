@@ -72,17 +72,23 @@ try {
   );
   process.exit(2);
 }
-if (results.some((r) => r.outcome === 'error' && FATAL_ERROR.test(r.error ?? ''))) {
+// A run that stopped on a billing or key error still saves the games that finished.
+const stopped = results.some((r) => r.outcome === 'error' && FATAL_ERROR.test(r.error ?? ''));
+if (stopped) {
+  results = results.filter((r) => r.outcome !== 'error');
   console.error(
-    'The benchmark stopped: the API refused the key (no credit or a bad key). Nothing was written.',
+    `The benchmark stopped: the API refused the key (no credit or a bad key). Saving the ${results.length} games that finished.`,
   );
-  process.exit(2);
+  if (results.length === 0) process.exit(2);
 }
 mkdirSync(dir, { recursive: true });
 const run: LooksRun = {
   date,
-  entries: results.map((r, i) => {
-    const entry = looksEntry(ideas[i]!, r);
+  entries: results.map((r) => {
+    const entry = looksEntry(
+      ideas.find((i) => i.id === r.id)!,
+      r,
+    );
     const image = savePicture(r.launch?.cover, dir, r.id);
     return { ...entry, ...(image && { image }) };
   }),

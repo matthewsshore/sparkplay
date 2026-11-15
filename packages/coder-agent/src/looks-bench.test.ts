@@ -57,6 +57,10 @@ describe('looks benchmark', () => {
     mkdirSync(join(dir, 'attempt-2', 'checkpoints-rejected'), { recursive: true });
     expect(deliveredCover(dir)).toBe(join(dir, 'attempt-1', 'checkpoints', 'playing.png'));
     expect(deliveredCover(join(dir, 'nope'))).toBeUndefined();
+    // With the delivered attempt, a stale newer attempt from an earlier build is ignored.
+    mkdirSync(join(dir, 'attempt-4', 'checkpoints'), { recursive: true });
+    writeFileSync(join(dir, 'attempt-4', 'checkpoints', 'playing.png'), 'old');
+    expect(deliveredCover(dir, 1)).toBe(join(dir, 'attempt-1', 'checkpoints', 'playing.png'));
   });
 
   it('writes a gallery, best first, compared with the last run', () => {
@@ -94,9 +98,12 @@ describe('looks benchmark', () => {
       date: '2026-11-01',
       entries: [run.entries[0]!],
     });
-    expect(md).toContain('Mean looks score: 6.0 (last run, 2026-11-01: 4.0)');
+    expect(md).toContain('Mean looks score: 6.0');
+    // Compared on the same games only: the earlier run had just "low".
+    expect(md).toContain('The same 1 games: 4.0 now, 4.0 on 2026-11-01');
+    expect(md).toContain('LOW: 4 → 4');
     expect(md).toContain('<img src="looks/2026-11-15/low.jpg"');
-    expect(md.indexOf('HIGH')).toBeLessThan(md.indexOf('LOW'));
+    expect(md.indexOf('**HIGH**')).toBeLessThan(md.indexOf('**LOW**'));
     expect(md).toContain('| fail |');
     expect(md).toContain('Cost: $1.50');
   });
