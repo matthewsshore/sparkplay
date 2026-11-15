@@ -58,6 +58,7 @@ describe('Pixel conversation', () => {
       'core.controls',
       'core.win',
       'core.lose',
+      'flavor.setting',
       'flavor.camera',
     ]);
     expect(result.state.messages.map((m) => m.from)).toEqual(['pixel', 'kid', 'pixel']);

@@ -522,6 +522,15 @@ export const GAME_CAMERAS_3D = ['behind', 'above'] as const;
  * setting; the SDK keeps the matching layouts.
  */
 export const GAME_THEMES = ['space-station'] as const;
+export type GameTheme = (typeof GAME_THEMES)[number];
+
+/**
+ * How Pixel names each theme's place to a kid, as a tap choice. Themes dress walk-around games
+ * (seen from behind or above), so Pixel offers these first for those games.
+ */
+export const THEME_PLACES: Record<GameTheme, string> = {
+  'space-station': 'A space station',
+};
 
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
