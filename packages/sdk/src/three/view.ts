@@ -32,6 +32,8 @@ import {
 } from './floor.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
+import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
+import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -335,6 +337,26 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     );
   }
 
+  // A backdrop (side-view games): its models load with the others; any that fail are left out.
+  const backdropId =
+    !ground &&
+    !options.sketch &&
+    (GAME_BACKDROPS as readonly string[]).includes(manifest.display?.backdrop ?? '')
+      ? (manifest.display!.backdrop as GameBackdrop)
+      : undefined;
+  const backdropParts = new Map<string, THREE.Object3D>();
+  if (backdropId)
+    for (const ref of backdropRefs(backdropId))
+      loading.push(
+        loader.loadAsync(`models/${ref}.glb`).then(
+          (gltf) => {
+            backdropParts.set(ref, gltf.scene);
+            shownScene = -1;
+          },
+          () => console.warn(`Sparkplay: backdrop model ${ref} did not load; leaving it out.`),
+        ),
+      );
+
   /** An object for a slot: its model when loaded, else the placeholder shape. */
   const make = (slot: string): Drawn => {
     const model = models.get(slot);
@@ -533,6 +555,107 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
   };
 
+  /**
+   * Many copies of a loaded model as instanced meshes (one per part): `place` gives each copy's
+   * matrix, before the part's own transform. Cheap material: backdrops fill the screen.
+   */
+  const addInstanced = (root: THREE.Object3D, copies: THREE.Matrix4[], castShadow: boolean) => {
+    root.updateMatrixWorld(true);
+    root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh || copies.length === 0) return;
+      const source = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as
+        THREE.MeshStandardMaterial | undefined;
+      const material = new THREE.MeshLambertMaterial({
+        map: source?.map ?? null,
+        color: source?.color ?? new THREE.Color('#ffffff'),
+      });
+      const instanced = new THREE.InstancedMesh(mesh.geometry, material, copies.length);
+      copies.forEach((m, i) => instanced.setMatrixAt(i, m.clone().multiply(mesh.matrixWorld)));
+      instanced.receiveShadow = true;
+      instanced.castShadow = castShadow;
+      backdrop.add(instanced);
+    });
+  };
+
+  /** The backdrop behind a side-view level: rows of models, clouds, planets, stars. */
+  const addBackdrop = (sw: number, sh: number) => {
+    if (!backdropId) return;
+    const def = BACKDROPS[backdropId];
+    const items = layoutBackdrop(backdropId, sw * UNIT, sh * UNIT, manifest.title ?? 'level');
+    const byRef = new Map<string, THREE.Matrix4[]>();
+    const box = new THREE.Box3();
+    const heights = new Map<string, number>();
+    const cloudMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+    const puff = new THREE.SphereGeometry(1, 14, 10);
+    for (const item of items) {
+      if (item.kind === 'model') {
+        const root = backdropParts.get(item.ref);
+        if (!root) continue;
+        if (!heights.has(item.ref))
+          heights.set(item.ref, box.setFromObject(root).getSize(new THREE.Vector3()).y || 1);
+        const scale = item.height / heights.get(item.ref)!;
+        const m = new THREE.Matrix4()
+          .makeTranslation(item.x, item.y, item.z)
+          .multiply(new THREE.Matrix4().makeRotationY(item.turn))
+          .multiply(new THREE.Matrix4().makeScale(scale, scale, scale));
+        byRef.set(item.ref, [...(byRef.get(item.ref) ?? []), m]);
+      } else if (item.kind === 'cloud') {
+        // A cloud: a few white puffs in a row, flatter than they are wide.
+        const cloud = new THREE.Group();
+        for (let k = 0; k < 4; k++) {
+          const ball = new THREE.Mesh(puff, cloudMaterial);
+          const r = item.size * (k === 1 || k === 2 ? 1 : 0.7);
+          ball.scale.set(r, r * 0.75, r);
+          ball.position.set(
+            (k - 1.5) * item.size * 0.9,
+            k === 1 || k === 2 ? item.size * 0.2 : 0,
+            0,
+          );
+          cloud.add(ball);
+        }
+        cloud.position.set(item.x, item.y, item.z);
+        backdrop.add(cloud);
+      } else {
+        const planet = new THREE.Mesh(
+          new THREE.SphereGeometry(item.size, 24, 16),
+          new THREE.MeshLambertMaterial({ color: item.color }),
+        );
+        planet.position.set(item.x, item.y, item.z);
+        if (item.ring) {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(item.size * 1.4, item.size * 1.9, 40),
+            new THREE.MeshBasicMaterial({ color: shade(item.color, 0.3), side: THREE.DoubleSide }),
+          );
+          ring.rotation.x = Math.PI / 2.6;
+          planet.add(ring);
+        }
+        backdrop.add(planet);
+      }
+    }
+    for (const [ref, copies] of byRef) addInstanced(backdropParts.get(ref)!, copies, false);
+    if (def.stars) {
+      const positions: number[] = [];
+      let a = 99;
+      const rand = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
+      for (let i = 0; i < 500; i++)
+        positions.push(-40 + rand() * (sw * UNIT + 80), -sh * UNIT + rand() * sh * UNIT * 1.6, -70);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      backdrop.add(
+        new THREE.Points(
+          geometry,
+          new THREE.PointsMaterial({
+            color: '#ffffff',
+            size: 2,
+            sizeAttenuation: false,
+            fog: false,
+          }),
+        ),
+      );
+    }
+  };
+
   const showBackground = () => {
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
@@ -611,6 +734,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         x += r * 1.5;
       }
     });
+    addBackdrop(sw, sh);
   };
 
   const drawn = new Map<number, Drawn>();

@@ -532,6 +532,43 @@ export const THEME_PLACES: Record<GameTheme, string> = {
   'space-station': 'A space station',
 };
 
+/**
+ * Backdrops: hand-made scenery the platform puts behind a 3D side-view game (jumping, running,
+ * flying), so the sky above the level isn't empty: rows of trees, castle towers, palms or
+ * pines from the model kits, plus clouds or stars. Set by the platform from the kid's place.
+ */
+export const GAME_BACKDROPS = [
+  'forest',
+  'jungle',
+  'castle',
+  'snow',
+  'beach',
+  'space',
+  'meadow',
+  'sky',
+] as const;
+export type GameBackdrop = (typeof GAME_BACKDROPS)[number];
+
+/** The models each backdrop uses (`pack/model`, from assets/packs); the builder copies them. */
+export const BACKDROP_PIECES: Record<GameBackdrop, readonly string[]> = {
+  forest: [
+    'kenney-nature/tree-default',
+    'kenney-nature/tree-pine-default-a',
+    'kenney-nature/plant-bush-large',
+  ],
+  jungle: [
+    'kenney-nature/tree-palm',
+    'kenney-nature/tree-default',
+    'kenney-nature/plant-bush-large',
+  ],
+  castle: ['kenney-castle/tower-square', 'kenney-castle/wall', 'kenney-castle/tree-large'],
+  snow: ['kenney-nature/tree-pine-default-a', 'kenney-nature/rock-large-a'],
+  beach: ['kenney-nature/tree-palm', 'kenney-nature/rock-large-a'],
+  space: ['kenney-space/meteor', 'kenney-space/rock-crystals'],
+  meadow: ['kenney-nature/tree-default', 'kenney-nature/plant-bush-large'],
+  sky: [],
+};
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
@@ -542,6 +579,8 @@ export const DisplaySchema = z.strictObject({
   camera: z.enum(GAME_CAMERAS_3D).optional(),
   /** 3D walk-around games: a world theme the platform builds round the play area. */
   theme: z.enum(GAME_THEMES).optional(),
+  /** 3D side-view games: scenery behind the level (trees, towers, clouds). */
+  backdrop: z.enum(GAME_BACKDROPS).optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

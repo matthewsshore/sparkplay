@@ -47,6 +47,19 @@
           "enum": [
             "space-station"
           ]
+        },
+        "backdrop": {
+          "type": "string",
+          "enum": [
+            "forest",
+            "jungle",
+            "castle",
+            "snow",
+            "beach",
+            "space",
+            "meadow",
+            "sky"
+          ]
         }
       },
       "additionalProperties": false

@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameManifest, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
+import { pickBackdrop } from './backdrops.js';
 import { pickTheme, THEME_FRIENDS } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
@@ -214,7 +215,8 @@ export function attachModels(
 /**
  * The game drawn the way the plan says (`flavor.view`, `flavor.camera`): the platform sets
  * `display.view` and `display.camera` rather than trusting the coder to copy them, and gives a
- * 3D walk-around game a world theme when its setting has one (`display.theme`). A plan without
+ * 3D walk-around game a world theme when its setting has one (`display.theme`), and a 3D
+ * side-view game a backdrop that fits its place (`display.backdrop`). A plan without
  * a look leaves the manifest as written.
  */
 export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined): GameManifest {
@@ -222,14 +224,17 @@ export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined)
   // A walk-around game the kid wants seen from above; behind the hero is the 3D default.
   const camera = spec?.flavor.camera?.value === 'above' ? 'above' : manifest.display?.camera;
   const theme = view === '3d' ? (pickTheme(manifest, spec) ?? manifest.display?.theme) : undefined;
+  const backdrop = view === '3d' ? pickBackdrop(manifest, spec) : undefined;
   const display = {
     ...manifest.display,
     ...(view && { view }),
     ...(camera && { camera }),
     ...(theme && { theme }),
+    ...(backdrop && { backdrop }),
   };
   if (!theme) delete display.theme;
-  const same = (['view', 'camera', 'theme'] as const).every(
+  if (!backdrop) delete display.backdrop;
+  const same = (['view', 'camera', 'theme', 'backdrop'] as const).every(
     (k) => manifest.display?.[k] === display[k],
   );
   if (same) return manifest;
