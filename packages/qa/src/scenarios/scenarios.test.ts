@@ -99,4 +99,38 @@ describe('scenario runner', { timeout: 120_000 }, () => {
       await session.close();
     }
   });
+
+  it('goes straight to the status check when the game ends sooner than the scenario counted', async () => {
+    // Six rounds of "wait for a star, take it" in a game won at five: the sixth can never come.
+    const rounds = Array.from({ length: 6 }, () => [
+      { do: 'waitUntil', expect: 'count.star', op: '>=', value: 1, seconds: 1 },
+      { do: 'teleport', to: { entity: 'star' } },
+    ]).flat();
+    const ctx = withScenarios('blank', [
+      {
+        name: 'overshoots, then checks the win',
+        steps: [
+          ...rounds,
+          // Mid-game checks the scenario predicted by counting its own steps: skipped once won.
+          { expect: 'collected.star', op: '==', value: 4 },
+          { expect: 'status', op: '==', value: 'playing' },
+          { do: 'waitUntil', expect: 'status', op: '==', value: 'won', seconds: 1 },
+        ],
+      },
+      {
+        name: 'overshoots, then expects a loss',
+        steps: [...rounds, { expect: 'status', op: '==', value: 'lost' }],
+      },
+    ]);
+    const session = await openGame(ctx, browser);
+    try {
+      const messages = (await scenarios(ctx, session.page)).map((f) => f.message);
+      expect(messages.filter((m) => m.includes('overshoots, then checks the win'))).toEqual([]);
+      expect(messages).toContain(
+        'Scenario "overshoots, then expects a loss" failed at step 12: Expected status == "lost", got "won".',
+      );
+    } finally {
+      await session.close();
+    }
+  });
 });

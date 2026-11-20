@@ -41,6 +41,8 @@ export class BuildRunner {
       store: BundleStore;
       concurrency?: number;
       onEvent?: (event: BuildEvent) => void;
+      /** Where progress lines go (the server log; default console.log). */
+      log?: (line: string) => void;
     },
   ) {}
 
@@ -108,9 +110,25 @@ export class BuildRunner {
       .set({ status: 'running', startedAt: new Date() })
       .where(eq(builds.id, buildId));
     onEvent?.({ buildId, gameId: build.gameId, status: 'running' });
+    // One line per step in the server log, so a long build never looks stuck.
+    const log = this.options.log ?? ((line: string) => console.log(line));
+    const tag = `[build ${buildId.slice(0, 8)} ${build.kind}]`;
+    const started = Date.now();
+    const took = () => {
+      const secs = Math.round((Date.now() - started) / 1000);
+      return `${Math.floor(secs / 60)}m${String(secs % 60).padStart(2, '0')}s`;
+    };
+    log(`${tag} started (${this.options.builder.name} builder)`);
+    let lastStep = '';
 
     const workDir = mkdtempSync(join(tmpdir(), 'sparkplay-build-'));
     const fail = async (error: string, extra: Partial<Build> = {}) => {
+      const reasons = qaReasonsOf(extra.qaReport)
+        .map((r) => `\n${tag}   - ${r}`)
+        .join('');
+      log(
+        `${tag} FAILED after ${took()}${extra.attempts ? `, ${extra.attempts} attempts` : ''}${extra.costUsd !== undefined ? `, $${extra.costUsd.toFixed(2)}` : ''}: ${error}${reasons}`,
+      );
       await db
         .update(builds)
         .set({ ...extra, status: 'failed', error, finishedAt: new Date() })
@@ -128,6 +146,9 @@ export class BuildRunner {
         ...(base && { base }),
         workDir,
         onProgress: (progress) => {
+          const step = `${progress.message}${progress.attempt ? ` (attempt ${progress.attempt})` : ''}`;
+          if (step !== lastStep) log(`${tag} ${step} · ${took()}`);
+          lastStep = step;
           this.progressById.set(buildId, progress);
           onEvent?.({ buildId, gameId: build.gameId, status: 'running', progress });
         },
@@ -172,6 +193,9 @@ export class BuildRunner {
           .where(eq(builds.id, build.id));
         return next;
       });
+      log(
+        `${tag} passed in ${took()}, ${output.attempts} attempts, $${output.costUsd.toFixed(2)} (version ${number})`,
+      );
       onEvent?.({ buildId, gameId: build.gameId, status: 'passed', versionNumber: number });
     } catch (error) {
       await fail(`The builder crashed: ${(error as Error).message}`);
@@ -251,4 +275,15 @@ export async function requestBuild(
 
 export async function listVersions(db: Db, gameId: string): Promise<Version[]> {
   return db.select().from(versions).where(eq(versions.gameId, gameId)).orderBy(versions.number);
+}
+
+/** QA's main reasons a build failed (blockers and majors), for the log. */
+function qaReasonsOf(report: unknown): string[] {
+  const failures = (report as { failures?: { severity?: string; message?: string }[] } | null)
+    ?.failures;
+  if (!Array.isArray(failures)) return [];
+  return failures
+    .filter((f) => f.severity !== 'minor' && typeof f.message === 'string')
+    .map((f) => f.message!.slice(0, 200))
+    .slice(0, 3);
 }

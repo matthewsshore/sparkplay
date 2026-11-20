@@ -74,7 +74,24 @@ export function runScenario(scenario: Scenario): ScenarioResult {
     inputLog: spark.getInputLog(),
   });
 
+  /**
+   * The next step at or after `from` that checks how the game ended (status won, lost...), or
+   * -1. Checks that the game is still "playing" don't count: an ended game can't pass them.
+   */
+  const nextEndCheck = (from: number) =>
+    scenario.steps.findIndex(
+      (s, k) => k >= from && 'expect' in s && s.expect === 'status' && s.value !== 'playing',
+    );
+
   for (let i = 0; i < scenario.steps.length; i++) {
+    // The game already ended (won sooner than the scenario counted, say: the hero started on a
+    // star, a free one the scenario didn't count). Nothing else can happen in it, so skip the
+    // steps in between (including counts the scenario predicted) and go straight to its check of
+    // how the game ended: it passes if the game ended that way, and fails if not.
+    if (read('status') !== 'playing') {
+      const check = nextEndCheck(i);
+      if (check > i) i = check;
+    }
     const step = scenario.steps[i]!;
     try {
       if ('save' in step) {
