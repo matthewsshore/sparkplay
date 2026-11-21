@@ -24,6 +24,8 @@ export interface BotRun {
   seed: number;
   status: string;
   loseReason: string | null;
+  /** Why a sneak peek ended (`level-done` means its goal was reached: a win). */
+  peekEndReason?: string | null;
   seconds: number;
   score: number;
   collected: number;
@@ -153,6 +155,7 @@ export function runBot(o: BotOptions): BotRun {
     seed: o.seed,
     status: final.status,
     loseReason: final.loseReason,
+    peekEndReason: final.peekEndReason ?? null,
     seconds: final.time,
     score: final.score,
     collected: Object.values(final.collected).reduce((a, b) => a + b, 0),
