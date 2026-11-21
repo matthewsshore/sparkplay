@@ -11,7 +11,9 @@ import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
 import { openGame } from '../browser-session.js';
 import { loadScenarios } from '../scenarios/load.js';
 import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
-import { withSpawnWaits } from '../scenarios/spawn-waits.js';
+import { ruleCheckFor, runRuleCheck, type RuleCheckResult } from '../scenarios/rule-check.js';
+import type { Scenario } from '../scenarios/schema.js';
+import { spawnGaps, withSpawnWaits } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -122,7 +124,19 @@ export async function fuzz(
   return failures;
 }
 
-/** Layer 3c: runs the game's `scenarios/*.json` in the page. */
+/** A scenario whose last status check expects a win: it tests how the game is won. */
+export function isWinScenario(scenario: Scenario): boolean {
+  const checks = scenario.steps.filter((s) => 'expect' in s && s.expect === 'status');
+  const last = checks.at(-1);
+  return last !== undefined && 'value' in last && last.value === 'won';
+}
+
+/**
+ * Layer 3c: the rule check (plain code, from the win rule), then the game's `scenarios/*.json`.
+ * Once the rule check or a bot has won the game the way its rules say, a model-written win
+ * scenario that still fails is advice, not a failure: its guess about the game was wrong, and
+ * the builder can't change it.
+ */
 export async function scenarios(
   context: QaContext,
   page: import('playwright').Page,
@@ -131,6 +145,32 @@ export async function scenarios(
   const failures: QaFailure[] = loaded.invalid.map(({ file, errors }) =>
     fail('major', `Scenario file ${file} is invalid: ${errors.join('; ')}`, `scenarios/${file}`),
   );
+  const check = context.manifest
+    ? ruleCheckFor(context.manifest, spawnGaps(context.manifest))
+    : undefined;
+  let rule: RuleCheckResult | undefined;
+  if (check) {
+    rule = await page.evaluate(runRuleCheck, check);
+    writeFileSync(
+      join(context.workDir, 'rule-check.json'),
+      JSON.stringify({ ...rule, inputLog: `${rule.inputLog.length} entries` }, null, 2),
+    );
+    if (rule.pass === false) {
+      const run = { seed: rule.seed, seconds: rule.steps / 60, inputLog: rule.inputLog } as BotRun;
+      failures.push(
+        fail(
+          'major',
+          `The game doesn't end the way its rules say (${check.name}): ${rule.message}`,
+          'src/manifest.json (rules, spawns) and src/scripts.ts',
+          saveReplay(context, run, 'rule-check'),
+        ),
+      );
+    }
+  }
+  const botWon = (context.botRuns ?? []).some(
+    (r) => r.status === 'won' || (r.status === 'peek-over' && r.peekEndReason === 'level-done'),
+  );
+  const winnable = rule?.pass === true || botWon;
   const results: ScenarioResult[] = [];
   for (const { file, scenario } of loaded.scenarios) {
     // Waits for new spawned copies get at least the spawner's time (see spawn-waits.ts).
@@ -142,10 +182,15 @@ export async function scenarios(
         seconds: result.steps / 60,
         inputLog: result.inputLog,
       } as BotRun;
+      const advice = winnable && /^spec-\d+\.json(#\d+)?$/.test(file) && isWinScenario(scenario);
       failures.push(
         fail(
-          'major',
-          `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}`,
+          advice ? 'minor' : 'major',
+          `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}${
+            advice
+              ? ` (advice only: QA's ${rule?.pass ? 'rule check' : 'bot'} won the game the way its rules say, so this written test likely guessed wrong)`
+              : ''
+          }`,
           `scenarios/${file}`,
           saveReplay(context, run, `scenario-${file.replace(/[^a-z0-9]+/gi, '-')}`),
         ),

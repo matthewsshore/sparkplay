@@ -88,13 +88,15 @@ function spyBuilder(output: (job: BuildJob) => BuildOutput | Promise<BuildOutput
 function setup(builder: Builder) {
   const store = localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-')));
   const events: string[] = [];
+  const lines: string[] = [];
   const runner = new BuildRunner({
     db,
     builder,
     store,
     onEvent: (e) => events.push(e.progress ? `${e.status}:${e.progress.stage}` : e.status),
+    log: (line) => lines.push(line),
   });
-  return { store, runner, events };
+  return { store, runner, events, lines };
 }
 
 describe('fake builder', () => {
@@ -275,6 +277,40 @@ describe('build runner', () => {
     release();
     await runner.idle();
     expect(runner.progress(first.build!.id)).toBeUndefined();
+  });
+
+  it('logs each step, and why a build failed', async () => {
+    const game = await newGame();
+    const failing = setup(
+      spyBuilder((job) => {
+        job.onProgress({ stage: 'building', message: 'Building your game', attempt: 1 });
+        job.onProgress({ stage: 'building', message: 'Building your game', attempt: 1 });
+        job.onProgress({ stage: 'fixing', message: 'Fixing a few things', attempt: 2 });
+        return {
+          ok: false,
+          attempts: 2,
+          costUsd: 0.86,
+          error: 'The game did not pass QA after every attempt.',
+          qaReport: {
+            failures: [
+              { severity: 'major', message: 'Scenario "collect 20" failed at step 37.' },
+              { severity: 'minor', message: 'Low frame rate.' },
+            ],
+          },
+        };
+      }).builder,
+    );
+    await requestBuild(db, failing.runner, { gameId: game.id, kind: 'sneak-peek', spec });
+    await failing.runner.idle();
+    const lines = failing.lines.map((l) =>
+      l.replace(/\d+m\d{2}s/g, 'T').replace(/build \w{8}/g, 'build ID'),
+    );
+    expect(lines).toEqual([
+      '[build ID sneak-peek] started (fake builder)',
+      '[build ID sneak-peek] Building your game (attempt 1) · T',
+      '[build ID sneak-peek] Fixing a few things (attempt 2) · T',
+      '[build ID sneak-peek] FAILED after T, 2 attempts, $0.86: The game did not pass QA after every attempt.\n[build ID sneak-peek]   - Scenario "collect 20" failed at step 37.',
+    ]);
   });
 
   it('records failures and crashes without making a version', async () => {
