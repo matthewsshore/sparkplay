@@ -1,5 +1,5 @@
 /** Prompts for the coder agent, and parsing its answers. */
-import type { GameManifest, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 import type { QaReport } from '@sparkplay/qa';
 
 export const CODER_ROLE = `You are the Sparkplay coder agent. You turn a kid's Game Spec into a game for the Sparkplay SDK: a manifest (JSON) and, only if the blocks can't express part of the idea, a small src/scripts.ts.
@@ -21,7 +21,15 @@ export interface ApprovedPeek {
   scripts?: string;
 }
 
-export function buildRequestText(spec: GameSpec, mode: BuildMode, peek?: ApprovedPeek): string {
+/** How the builder is told to follow a Game Director's design. */
+export const DESIGN_NOTE = `Follow the game design below exactly; it was made from the kid's spec by the Game Director, and where they differ the design wins. Use its ids as the slot and entity names. Build each level with its layout, counts and win, the rules and spawning it gives, and its look. Write exactly its custom rules in scripts, and no others. Keep every promise: QA will test them by playing. Things listed as not possible stay out.`;
+
+export function buildRequestText(
+  spec: GameSpec,
+  mode: BuildMode,
+  peek?: ApprovedPeek,
+  design?: GameDesign,
+): string {
   const modeNote =
     mode === 'sneak-peek'
       ? 'This is a SNEAK PEEK build: make one scene, a complete taste of the core loop that a kid can finish in about a minute. Keep it simple.'
@@ -31,7 +39,10 @@ export function buildRequestText(spec: GameSpec, mode: BuildMode, peek?: Approve
   const peekFiles = peek
     ? `\n\n<approved_sneak_peek>\n<manifest>\n${JSON.stringify(peek.manifest, null, 2)}\n</manifest>${peek.scripts ? `\n<scripts file="src/scripts.ts">\n${peek.scripts}</scripts>` : ''}\n</approved_sneak_peek>`
     : '';
-  return `Build this game.\n\n${modeNote}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>${peekFiles}\n\n${ANSWER_FORMAT}`;
+  const designPart = design
+    ? `\n\n${DESIGN_NOTE}${mode === 'sneak-peek' ? " For this sneak peek, build the design's first level only." : ''}\n\n<game_design>\n${JSON.stringify(design, null, 2)}\n</game_design>`
+    : '';
+  return `Build this game.\n\n${modeNote}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>${designPart}${peekFiles}\n\n${ANSWER_FORMAT}`;
 }
 
 export function fixRequestText(errors: readonly string[]): string {

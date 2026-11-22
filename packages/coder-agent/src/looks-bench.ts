@@ -39,6 +39,8 @@ export interface LooksRun {
   date: string;
   /** Not written to the repo (results are committed). */
   model?: string;
+  /** How this run differs from a plain one ("with the Game Director"). */
+  variant?: string;
   entries: LooksEntry[];
 }
 
@@ -141,7 +143,7 @@ export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun
   return [
     '# Looks benchmark',
     '',
-    `Run on ${run.date} with \`pnpm bench:looks\`: ${run.entries.length} kid ideas built as 3D launches, best looking first. A score is QA's looks judge (0-10: place, characters, scenery, arrangement, polish) on the game a kid would get, after the build's looks attempt.`,
+    `Run on ${run.date} with \`pnpm bench:looks\`${run.variant ? `, ${run.variant}` : ''}: ${run.entries.length} kid ideas built as 3D launches, best looking first. A score is QA's looks judge (0-10: place, characters, scenery, arrangement, polish) on the game a kid would get, after the build's looks attempt.`,
     '',
     `- Built: ${built.length} of ${run.entries.length}`,
     `- Mean looks score: ${avg === null ? '-' : avg.toFixed(1)}`,

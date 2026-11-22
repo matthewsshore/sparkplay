@@ -8,10 +8,10 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GameManifest, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { pickBackdrop } from './backdrops.js';
-import { pickTheme, THEME_FRIENDS } from './themes.js';
+import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
 
@@ -176,6 +176,26 @@ export function pickModels(
     if (isCharacter(pick)) usedCharacters.add(pick);
   }
   return picks;
+}
+
+/**
+ * The game drawn the way the Game Director's design says: its view, its camera (from above, or
+ * behind as the default) and the theme or backdrop it picked, where the game's movement allows
+ * them (themes dress walk-around games, backdrops side-view ones).
+ */
+export function withDesignLook(
+  manifest: GameManifest,
+  design: GameDesign | undefined,
+): GameManifest {
+  if (!design) return manifest;
+  const look = design.look;
+  const walks = walksAround(manifest);
+  const display = { ...manifest.display, view: look.view };
+  if (look.camera === 'above') display.camera = 'above';
+  else delete display.camera;
+  if (look.view === '3d' && walks && look.theme) display.theme = look.theme;
+  if (look.view === '3d' && !walks && look.backdrop) display.backdrop = look.backdrop;
+  return { ...manifest, display };
 }
 
 /**

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FakeModelClient } from '@sparkplay/model';
-import { GameSpecSchema } from '@sparkplay/spec';
+import { GameSpecSchema, type GameDesign } from '@sparkplay/spec';
 import { directGame, directorSystem, engineSummary } from './director.js';
 import { repoRoot } from './manual.js';
 
@@ -113,5 +113,43 @@ describe('Game Director', () => {
     expect(system).toContain('Game Director');
     expect(system).toContain('"designVersion": 1');
     expect(system).toMatch(/Never ask for names/);
+  });
+});
+
+describe('the builder and the design', () => {
+  it("puts the design in the builder's request; a sneak peek builds its first level", async () => {
+    const { buildRequestText } = await import('./prompt.js');
+    const d = JSON.parse(read('packages/spec/examples/designs/star-dragon.json')) as GameDesign;
+    const launch = buildRequestText(spec, 'launch', undefined, d);
+    expect(launch).toContain('<game_design>');
+    expect(launch).toContain('Write exactly its custom rules');
+    expect(launch).not.toContain('first level only');
+    expect(buildRequestText(spec, 'sneak-peek', undefined, d)).toContain('first level only');
+    expect(buildRequestText(spec, 'launch')).not.toContain('<game_design>');
+  });
+
+  it("draws the game the way the design's look says, where the movement allows", async () => {
+    const { withDesignLook } = await import('./models.js');
+    const { GameManifestSchema } = await import('@sparkplay/spec');
+    const d = JSON.parse(read('packages/spec/examples/designs/star-dragon.json')) as GameDesign;
+    const walk = GameManifestSchema.parse(
+      JSON.parse(read('games/reference/cat-vs-broccoli/src/manifest.json')),
+    );
+    const side = GameManifestSchema.parse(
+      JSON.parse(read('games/reference/fox-forest/src/manifest.json')),
+    );
+    const look = (m: typeof walk, l: object) =>
+      withDesignLook(m, { ...d, look: { ...d.look, ...l } }).display;
+    expect(look(walk, { theme: 'space-station', camera: 'above' })).toMatchObject({
+      view: '3d',
+      theme: 'space-station',
+      camera: 'above',
+    });
+    expect(look(walk, { backdrop: 'forest' })?.backdrop).toBeUndefined();
+    expect(look(side, { backdrop: 'forest', theme: 'space-station' })).toMatchObject({
+      backdrop: 'forest',
+    });
+    expect(look(side, { backdrop: 'forest', theme: 'space-station' })?.theme).toBeUndefined();
+    expect(withDesignLook(walk, undefined)).toBe(walk);
   });
 });

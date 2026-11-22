@@ -15,7 +15,7 @@ import {
   type QaReport,
   type Scenario,
 } from '@sparkplay/qa';
-import type { GameManifest, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 import { coderSystemPrompt, generateGame, type CoderResult } from './coder.js';
 import { repoRoot } from './manual.js';
 import {
@@ -34,7 +34,7 @@ import {
   wantsLooksRetry,
   type LooksFacts,
 } from './looks.js';
-import { libraryWords, withSpecView } from './models.js';
+import { libraryWords, withDesignLook, withSpecView } from './models.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -115,6 +115,8 @@ export interface BuildOptions {
   mode?: BuildMode;
   /** For a launch build: the sneak peek the kid approved. Its locked core must stay. */
   approvedPeek?: ApprovedPeek;
+  /** The Game Director's design: the builder follows it instead of inventing. */
+  design?: GameDesign;
   /** At most this many build attempts (default 3). */
   maxAttempts?: number;
   /** Default: the whole QA agent in the best sandbox available. */
@@ -213,6 +215,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       model: options.model,
       system,
       ...(options.mode && { mode: options.mode }),
+      ...(options.design && { design: options.design }),
       ...(options.approvedPeek && {
         approvedPeek: options.approvedPeek,
         check: (manifest: GameManifest) =>
@@ -248,7 +251,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       },
     };
     if (last.ok && last.manifest) {
-      last.manifest = withSpecView(last.manifest, options.spec);
+      last.manifest = withDesignLook(withSpecView(last.manifest, options.spec), options.design);
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {
         id,
@@ -264,6 +267,10 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             manifest: last.manifest,
             model: qaModel,
             sneakPeek: options.mode === 'sneak-peek',
+            // A design's promises are what QA tests (how it's won, the rule check plays).
+            ...(options.design && {
+              promises: options.design.promises.filter((p) => p.kind !== 'win').map((p) => p.text),
+            }),
           });
           usage = addUsage(usage, qaModel.usage);
           costUsd += qaModel.costUsd;

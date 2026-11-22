@@ -30,6 +30,8 @@ const { values } = parseArgs({
     only: { type: 'string' },
     parallel: { type: 'string', default: '3' },
     model: { type: 'string', default: DEFAULT_MODEL },
+    /** Design each game with the Game Director first (stage 1). */
+    director: { type: 'boolean', default: false },
   },
   strict: true,
 });
@@ -46,7 +48,7 @@ const example = GameSpecSchema.parse(
 );
 const previous = looksRuns().at(-1);
 const date = new Date().toISOString().slice(0, 10);
-const folder = previous?.date === date ? `${date}-${Date.now() % 100000}` : date;
+const folder = `${date}${values.director ? '-director' : ''}${previous?.date === date ? `-${Date.now() % 100000}` : ''}`;
 const dir = join(LOOKS_DIR, folder);
 const line = (r: IdeaResult) =>
   `${r.outcome.padEnd(8)} ${r.id.padEnd(18)} looks ${String(r.launch?.looks?.score ?? '-').padEnd(3)} $${r.costUsd.toFixed(2)}  ${(r.durationMs / 1000).toFixed(0)}s  ${r.launch?.firstFailure ?? r.error ?? ''}`.slice(
@@ -63,6 +65,7 @@ try {
     stages: ['launch'],
     parallel: Number(values.parallel),
     example,
+    director: values.director,
     onResult: (r) => console.error(line(r)),
   });
 } catch (error) {
@@ -84,6 +87,7 @@ if (stopped) {
 mkdirSync(dir, { recursive: true });
 const run: LooksRun = {
   date,
+  ...(values.director && { variant: 'with the Game Director' }),
   entries: results.map((r) => {
     const entry = looksEntry(
       ideas.find((i) => i.id === r.id)!,
