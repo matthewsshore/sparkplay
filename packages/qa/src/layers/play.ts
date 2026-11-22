@@ -11,9 +11,15 @@ import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
 import { openGame } from '../browser-session.js';
 import { loadScenarios } from '../scenarios/load.js';
 import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
-import { ruleCheckFor, runRuleCheck, type RuleCheckResult } from '../scenarios/rule-check.js';
+import {
+  ruleCheckFor,
+  ruleCheckResult,
+  ruleCheckScenario,
+  runnable,
+  type RuleCheckResult,
+} from '../scenarios/rule-check.js';
 import type { Scenario } from '../scenarios/schema.js';
-import { spawnGaps, withSpawnWaits } from '../scenarios/spawn-waits.js';
+import { spawnGaps } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -150,7 +156,11 @@ export async function scenarios(
     : undefined;
   let rule: RuleCheckResult | undefined;
   if (check) {
-    rule = await page.evaluate(runRuleCheck, check);
+    const run = await page.evaluate(
+      runScenario,
+      ruleCheckScenario(check, context.manifest!, spawnGaps(context.manifest)),
+    );
+    rule = ruleCheckResult(check, run);
     writeFileSync(
       join(context.workDir, 'rule-check.json'),
       JSON.stringify({ ...rule, inputLog: `${rule.inputLog.length} entries` }, null, 2),
@@ -174,7 +184,7 @@ export async function scenarios(
   const results: ScenarioResult[] = [];
   for (const { file, scenario } of loaded.scenarios) {
     // Waits for new spawned copies get at least the spawner's time (see spawn-waits.ts).
-    const result = await page.evaluate(runScenario, withSpawnWaits(scenario, context.manifest));
+    const result = await page.evaluate(runScenario, runnable(scenario, context.manifest));
     results.push(result);
     if (!result.pass) {
       const run = {

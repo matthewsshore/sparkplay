@@ -202,4 +202,47 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
       await session.close();
     }
   });
+
+  it('a scenario reaches a later level with finishLevel, without counting', async () => {
+    const promise = {
+      name: 'level 2 still has five stars to collect',
+      steps: [
+        { do: 'finishLevel' },
+        { expect: 'sceneIndex', op: '==', value: 1 },
+        { expect: 'count.star', op: '==', value: 5 },
+        { expect: 'status', op: '==', value: 'playing' },
+        { do: 'finishLevel' },
+        { expect: 'status', op: '==', value: 'won' },
+      ],
+    };
+    const ctx = blankWith({ 'spec-1.json': [promise] }, undefined, twoLevels());
+    const session = await openGame(ctx, browser);
+    try {
+      const failures = await scenarios(ctx, session.page);
+      // (The blank game's own scenarios assume one level; only the promise matters here.)
+      expect(failures.filter((f) => f.message.includes('level 2 still has'))).toEqual([]);
+      expect(failures.filter((f) => f.message.includes('rules say'))).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it("finishLevel fails, naming the level, when the level can't be finished", async () => {
+    const promise = { name: 'reach level 2', steps: [{ do: 'finishLevel' }] };
+    const ctx = blankWith({ 'own.json': [promise] }, undefined, (raw) => {
+      const first = raw.scenes[0]!;
+      raw.scenes = [
+        { ...first, id: 'one', win: { type: 'collect', entity: 'star', count: 99 } },
+        { ...first, id: 'two' },
+      ];
+    });
+    const session = await openGame(ctx, browser);
+    try {
+      const failures = await scenarios(ctx, session.page);
+      const own = failures.find((f) => f.message.includes('"reach level 2"'));
+      expect(own?.message).toMatch(/Level 1: Collected 5 of 99 star/);
+    } finally {
+      await session.close();
+    }
+  });
 });

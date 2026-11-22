@@ -4,11 +4,14 @@
  * sends the source to the page): no imports or outside helpers.
  */
 import type { InputLogEntry } from '@sparkplay/sdk/headless';
+import type { LevelCheck } from './rule-check.js';
 import type { Scenario } from './schema.js';
 
 export interface ScenarioResult {
   name: string;
   pass: boolean;
+  /** A `finishLevel` couldn't tell: a sneak peek's time ran out first. */
+  undecided?: boolean;
   /** Index of the failed step, and why. */
   failedStep?: number;
   message?: string;
@@ -17,7 +20,15 @@ export interface ScenarioResult {
   inputLog: InputLogEntry[];
 }
 
-export function runScenario(scenario: Scenario): ScenarioResult {
+/**
+ * A scenario as run: each `finishLevel` step carries how every level is won (`withLevels` adds
+ * them from the manifest; null for a level whose rule the bots judge).
+ */
+export type RunnableScenario = Omit<Scenario, 'steps'> & {
+  steps: (Scenario['steps'][number] & { levels?: (LevelCheck | null)[] })[];
+};
+
+export function runScenario(scenario: RunnableScenario): ScenarioResult {
   const spark = window.__spark;
   const seed = scenario.seed ?? 1;
   spark.setTimeScale(0);
@@ -64,9 +75,15 @@ export function runScenario(scenario: Scenario): ScenarioResult {
   };
   const resolve = (v: unknown) =>
     typeof v === 'string' && v.startsWith('$') ? saved[v.slice(1)] : v;
-  const done = (pass: boolean, failedStep?: number, message?: string): ScenarioResult => ({
+  const done = (
+    pass: boolean,
+    failedStep?: number,
+    message?: string,
+    undecided?: boolean,
+  ): ScenarioResult => ({
     name: scenario.name,
     pass,
+    ...(undecided && { undecided }),
     ...(failedStep !== undefined && { failedStep }),
     ...(message !== undefined && { message }),
     seed,
@@ -82,6 +99,96 @@ export function runScenario(scenario: Scenario): ScenarioResult {
     scenario.steps.findIndex(
       (s, k) => k >= from && 'expect' in s && s.expect === 'status' && s.value !== 'playing',
     );
+
+  /**
+   * Plays level `index` by its win rule until the game moves to the next level or is won (a
+   * sneak peek that ended on the level's goal counts). Returns null then; else what went wrong.
+   * It reads the game as it plays instead of predicting it: "collect 20" keeps taking the
+   * nearest copy (waiting for spawned ones) until the game moves on.
+   */
+  const playLevel = (
+    level: LevelCheck,
+    index: number,
+    last: boolean,
+  ): { message: string; undecided?: boolean } | null => {
+    const levelStart = spark.getState().step;
+    const outcome = () => {
+      const s = spark.getState();
+      if (s.status === 'won') return 'done';
+      if (s.status === 'peek-over') return s.peekEndReason === 'level-done' ? 'done' : 'peek-time';
+      if (s.status === 'playing' && s.sceneIndex > index) return 'done';
+      return s.status;
+    };
+    const settle = (seconds: number) => {
+      for (let n = 0; n < seconds * 60 && outcome() === 'playing'; n += 6) spark.step(6);
+      return outcome();
+    };
+    const notYet = last ? "the game wasn't won" : `the game didn't move to level ${index + 2}`;
+    const instead = last ? 'being won' : `moving to level ${index + 2}`;
+    const ended = (o: string, did: string) =>
+      o === 'done'
+        ? null
+        : o === 'peek-time'
+          ? { message: `${did}: the sneak peek's time ran out first.`, undecided: true }
+          : { message: `${did}: the game ended "${o}" instead of ${instead}.` };
+
+    if (level.kind === 'survive') {
+      const o = settle(level.seconds! + 3);
+      return o === 'playing'
+        ? { message: `Survived ${level.seconds} s (invincible), but ${notYet}.` }
+        : ended(o, `Surviving ${level.seconds} s`);
+    }
+    const copies = () => {
+      const s = spark.getState();
+      const p = s.player;
+      return s.entities
+        .filter((e) => e.entity === level.entity)
+        .sort((a, b) =>
+          p ? Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) : 0,
+        );
+    };
+    if (level.kind === 'reach-goal') {
+      for (let n = 0; n < level.waitSeconds * 60 && copies().length === 0; n += 6) spark.step(6);
+      const goal = copies()[0];
+      if (!goal) return { message: `There is no ${level.entity} to reach.` };
+      spark.teleport(goal.x, goal.y);
+      spark.step(1);
+      const o = settle(3);
+      return o === 'playing'
+        ? { message: `Reached the ${level.entity}, but ${notYet}.` }
+        : ended(o, `Reaching the ${level.entity}`);
+    }
+    // Collect: take the nearest copy until the game counts enough, waiting for spawned ones.
+    const budget = levelStart + level.budgetSeconds * 60;
+    while (spark.getState().step < budget) {
+      const o = outcome();
+      const have = spark.getState().collected[level.entity!] ?? 0;
+      if (o !== 'playing') return ended(o, `Collecting ${have} ${level.entity}`);
+      if (have >= level.count!) {
+        const after = settle(3);
+        return after === 'playing'
+          ? { message: `Collected ${have} ${level.entity}, but ${notYet}.` }
+          : ended(after, `Collecting ${have} ${level.entity}`);
+      }
+      let next = copies()[0];
+      for (let n = 0; !next && n < level.waitSeconds * 60; n += 6) {
+        spark.step(6);
+        if (outcome() !== 'playing') break;
+        next = copies()[0];
+      }
+      if (outcome() !== 'playing') continue;
+      if (!next)
+        return {
+          message: `Collected ${have} of ${level.count} ${level.entity}, and no more appeared within ${level.waitSeconds} s.`,
+        };
+      spark.teleport(next.x, next.y);
+      spark.step(2);
+    }
+    const have = spark.getState().collected[level.entity!] ?? 0;
+    return {
+      message: `Collected only ${have} of ${level.count} ${level.entity} in ${level.budgetSeconds} s.`,
+    };
+  };
 
   for (let i = 0; i < scenario.steps.length; i++) {
     // The game already ended (won sooner than the scenario counted, say: the hero started on a
@@ -145,6 +252,35 @@ export function runScenario(scenario: Scenario): ScenarioResult {
         case 'wait':
           spark.step(Math.round(step.seconds * 60));
           break;
+        case 'finishLevel': {
+          const levels = step.levels;
+          const state = spark.getState();
+          const index = state.sceneIndex;
+          const where = levels && levels.length > 1 ? `Level ${index + 1}: ` : '';
+          if (state.status !== 'playing') {
+            // Already over: nothing to finish if it was won (or a peek's level was done).
+            const won =
+              state.status === 'won' ||
+              (state.status === 'peek-over' && state.peekEndReason === 'level-done');
+            if (won) break;
+            return done(false, i, `${where}The game is already over ("${state.status}").`);
+          }
+          const level = levels?.[index];
+          if (!level)
+            return done(
+              false,
+              i,
+              levels
+                ? `${where}QA can't finish this level by itself: its win is about defeating or score.`
+                : "QA can't finish levels without the game's manifest.",
+            );
+          const wasInvincible = state.cheats.invincible;
+          if (!wasInvincible) spark.setCheat('invincible', true);
+          const problem = playLevel(level, index, index === levels.length - 1);
+          if (!wasInvincible) spark.setCheat('invincible', false);
+          if (problem) return done(false, i, `${where}${problem.message}`, problem.undecided);
+          break;
+        }
         case 'waitUntil': {
           const limit = Math.round(step.seconds * 60);
           let ok = false;

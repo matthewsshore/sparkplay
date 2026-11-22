@@ -41,6 +41,11 @@ export const DoStepSchema = z.discriminatedUnion('do', [
   }),
   z.strictObject({ do: z.literal('tap'), x: z.number(), y: z.number() }),
   z.strictObject({ do: z.literal('wait'), seconds: z.number().positive().max(600) }),
+  /**
+   * Plays the current level by its win rule in plain code (like QA's rule check) until the next
+   * level starts or the game is won; fails if it can't. For promises about later levels.
+   */
+  z.strictObject({ do: z.literal('finishLevel') }),
   /** Waits until a check passes (up to `seconds`); fails if it never does. */
   z.strictObject({
     do: z.literal('waitUntil'),
