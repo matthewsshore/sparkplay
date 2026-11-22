@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaReport } from '@sparkplay/qa';
-import { loadIdeas, resultsMarkdown, runBenchmark, summarize, type Idea } from './bench.js';
+import {
+  FATAL_ERROR,
+  loadIdeas,
+  resultsMarkdown,
+  runBenchmark,
+  summarize,
+  type Idea,
+} from './bench.js';
 import type { QaRunner } from './build-loop.js';
 import { draftSpec, DRAFTER_ROLE } from './drafter.js';
 import { repoRoot } from './manual.js';
@@ -199,6 +206,15 @@ describe('a fatal error stops the run', () => {
     expect(model.requests).toHaveLength(1);
     expect(results[0]!.error).toMatch(/credit balance/);
     expect(results.slice(1).every((r) => r.error?.startsWith('Not run'))).toBe(true);
+  });
+
+  it('also stops when the account reaches its spending limit', () => {
+    expect(
+      FATAL_ERROR.test(
+        '400 You have reached your specified API usage limits. You will regain access on 2026-12-01.',
+      ),
+    ).toBe(true);
+    expect(FATAL_ERROR.test('QA failed')).toBe(false);
   });
 });
 

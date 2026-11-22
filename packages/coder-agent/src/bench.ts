@@ -256,7 +256,7 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
 }
 
 /** An error no retry fixes (no credit, bad key): the rest of the run would fail the same way. */
-export const FATAL_ERROR = /credit balance|billing|authentication|invalid x-api-key/i;
+export const FATAL_ERROR = /credit balance|billing|usage limits|authentication|invalid x-api-key/i;
 
 export async function runBenchmark(options: BenchOptions): Promise<IdeaResult[]> {
   const results: IdeaResult[] = new Array<IdeaResult>(options.ideas.length);
