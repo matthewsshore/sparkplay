@@ -113,6 +113,46 @@ interface Drawn {
   playing?: string;
   /** A rigged person: drawn taller than its box, with its own proportions. */
   person?: boolean;
+  /**
+   * Collectibles: the drawing inside `object` (which spins if it's a model) and the soft glow
+   * behind it. They bob gently, so kids spot what to collect. Drawing only: collisions keep the
+   * box, and the game's state never sees it.
+   */
+  shine?: { inner: THREE.Object3D; glow: THREE.Sprite; spins: boolean };
+}
+
+/** How high collectibles bob, as a share of their height, and how fast (radians per second). */
+export const SHINE_BOB = 0.08;
+const SHINE_BOB_SPEED = 2.4;
+/** How fast collectible models spin (radians per second). */
+const SHINE_SPIN = 1.4;
+/**
+ * How far a collectible is lifted at a moment of drawing (world pixels): a gentle bob of up to
+ * SHINE_BOB of its height, each one in its own phase so a row doesn't move in lockstep.
+ */
+export function shineBob(drawSeconds: number, id: number, height: number): number {
+  return Math.sin(drawSeconds * SHINE_BOB_SPEED + id * 1.3) * height * SHINE_BOB;
+}
+
+/** The glow behind a collectible, as a multiple of its size. */
+const SHINE_GLOW = 1.9;
+
+/** A soft round glow (a radial gradient), shared by every collectible. */
+function glowTexture(): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255, 244, 190, 1)');
+  g.addColorStop(0.4, 'rgba(255, 226, 120, 0.55)');
+  g.addColorStop(1, 'rgba(255, 210, 90, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 interface LoadedModel {
@@ -358,7 +398,32 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       );
 
   /** An object for a slot: its model when loaded, else the placeholder shape. */
-  const make = (slot: string): Drawn => {
+  const glow = options.sketch ? null : glowTexture();
+  /** A collectible's drawing, wrapped with its glow (see `Drawn.shine`). */
+  const shine = (d: Drawn): Drawn => {
+    if (!glow || manifest.assets[d.slot]?.kind !== 'collectible') return d;
+    const group = new THREE.Group();
+    group.add(d.object);
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glow,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.6,
+      }),
+    );
+    sprite.scale.setScalar(SHINE_GLOW);
+    sprite.renderOrder = -1;
+    group.add(sprite);
+    return {
+      ...d,
+      object: group,
+      shine: { inner: d.object, glow: sprite, spins: !d.waitingForModel && models.has(d.slot) },
+    };
+  };
+  const make = (slot: string): Drawn => shine(makeDrawing(slot));
+  const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
     if (model) {
       const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
@@ -805,6 +870,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   };
 
   let frameSeconds = 0;
+  /** Seconds the view has drawn (collectibles bob and spin by it; the game never reads it). */
+  let drawSeconds = 0;
   const sync = () => {
     const world = session.world;
     if (shownGeneration !== session.generation) {
@@ -946,6 +1013,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         );
         d.object.rotation.y += turn * 0.2;
       }
+      if (d.shine) {
+        const t = drawSeconds * SHINE_BOB_SPEED + entity.id * 1.3;
+        d.object.position.y += shineBob(drawSeconds, entity.id, entity.height) * UNIT;
+        if (d.shine.spins) d.shine.inner.rotation.y += frameSeconds * SHINE_SPIN;
+        d.shine.glow.material.opacity = 0.5 + 0.15 * Math.sin(t * 1.3);
+      }
     }
     for (const [id, d] of drawn) {
       if (!alive.has(id)) {
@@ -972,6 +1045,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     last = now;
     options.onFrame(delta);
     frameSeconds = Math.min(delta, 100) / 1000;
+    drawSeconds += frameSeconds;
     playEvents();
     updateSparks(frameSeconds);
     sync();

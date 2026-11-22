@@ -341,6 +341,10 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
+- In 3D, collectibles glow softly and bob, and collectible models spin, by themselves, so kids
+  see what to collect (drawing only: their box and the rules don't move). Place them where the
+  kid should go: in arcs over jumps and gaps, in trails along a path, and in small clusters
+  near scenery. Never a straight, evenly spaced row or a grid.
 - 3D sneak peeks are pencil outlines on graph paper, like 2D ones, and never use models.
 - Sounds, music and sparkle bursts work the same as in 2D (`sfx` and `music` slots, the same
   events); in 3D the sparkles fly out as small glowing bits.

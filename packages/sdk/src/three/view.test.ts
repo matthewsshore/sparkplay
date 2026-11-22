@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_BOOST, modelBoost } from './view.js';
+import { MODEL_BOOST, modelBoost, SHINE_BOB, shineBob } from './view.js';
 
 describe('3D model size', () => {
   it('draws characters and items bigger than their box, never terrain', () => {
@@ -16,5 +16,15 @@ describe('3D model size', () => {
 
   it('stays modest, so a drawing never hides what it really touches', () => {
     for (const boost of Object.values(MODEL_BOOST)) expect(boost).toBeLessThanOrEqual(1.5);
+  });
+});
+
+describe('collectibles shine', () => {
+  it('bob gently, each in its own phase, never past a small share of their height', () => {
+    const lifts = Array.from({ length: 120 }, (_, i) => shineBob(i / 30, 1, 40));
+    expect(Math.max(...lifts.map(Math.abs))).toBeLessThanOrEqual(40 * SHINE_BOB + 1e-9);
+    expect(Math.max(...lifts) - Math.min(...lifts)).toBeGreaterThan(40 * SHINE_BOB);
+    // Neighbours in a row don't move together.
+    expect(shineBob(0, 1, 40)).not.toBeCloseTo(shineBob(0, 2, 40));
   });
 });
