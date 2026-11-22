@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { pickBackdrop } from './backdrops.js';
+import { pickBackdrop, placeOf } from './backdrops.js';
 import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
@@ -88,6 +88,63 @@ export function wordsOf(name: string): string[] {
 }
 
 /**
+ * Words that say a thing is ground without saying what kind ("ground", "floor", "wall"): a
+ * terrain slot isn't matched on these, so it gets the kit piece that fits the place instead of
+ * the same grass block in the snow, the castle and space.
+ */
+const GENERIC_TERRAIN_WORDS = new Set([
+  'ground',
+  'floor',
+  'land',
+  'terrain',
+  'block',
+  'base',
+  'path',
+  'track',
+  'step',
+  'tile',
+  'wall',
+  'platform',
+  'ledge',
+  'level',
+  'street',
+  'road',
+  'sidewalk',
+]);
+
+const STREET_WORDS = new Set(['street', 'road', 'sidewalk']);
+
+/**
+ * Ground that fits each place, for terrain with no specific model: blocks to stand on in a
+ * side view, and walls or obstacles (hedges, castle walls) in a walk-around game.
+ */
+const GROUND_FOR_PLACE: Record<string, { side?: ModelRef; walk?: ModelRef }> = {
+  forest: { side: 'kenney-platformer-3d/block-grass', walk: 'kenney-nature/plant-bush-large' },
+  jungle: { side: 'kenney-platformer-3d/block-grass', walk: 'kenney-nature/plant-bush-large' },
+  meadow: { side: 'kenney-platformer-3d/block-grass', walk: 'kenney-nature/plant-bush-large' },
+  snow: { side: 'kenney-platformer-3d/block-snow', walk: 'kenney-platformer-3d/block-snow' },
+  // Clouds: the snow block is white and soft-looking.
+  sky: { side: 'kenney-platformer-3d/block-snow' },
+  castle: { side: 'kenney-platformer-3d/brick', walk: 'kenney-castle/wall' },
+  space: { side: 'kenney-space/platform-large', walk: 'kenney-space/platform-large' },
+  // No sand in the library: wooden planks like a pier, and rocks to walk around.
+  beach: { side: 'kenney-platformer-3d/platform', walk: 'kenney-nature/rock-large-a' },
+  'space-station': { walk: 'kenney-space-station/wall' },
+};
+
+/** The ground piece that fits the game's place (its theme, backdrop or names), if any. */
+export function groundFor(manifest: GameManifest): ModelRef | undefined {
+  const walk = walksAround(manifest);
+  let place = manifest.display?.theme ?? manifest.display?.backdrop ?? placeOf(manifest);
+  // "sky" is also the backdrop when the place is unclear (and a city has a sky too): clouds only
+  // when the game is about clouds or rainbows; otherwise plain grass.
+  const names = [manifest.title, ...manifest.scenes.map((sc) => sc.id)].flatMap(wordsOf);
+  if (place === 'sky' && !names.some((w) => w === 'cloud' || w === 'rainbow')) place = 'meadow';
+  const pieces = place ? GROUND_FOR_PLACE[place] : undefined;
+  return walk ? pieces?.walk : pieces?.side;
+}
+
+/**
  * Picks a model for each slot that can have one: slot id -> `pack/model`. A character (a model
  * that can be a hero) is never shared between the hero and enemies, so kids can tell them
  * apart. On a tie, a pack the game already uses wins (things look like they belong together),
@@ -136,11 +193,14 @@ export function pickModels(
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
     // A colour alone never picks a model: a "green-dragon" is not the green blob character.
-    const words = new Set(names.flatMap(wordsOf).filter((w) => !COLOR_WORDS.has(w)));
+    // Nor does a generic ground word: "ground" in a snowy level isn't the grass block.
+    const plain = (w: string) =>
+      !COLOR_WORDS.has(w) && !(def.kind === 'terrain' && GENERIC_TERRAIN_WORDS.has(w));
+    const words = new Set(names.flatMap(wordsOf).filter(plain));
     // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
     // a "lava-knight" a knight. It counts double.
     const heads = new Set(
-      names.map((n) => wordsOf(n).at(-1)).filter((w) => w !== undefined && !COLOR_WORDS.has(w)),
+      names.map((n) => wordsOf(n).at(-1)).filter((w): w is string => w !== undefined && plain(w)),
     );
     let best: ModelRef | undefined;
     let bestScore = 0;
@@ -166,7 +226,19 @@ export function pickModels(
         e.behaviors.some((b) => b.type === 'solid' && 'oneWay' in b && b.oneWay === true),
       );
       const platform: ModelRef = 'kenney-platformer-3d/platform';
-      if (oneWay && all.some((m) => m.ref === platform)) pick = platform;
+      // Only things named as ground get ground: a pumpkin or a pond filed as terrain keeps its
+      // shape rather than turning into a wall.
+      const groundLike = names.some((n) => wordsOf(n).some((w) => GENERIC_TERRAIN_WORDS.has(w)));
+      // Streets and roads are stone wherever they are (there's no city place).
+      const street = names.some((n) => wordsOf(n).some((w) => STREET_WORDS.has(w)));
+      const fits = oneWay
+        ? platform
+        : street
+          ? 'kenney-platformer-3d/brick'
+          : groundLike
+            ? groundFor(manifest)
+            : undefined;
+      if (fits && all.some((m) => m.ref === fits)) pick = fits;
     }
     // No good match: the slot keeps its placeholder shape. A wrong model (a person for a
     // dinosaur) is worse than a colored shape, and the coder can't change the platform's pick.

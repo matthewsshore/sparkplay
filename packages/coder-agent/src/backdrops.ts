@@ -39,6 +39,15 @@ export function pickBackdrop(
   spec: GameSpec | undefined,
 ): GameBackdrop | undefined {
   if (walksAround(manifest)) return undefined;
+  return placeOf(manifest, spec) ?? 'sky';
+}
+
+/**
+ * Where the game happens, as one of the backdrop places, from the plan's setting and the
+ * game's scene and background names first, then its title, goal and hero; undefined if unsure.
+ * For any game (walk-around games use it to pick ground that fits).
+ */
+export function placeOf(manifest: GameManifest, spec?: GameSpec): GameBackdrop | undefined {
   const words = (texts: (string | undefined)[]) =>
     new Set(texts.flatMap((t) => (t ? wordsOf(t) : [])));
   const place = words([
@@ -53,7 +62,7 @@ export function pickBackdrop(
   ]);
   for (const found of [place, story])
     for (const [id, list] of BACKDROP_WORDS) if (list.some((w) => found.has(w))) return id;
-  return 'sky';
+  return undefined;
 }
 
 /**

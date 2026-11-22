@@ -11,7 +11,7 @@
     {
       "id": "cliff-block-rock",
       "kinds": ["terrain"],
-      "words": ["cliff", "mountain", "rock", "rocky", "boulder"]
+      "words": ["cliff", "mountain", "rock", "boulder"]
     },
     {
       "id": "cliff-block-stone",
