@@ -1,5 +1,6 @@
 import {
   guidedStep,
+  HEROES,
   nextStep,
   planSummary,
   stepsFor,
@@ -53,6 +54,11 @@ export default async function GamePage({
     .join(' and ');
   const replay = Number(query.replay);
   const director = design ? directorFor(design.state, design.spec) : undefined;
+  const heroAnswer = design?.state.guided?.hero;
+  const heroCard =
+    heroAnswer && 'pick' in heroAnswer
+      ? HEROES.find((h) => h.id === heroAnswer.pick[0])
+      : undefined;
   const question = director?.questions?.[0];
   // The picture cards, until they're answered (or a plan made ready by chatting, with no cards
   // tapped yet, goes straight to the plan).
@@ -86,6 +92,7 @@ export default async function GamePage({
       }}
       chat={query.chat === '1'}
       {...(guided && { guided })}
+      {...(heroCard && { hero: { picture: heroCard.picture, label: heroCard.label } })}
       {...(director && {
         director: {
           ...(question && { question: { question: question.question, choices: question.choices } }),

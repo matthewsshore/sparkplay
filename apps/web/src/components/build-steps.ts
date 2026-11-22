@@ -8,10 +8,12 @@ export function stepIndex(stage: string | undefined): number {
     case 'testing':
     case 'fixing':
       return 2;
-    case 'packing':
+    case 'polishing':
       return 3;
-    case 'passed':
+    case 'packing':
       return 4;
+    case 'passed':
+      return 5;
     default:
       return 0;
   }
@@ -22,6 +24,7 @@ export function defaultSteps(words: { hero?: string; extras?: string } = {}): st
     'Planning the game',
     words.hero ? `Drawing the ${words.hero}` : 'Drawing your world',
     words.extras ? `Adding ${words.extras} and testing` : 'Testing that it works',
+    'Making it look good',
     'Getting it ready to play',
   ];
 }

@@ -186,7 +186,8 @@ describe('GameView', () => {
     expect(stepIndex('queued')).toBe(0);
     expect(stepIndex('building')).toBe(1);
     expect(stepIndex('fixing')).toBe(2);
-    expect(stepIndex('packing')).toBe(3);
+    expect(stepIndex('polishing')).toBe(3);
+    expect(stepIndex('packing')).toBe(4);
     expect(stepIndex(undefined)).toBe(0);
   });
 });

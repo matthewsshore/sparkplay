@@ -24,6 +24,7 @@ import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
 import { GuidedView, type GuidedScreen } from './guided-view';
+import { HeroBuddy } from './hero-buddy';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { PendingButton } from './pending-button';
@@ -58,6 +59,8 @@ export interface GameViewProps {
   };
   /** The picture-card step to answer, for a game made with the guided steps. */
   guided?: GuidedScreen;
+  /** The hero's picture card (games made with the cards), to play with while it builds. */
+  hero?: { picture: string; label: string };
   /** The Game Director, once it has read the ready plan: its question, or its idea. */
   director?: { question?: { question: string; choices: string[] }; concept?: string };
   /** Show the chat even when the plan is ready or a sneak peek exists (`?chat=1`). */
@@ -478,11 +481,15 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
   return (
     <KidShell width="narrow">
       <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-14 lg:pt-20">
-        <span className="flex size-[168px] items-center justify-center rounded-[38px] border border-line bg-surface">
-          <span className="animate-pulse">
-            <PixelAvatar size="lg" />
+        {props.hero ? (
+          <HeroBuddy picture={props.hero.picture} label={props.hero.label} />
+        ) : (
+          <span className="flex size-[168px] items-center justify-center rounded-[38px] border border-line bg-surface">
+            <span className="animate-pulse">
+              <PixelAvatar size="lg" />
+            </span>
           </span>
-        </span>
+        )}
         <div className="text-center">
           <h1 className="font-display text-[26px] font-bold">Building {what}</h1>
           <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>

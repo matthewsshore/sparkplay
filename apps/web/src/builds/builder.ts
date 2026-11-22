@@ -16,7 +16,8 @@ export interface GameSource {
   scripts?: string;
 }
 
-export type BuildStage = 'queued' | 'designing' | 'building' | 'testing' | 'fixing' | 'packing';
+export type BuildStage =
+  'queued' | 'designing' | 'building' | 'testing' | 'fixing' | 'polishing' | 'packing';
 
 export interface BuildProgress {
   stage: BuildStage;

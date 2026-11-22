@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import type { GuidedCard, GuidedStepId, GuidedStepView } from '@sparkplay/pixel';
 import { guidedAction } from '@/app/games/actions';
+import { CardPicture } from './card-picture';
 import { ErrorNote } from './form';
 import { Icon } from './icon';
 import { KidShell, PixelAvatar, TopBar } from './kid/ui';
@@ -26,57 +27,6 @@ export interface GuidedScreen {
   askCount?: { thing: string };
   /** What Pixel said to the kid's own words. */
   reply?: string;
-}
-
-/** Big emoji for cards without a model picture. */
-const EMOJI: Record<string, string> = {
-  'icon:jump': '🦘',
-  'icon:run': '🏃',
-  'icon:fly': '🕊️',
-  'icon:explore': '🧭',
-  'icon:tap': '👆',
-  'icon:none': '🌈',
-  'icon:speed': '⚡',
-  'icon:spring': '🌀',
-  'icon:survive': '⏱️',
-  'icon:collect-star': '⭐',
-  'icon:collect-coin': '🪙',
-  'icon:collect-gem': '💎',
-  'icon:collect-mushroom': '🍄',
-  'icon:collect-melon': '🍉',
-  'icon:collect-key': '🗝️',
-  'icon:collect-treasure-chest': '🧰',
-  'icon:collect-carrot': '🥕',
-  'icon:collect-crystal': '🔮',
-  'icon:collect-supply-pod': '📦',
-  'icon:camera-behind': '🎥',
-  'icon:camera-side': '↔️',
-  'icon:camera-above': '🗺️',
-  'place:forest': '🌲',
-  'place:jungle': '🌴',
-  'place:castle': '🏰',
-  'place:snow': '❄️',
-  'place:beach': '🏖️',
-  'place:meadow': '🌼',
-  'place:space': '🪐',
-  'place:sky': '☁️',
-  'place:space-station': '🛰️',
-};
-
-/** The picture on a card: a rendered model (`pnpm cards`) or a big emoji. */
-export function CardPicture({ picture }: { picture: string }) {
-  if (picture.startsWith('model:')) {
-    const file = picture.slice('model:'.length).replace('/', '--');
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- small static pictures
-      <img src={`/cards/${file}.png`} alt="" className="size-20 object-contain lg:size-24" />
-    );
-  }
-  return (
-    <span aria-hidden="true" className="text-[56px] leading-none lg:text-[64px]">
-      {EMOJI[picture] ?? '✨'}
-    </span>
-  );
 }
 
 function Hidden({ gameId, action, step }: { gameId: string; action: string; step?: string }) {

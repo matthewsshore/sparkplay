@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import { openDb, type Db } from '@/db/client';
 import { builds, games, kids, parents } from '@/db/schema';
 import type { Builder, BuildJob, BuildOutput, GameSource } from './builder';
@@ -453,6 +453,36 @@ describe('real builder (with a fake coder agent)', () => {
     });
     expect(bundled).toEqual([`/tmp/game -> ${join(j.workDir, 'dist')}`]);
     expect(stages).toEqual(['building', 'fixing', 'testing', 'packing']);
+  });
+
+  it('passes the design to the build loop and says when it makes the game look better', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const coder = {
+      buildGameFromSpec: (options: Record<string, unknown>) => {
+        calls.push(options);
+        const onAttempt = options.onAttempt as (log: object) => void;
+        // Works, but looks bare: one more attempt to look better.
+        onAttempt({ attempt: 1, request: 'build', qa: { pass: true, looks: { score: 5 } } });
+        onAttempt({
+          attempt: 2,
+          request: 'improve-looks',
+          qa: { pass: true, looks: { score: 7 } },
+        });
+        return Promise.resolve(result(true));
+      },
+      editGame: () => Promise.reject(new Error('no edits')),
+    } as unknown as CoderAgent;
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      bundle: () => Promise.resolve(),
+    });
+    const design = { concept: 'A fox jumps.' } as unknown as GameDesign;
+    const { job: j, stages } = job({ design });
+    await builder.build(j);
+    expect(calls[0]).toMatchObject({ design });
+    expect(stages).toEqual(['building', 'polishing', 'testing', 'packing']);
   });
 
   it('uses edit mode for edits', async () => {
