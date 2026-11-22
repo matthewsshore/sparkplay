@@ -6,6 +6,7 @@ import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import {
   attachModels,
+  groundFor,
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
@@ -202,5 +203,55 @@ describe('3D model picks', () => {
     expect(words).toContain('astronaut');
     expect(words).not.toContain('green');
     expect(words).not.toContain('dragon');
+  });
+
+  it('ground with a generic name gets the kit piece that fits the place', () => {
+    const level = (display: GameManifest['display'], walk = false) => {
+      const m = withSlots({ ground: 'terrain', wall: 'terrain', 'ice-floor': 'terrain' });
+      m.display = display;
+      if (walk) m.entities.fox = { asset: 'ground', behaviors: [{ type: 'top-down', speed: 200 }] };
+      m.player = walk ? 'fox' : m.player;
+      return m;
+    };
+    // Side view: snow blocks in the snow, bricks in a castle, grass in a forest.
+    expect(pickModels(level({ view: '3d', backdrop: 'snow' }), library)).toMatchObject({
+      ground: 'kenney-platformer-3d/block-snow',
+      'ice-floor': 'kenney-platformer-3d/block-snow',
+    });
+    expect(pickModels(level({ view: '3d', backdrop: 'castle' }), library).ground).toBe(
+      'kenney-platformer-3d/brick',
+    );
+    expect(pickModels(level({ view: '3d', backdrop: 'forest' }), library).ground).toBe(
+      'kenney-platformer-3d/block-grass',
+    );
+    // An unsure place (the "sky" backdrop by default) gets plain grass, not clouds.
+    expect(groundFor(level({ view: '3d', backdrop: 'sky' }))).toBe(
+      'kenney-platformer-3d/block-grass',
+    );
+    // Walk-around games: walls are hedges in a forest and station walls on a space station.
+    const nowhere = level({ view: '3d' }, true);
+    nowhere.title = 'My Game';
+    for (const scene of nowhere.scenes) scene.id = 'level-one';
+    for (const scene of nowhere.scenes) delete scene.background;
+    expect(groundFor(nowhere)).toBeUndefined();
+    const forestWalk = level({ view: '3d' }, true);
+    forestWalk.scenes[0]!.id = 'forest-maze';
+    expect(pickModels(forestWalk, library).wall).toBe('kenney-nature/plant-bush-large');
+    expect(pickModels(level({ view: '3d', theme: 'space-station' }, true), library).wall).toBe(
+      'kenney-space-station/wall',
+    );
+    // A city's sky isn't a cloud world: its streets are stone.
+    const city = withSlots({ street: 'terrain', ground: 'terrain' });
+    city.title = 'Rooftop Ninja Cat';
+    for (const scene of city.scenes) scene.id = 'city-sky';
+    city.display = { view: '3d' };
+    expect(pickModels(city, library)).toEqual({
+      street: 'kenney-platformer-3d/brick',
+      ground: 'kenney-platformer-3d/block-grass',
+    });
+    // Scenery filed as terrain that isn't named as ground keeps its shape (not a wall).
+    const props = withSlots({ pumpkin: 'terrain', pond: 'terrain' });
+    props.display = { view: '3d', backdrop: 'castle' };
+    expect(pickModels(props, library)).toEqual({});
   });
 });
