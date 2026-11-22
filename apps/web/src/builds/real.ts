@@ -95,6 +95,19 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
                     message: 'Fixing a few things',
                     attempt: log.attempt + 1,
                   });
+                // A working launch below the looks bar (the build loop's LOOKS_BAR, 7) gets
+                // one more attempt to look better.
+                else if (
+                  job.kind === 'launch' &&
+                  log.request !== 'improve-looks' &&
+                  log.qa?.pass &&
+                  (log.qa.looks?.score ?? 10) < 7
+                )
+                  progress({
+                    stage: 'polishing',
+                    message: 'Making it look good',
+                    attempt: log.attempt + 1,
+                  });
                 else
                   progress({
                     stage: 'testing',
