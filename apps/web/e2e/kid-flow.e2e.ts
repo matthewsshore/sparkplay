@@ -75,17 +75,22 @@ describe('kid flow', () => {
     await page.click('button:has-text("Ari")');
     await page.waitForSelector('text=Welcome back, Ari');
     await page.click('button:has-text("Create a game")');
-    await page.waitForSelector('text=Who should be the hero?');
-    // Pre-readers can have Pixel's messages read aloud.
+    // A 7-year-old makes the game with four picture cards.
+    await page.waitForSelector('text=What kind of game do you want to make?');
+    // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
     await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
-
-    await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
-    await page.fill('#message', 'collect stars and dodge clouds');
-    await page.click('button[aria-label="Send"]');
+    await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
+    await page.click('[data-testid=guided] button:has-text("Chick")');
+    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
+    await page.click('[data-testid=guided] button:has-text("Collect stars")');
+    await page.waitForSelector('text=How many stars?');
+    await page.click('[data-testid=counts] button:has-text("10")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
-    expect(ready).toContain('Star Quest');
-    expect(ready).toContain('Controls: tap');
+    expect(ready).toContain("Chick's Sky Adventure");
+    expect(ready).toContain('Tap to fly');
+    // The cards picked a danger that belongs in the clouds.
+    expect(ready).toContain('meteor');
 
     await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
@@ -93,7 +98,7 @@ describe('kid flow', () => {
     expect(peekSrc).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
 
     await page.click('button:has-text("Launch full game")');
-    await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
+    await page.waitForSelector("text=Chick's Sky Adventure is live!", { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
     await page.waitForSelector('[data-testid=tweak-card]');
     await page.click('main a[href$="/game"]'); // The Play button (the sidebar's "Sparkplay" also says play)
@@ -124,7 +129,7 @@ describe('kid flow', () => {
     await page.waitForSelector('li:has-text("make it a racing game")');
 
     await page.goto(`${app.url}/games`);
-    expect(await page.textContent('main')).toContain('Star Quest');
+    expect(await page.textContent('main')).toContain("Chick's Sky Adventure");
     expect(errors).toEqual([]);
     await context.close();
   });
@@ -162,6 +167,9 @@ describe('on a computer', () => {
     expect(await page.locator('nav.sticky[aria-label="Main"]').isVisible()).toBe(false);
 
     await page.click('button:has-text("Create a game")');
+    await page.waitForSelector('[data-testid=guided]');
+    // Kids can also just talk to Pixel.
+    await page.click('a:has-text("Tell Pixel more")');
     await page.waitForSelector('text=Who should be the hero?');
     // The game plan sits beside the chat, not above it.
     const plan = (await page.locator('[data-testid=game-plan]').boundingBox())!;
@@ -170,6 +178,7 @@ describe('on a computer', () => {
     await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
     await page.fill('#message', 'collect stars and dodge clouds');
     await page.click('button[aria-label="Send"]');
+    await page.click('a:has-text("Ready! See the plan")');
     await page.waitForSelector('[data-testid=ready]');
 
     await page.click('button:has-text("Build sneak peek")');
@@ -211,6 +220,7 @@ describe('grown-ups and admin', () => {
     await page.goto(app.url);
     await page.click('button:has-text("Dee")');
     await page.click('button:has-text("Create a game")');
+    await page.click('a:has-text("Tell Pixel more")');
     await page.waitForSelector('#message');
     await say(
       page,
@@ -219,6 +229,7 @@ describe('grown-ups and admin', () => {
     );
     await page.fill('#message', 'collect carrots');
     await page.click('button[aria-label="Send"]');
+    await page.click('a:has-text("Ready! See the plan")');
     await page.waitForSelector('[data-testid=ready]');
     await page.click('button:has-text("Build sneak peek")');
     await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });

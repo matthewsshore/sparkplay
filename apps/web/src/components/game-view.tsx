@@ -20,6 +20,7 @@ import { defaultSteps } from './build-steps';
 import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
+import { GuidedView, type GuidedScreen } from './guided-view';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
@@ -51,6 +52,8 @@ export interface GameViewProps {
     /** "December 1" */
     resetsOn: string;
   };
+  /** The picture-card step to answer, for a game made with the guided steps. */
+  guided?: GuidedScreen;
   /** Show the chat even when the plan is ready or a sneak peek exists (`?chat=1`). */
   chat?: boolean;
   /** The kid just tried to launch with none left (`?outOfLaunches=1`). */
@@ -69,6 +72,8 @@ export function GameView(props: GameViewProps) {
   if (props.outOfLaunches && game.status === 'sneak-peek') return <OutOfLaunches {...props} />;
   if (game.status === 'sneak-peek' && sneakPeekKey && !props.chat)
     return <SneakPeek {...props} peekKey={sneakPeekKey} />;
+  if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
+    return <GuidedView gameId={game.id} screen={props.guided} error={props.error} />;
   if (game.status === 'draft' && props.ready && !props.chat && !props.failedBuild)
     return <Ready {...props} />;
   return <Planning {...props} />;
@@ -203,6 +208,7 @@ function Planning(props: GameViewProps) {
             className="sticky bottom-0 flex items-center gap-2.5 border-t border-line bg-bar px-4 pb-6 pt-3 lg:rounded-t-2xl lg:border-x lg:px-5"
           >
             <input type="hidden" name="gameId" value={game.id} />
+            {props.chat && <input type="hidden" name="chat" value="1" />}
             <VoiceButton inputId="message" gameId={game.id} />
             <label htmlFor="message" className="sr-only">
               Type your idea

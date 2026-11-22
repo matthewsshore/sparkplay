@@ -1,0 +1,166 @@
+/**
+ * Making a game with picture cards (Pixel's guided steps, `@sparkplay/pixel` `guided.ts`): each
+ * tap updates the saved answers and the plan in plain code. Words ("something else") go through
+ * Pixel's turn, so its model reads them and its safety checks apply.
+ */
+import { and, eq } from 'drizzle-orm';
+import {
+  guidedStep,
+  pixelTurn,
+  removePersonalInfo,
+  stepsFor,
+  surprise,
+  toggle,
+  withGuided,
+  type GuidedAnswers,
+  type GuidedStepId,
+  type PixelState,
+  type TextModel,
+  type TurnOptions,
+} from '@sparkplay/pixel';
+import type { Db } from '@/db/client';
+import { conversations } from '@/db/schema';
+import type { Kid } from '@/family/family';
+import { measured } from '@/pixel/model';
+import { saveDesign, type Game } from './games';
+
+export type GuidedAction =
+  | { kind: 'tap'; step: GuidedStepId; card: string }
+  | { kind: 'count'; count: number }
+  | { kind: 'surprise'; step: GuidedStepId }
+  /** "That's it" after picking friends and dangers. */
+  | { kind: 'done' }
+  | { kind: 'text'; step: GuidedStepId; text: string };
+
+/** How the kid's words for a step are put to Pixel. */
+const SAYS: Record<GuidedStepId, string> = {
+  kind: 'The kind of game I want:',
+  hero: 'My hero is',
+  place: 'My game happens in',
+  goal: 'You win by',
+  extras: 'Friends and dangers in my game:',
+  view: 'I want to see my game',
+};
+
+export const GUIDED_TEXT_MAX = 120;
+
+/** True for a message the kid sent as "something else" on a card step. */
+export function isGuidedWords(message: string): boolean {
+  return Object.values(SAYS).some((start) => message.startsWith(`${start} `));
+}
+
+const isStep = (s: string): s is GuidedStepId =>
+  ['kind', 'hero', 'place', 'goal', 'extras', 'view'].includes(s);
+
+/** Reads a guided action from a form, or undefined if it isn't one. */
+export function guidedActionFrom(form: { get(name: string): unknown }): GuidedAction | undefined {
+  const str = (n: string) => {
+    const v = form.get(n);
+    return typeof v === 'string' ? v : '';
+  };
+  const step = str('step');
+  switch (str('action')) {
+    case 'tap':
+      return isStep(step) && str('card') ? { kind: 'tap', step, card: str('card') } : undefined;
+    case 'count': {
+      const count = Number(str('count'));
+      return Number.isInteger(count) && count > 0 ? { kind: 'count', count } : undefined;
+    }
+    case 'surprise':
+      return isStep(step) ? { kind: 'surprise', step } : undefined;
+    case 'done':
+      return { kind: 'done' };
+    case 'text':
+      return isStep(step) ? { kind: 'text', step, text: str('text') } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Applies one card step (a tap, how many, a surprise, "That's it", or words) to the game's
+ * plan. Words go to Pixel; if Pixel redirects or refuses them, the step is asked again.
+ */
+export async function answerGuided(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  action: GuidedAction,
+  model: TextModel,
+  options: TurnOptions & { promptVersion?: number; random?: () => number } = {},
+): Promise<{ error?: string }> {
+  if (game.status !== 'draft') return { error: 'This game is already built.' };
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+  if (!conversation) return { error: 'This game has no conversation.' };
+  const before = conversation.state as PixelState;
+  const age = before.age;
+  let answers: GuidedAnswers = before.guided ?? {};
+
+  switch (action.kind) {
+    case 'tap': {
+      const fits = guidedStep(action.step, age, answers).cards.some((c) => c.id === action.card);
+      if (!fits || !stepsFor(age, answers).includes(action.step))
+        return { error: "That card isn't here any more. Pick another!" };
+      answers = toggle(answers, action.step, action.card);
+      break;
+    }
+    case 'count': {
+      const goal = answers.goal;
+      const counts = guidedStep('goal', age, answers).counts ?? [];
+      if (!goal || !('pick' in goal) || !counts.includes(action.count))
+        return { error: 'Pick what to collect first!' };
+      answers = { ...answers, goal: { ...goal, count: action.count } };
+      break;
+    }
+    case 'surprise':
+      if (!stepsFor(age, answers).includes(action.step)) return { error: 'Try another step!' };
+      answers = {
+        ...answers,
+        [action.step]: surprise(action.step, age, answers, options.random ?? Math.random),
+      };
+      break;
+    case 'done': {
+      const extras = answers.extras;
+      const pick = extras && 'pick' in extras ? extras.pick : [];
+      answers = { ...answers, extras: { pick: pick.length ? pick : ['none'] } };
+      break;
+    }
+    case 'text': {
+      const words = action.text.trim();
+      if (words === '') return { error: 'Tell Pixel your idea first!' };
+      if (words.length > GUIDED_TEXT_MAX)
+        return { error: "That's a lot! Can you say it in fewer words?" };
+      const { text } = removePersonalInfo(words);
+      const withAnswer: PixelState = {
+        ...before,
+        guided: { ...answers, [action.step]: { text } },
+      };
+      const meter = measured(model);
+      const result = await pixelTurn(withAnswer, `${SAYS[action.step]} ${words}`, meter.model, {
+        ...(options.prompt && { prompt: options.prompt }),
+      });
+      // Pixel steered away from the words (or said no): ask the step again.
+      const keep = result.safety === 'ok' || result.safety === 'flag';
+      const after: PixelState = {
+        ...result.state,
+        guided: keep ? withAnswer.guided! : answers,
+      };
+      after.draft = withGuided(after.draft, after.guided!, age);
+      await saveDesign(db, kid, game, conversation.id, before, after, {
+        costUsd: meter.cost(),
+        promptVersion: options.promptVersion ?? null,
+      });
+      return {};
+    }
+  }
+  const after: PixelState = {
+    ...before,
+    guided: answers,
+    draft: withGuided(before.draft, answers, age),
+  };
+  await saveDesign(db, kid, game, conversation.id, before, after);
+  return {};
+}

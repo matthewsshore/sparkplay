@@ -72,16 +72,21 @@ export function carriedOver(from: GameSpec): GameSpecDraft {
   };
 }
 
-/** Starts a new game with Pixel's greeting (optionally carrying a launched game's hero and world). */
+/**
+ * Starts a new game with Pixel's greeting (optionally carrying a launched game's hero and world).
+ * `guided`: the kid makes it with picture cards first (`guided.ts`).
+ */
 export async function createGame(
   db: Db,
   kid: Kid,
-  options: { startedFrom?: string; carry?: GameSpec } = {},
+  options: { startedFrom?: string; carry?: GameSpec; guided?: boolean } = {},
 ): Promise<Game> {
   const count = (await listGames(db, kid)).length;
   if (count >= MAX_GAMES) throw new Error(`You can have up to ${MAX_GAMES} games.`);
   const fresh = startConversation(kid.age);
-  const state = options.carry ? { ...fresh, draft: carriedOver(options.carry) } : fresh;
+  const state: PixelState = options.carry
+    ? { ...fresh, draft: carriedOver(options.carry) }
+    : { ...fresh, ...(options.guided && { guided: {} }) };
   const [game] = await db
     .insert(games)
     .values({
@@ -149,19 +154,36 @@ export async function chat(
   const result = await pixelTurn(before, message, meter.model, {
     ...(options.prompt && { prompt: options.prompt }),
   });
-  const newEvents = result.state.safetyEvents.slice(before.safetyEvents.length);
-  const title = result.state.draft.flavor.title?.value;
+  await saveDesign(db, kid, game, conversation.id, before, result.state, {
+    costUsd: meter.cost(),
+    promptVersion: options.promptVersion ?? null,
+  });
+  return { reply: result.reply };
+}
+
+/** Saves the design conversation's new state, the game's title and new safety events. */
+export async function saveDesign(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  conversationId: string,
+  before: PixelState,
+  after: PixelState,
+  options: { costUsd?: number; promptVersion?: number | null } = {},
+): Promise<void> {
+  const newEvents = after.safetyEvents.slice(before.safetyEvents.length);
+  const title = after.draft.flavor.title?.value;
   await db.transaction(async (tx) => {
     await tx
       .update(conversations)
       .set({
-        state: result.state,
-        draft: result.state.draft,
-        promptVersion: options.promptVersion ?? null,
-        costUsd: sql`${conversations.costUsd} + ${meter.cost()}`,
+        state: after,
+        draft: after.draft,
+        ...(options.promptVersion !== undefined && { promptVersion: options.promptVersion }),
+        ...(options.costUsd && { costUsd: sql`${conversations.costUsd} + ${options.costUsd}` }),
         updatedAt: new Date(),
       })
-      .where(eq(conversations.id, conversation.id));
+      .where(eq(conversations.id, conversationId));
     await tx
       .update(games)
       .set({ updatedAt: new Date(), ...(title && { title }) })
@@ -171,14 +193,13 @@ export async function chat(
         newEvents.map((e) => ({
           kidId: kid.id,
           gameId: game.id,
-          conversationId: conversation.id,
+          conversationId,
           kind: e.kind,
           detail: e.detail,
           turn: e.turn,
         })),
       );
   });
-  return { reply: result.reply };
 }
 
 export type StartBuildResult =

@@ -13,6 +13,7 @@ import {
   type GameSpecDraft,
   type PatchOp,
 } from '@sparkplay/spec';
+import type { GuidedAnswers } from './guided.js';
 import { removePersonalInfo, REMOVED, type PersonalInfoKind } from './personal-info.js';
 import {
   DEFAULT_PIXEL_PROMPT,
@@ -56,6 +57,8 @@ export interface PixelState {
   unsupported: string[];
   safetyEvents: SafetyEvent[];
   turns: number;
+  /** The kid's picture-card answers, for a game made with the guided steps (`guided.ts`). */
+  guided?: GuidedAnswers;
 }
 
 export interface TurnResult {
