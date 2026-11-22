@@ -26,17 +26,31 @@ describe('rule checks from the win rule', () => {
     const m = blank();
     const gaps = new Map([['star', 4]]);
     expect(ruleCheckFor(m, gaps)).toMatchObject({
-      kind: 'collect',
-      entity: 'star',
-      count: 5,
-      waitSeconds: 6,
+      name: 'collecting 5 star wins',
+      complete: true,
+      levels: [{ kind: 'collect', entity: 'star', count: 5, waitSeconds: 6 }],
     });
     m.rules.win = { type: 'reach-goal', entity: 'star' };
-    expect(ruleCheckFor(m, gaps)?.kind).toBe('reach-goal');
+    expect(ruleCheckFor(m, gaps)?.levels[0]?.kind).toBe('reach-goal');
     m.rules.win = { type: 'survive', seconds: 30 };
-    expect(ruleCheckFor(m, gaps)).toMatchObject({ kind: 'survive', seconds: 30 });
+    expect(ruleCheckFor(m, gaps)?.levels[0]).toMatchObject({ kind: 'survive', seconds: 30 });
     m.rules.win = { type: 'score', points: 10 };
     expect(ruleCheckFor(m, gaps)).toBeUndefined();
+  });
+
+  it('plays each level by its own win rule, stopping before one the bots judge', () => {
+    const m = blank();
+    const gaps = new Map<string, number>();
+    const first = m.scenes[0]!;
+    m.scenes = [
+      { ...first, id: 'one', win: { type: 'reach-goal', entity: 'flag' } },
+      { ...first, id: 'two' },
+      { ...first, id: 'three', win: { type: 'score', points: 10 } },
+    ];
+    const check = ruleCheckFor(m, gaps)!;
+    expect(check.levels.map((l) => l.name)).toEqual(['reaching the flag', 'collecting 5 star']);
+    expect(check.complete).toBe(false);
+    expect(check.name).toBe('level 1: reaching the flag; level 2: collecting 5 star');
   });
 
   it('knows a win scenario by its last status check', () => {
@@ -60,8 +74,15 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
     removeCopies();
   });
 
-  /** The blank game (collect 5 stars) with scenario files and, optionally, another win count. */
-  function blankWith(files: Record<string, unknown[]>, winCount?: number): QaContext {
+  /**
+   * The blank game (collect 5 stars) with scenario files and, optionally, another win count or
+   * a change to the raw manifest.
+   */
+  function blankWith(
+    files: Record<string, unknown[]>,
+    winCount?: number,
+    change?: (raw: { scenes: Record<string, unknown>[] }) => void,
+  ): QaContext {
     const dir = copyGame('blank');
     mkdirSync(join(dir, 'scenarios'), { recursive: true });
     for (const [file, list] of Object.entries(files))
@@ -70,10 +91,9 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
     const raw = JSON.parse(readFileSync(manifestFile, 'utf8')) as {
       rules: { win: { count: number } };
     };
-    if (winCount !== undefined) {
-      raw.rules.win.count = winCount;
-      writeFileSync(manifestFile, JSON.stringify(raw));
-    }
+    if (winCount !== undefined) raw.rules.win.count = winCount;
+    change?.(raw as unknown as { scenes: Record<string, unknown>[] });
+    writeFileSync(manifestFile, JSON.stringify(raw));
     return {
       gameDir: dir,
       gameId: 'blank',
@@ -132,6 +152,52 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
       expect(rule?.severity).toBe('major');
       expect(rule?.message).toMatch(/Collected 5 of 99 star, and no more appeared/);
       expect(failures.find((f) => f.message.includes('two stars win'))?.severity).toBe('major');
+    } finally {
+      await session.close();
+    }
+  });
+
+  /** Two levels: level 1 is won by reaching a star; level 2 by the game's rule (collect 5). */
+  const twoLevels = (secondWin?: unknown) => (raw: { scenes: Record<string, unknown>[] }) => {
+    const first = raw.scenes[0]!;
+    raw.scenes = [
+      { ...first, id: 'one', win: { type: 'reach-goal', entity: 'star' } },
+      { ...first, id: 'two', ...(secondWin ? { win: secondWin } : {}) },
+    ];
+  };
+
+  it('a game with levels: each level is played by its own rule, and the last one wins', async () => {
+    const ctx = blankWith({}, undefined, twoLevels());
+    const session = await openGame(ctx, browser);
+    try {
+      const failures = await scenarios(ctx, session.page);
+      expect(failures.filter((f) => f.message.includes('rules say'))).toEqual([]);
+      const rule = JSON.parse(readFileSync(join(ctx.workDir, 'rule-check.json'), 'utf8')) as {
+        pass: boolean;
+        name: string;
+      };
+      expect(rule.pass).toBe(true);
+      expect(rule.name).toBe('level 1: reaching the star; level 2: collecting 5 star');
+    } finally {
+      await session.close();
+    }
+  });
+
+  it("a level that can't be finished fails the rule check, naming the level", async () => {
+    // Level 1 asks for 99 stars and has 5; level 2 (the game's rule) is never reached.
+    const ctx = blankWith({}, undefined, (raw) => {
+      const first = raw.scenes[0]!;
+      raw.scenes = [
+        { ...first, id: 'one', win: { type: 'collect', entity: 'star', count: 99 } },
+        { ...first, id: 'two' },
+      ];
+    });
+    const session = await openGame(ctx, browser);
+    try {
+      const failures = await scenarios(ctx, session.page);
+      const rule = failures.find((f) => f.message.includes("doesn't end the way its rules say"));
+      expect(rule?.severity).toBe('major');
+      expect(rule?.message).toMatch(/Level 1: Collected 5 of 99 star, and no more appeared/);
     } finally {
       await session.close();
     }
