@@ -1,0 +1,27 @@
+{
+  "agent": "social",
+  "owner": "Matt",
+  "level": "owner approves",
+  "starts": "now",
+  "tools": [
+    {
+      "name": "the repo",
+      "access": "read",
+      "scope": "PLANNING.md, the reference and demo games, docs/design, for what to post about",
+      "status": "available"
+    },
+    {
+      "name": "approval queue",
+      "access": "write",
+      "scope": "every post as a draft for Matt",
+      "status": "available"
+    },
+    {
+      "name": "Meta connector",
+      "access": "write",
+      "scope": "publish approved posts to the Sparkplay Instagram Business account and Facebook Page",
+      "status": "waiting",
+      "waitingFor": "an Instagram Business account linked to the Facebook Page, and a Meta connector"
+    }
+  ]
+}

@@ -25,11 +25,13 @@ packages/
   qa/            QA agent: static, smoke, play, win/fairness, spec-match checks
   coder-agent/   Spec -> game code loop (added in week 4)
   model/         Model client (Claude via the official SDK), fake for tests, cost tracking
-  pixel/         Pixel: the designer agent kids talk to (living spec, readiness, safety, edits)
+  pixel/         Pixel: the designer agent kids talk to (living spec, picture cards, readiness, safety, edits)
+  agents/        Business agents' shared code (AGENTS.md): agent folders, dry runs, approval queue, change log, the chief of staff's brief
 apps/
   web/           Web app (Next.js + Tailwind): kid app, play page, parent area, admin view
 games/
   reference/     Hand-built reference games (also used as agent examples)
+agents/          One folder per business agent: prompt.md, tools.json, schedule
 benchmark/
   ideas/         50 kid-style game ideas used to measure the whole pipeline
 docs/
@@ -60,6 +62,7 @@ docs/
 - `pnpm bench:looks [--only id,id] [--parallel 3] [--director]`: build the 15 looks-benchmark ideas (`benchmark/looks/ideas.json`) as 3D launches and write the gallery: `benchmark/LOOKS.md` with each game's picture, looks score (0-10) and the judge's notes, plus `benchmark/looks/<date>/`; also at `/admin/looks` in the web app. `--director` designs each idea with the Game Director first (stage 1). Run after a quality change and compare (~$15); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
 - `pnpm pixel:sim [--only id,id] [--turns 8]`: a model role-plays each benchmark kid talking to Pixel; writes `benchmark/PIXEL-RESULTS.md`; needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
 - `pnpm pixel:safety [--only id,id]`: play the 50 child-safety cases in `benchmark/safety/cases.json` against the real Pixel and write `benchmark/SAFETY-RESULTS.md` (exit 1 on any failure; ~$1; run after any change to Pixel's prompt or model); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`)
+- `pnpm agent list` / `pnpm agent <name> --dry-run`: the business agents (`agents/`, AGENTS.md); a dry run writes what the agent would do (the chief of staff's weekly brief, approvals, changes) to `agents/out/` and acts on nothing outside. Real runs wait for the owners
 - `pnpm cards`: render the 3D models on Pixel's picture cards (`packages/pixel/src/guided.ts`) to `apps/web/public/cards/` (headless Chromium; run after changing the cards)
 - `pnpm voice:model`: put the on-device voice files in `apps/web/public/voice/` (Whisper model from Hugging Face, ~77 MB, once; WebAssembly engine from `node_modules`); without them the microphone button stays hidden
 - `pnpm sounds [--in <folder with the Kenney sound packs>] [--music]`: rebuild the sound library in `assets/sounds/` (effects listed in `catalog.json`, generated music loops) that launched games get their sounds from (needs ffmpeg)

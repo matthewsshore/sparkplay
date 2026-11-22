@@ -1,0 +1,24 @@
+{
+  "name": "@sparkplay/agents",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sparkplay's business agents (AGENTS.md): agent folders, dry runs, the approval queue, the change log, and the chief of staff's weekly brief.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

@@ -47,6 +47,7 @@ Every agent has exactly one level. Never raise an agent's level without the owne
 - Secrets are stored in the environment, never in the repo.
 - Each agent writes its output (reports, drafts, proposals) to a shared store the chief of staff reads.
 - Every agent gets a dry-run mode that produces the same output without taking external actions. Test in dry-run first.
+- The shared code is `packages/agents`: it checks each folder (a test fails if a folder doesn't match its entry here), keeps the approval queue and the change log, and runs dry runs (`pnpm agent <name> --dry-run`, written to `agents/out/` until the owners decide where agents run).
 
 ---
 

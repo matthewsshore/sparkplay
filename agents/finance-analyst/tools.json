@@ -1,0 +1,41 @@
+{
+  "agent": "finance-analyst",
+  "owner": "Matt",
+  "level": "runs on its own",
+  "starts": "now",
+  "tools": [
+    {
+      "name": "the repo",
+      "access": "read",
+      "scope": "the per-family model and unit costs (benchmark/results/unit-costs-2026-11-05.md), PLANNING.md",
+      "status": "available"
+    },
+    {
+      "name": "the books",
+      "access": "read",
+      "scope": "categorize transactions in the accounting software; no payments",
+      "status": "waiting",
+      "waitingFor": "read access to the accounting software (books)"
+    },
+    {
+      "name": "bank accounts",
+      "access": "read",
+      "scope": "balances and transactions only; never moves money",
+      "status": "waiting",
+      "waitingFor": "a read-only bank feed"
+    },
+    {
+      "name": "AI and hosting costs",
+      "access": "read",
+      "scope": "Anthropic usage and hosting bills; the admin view's AI cost per family",
+      "status": "waiting",
+      "waitingFor": "billing exports or read-only billing access"
+    },
+    {
+      "name": "the brief",
+      "access": "write",
+      "scope": "the weekly finance numbers in the agent store",
+      "status": "available"
+    }
+  ]
+}
