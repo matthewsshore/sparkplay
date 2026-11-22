@@ -20,6 +20,7 @@ import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
+import { directorFor } from './director';
 
 export type Game = typeof games.$inferSelect;
 export type Build = typeof builds.$inferSelect;
@@ -227,13 +228,19 @@ export type LaunchResult =
   | { error: string; build?: undefined; waiting?: undefined; outOfLaunches?: undefined };
 
 /**
- * Launches the full game from the current plan, after a sneak peek. If the family approves
- * launches, it asks the parent instead (`waiting`).
+ * Builds the full game from the plan and the Game Director's design (there is no sneak peek
+ * first; older games may have one). If the family approves launches, it asks the parent
+ * instead (`waiting`).
  */
 export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promise<LaunchResult> {
-  if (game.status !== 'sneak-peek') return { error: 'Try a sneak peek first!' };
+  if (game.status !== 'draft' && game.status !== 'sneak-peek')
+    return { error: 'This game is already built.' };
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
+  const director = directorFor(design.state, design.spec);
+  // An older game with a sneak peek can launch without the Director.
+  if (!director?.design && !director?.failed && game.status === 'draft')
+    return { error: 'Let Pixel check your plan first!' };
   if ((await launchAllowance(db, game.kidId)).left === 0) return { outOfLaunches: true };
   const [family] = await db
     .select({ approveLaunches: parents.approveLaunches })
@@ -245,7 +252,12 @@ export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promi
     await db.update(games).set({ launchRequestedAt: new Date() }).where(eq(games.id, game.id));
     return { waiting: true };
   }
-  return requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec: design.spec });
+  return requestBuild(db, runner, {
+    gameId: game.id,
+    kind: 'launch',
+    spec: design.spec,
+    ...(director?.design && { design: director.design }),
+  });
 }
 
 /** The game's latest build (to show progress or what went wrong). */

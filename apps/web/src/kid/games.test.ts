@@ -143,7 +143,7 @@ describe("a kid's games", () => {
     const [named] = await db.select().from(games).where(eq(games.id, game.id));
     expect(named!.title).toBe('Star Quest');
 
-    expect((await launchGame(db, r, named!)).error).toMatch(/sneak peek first/);
+    expect((await launchGame(db, r, named!)).error).toMatch(/check your plan/);
     const peek = await startSneakPeek(db, r, named!);
     expect(peek.build?.kind).toBe('sneak-peek');
     await r.idle();

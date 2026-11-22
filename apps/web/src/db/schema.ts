@@ -26,7 +26,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { GameSpec, GameSpecDraft } from '@sparkplay/spec';
+import type { GameDesign, GameSpec, GameSpecDraft } from '@sparkplay/spec';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -103,6 +103,8 @@ export const builds = pgTable(
     kind: buildKind('kind').notNull(),
     status: buildStatus('status').notNull().default('queued'),
     spec: jsonb('spec').$type<GameSpec>().notNull(),
+    /** The Game Director's design the builder follows (none when it couldn't design). */
+    design: jsonb('design').$type<GameDesign>(),
     /** For edits: the kid's request (personal information removed). */
     request: text('request'),
     /** The QA agent's JSON report. */

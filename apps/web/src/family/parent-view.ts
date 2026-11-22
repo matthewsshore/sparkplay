@@ -7,6 +7,7 @@ import type { Db } from '@/db/client';
 import { builds, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { launchAllowance } from '@/kid/allowances';
+import { directorFor } from '@/kid/director';
 import { getDesign } from '@/kid/games';
 
 export interface ParentGame {
@@ -92,10 +93,12 @@ export async function decideLaunch(
   if (!approve) return { ok: true };
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
+  const director = directorFor(design.state, design.spec);
   const build = await requestBuild(db, runner, {
     gameId: game.id,
     kind: 'launch',
     spec: design.spec,
+    ...(director?.design && { design: director.design }),
   });
   return build.error ? { error: build.error } : { ok: true };
 }

@@ -57,7 +57,7 @@ describe('GameView', () => {
     expect(html).toContain('name="message"');
   });
 
-  it('ready: the plan with your ideas, what Pixel filled in, and build sneak peek', () => {
+  it('ready: the plan with your ideas, what Pixel filled in, and "Looks good!"', () => {
     const ready = planSummary({
       specVersion: 1,
       core: {
@@ -72,10 +72,38 @@ describe('GameView', () => {
     expect(html).toContain('You play as a dragon');
     expect(html).toContain('Controls: tap');
     expect(html).toContain('Change');
-    expect(html).toContain('Build sneak peek');
-    expect(html).toContain('3 sneak peeks left for this game');
+    // No sneak peek: the Game Director checks the plan next.
+    expect(html).toContain('Looks good!');
+    expect(html).not.toContain('sneak peek');
     // "Add more ideas first" goes back to the chat.
     expect(render({ ready: true, plan: ready, chat: true })).toContain('name="message"');
+
+    // The Director's question as tap choices.
+    const asks = render({
+      ready: true,
+      plan: ready,
+      director: {
+        question: {
+          question: 'How tricky should your game be?',
+          choices: ['Nice and easy', 'Super tricky'],
+        },
+      },
+    });
+    expect(asks).toContain('data-testid="director-asks"');
+    expect(asks).toContain('How tricky should your game be?');
+    expect(asks).toContain('Super tricky');
+    // Then the game card with its idea and "Build my game!".
+    const card = render({
+      ready: true,
+      plan: ready,
+      director: { concept: 'A dragon flies through the clouds collecting stars.' },
+    });
+    expect(card).toContain('data-testid="game-card"');
+    expect(card).toContain('A dragon flies through the clouds collecting stars.');
+    expect(card).toContain('Build my game!');
+    expect(render({ ready: true, plan: ready, director: {}, launchWaiting: true })).toContain(
+      'Waiting for a grown-up',
+    );
   });
 
   it("building: the checklist in the game's words, no chat", () => {

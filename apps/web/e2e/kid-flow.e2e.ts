@@ -1,7 +1,8 @@
 /**
  * The main flows in a real browser against the built app: a parent signs in and adds a kid;
- * the kid makes a game with Pixel, plays the sneak peek, launches, changes something and goes
- * back a version; a parent approves a launch; an admin sees the build and safety event.
+ * the kid makes a game with Pixel's picture cards, answers the Game Director's question, builds
+ * it, changes something and goes back a version; a parent approves a launch; an admin sees the
+ * build and safety event.
  */
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -57,6 +58,15 @@ async function say(page: Page, text: string, waitFor: string) {
   await page.waitForSelector(`li:has-text("${waitFor}")`);
 }
 
+/** "Looks good!", the Game Director's question, then the game card's "Build my game!". */
+async function buildIt(page: Page) {
+  await page.click('button:has-text("Looks good!")');
+  await page.waitForSelector('[data-testid=director-asks]');
+  await page.click('[data-testid=director-asks] button:has-text("Just right")');
+  await page.waitForSelector('[data-testid=game-card]');
+  await page.click('button:has-text("Build my game!")');
+}
+
 /** Waits for a built game to draw inside its sandboxed frame. */
 async function gameRuns(page: Page): Promise<string> {
   const frame = await page.waitForSelector('iframe[sandbox="allow-scripts"]');
@@ -67,7 +77,7 @@ async function gameRuns(page: Page): Promise<string> {
 }
 
 describe('kid flow', () => {
-  it('make a game with Pixel, sneak peek, launch, change it, go back', async () => {
+  it('make a game with picture cards, build it, change it, go back', async () => {
     const { context, page, errors } = await phone();
     await signUpFamily(page, 'family@example.test', 'Ari', '7');
 
@@ -92,17 +102,14 @@ describe('kid flow', () => {
     // The cards picked a danger that belongs in the clouds.
     expect(ready).toContain('meteor');
 
-    await page.click('button:has-text("Build sneak peek")');
-    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
-    const peekSrc = await gameRuns(page);
-    expect(peekSrc).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
-
-    await page.click('button:has-text("Launch full game")');
+    // No sneak peek: the Game Director asks one thing, then Build makes the real game.
+    await buildIt(page);
     await page.waitForSelector("text=Chick's Sky Adventure is live!", { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
     await page.waitForSelector('[data-testid=tweak-card]');
     await page.click('main a[href$="/game"]'); // The Play button (the sidebar's "Sparkplay" also says play)
-    await gameRuns(page);
+    // Games load from their own origin.
+    expect(await gameRuns(page)).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/bundles\//);
     await page.click('a[aria-label="Close the game"]');
 
     // Tap a suggestion: Pixel proposes a small change, the kid says yes, it builds.
@@ -113,11 +120,11 @@ describe('kid flow', () => {
     await page.waitForSelector('[data-testid=change-done]', { timeout: 30_000 });
     await page.click('a[aria-label="Back to the game"]');
     expect(await page.textContent('[data-testid=current-version]')).toContain(
-      'Version 3 · Changed: Spooky music',
+      'Version 2 · Changed: Spooky music',
     );
 
     await page.click('button:has-text("Undo")');
-    await page.waitForSelector('[data-testid=current-version]:has-text("Went back to version 2")');
+    await page.waitForSelector('[data-testid=current-version]:has-text("Went back to version 1")');
 
     // A big change becomes a new game that brings the hero along.
     await page.fill('#change', 'make it a racing game');
@@ -181,19 +188,7 @@ describe('on a computer', () => {
     await page.click('a:has-text("Ready! See the plan")');
     await page.waitForSelector('[data-testid=ready]');
 
-    await page.click('button:has-text("Build sneak peek")');
-    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
-    await gameRuns(page);
-    // The sneak peek is big: most of the window's height.
-    const peek = (await page.locator('[data-testid=sneak-peek]').boundingBox())!;
-    expect(peek.height).toBeGreaterThan(700);
-    // No touch screen, so the game shows which key to press.
-    const game = await (
-      await page.waitForSelector('iframe[sandbox="allow-scripts"]')
-    ).contentFrame();
-    expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
-
-    await page.click('button:has-text("Launch full game")');
+    await buildIt(page);
     await page.waitForSelector('text=Star Quest is live!', { timeout: 30_000 });
     await page.click('a:has-text("Play it")');
     await page.waitForSelector('[data-testid=tweak-card]');
@@ -203,6 +198,14 @@ describe('on a computer', () => {
     expect(tweak.x).toBeGreaterThan(play.x + play.width);
     await page.click('main a[href$="/game"]');
     await gameRuns(page);
+    // The game is big: most of the window's height.
+    const frame = (await page.locator('iframe[sandbox="allow-scripts"]').boundingBox())!;
+    expect(frame.height).toBeGreaterThan(700);
+    // No touch screen, so the game shows which key to press.
+    const game = await (
+      await page.waitForSelector('iframe[sandbox="allow-scripts"]')
+    ).contentFrame();
+    expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
     expect(errors).toEqual([]);
     await context.close();
   });
@@ -231,9 +234,7 @@ describe('grown-ups and admin', () => {
     await page.click('button[aria-label="Send"]');
     await page.click('a:has-text("Ready! See the plan")');
     await page.waitForSelector('[data-testid=ready]');
-    await page.click('button:has-text("Build sneak peek")');
-    await page.waitForSelector('[data-testid=sneak-peek]', { timeout: 30_000 });
-    await page.click('button:has-text("Launch full game")');
+    await buildIt(page);
     await page.waitForSelector('[data-testid=launch-waiting]');
 
     await page.goto(`${app.url}/parent`);
@@ -262,7 +263,7 @@ describe('grown-ups and admin', () => {
     await page.goto(`${app.url}/admin`);
     expect(await page.textContent('[data-testid=costs]')).toContain('Sneak peek');
     expect(await page.textContent('[data-testid=family-costs]')).toContain('average across');
-    // The kid-test report: names removed, and the sneak peek's run was recorded.
+    // The kid-test report: names removed, and the game's run was recorded.
     await page.goto(`${app.url}/admin/report`);
     const report = (await page.textContent('[data-testid=report]')) ?? '';
     expect(report).toContain('Sparkplay kid-test report');
