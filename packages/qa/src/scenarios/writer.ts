@@ -97,13 +97,22 @@ export const PEEK_WAIT_LIMIT = 50;
 
 export const SNEAK_PEEK_NOTE = `This build is a sneak peek: only scene 0 plays, and the peek ends after about 75 seconds of play (then \`status\` reads "peek-over"). Winning scene 0 ends the peek and \`status\` reads "won"; the game never moves to scene 1. Test only what happens in scene 0: no \`sceneIndex\` above 0, nothing that needs a later level, and no scenario that waits more than ${PEEK_WAIT_LIMIT} seconds in total (so don't test a long timer running out).`;
 
+/**
+ * How the writer is told to test a Game Director's promises: one scenario each, named after it.
+ * How the game is won is left out: QA's rule check plays the win rule in plain code.
+ */
+export const PROMISES_NOTE = `The game was built from a design that makes the promises below. Write one scenario for each promise, named after it (a promise only a person could judge by looking, skip). Don't write a scenario for how the game is won: QA checks that by playing the win rule.`;
+
 export function scenarioRequestText(
   spec: GameSpec,
   manifest: GameManifest,
-  options: { sneakPeek?: boolean } = {},
+  options: { sneakPeek?: boolean; promises?: readonly string[] } = {},
 ): string {
   const peek = options.sneakPeek ? `\n\n${SNEAK_PEEK_NOTE}` : '';
-  return `Write scenario tests for this game.${peek}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n<game_facts>\n${gameFacts(manifest)}\n</game_facts>`;
+  const promises = options.promises?.length
+    ? `\n\n${PROMISES_NOTE}\n\n<promises>\n${options.promises.map((p) => `- ${p}`).join('\n')}\n</promises>`
+    : '';
+  return `Write scenario tests for this game.${peek}${promises}\n\n<game_spec>\n${JSON.stringify(spec, null, 2)}\n</game_spec>\n\n<game_facts>\n${gameFacts(manifest)}\n</game_facts>`;
 }
 
 /** Seconds a scenario spends in plain `wait` steps. */
@@ -210,11 +219,19 @@ export async function writeScenarios(options: {
   system?: string;
   /** The build is a sneak peek: only the first scene plays. */
   sneakPeek?: boolean;
+  /** A Game Director's promises (not how the game is won): one scenario each. */
+  promises?: readonly string[];
 }): Promise<WriteScenariosResult> {
   const peek = { sneakPeek: options.sneakPeek ?? false };
   const system = options.system ?? scenarioWriterSystemPrompt();
   const messages: { role: 'user' | 'assistant'; content: string }[] = [
-    { role: 'user', content: scenarioRequestText(options.spec, options.manifest, peek) },
+    {
+      role: 'user',
+      content: scenarioRequestText(options.spec, options.manifest, {
+        ...peek,
+        ...(options.promises && { promises: options.promises }),
+      }),
+    },
   ];
   const maxRounds = options.maxFixRounds ?? 1;
   for (let round = 0, calls = 1; ; round++, calls++) {

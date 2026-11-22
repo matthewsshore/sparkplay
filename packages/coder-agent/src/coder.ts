@@ -2,7 +2,12 @@
  * The coder agent: Game Spec + manual -> manifest and scripts. Invalid manifests go back to the
  * model with the readable validation errors (the coder only ever sees what a kid's game needs).
  */
-import { validateGameManifest, type GameManifest, type GameSpec } from '@sparkplay/spec';
+import {
+  validateGameManifest,
+  type GameDesign,
+  type GameManifest,
+  type GameSpec,
+} from '@sparkplay/spec';
 import { loadManual } from './manual.js';
 import {
   addUsage,
@@ -49,6 +54,8 @@ export interface CoderOptions {
   continueWith?: { messages: ModelMessage[]; request: string };
   /** For a launch build: the approved sneak peek to extend. */
   approvedPeek?: ApprovedPeek;
+  /** The Game Director's design to follow (the builder invents less). */
+  design?: GameDesign;
   /** Extra checks on a valid manifest; problems go back to the model like validation errors. */
   check?: (manifest: GameManifest) => string[];
   system?: string;
@@ -65,7 +72,12 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
     : [
         {
           role: 'user',
-          content: buildRequestText(options.spec, options.mode ?? 'launch', options.approvedPeek),
+          content: buildRequestText(
+            options.spec,
+            options.mode ?? 'launch',
+            options.approvedPeek,
+            options.design,
+          ),
         },
       ];
   let usage = emptyUsage();

@@ -29,6 +29,8 @@ const { values } = parseArgs({
     stages: { type: 'string' },
     parallel: { type: 'string', default: '2' },
     model: { type: 'string', default: DEFAULT_MODEL },
+    /** Design each game with the Game Director first (stage 1). */
+    director: { type: 'boolean', default: false },
   },
   strict: true,
 });
@@ -59,6 +61,7 @@ try {
     stages,
     parallel: Number(values.parallel),
     example,
+    director: values.director,
     onResult: (r) => console.error(line(r)),
   });
 } catch (error) {

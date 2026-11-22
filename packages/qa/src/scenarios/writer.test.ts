@@ -208,4 +208,15 @@ describe('saveSpecScenarios', () => {
     delete entities['storm-cloud'];
     expect(scenariosStillValid(scenarios, { ...manifest, entities })).toBe(false);
   });
+
+  it('asks for one scenario per design promise, leaving the win to the rule check', () => {
+    const text = scenarioRequestText(spec, manifest, {
+      promises: ['Touching storm-cloud costs a life.', 'A fireball removes a bird.'],
+    });
+    expect(text).toContain(
+      '<promises>\n- Touching storm-cloud costs a life.\n- A fireball removes a bird.\n</promises>',
+    );
+    expect(text).toContain("Don't write a scenario for how the game is won");
+    expect(scenarioRequestText(spec, manifest)).not.toContain('<promises>');
+  });
 });

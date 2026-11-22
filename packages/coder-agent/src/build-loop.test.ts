@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaFailure, QaReport } from '@sparkplay/qa';
-import { GameSpecSchema, type GameManifest, type GameSpec } from '@sparkplay/spec';
+import { GameSpecSchema, type GameDesign, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type QaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
 import { FakeModelClient } from '@sparkplay/model';
@@ -395,6 +395,31 @@ describe('looks check in the build loop', () => {
     const peek = await build(peekJudge, shotQa([report([])]), { mode: 'sneak-peek' });
     expect(peek.attempts).toHaveLength(1);
     expect(peekJudge.requests[0]!.system).not.toContain('LOOKS');
+  });
+});
+
+describe('building from a Game Director design', () => {
+  it("asks the coder to follow the design and QA's writer to test its promises", async () => {
+    const design = JSON.parse(
+      read('packages/spec/examples/designs/star-dragon.json'),
+    ) as GameDesign;
+    const model = new FakeModelClient(() => goodAnswer);
+    const qaModel = new FakeModelClient(() => '```json\n[]\n```');
+    const result = await buildGameFromSpec({
+      spec,
+      design,
+      model,
+      qaModel,
+      qa: fakeQa([report([])]),
+      root: tempRoot(),
+      system: 'm',
+      visionCheck: false,
+    });
+    expect(result.ok).toBe(true);
+    expect(model.requests[0]!.messages[0]!.content).toContain('<game_design>');
+    const writerAsk = qaModel.requests[0]!.messages[0]!.content as string;
+    expect(writerAsk).toContain('Touching storm-cloud or bird costs a life');
+    expect(writerAsk).not.toContain('- Collecting 20 star wins the game.');
   });
 });
 

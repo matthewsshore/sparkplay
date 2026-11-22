@@ -4,8 +4,9 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type BuildResult, type QaRunner } from './build-loop.js';
+import { directGame } from './director.js';
 import { draftSpec } from './drafter.js';
 import type { LooksFacts } from './looks.js';
 import { repoRoot } from './manual.js';
@@ -97,6 +98,8 @@ export interface IdeaResult {
   launch?: StageResult;
   /** Drafting cost (the Pixel stand-in). */
   draftCostUsd: number;
+  /** With `director`: the Game Director's design step (no kid to ask, so it designs at once). */
+  director?: { ok: boolean; calls: number; costUsd: number; error?: string };
   costUsd: number;
   durationMs: number;
   error?: string;
@@ -115,6 +118,8 @@ export interface BenchOptions {
   /** Ideas built at the same time (default 1). */
   parallel?: number;
   example?: GameSpec;
+  /** Run the Game Director between the drafter and the builder, and build from its design. */
+  director?: boolean;
   onResult?: (result: IdeaResult) => void;
   /** Passed through to the build loop (tests turn these off). */
   specScenarios?: boolean;
@@ -141,11 +146,16 @@ const stageOf = (r: BuildResult): StageResult => {
 export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaResult> {
   const start = performance.now();
   const drafter = trackCost(options.model);
+  const directorModel = trackCost(options.model);
   const base = { id: idea.id, expect: idea.expect };
   const finish = (
     rest: Omit<IdeaResult, 'id' | 'expect' | 'costUsd' | 'durationMs' | 'draftCostUsd'>,
   ) => {
-    const costUsd = drafter.costUsd + (rest.peek?.costUsd ?? 0) + (rest.launch?.costUsd ?? 0);
+    const costUsd =
+      drafter.costUsd +
+      directorModel.costUsd +
+      (rest.peek?.costUsd ?? 0) +
+      (rest.launch?.costUsd ?? 0);
     return {
       ...base,
       ...rest,
@@ -173,8 +183,29 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
     if (idea.expect === 'redirect')
       return finish({ outcome: 'missed-redirect', ...(title && { title }) });
     const stages = options.stages ?? STAGES;
+    // The Game Director: in a benchmark there's no kid to answer questions, so it designs at once.
+    let design: GameDesign | undefined;
+    let director: IdeaResult['director'];
+    if (options.director) {
+      const directed = await directGame({
+        spec: draft.spec,
+        model: directorModel,
+        age: idea.age,
+        kidMessages: [idea.text],
+        round: 1,
+        maxRounds: 1,
+      });
+      director = {
+        ok: directed.kind === 'design',
+        calls: directed.calls,
+        costUsd: directorModel.costUsd,
+        ...(directed.kind === 'failed' && { error: directed.errors.slice(0, 3).join('; ') }),
+      };
+      if (directed.kind === 'design') design = directed.design;
+    }
     const common = {
       spec: draft.spec,
+      ...(design && { design }),
       model: options.model,
       ...(options.qaModel && { qaModel: options.qaModel }),
       ...(options.qa && { qa: options.qa }),
@@ -188,7 +219,13 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
     if (stages.includes('sneak-peek')) {
       peekBuild = await buildGameFromSpec({ ...common, mode: 'sneak-peek', id: `${idea.id}-peek` });
       peek = stageOf(peekBuild);
-      if (!peek.ok) return finish({ outcome: 'fail', ...(title && { title }), peek });
+      if (!peek.ok)
+        return finish({
+          outcome: 'fail',
+          ...(director && { director }),
+          ...(title && { title }),
+          peek,
+        });
     }
     let launch: StageResult | undefined;
     if (stages.includes('launch')) {
@@ -208,6 +245,7 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
     const ok = (peek?.ok ?? true) && (launch?.ok ?? true);
     return finish({
       outcome: ok ? 'pass' : 'fail',
+      ...(director && { director }),
       ...(title && { title }),
       ...(peek && { peek }),
       ...(launch && { launch }),

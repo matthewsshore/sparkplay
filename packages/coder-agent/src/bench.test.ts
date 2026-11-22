@@ -201,3 +201,33 @@ describe('a fatal error stops the run', () => {
     expect(results.slice(1).every((r) => r.error?.startsWith('Not run'))).toBe(true);
   });
 });
+
+describe('benchmark with the Game Director', () => {
+  it('designs each game first and builds from the design', async () => {
+    const design = read('packages/spec/examples/designs/star-dragon.json');
+    const requests: ModelRequest[] = [];
+    const model = new FakeModelClient((request: ModelRequest) => {
+      requests.push(request);
+      if (request.system.startsWith(DRAFTER_ROLE)) return json(specJson);
+      if (request.system.includes('You are the Game Director'))
+        return json(`{"design": ${design}}`);
+      return coderAnswer;
+    });
+    const qa: QaRunner = () => Promise.resolve({ report: report(true), durationMs: 1 });
+    const [result] = await runBenchmark({
+      ideas: [loadIdeas().find((i) => i.expect === 'build')!],
+      model,
+      qa,
+      stages: ['launch'],
+      director: true,
+      root: root(),
+      specScenarios: false,
+      visionCheck: false,
+      system: 'coder',
+    });
+    expect(result).toMatchObject({ outcome: 'pass', director: { ok: true, calls: 1 } });
+    const coderAsk = requests.find((r) => r.system === 'coder')!;
+    expect(textOf(coderAsk.messages[0]!.content)).toContain('<game_design>');
+    expect(textOf(coderAsk.messages[0]!.content)).toContain('Follow the game design below exactly');
+  });
+});

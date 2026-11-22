@@ -30,7 +30,7 @@ export interface LooksRun {
   entries: LooksEntry[];
 }
 
-const FOLDER = /^\d{4}-\d{2}-\d{2}(-[a-z0-9]+)?$/;
+const FOLDER = /^\d{4}-\d{2}-\d{2}(-[a-z0-9]+)*$/;
 const IMAGE = /^[a-z0-9-]+\.(jpg|png)$/;
 
 /** Every run, newest first. */
