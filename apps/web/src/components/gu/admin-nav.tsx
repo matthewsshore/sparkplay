@@ -11,6 +11,7 @@ const NAV = [
   ['/admin/prompts/classifier', 'Edit classifier'],
   ['/admin/report', 'Kid-test report'],
   ['/admin/looks', 'Looks benchmark'],
+  ['/admin/agents', 'Company agents'],
 ] as const;
 
 export function AdminNav() {

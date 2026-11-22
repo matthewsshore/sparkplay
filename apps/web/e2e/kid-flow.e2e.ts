@@ -269,6 +269,12 @@ describe('grown-ups and admin', () => {
     expect(report).toContain('Sparkplay kid-test report');
     expect(report).toMatch(/runs started/);
     expect(report).not.toContain('Dee');
+    // The company agents: the brief made on the spot, and the agents with what they wait for.
+    await page.goto(`${app.url}/admin/agents`);
+    expect(await page.textContent('[data-testid=agents]')).toContain('Finance analyst');
+    await page.click('button:has-text("Make a new brief")');
+    await page.waitForSelector('[data-testid=brief] h3:has-text("Weekly brief")');
+    expect(await page.textContent('[data-testid=changes]')).toContain('dry run');
     await page.goto(`${app.url}/admin/safety`);
     const safety = await page.textContent('[data-testid=safety-events]');
     expect(safety).toContain('personal-info');

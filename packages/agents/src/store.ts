@@ -22,6 +22,8 @@ export interface Approval {
   status: 'pending' | 'approved' | 'declined';
   createdAt: string;
   decidedAt?: string;
+  /** Who decided (an owner's email or name). */
+  decidedBy?: string;
 }
 
 export interface Change {
@@ -80,12 +82,12 @@ export class AgentStore {
   }
 
   /** An owner's decision (people only: no agent calls this). */
-  decide(id: string, status: 'approved' | 'declined', now = new Date()): Approval {
+  decide(id: string, status: 'approved' | 'declined', by?: string, now = new Date()): Approval {
     const all = this.approvals();
     const found = all.find((a) => a.id === id);
     if (!found) throw new Error(`No approval ${id}.`);
     if (found.status !== 'pending') throw new Error(`Approval ${id} is already ${found.status}.`);
-    Object.assign(found, { status, decidedAt: now.toISOString() });
+    Object.assign(found, { status, decidedAt: now.toISOString(), ...(by && { decidedBy: by }) });
     this.saveApprovals(all);
     return found;
   }
