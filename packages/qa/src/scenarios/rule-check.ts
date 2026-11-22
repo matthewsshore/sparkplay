@@ -11,9 +11,13 @@
  * model-written win scenarios then become advice, because the builder can't change those
  * tests and a wrong guess in one used to fail a working game three times over.
  *
- * `runRuleCheck` runs inside the page (via `page.evaluate`), so it uses only the test API.
+ * It runs as a scenario of `finishLevel` steps (one per level), so scenarios that need a later
+ * level reach it the same reliable way (`run-scenario.ts` plays a level).
  */
 import type { GameManifest } from '@sparkplay/spec';
+import type { RunnableScenario, ScenarioResult } from './run-scenario.js';
+import type { Scenario } from './schema.js';
+import { spawnGaps, withSpawnWaits } from './spawn-waits.js';
 
 /** One level's part of a rule check: how that level is won (its own win rule, else the game's). */
 export interface LevelCheck {
@@ -85,6 +89,15 @@ function levelCheck(win: WinRule, wait: (entity?: string) => number): LevelCheck
   }
 }
 
+/** How each level is won, in order: null for a level whose rule the bots judge (defeat, score). */
+export function levelChecks(
+  manifest: GameManifest,
+  spawnGaps: Map<string, number>,
+): (LevelCheck | null)[] {
+  const wait = (entity?: string) => Math.max(3, (entity ? (spawnGaps.get(entity) ?? 0) : 0) + 2);
+  return manifest.scenes.map((scene) => levelCheck(scene.win ?? manifest.rules.win, wait) ?? null);
+}
+
 /**
  * The rule check for a manifest: each level played by its own win rule (a scene's `win`, else
  * the game's). Undefined when the first level's rule is one the bots judge (defeat, score).
@@ -93,155 +106,67 @@ export function ruleCheckFor(
   manifest: GameManifest,
   spawnGaps: Map<string, number>,
 ): RuleCheck | undefined {
-  const wait = (entity?: string) => Math.max(3, (entity ? (spawnGaps.get(entity) ?? 0) : 0) + 2);
-  const levels: LevelCheck[] = [];
-  for (const scene of manifest.scenes) {
-    const check = levelCheck(scene.win ?? manifest.rules.win, wait);
-    if (!check) break;
-    levels.push(check);
-  }
+  const all = levelChecks(manifest, spawnGaps);
+  const firstUnchecked = all.indexOf(null);
+  const levels = (firstUnchecked === -1 ? all : all.slice(0, firstUnchecked)) as LevelCheck[];
   if (levels.length === 0) return undefined;
-  const complete = levels.length === manifest.scenes.length;
   const name =
     manifest.scenes.length === 1
       ? `${levels[0]!.name} wins`
       : levels.map((l, i) => `level ${i + 1}: ${l.name}`).join('; ');
-  return { name, levels, complete };
+  return { name, levels, complete: firstUnchecked === -1 };
 }
 
-/** Runs a rule check in the page. Self-contained: it is serialised into the browser. */
-export function runRuleCheck(check: RuleCheck): RuleCheckResult {
-  const spark = window.__spark;
-  const seed = 1;
-  spark.setTimeScale(0);
-  spark.restart(seed);
-  spark.sendInput({});
-  spark.setCheat('invincible', true);
-  spark.step(1);
-  const done = (pass: boolean | null, message: string): RuleCheckResult => ({
-    name: check.name,
-    pass,
-    message,
-    seed,
-    steps: spark.getState().step,
-    inputLog: spark.getInputLog(),
-  });
-  const many = check.levels.length > 1 || !check.complete;
+/** The scenario with each `finishLevel` step told how every level is won. */
+export function withLevels(
+  scenario: Scenario,
+  manifest: GameManifest | undefined,
+  spawnGaps: Map<string, number>,
+): RunnableScenario {
+  if (!manifest || !scenario.steps.some((s) => 'do' in s && s.do === 'finishLevel'))
+    return scenario;
+  const levels = levelChecks(manifest, spawnGaps);
+  return {
+    ...scenario,
+    steps: scenario.steps.map((s) => ('do' in s && s.do === 'finishLevel' ? { ...s, levels } : s)),
+  };
+}
 
-  for (let index = 0; index < check.levels.length; index++) {
-    const level = check.levels[index]!;
-    const where = many ? `Level ${index + 1}: ` : '';
-    const last = index === check.levels.length - 1 && check.complete;
-    const levelStart = spark.getState().step;
-    /**
-     * "done" once this level's rule is met: the game moved to the next level or was won (a
-     * sneak peek that ended on the level's goal counts); else how the game stands.
-     */
-    const outcome = () => {
-      const s = spark.getState();
-      if (s.status === 'won') return 'done';
-      if (s.status === 'peek-over') return s.peekEndReason === 'level-done' ? 'done' : 'peek-time';
-      if (s.status === 'playing' && s.sceneIndex > index) return 'done';
-      return s.status;
-    };
-    /** Steps until the level is done or `seconds` pass; returns the outcome then. */
-    const settle = (seconds: number) => {
-      for (let i = 0; i < seconds * 60 && outcome() === 'playing'; i += 6) spark.step(6);
-      return outcome();
-    };
-    const instead = last ? 'being won' : `moving to level ${index + 2}`;
-    const notYet = last ? "the game wasn't won" : `the game didn't move to level ${index + 2}`;
-    /** null when the level is done (go on to the next); else the check's result. */
-    const ended = (o: string, did: string): RuleCheckResult | null =>
-      o === 'done'
-        ? null
-        : o === 'peek-time'
-          ? done(null, `${where}${did}: the sneak peek's time ran out first.`)
-          : done(false, `${where}${did}: the game ended "${o}" instead of ${instead}.`);
+/** A scenario ready to run: spawn waits stretched, and `finishLevel` told how levels are won. */
+export function runnable(scenario: Scenario, manifest: GameManifest | undefined): RunnableScenario {
+  return withLevels(withSpawnWaits(scenario, manifest), manifest, spawnGaps(manifest));
+}
 
-    let result: RuleCheckResult | null = null;
-    if (level.kind === 'survive') {
-      const o = settle(level.seconds! + 3);
-      result =
-        o === 'playing'
-          ? done(false, `${where}Survived ${level.seconds} s (invincible), but ${notYet}.`)
-          : ended(o, `Surviving ${level.seconds} s`);
-    } else {
-      const copies = () => {
-        const s = spark.getState();
-        const p = s.player;
-        return s.entities
-          .filter((e) => e.entity === level.entity)
-          .sort((a, b) =>
-            p ? Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) : 0,
-          );
-      };
-      if (level.kind === 'reach-goal') {
-        for (let i = 0; i < level.waitSeconds * 60 && copies().length === 0; i += 6) spark.step(6);
-        const goal = copies()[0];
-        if (!goal) return done(false, `${where}There is no ${level.entity} to reach.`);
-        spark.teleport(goal.x, goal.y);
-        spark.step(1);
-        const o = settle(3);
-        result =
-          o === 'playing'
-            ? done(false, `${where}Reached the ${level.entity}, but ${notYet}.`)
-            : ended(o, `Reaching the ${level.entity}`);
-      } else {
-        // Collect: take the nearest copy until the game counts enough, waiting for spawned ones.
-        const budget = levelStart + level.budgetSeconds * 60;
-        let finished = false;
-        while (!finished && spark.getState().step < budget) {
-          const o = outcome();
-          const have = spark.getState().collected[level.entity!] ?? 0;
-          if (o !== 'playing') {
-            result = ended(o, `Collecting ${have} ${level.entity}`);
-            finished = true;
-            break;
-          }
-          if (have >= level.count!) {
-            const after = settle(3);
-            result =
-              after === 'playing'
-                ? done(false, `${where}Collected ${have} ${level.entity}, but ${notYet}.`)
-                : ended(after, `Collecting ${have} ${level.entity}`);
-            finished = true;
-            break;
-          }
-          let next = copies()[0];
-          for (let i = 0; !next && i < level.waitSeconds * 60; i += 6) {
-            spark.step(6);
-            if (outcome() !== 'playing') break;
-            next = copies()[0];
-          }
-          if (outcome() !== 'playing') continue;
-          if (!next)
-            return done(
-              false,
-              `${where}Collected ${have} of ${level.count} ${level.entity}, and no more appeared within ${level.waitSeconds} s.`,
-            );
-          spark.teleport(next.x, next.y);
-          spark.step(2);
-        }
-        if (!finished) {
-          const have = spark.getState().collected[level.entity!] ?? 0;
-          return done(
-            false,
-            `${where}Collected only ${have} of ${level.count} ${level.entity} in ${level.budgetSeconds} s.`,
-          );
-        }
-      }
-    }
-    if (result) return result;
-    // Level done. The game is over (won, or a sneak peek's level done): nothing more to play.
-    if (spark.getState().status !== 'playing') {
-      return done(true, `${many ? `Level ${index + 1}` : 'The level'} done: the game was won.`);
-    }
-    spark.step(1);
-  }
-  // Every checked level moved on; the rest are judged by the bots.
-  return done(
-    null,
-    `Levels 1-${check.levels.length} end the way their rules say; level ${check.levels.length + 1}'s rule is left to the bots.`,
+/** The rule check as a scenario: invincible, then finish each checked level in turn. */
+export function ruleCheckScenario(
+  check: RuleCheck,
+  manifest: GameManifest,
+  spawnGaps: Map<string, number>,
+): RunnableScenario {
+  return withLevels(
+    {
+      name: check.name,
+      seed: 1,
+      steps: [
+        { do: 'cheat', invincible: true },
+        ...check.levels.map(() => ({ do: 'finishLevel' as const })),
+      ],
+    },
+    manifest,
+    spawnGaps,
   );
+}
+
+/** What the rule check's scenario run means. */
+export function ruleCheckResult(check: RuleCheck, run: ScenarioResult): RuleCheckResult {
+  const base = { name: check.name, seed: run.seed, steps: run.steps, inputLog: run.inputLog };
+  if (run.undecided) return { ...base, pass: null, message: run.message ?? '' };
+  if (!run.pass) return { ...base, pass: false, message: run.message ?? '' };
+  return check.complete
+    ? { ...base, pass: true, message: 'Every level ended the way its rules say: the game was won.' }
+    : {
+        ...base,
+        pass: null,
+        message: `Levels 1-${check.levels.length} end the way their rules say; level ${check.levels.length + 1}'s rule is left to the bots.`,
+      };
 }

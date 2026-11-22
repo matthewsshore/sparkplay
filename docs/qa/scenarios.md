@@ -32,15 +32,16 @@ writes from the spec are named `spec-<n>.json`.
 
 Steps that do something (`do`):
 
-| Step                                                                                   | What it does                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ "do": "cheat", "invincible": true }`                                                | Turns invincibility on or off (hazards and enemies stop hurting), then runs 1 step.                                                                                                           |
-| `{ "do": "teleport", "to": { "x": 100, "y": 200 } }`                                   | Moves the player to a point in world pixels, then runs 1 step.                                                                                                                                |
-| `{ "do": "teleport", "to": { "entity": "star" } }`                                     | Moves the player onto the nearest live copy of an entity (`dx`/`dy` offset it). Fails if none.                                                                                                |
-| `{ "do": "input", "actions": ["right", "primary"] }`                                   | Holds these actions (`left`, `right`, `up`, `down`, `primary`) until the next `input`. `[]` lets go. Add `"pointer": { "x": 10, "y": 20 }` to hold a finger on the screen. Doesn't move time. |
-| `{ "do": "tap", "x": 195, "y": 400 }`                                                  | Taps the screen at a point (screen pixels), then runs 1 step.                                                                                                                                 |
-| `{ "do": "wait", "seconds": 2 }`                                                       | Runs the game for this many game seconds (at most 600).                                                                                                                                       |
-| `{ "do": "waitUntil", "expect": "status", "op": "==", "value": "won", "seconds": 30 }` | Runs the game until the check passes; fails if it hasn't within `seconds`.                                                                                                                    |
+| Step                                                                                   | What it does                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ "do": "cheat", "invincible": true }`                                                | Turns invincibility on or off (hazards and enemies stop hurting), then runs 1 step.                                                                                                                                                                  |
+| `{ "do": "teleport", "to": { "x": 100, "y": 200 } }`                                   | Moves the player to a point in world pixels, then runs 1 step.                                                                                                                                                                                       |
+| `{ "do": "teleport", "to": { "entity": "star" } }`                                     | Moves the player onto the nearest live copy of an entity (`dx`/`dy` offset it). Fails if none.                                                                                                                                                       |
+| `{ "do": "input", "actions": ["right", "primary"] }`                                   | Holds these actions (`left`, `right`, `up`, `down`, `primary`) until the next `input`. `[]` lets go. Add `"pointer": { "x": 10, "y": 20 }` to hold a finger on the screen. Doesn't move time.                                                        |
+| `{ "do": "tap", "x": 195, "y": 400 }`                                                  | Taps the screen at a point (screen pixels), then runs 1 step.                                                                                                                                                                                        |
+| `{ "do": "wait", "seconds": 2 }`                                                       | Runs the game for this many game seconds (at most 600).                                                                                                                                                                                              |
+| `{ "do": "waitUntil", "expect": "status", "op": "==", "value": "won", "seconds": 30 }` | Runs the game until the check passes; fails if it hasn't within `seconds`.                                                                                                                                                                           |
+| `{ "do": "finishLevel" }`                                                              | Plays the current level by its own win rule (taking its collectibles, reaching its goal or surviving, while invincible) until the next level starts or the game is won. Fails if the level can't be finished. Invincibility goes back to how it was. |
 
 A check (`expect`): `{ "expect": "lives", "op": "==", "value": 2 }`. `op` is one of `==`, `!=`, `>`,
 `>=`, `<`, `<=`. A `value` that starts with `$` compares with a saved value.
@@ -78,3 +79,8 @@ A save (`save`): `{ "save": "score", "as": "before" }` remembers a quantity as `
 - After a teleport onto a hazard, the player is briefly invulnerable. `wait` about 2 seconds
   before checking a second hit.
 - Use `waitUntil` with a generous limit for things that take time (waves arriving, a survive timer).
+- To test something on a later level, get there with `finishLevel` (once per level), then check
+  `sceneIndex`. Never reach a level by counting collectibles yourself: a wrong count fails a game
+  that works.
+- Teleport only to points inside the level (between 0 and its width and height). To test a fall
+  or a hazard, teleport onto the hazard itself (`{ "entity": "lava" }`), not below the level.

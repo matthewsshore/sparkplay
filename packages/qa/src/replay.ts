@@ -14,7 +14,7 @@ import type { QaFailure, QaReport } from './report.js';
 import type { GameManifest } from '@sparkplay/spec';
 import { loadScenarios } from './scenarios/load.js';
 import { runScenario } from './scenarios/run-scenario.js';
-import { withSpawnWaits } from './scenarios/spawn-waits.js';
+import { runnable } from './scenarios/rule-check.js';
 
 export interface ReplayFile {
   gameId: string;
@@ -152,7 +152,7 @@ export async function replayReport(
             : undefined;
           const rerun = await session.page.evaluate(
             runScenario,
-            withSpawnWaits(scenario.scenario, manifest),
+            runnable(scenario.scenario, manifest),
           );
           results.push({
             failure: failure.message,
