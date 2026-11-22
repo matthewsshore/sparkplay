@@ -6,9 +6,11 @@ import {
   guidedDraft,
   guidedStep,
   HEROES,
+  nextStep,
   stepsFor,
   surprise,
   toggle,
+  withGuided,
   type GuidedAnswers,
 } from './guided.js';
 import { checkReadiness } from './readiness.js';
@@ -61,6 +63,7 @@ describe('guided cards', () => {
       camera: { value: 'side', source: 'kid' },
       view: { value: '3d' },
       setting: { value: 'a sunny forest', source: 'kid' },
+      title: { value: "Fox's Forest Adventure", source: 'assumed' },
       enemies: { value: [{ name: 'bee', behavior: 'patrol' }] },
       powerUps: { value: [{ name: 'heart', effect: 'extra-life' }] },
     });
@@ -155,12 +158,61 @@ describe('guided cards', () => {
   it('friends and dangers: up to three, and "no dangers" stands alone', () => {
     let a: GuidedAnswers = {};
     for (const id of ['spikes', 'saws', 'bombs', 'hearts']) a = toggle(a, 'extras', id);
-    expect(a.extras).toEqual({ pick: ['spikes', 'saws', 'bombs'] });
+    expect(a.extras).toEqual({ pick: ['spikes', 'saws', 'bombs'], open: true });
     a = toggle(a, 'extras', 'none');
-    expect(a.extras).toEqual({ pick: ['none'] });
+    expect(a.extras).toEqual({ pick: ['none'], open: true });
     a = toggle(a, 'extras', 'spikes');
-    expect(a.extras).toEqual({ pick: ['spikes'] });
+    expect(a.extras).toEqual({ pick: ['spikes'], open: true });
     a = toggle(a, 'extras', 'spikes');
-    expect(a.extras).toEqual({ pick: [] });
+    expect(a.extras).toEqual({ pick: [], open: true });
+  });
+
+  it('the next step: unanswered, still picking, no longer fitting, or a collect goal without how many', () => {
+    let a: GuidedAnswers = {};
+    expect(nextStep(9, a)).toBe('kind');
+    a = {
+      kind: { pick: ['explore'] },
+      hero: { pick: ['fox'] },
+      place: { pick: ['space-station'] },
+    };
+    expect(nextStep(9, a)).toBe('goal');
+    a = { ...a, goal: { pick: ['collect-star'] } };
+    expect(nextStep(9, a)).toBe('goal');
+    a = { ...a, goal: { pick: ['collect-star'], count: 10 } };
+    a = toggle(a, 'extras', 'aliens');
+    expect(nextStep(9, a)).toBe('extras');
+    a = { ...a, extras: { pick: ['aliens'] } };
+    expect(nextStep(9, a)).toBe('view');
+    a = { ...a, view: { pick: ['above'] } };
+    expect(nextStep(9, a)).toBeNull();
+    // Changing to a jumping game rules out the space station.
+    expect(nextStep(9, { ...a, kind: { pick: ['jump'] } })).toBe('place');
+    // Words count as an answer.
+    expect(nextStep(6, { kind: { text: 'bouncing' } })).toBe('hero');
+  });
+
+  it("the plan takes the cards' fields and keeps what Pixel made of the kid's words", () => {
+    const fromPixel = {
+      specVersion: 1 as const,
+      core: { movement: { value: 'flying' as const, source: 'kid' as const, locked: false } },
+      flavor: { title: { value: 'Cloud Hop', source: 'assumed' as const, locked: false } },
+      notes: [],
+    };
+    const answers: GuidedAnswers = {
+      kind: { text: 'bounce on clouds' },
+      hero: { pick: ['bunny'] },
+      place: { pick: ['sky'] },
+      goal: { pick: ['collect-star'], count: 5 },
+      extras: { pick: ['bees'] },
+    };
+    const draft = withGuided(fromPixel, answers, 9);
+    expect(draft.core.movement?.value).toBe('flying');
+    // A title Pixel or the kid gave stays.
+    expect(draft.flavor.title?.value).toBe('Cloud Hop');
+    expect(draft.core.hero?.role?.value).toBe('a bunny');
+    // Bees don't live in the clouds, so they aren't a fitting pick, but a pick is still the kid's.
+    const again = withGuided(draft, { ...answers, extras: { pick: ['none'] } }, 9);
+    expect(again.flavor.enemies).toBeUndefined();
+    expect(again.core.lose?.value).toEqual({ type: 'none' });
   });
 });

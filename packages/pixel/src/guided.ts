@@ -5,7 +5,7 @@
  * taps costs nothing in model calls; words go to Pixel (its model and safety checks) for the
  * fields that need understanding.
  *
- * The cards are picked from what the platform does well today: heroes with real 3D models in the
+ * The cards are picked from what the platform does well today: heroes with cute 3D models in the
  * library (`assets/packs`), places with a backdrop or theme, things with models. Change them here.
  * Kids aged 5-7 get the first four steps; the rest are picked for them.
  */
@@ -156,29 +156,14 @@ export const HEROES: readonly HeroCard[] = [
     picture: 'model:kenney-space/astronaut-a',
     role: 'an astronaut',
   },
-  {
-    id: 'knight',
-    label: 'Knight',
-    picture: 'model:kenney-characters/character-boy',
-    role: 'a brave knight',
-  },
-  {
-    id: 'princess',
-    label: 'Princess',
-    picture: 'model:kenney-characters/character-girl',
-    role: 'a princess',
-  },
+  { id: 'lion', label: 'Lion', picture: 'model:kenney-cube-pets/animal-lion', role: 'a lion' },
+  { id: 'pig', label: 'Pig', picture: 'model:kenney-cube-pets/animal-pig', role: 'a little pig' },
+  { id: 'koala', label: 'Koala', picture: 'model:kenney-cube-pets/animal-koala', role: 'a koala' },
   {
     id: 'alien',
     label: 'Alien blob',
     picture: 'model:kenney-platformer-3d/character-oobi',
     role: 'a purple alien blob',
-  },
-  {
-    id: 'superhero',
-    label: 'Superhero',
-    picture: 'model:kenney-characters/character-cyborg',
-    role: 'a superhero',
   },
   {
     id: 'spaceship',
@@ -281,7 +266,7 @@ export const EXTRAS: readonly ExtraCard[] = [
   { id: 'bombs', label: 'Bombs', picture: 'model:kenney-platformer-3d/bomb', type: 'hazard' },
   {
     id: 'fire',
-    label: 'Fire',
+    label: 'Campfires',
     picture: 'model:kenney-nature/campfire-logs',
     type: 'hazard',
     places: ['forest', 'castle', 'jungle', 'snow'],
@@ -370,7 +355,14 @@ export const MAX_EXTRAS = 3;
 
 /** A kid's answer to a step: cards they tapped (a surprise is a tap too), or their own words. */
 export type GuidedAnswer =
-  { pick: string[]; count?: number; surprise?: boolean } | { text: string };
+  | {
+      pick: string[];
+      count?: number;
+      surprise?: boolean;
+      /** Still picking (friends and dangers take several taps, then "That's it"). */
+      open?: boolean;
+    }
+  | { text: string };
 export type GuidedAnswers = Partial<Record<GuidedStepId, GuidedAnswer>>;
 
 /** A step as the kid sees it now: the question and the cards that fit the answers so far. */
@@ -543,12 +535,117 @@ export function toggle(answers: GuidedAnswers, id: GuidedStepId, cardId: string)
   const now = picked(answers[id]);
   if (id !== 'extras') return { ...answers, [id]: { pick: [cardId] } };
   if (now.includes(cardId))
-    return { ...answers, extras: { pick: now.filter((c) => c !== cardId) } };
+    return { ...answers, extras: { pick: now.filter((c) => c !== cardId), open: true } };
   // "No dangers" stands alone.
-  if (cardId === 'none') return { ...answers, extras: { pick: ['none'] } };
+  if (cardId === 'none') return { ...answers, extras: { pick: ['none'], open: true } };
   const rest = now.filter((c) => c !== 'none');
-  return rest.length >= MAX_EXTRAS ? answers : { ...answers, extras: { pick: [...rest, cardId] } };
+  return rest.length >= MAX_EXTRAS
+    ? answers
+    : { ...answers, extras: { pick: [...rest, cardId], open: true } };
 }
+
+/**
+ * The step the kid answers next, or null when every step is answered. A step counts as answered
+ * with words, or with cards that still fit the answers before it (a changed kind of game can
+ * rule out a picked place) and are finished: friends and dangers closed with "That's it", and a
+ * collect goal with how many.
+ */
+export function nextStep(age: number, answers: GuidedAnswers): GuidedStepId | null {
+  for (const id of stepsFor(age, answers)) {
+    const answer = answers[id];
+    if (!answer) return id;
+    if ('text' in answer) continue;
+    if (answer.open || answer.pick.length === 0) return id;
+    const fitting = new Set(guidedStep(id, age, answers).cards.map((c) => c.id));
+    if (!answer.pick.every((c) => fitting.has(c))) return id;
+    if (id === 'goal' && answer.pick[0]!.startsWith('collect-') && !answer.count) return id;
+  }
+  return null;
+}
+
+/** Which plan fields each step decides. */
+const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = {
+  kind: { core: ['movement', 'controls'], flavor: ['camera'] },
+  hero: { core: ['hero'], flavor: [] },
+  place: { core: [], flavor: ['setting'] },
+  goal: { core: ['win', 'goal'], flavor: ['collectibles'] },
+  extras: { core: ['lose'], flavor: ['hazards', 'enemies', 'powerUps'] },
+  view: { core: [], flavor: ['camera'] },
+};
+
+/**
+ * The plan with the cards' answers in it. Fields of steps answered with cards (or picked for a
+ * young kid) come from the cards, replacing what was there; fields of steps answered in words,
+ * or not answered yet, stay as they are, so what Pixel made of the kid's words is kept.
+ */
+export function withGuided(
+  draft: GameSpecDraft,
+  answers: GuidedAnswers,
+  age: number,
+): GameSpecDraft {
+  const guided = guidedDraft(answers, age).draft;
+  const core: Record<string, unknown> = { ...draft.core };
+  const flavor: Record<string, unknown> = { ...draft.flavor };
+  const fromCore = guided.core as Record<string, unknown>;
+  const fromFlavor = guided.flavor as Record<string, unknown>;
+  const asked = stepsFor(age, answers);
+  const byCards = (id: GuidedStepId) => {
+    const a = answers[id];
+    if (a) return 'pick' in a && a.pick.length > 0;
+    // Friends and dangers a young kid isn't asked about come from the cards' defaults.
+    return id === 'extras' && !asked.includes(id);
+  };
+  const steps = (Object.keys(STEP_FIELDS) as GuidedStepId[]).filter(byCards);
+  // How you lose follows the goal too (surviving needs a danger).
+  if (byCards('goal') && !steps.includes('extras')) steps.push('extras');
+  for (const id of steps) {
+    for (const key of STEP_FIELDS[id].core) {
+      if (fromCore[key] === undefined) delete core[key];
+      else core[key] = fromCore[key];
+    }
+    for (const key of STEP_FIELDS[id].flavor) {
+      if (fromFlavor[key] === undefined) delete flavor[key];
+      else flavor[key] = fromFlavor[key];
+    }
+  }
+  flavor.view ??= guided.flavor.view;
+  flavor.difficulty ??= guided.flavor.difficulty;
+  const title = draft.flavor.title;
+  if (
+    guided.flavor.title &&
+    (!title || (title.source === 'assumed' && MADE_UP_TITLE.test(title.value)))
+  )
+    flavor.title = guided.flavor.title;
+  const notes = [
+    ...draft.notes,
+    ...guided.notes.filter((n) => !draft.notes.some((d) => d.value === n.value)),
+  ];
+  return {
+    ...draft,
+    core,
+    flavor,
+    notes,
+  };
+}
+
+const TITLE_PLACE: Record<string, string> = {
+  forest: 'Forest',
+  jungle: 'Jungle',
+  castle: 'Castle',
+  snow: 'Snow',
+  beach: 'Beach',
+  meadow: 'Meadow',
+  space: 'Space',
+  sky: 'Sky',
+  'space-station': 'Space Station',
+};
+
+function guidedTitle(hero: string, place: string): string {
+  return `${hero}'s ${TITLE_PLACE[place] ?? 'Big'} Adventure`;
+}
+
+/** A title the cards made up (replaced when the hero or place changes). */
+const MADE_UP_TITLE = /^[A-Za-z ]+'s [A-Za-z ]+ Adventure$/;
 
 export interface GuidedResult {
   draft: GameSpecDraft;
@@ -612,8 +709,11 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   const extrasSource = asked.has('extras') && answers.extras ? kid : assumed;
   if (!asked.has('extras')) {
     const fitting = extraCards(answers, age);
+    // A danger that belongs to the place (an animal, else a thing), else spikes.
     const gentle =
-      fitting.find((e) => e.type === 'enemy') ?? fitting.find((e) => e.id === 'spikes')!;
+      fitting.find((e) => e.type === 'enemy') ??
+      fitting.find((e) => e.type === 'hazard' && e.places) ??
+      fitting.find((e) => e.id === 'spikes')!;
     extras = [gentle, ...fitting.filter((e) => e.id === 'hearts')];
   }
   if (text(answers.extras)) {
@@ -676,6 +776,8 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
     draft.core.goal = kid(text(answers.goal)!);
   }
   draft.flavor.difficulty = assumed(little ? 'easy' : 'medium');
+  // A name until the Game Director picks a better one: "Fox's Forest Adventure".
+  if (hero && place) draft.flavor.title = assumed(guidedTitle(hero.label, place.id));
 
   return { draft, needsPixel: [...new Set(needsPixel)] };
 }

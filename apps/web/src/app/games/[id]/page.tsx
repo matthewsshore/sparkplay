@@ -1,4 +1,13 @@
-import { planSummary } from '@sparkplay/pixel';
+import {
+  guidedStep,
+  nextStep,
+  planSummary,
+  stepsFor,
+  type GuidedStepId,
+  type PixelState,
+} from '@sparkplay/pixel';
+import type { GuidedScreen } from '@/components/guided-view';
+import { isGuidedWords } from '@/kid/guided';
 import { thumbInfo } from '@/components/game-thumb';
 import { GameView } from '@/components/game-view';
 import { getDb } from '@/db/client';
@@ -20,6 +29,7 @@ export default async function GamePage({
     say?: string;
     replay?: string;
     outOfLaunches?: string;
+    step?: string;
   }>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -41,6 +51,13 @@ export default async function GamePage({
     .slice(0, 2)
     .join(' and ');
   const replay = Number(query.replay);
+  // The picture cards, until they're answered (or a plan made ready by chatting, with no cards
+  // tapped yet, goes straight to the plan).
+  const answered = Object.keys(design?.state.guided ?? {}).length > 0;
+  const guided =
+    game.status === 'draft' && design && (answered || !design.readiness.ready)
+      ? guidedScreen(design.state, query.step)
+      : undefined;
   return (
     <GameView
       game={game}
@@ -65,10 +82,44 @@ export default async function GamePage({
         }).format(resetsOn()),
       }}
       chat={query.chat === '1'}
+      {...(guided && { guided })}
       outOfLaunches={query.outOfLaunches === '1'}
       {...(query.say && { say: query.say.slice(0, 200) })}
       {...(Number.isFinite(replay) && replay > 0 && { replay })}
       {...(query.error && { error: query.error })}
     />
   );
+}
+
+/** The picture-card step to show: the one asked for (`?step=`, going back), else the next one. */
+function guidedScreen(state: PixelState, asked?: string): GuidedScreen | undefined {
+  const answers = state.guided;
+  if (!answers) return undefined;
+  const steps = stepsFor(state.age, answers);
+  const id = steps.includes(asked as GuidedStepId)
+    ? (asked as GuidedStepId)
+    : nextStep(state.age, answers);
+  if (!id) return undefined;
+  const index = steps.indexOf(id);
+  const answer = answers[id];
+  const picked = answer && 'pick' in answer ? answer.pick : [];
+  const step = guidedStep(id, state.age, answers);
+  const goal = id === 'goal' && picked[0]?.startsWith('collect-') && answer && 'pick' in answer;
+  const thing = goal
+    ? step.cards.find((c) => c.id === picked[0])?.label.replace(/^Collect /, '')
+    : undefined;
+  const [kidSaid, pixelSaid] = state.messages.slice(-2);
+  const reply =
+    kidSaid?.from === 'kid' && isGuidedWords(kidSaid.text) && pixelSaid?.from === 'pixel'
+      ? pixelSaid.text
+      : undefined;
+  return {
+    step,
+    index,
+    total: steps.length,
+    picked,
+    ...(index > 0 && { previous: steps[index - 1] }),
+    ...(thing && !(answer && 'pick' in answer && answer.count) && { askCount: { thing } }),
+    ...(reply && { reply }),
+  };
 }

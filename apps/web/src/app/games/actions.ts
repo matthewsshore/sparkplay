@@ -6,6 +6,7 @@ import { getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { askForMoreLaunches } from '@/kid/allowances';
+import { answerGuided, guidedActionFrom } from '@/kid/guided';
 import { chat, createGame, launchGame, startSneakPeek } from '@/kid/games';
 import { requireGame, requireKid } from '@/kid/server';
 import { getPixelModel } from '@/pixel/model';
@@ -14,10 +15,11 @@ const text = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === 'string' ? value : '';
 };
-const back = (gameId: string, error?: string): never => {
+const back = (gameId: string, error?: string, query: Record<string, string> = {}): never => {
   // Revalidate: the redirect goes to the same page, which the client would otherwise reuse.
   revalidatePath(`/games/${gameId}`);
-  redirect(`/games/${gameId}${error ? `?error=${encodeURIComponent(error)}` : ''}`);
+  const params = new URLSearchParams({ ...query, ...(error && { error }) }).toString();
+  redirect(`/games/${gameId}${params ? `?${params}` : ''}`);
 };
 
 /** Starts a new game; with an `idea` (a starter idea), sends it to Pixel as the first message. */
@@ -27,7 +29,8 @@ export async function createGameAction(form?: FormData) {
   const idea = form ? text(form, 'idea').trim() : '';
   let id = '';
   try {
-    const game = await createGame(db, kid);
+    // Without a starter idea, the kid makes the game with picture cards first.
+    const game = await createGame(db, kid, { guided: !idea });
     id = game.id;
     if (idea) {
       const { prompt, version } = await getActivePixelPrompt(db);
@@ -47,6 +50,21 @@ export async function chatAction(form: FormData) {
   const db = await getDb();
   const { prompt, version } = await getActivePixelPrompt(db);
   const result = await chat(db, kid, game, text(form, 'message'), await getPixelModel(), {
+    prompt,
+    ...(version !== undefined && { promptVersion: version }),
+  });
+  // A kid who opened the chat from the picture cards ("Tell Pixel more") stays in it.
+  back(game.id, result.error, text(form, 'chat') === '1' ? { chat: '1' } : {});
+}
+
+/** One picture-card step: a tap, how many, a surprise, "That's it", or the kid's own words. */
+export async function guidedAction(form: FormData) {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  const action = guidedActionFrom(form);
+  if (!action) return back(game.id, "Let's try that again!");
+  const db = await getDb();
+  const { prompt, version } = await getActivePixelPrompt(db);
+  const result = await answerGuided(db, kid, game, action, await getPixelModel(), {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
