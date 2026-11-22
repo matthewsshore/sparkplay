@@ -1,0 +1,35 @@
+{
+  "agent": "marketing-analyst",
+  "owner": "Matt",
+  "level": "runs on its own",
+  "starts": "now",
+  "tools": [
+    {
+      "name": "Meta ads MCP",
+      "access": "read",
+      "scope": "results for the Sparkplay ad account",
+      "status": "waiting",
+      "waitingFor": "the Meta ads MCP connected to the Sparkplay ad account (read)"
+    },
+    {
+      "name": "Stripe",
+      "access": "read",
+      "scope": "trials, subscriptions and revenue",
+      "status": "waiting",
+      "waitingFor": "Stripe set up, with a read-only key"
+    },
+    {
+      "name": "RevenueCat",
+      "access": "read",
+      "scope": "app trials and subscriptions",
+      "status": "waiting",
+      "waitingFor": "RevenueCat set up, with read access"
+    },
+    {
+      "name": "the brief",
+      "access": "write",
+      "scope": "the weekly marketing numbers in the agent store",
+      "status": "available"
+    }
+  ]
+}

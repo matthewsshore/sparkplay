@@ -1,0 +1,39 @@
+{
+  "agent": "chief-of-staff",
+  "owner": "both",
+  "level": "runs on its own",
+  "starts": "now",
+  "tools": [
+    {
+      "name": "the repo",
+      "access": "read",
+      "scope": "PLANNING.md, TASKS.md, AGENTS.md, benchmark results and git history",
+      "status": "available"
+    },
+    {
+      "name": "agent outputs",
+      "access": "read",
+      "scope": "every agent's outputs in the agent store",
+      "status": "available"
+    },
+    {
+      "name": "approval queue",
+      "access": "write",
+      "scope": "route items to the owner of the area; never approve",
+      "status": "available"
+    },
+    {
+      "name": "the brief",
+      "access": "write",
+      "scope": "the weekly brief in the agent store",
+      "status": "available"
+    },
+    {
+      "name": "email or Slack",
+      "access": "write",
+      "scope": "messages to Matt and Tyler only",
+      "status": "waiting",
+      "waitingFor": "an email or Slack connector for the cofounders"
+    }
+  ]
+}

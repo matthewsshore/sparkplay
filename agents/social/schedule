@@ -1,0 +1,1 @@
+CRON_TZ=UTC 47 15 * * 2,4  # Tuesdays and Thursdays at 15:47 UTC: drafts posts for Matt to review

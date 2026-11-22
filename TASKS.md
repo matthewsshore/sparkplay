@@ -344,8 +344,8 @@ Product and engineering work above comes first. Each agent lives in `agents/<age
 
 ### Now
 
-- [ ] Shared setup (`packages/agents`, `agents/<name>/` with `prompt.md`, `tools.json`, `schedule`): dry-run mode, approval queue and change log; tools marked available or waiting for access.
-- [ ] Chief of staff in dry run from the repo's own data (open decisions, benchmark results and costs, pull requests merged this week): a weekly brief for both cofounders. Folders and prompts for the finance analyst, marketing analyst and social, with tools waiting for access.
+- [x] Shared setup (`packages/agents`, `agents/<name>/` with `prompt.md`, `tools.json`, `schedule`): dry-run mode, approval queue and change log; tools marked available or waiting for access.
+- [x] Chief of staff in dry run from the repo's own data (open decisions, benchmark results and costs, pull requests merged this week): a weekly brief for both cofounders. Folders and prompts for the finance analyst, marketing analyst and social, with tools waiting for access. Done: `pnpm agent list`, `pnpm agent chief-of-staff --dry-run` (the brief in `agents/out/`, a dry-run entry in the change log); a test checks each folder against AGENTS.md. Real runs and the other agents' work wait for the decision below and for access.
 - [ ] Decide where business agents run (proposed: scheduled Claude Code tasks, which use the plan rather than API credit; or Managed Agents or another scheduler) and where they write outputs, the approval queue and the change log. Needs the owners.
 - [ ] Chief of staff: weekly brief to both cofounders (key numbers, decisions needed, approvals waiting); routes approvals; keeps the Decisions log current. Needs email or Slack for the cofounders.
 - [ ] Finance analyst: weekly actuals against the per-family model (revenue, AI cost per launch, hosting, CAC, churn), tax dates, CPA package. Needs read-only books and bank access. Starting point: `benchmark/results/unit-costs-2026-11-05.md`.

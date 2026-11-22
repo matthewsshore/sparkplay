@@ -1,0 +1,1 @@
+CRON_TZ=UTC 41 14 * * 1  # Mondays at 14:41 UTC, after the other agents' Monday runs

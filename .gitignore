@@ -20,3 +20,6 @@ games/generated/
 
 # On-device voice files (pnpm voice:model): model downloaded from Hugging Face, engine from node_modules
 apps/web/public/voice/
+
+# Business agents: outputs, approval queue and change log (pnpm agent; where they live for real is open)
+agents/out/
