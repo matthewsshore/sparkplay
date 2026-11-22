@@ -271,7 +271,10 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
 - **Stage 2, a guided Pixel.** About six steps of picture cards (kind of game, hero, place, goal,
   friends and dangers, look), each with "something else" by voice or text and "Surprise me", fewer
   steps for the youngest. Pixel moves to a smaller, faster model (re-run the child-safety cases);
-  the Director's questions show as cards; a game card before building; a more fun wait.
+  the Director's questions show as cards; a game card before building; a more fun wait. No sneak
+  peek: the first build is the real game, and the kid changes it with edits afterwards. Cards are
+  picked from what the model library, backdrops and themes do well today (one list, easy to
+  change).
 - **Stage 3, looks good for anything.** Quick wins (terrain always gets kit pieces that fit the
   place, scattered and glowing items, side-view framing), a style layer (mood presets that set
   shading, outlines, palette, lighting and music so everything matches), generated characters for
@@ -293,9 +296,9 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
 - Orchestrator: Temporal vs. Inngest
 - Sandbox provider for the coder agent in production (Phase 0 uses Linux network namespaces; see the decisions log)
 - Image and sound generation providers
-- Exact sneak-peek limits and edit allowances per tier
+- Exact edit allowances per tier
 - Final product and agent names
-- Sneak peeks: keep them, or make the guided first build the real game (stage 2)
+- Where business agents run (proposed: scheduled Claude Code tasks, which use the plan rather than API credit); needs Matt and Tyler
 - Godot world player or our engine for worlds (stage 4; after measuring and the art license)
 - Image generation provider for 2D sprites, and Tripo or Ludo for 3D characters (stage 3)
 
@@ -409,5 +412,6 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
 | 2026-11-15 | QA judges the look of launches (0-10) but looks never fail a game: below 7, a working launch gets one attempt to look better, and the build keeps the working version if that attempt breaks anything or looks worse | Quality should rise without kids losing working games or waiting on cosmetic retries that fail; the score is in the same vision call, so it costs nothing extra unless a retry runs (about $0.15-0.25) |
 | 2026-11-21 | QA trusts what it can check in plain code over what a model predicted: a rule check plays the game's own win rule, and when it (or a bot) wins, model-written win scenarios become advice. Model-written scenarios still count for other rules | Matt's first real builds both failed three times on scenarios that guessed wrong (a spawn timing, a free star under the hero) while the game worked; the builder can't change QA's tests, so every wrong guess cost a kid their game. Mutation catch rate unchanged (36 of 36) |
 | 2026-11-22 | The rule check plays a game level by level, each by its own win rule (a scene's `win`, else the game's): meeting one must move to the next level and the last must win | The first Director benchmark gave each level its own win, and QA failed two working games by trying the game's rule on level 1 |
+| 2026-11-22 | No sneak peek: after the guided cards and the Director's design, Build makes the real game; kids change it with edits. The sneak-peeks-per-game allowance goes; launches per month and parent approval stay | Matt: kids can always edit the game once it's done, and one build is simpler and cheaper than a peek plus a launch |
 | 2026-11-22 | Designing is split from talking: Pixel becomes a guided, cheaper interaction with the kid, and a smart Game Director writes a structured game design document the builder follows (or asks Pixel for more). QA tests the design's promises. Build plan in section 10b | The builder was inventing most of each game from a thin plan, and QA guessed about the builder's guesses; that gap caused most failures. A design made once, by a model that can ask the kid, is cheaper than failed attempts |
 | 2026-11-22 | Unlimited imagination comes from generating what the library lacks in one locked house style, rendered with one shading style per mood, and adding it to a shared library; packs and kits are a starter library, not the limit. Metering and subscriptions come last | Matt: kits alone can't let a kid make "virtually anything" as good as Tyler's game; a consistent style is what made his look great |

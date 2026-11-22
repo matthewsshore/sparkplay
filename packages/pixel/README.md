@@ -39,6 +39,29 @@ refusal, flag and removal is in `state.safetyEvents` for review.
 The model is passed in (any client with `generate`, like the coder agent's), so Pixel has no
 model SDK dependency.
 
+## Guided cards
+
+Kids make most of a game by tapping picture cards (`guided.ts`): kind of game, hero, place, goal
+(with how many), friends and dangers, and how it's seen (asked only when more than one camera
+fits). Ages 5-7 answer the first four; the rest are picked for them, gently. Every step also takes
+"something else" in the kid's own words and "Surprise me".
+
+```ts
+import { guidedDraft, guidedStep, stepsFor, surprise, toggle } from '@sparkplay/pixel';
+
+stepsFor(age, answers); // the steps this kid answers
+guidedStep('hero', age, answers); // question, cards that fit the answers so far, how many to pick
+answers = toggle(answers, 'extras', 'bees'); // tap or untap a card
+answers = { ...answers, place: surprise('place', age, answers, Math.random) };
+const { draft, needsPixel } = guidedDraft(answers, age); // the plan, in plain code
+```
+
+Taps fill the plan without a model, so a kid who only taps costs nothing. Words fill plain fields
+(the hero, the place); steps that need a structured value from words (how the hero moves, how you
+win) come back in `needsPixel`, to send through Pixel's turn and its safety checks. The cards come
+from what builds well today (heroes with library models, places with a backdrop or theme); a test
+checks every model card against the library, and another that every all-surprise game is ready.
+
 ## Simulator
 
 `pnpm pixel:sim [--only id,id] [--turns 8]` turns every benchmark idea into a kid persona: a model

@@ -293,12 +293,14 @@ Games should look as good as the kid imagines: "a space station" means walking a
 - [x] Scenarios can finish a level reliably: a `finishLevel` step that plays the current level's win rule in plain code (like the rule check) until the next level starts, so promise tests about later levels never count by guessing. Tell the writer to use it and to teleport only inside the level. Done: `{ "do": "finishLevel" }` (`packages/qa/src/scenarios/run-scenario.ts`); the rule check is now a scenario of `finishLevel` steps, so both share one way of playing a level; `docs/qa/scenarios.md` tells the writer to use it and to teleport only inside the level. puppy-bones' pond promise, rewritten with it, passes.
 - [ ] Re-run `pnpm bench:looks --director` on all 15 (about $20) once there's credit. Target: 90% first-build pass, fewer tries, and looks above 5.8. Then turn the Director on in the web app's real builder.
 
-**Stage 2: a guided Pixel**
+**Stage 2: a guided Pixel** (no sneak peek: the first build is the real game, decided 2026-11-22)
 
-- [ ] Guided flow: about six picture-card steps with "something else" (voice or text) and "Surprise me"; fewer steps for ages 5-7.
-- [ ] Pixel on a smaller, faster model; re-run `pnpm pixel:safety`.
-- [ ] The Director's questions as cards; a game card before building; a more fun wait.
-- [ ] Decide with Matt: keep sneak peeks, or make the first build the real game.
+- [x] Card steps (`packages/pixel/src/guided.ts`, plain code): kind of game, hero, place, goal (with how many), friends and dangers, how you see it; each with "Something else" (voice or text, through Pixel's model and safety checks) and "Surprise me"; ages 5-7 get the first four and the rest picked for them. Cards come from what the model library, backdrops and themes do well today, in one list. Taps fill the plan directly, then the readiness check. Done: 5 kinds, 14 heroes, 9 places, goals with the place's own thing to collect, 13 friends and dangers; every all-surprise game is ready (600 tested); words for the kind or goal come back as `needsPixel` for Pixel's turn.
+- [ ] Kid card screens on the game page: big pictures, Pixel reads each question aloud; free chat stays as "Tell Pixel more". Character pictures rendered from the 3D models by a script.
+- [ ] The Game Director in the app: after the cards it designs the game; its questions show as one round of tap cards; then a game card ("Ruby the fox jumps through the forest...") with "Build my game!". A scripted Director stands in for development and tests.
+- [ ] One build, no sneak peek: Build makes the real game from the design. Drop the sneak-peeks-per-game allowance; launches per month, parent approval and edits stay; old sneak-peek games keep working.
+- [ ] A more fun wait: progress follows the real build steps (designing, building, testing, making it look good); play with the hero card meanwhile.
+- [ ] Needs API credit: one live run from start to finish; Pixel on a smaller, faster model and re-run `pnpm pixel:safety` (~$1); the 15-game Director benchmark (~$20).
 - [ ] Kid test after stage 2.
 
 **Stage 3: looks good for anything**
@@ -342,7 +344,9 @@ Product and engineering work above comes first. Each agent lives in `agents/<age
 
 ### Now
 
-- [ ] Decide where business agents run (scheduled cloud sessions, Managed Agents or another scheduler) and where they write outputs, the approval queue and the change log. Needs the owners.
+- [ ] Shared setup (`packages/agents`, `agents/<name>/` with `prompt.md`, `tools.json`, `schedule`): dry-run mode, approval queue and change log; tools marked available or waiting for access.
+- [ ] Chief of staff in dry run from the repo's own data (open decisions, benchmark results and costs, pull requests merged this week): a weekly brief for both cofounders. Folders and prompts for the finance analyst, marketing analyst and social, with tools waiting for access.
+- [ ] Decide where business agents run (proposed: scheduled Claude Code tasks, which use the plan rather than API credit; or Managed Agents or another scheduler) and where they write outputs, the approval queue and the change log. Needs the owners.
 - [ ] Chief of staff: weekly brief to both cofounders (key numbers, decisions needed, approvals waiting); routes approvals; keeps the Decisions log current. Needs email or Slack for the cofounders.
 - [ ] Finance analyst: weekly actuals against the per-family model (revenue, AI cost per launch, hosting, CAC, churn), tax dates, CPA package. Needs read-only books and bank access. Starting point: `benchmark/results/unit-costs-2026-11-05.md`.
 - [ ] Marketing analyst: CAC and trial-to-paid by ad and channel. Needs Meta ads MCP, Stripe and RevenueCat (read).

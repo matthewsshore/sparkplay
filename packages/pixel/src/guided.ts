@@ -1,0 +1,681 @@
+/**
+ * Guided Pixel: picture-card steps that make a game plan without a model. The kid taps a card on
+ * each step (kind of game, hero, place, goal, friends and dangers, how it's seen), or says
+ * "something else", or asks for a surprise. Taps fill the plan in plain code, so a kid who only
+ * taps costs nothing in model calls; words go to Pixel (its model and safety checks) for the
+ * fields that need understanding.
+ *
+ * The cards are picked from what the platform does well today: heroes with real 3D models in the
+ * library (`assets/packs`), places with a backdrop or theme, things with models. Change them here.
+ * Kids aged 5-7 get the first four steps; the rest are picked for them.
+ */
+import type {
+  ControlScheme,
+  Field,
+  GameCamera,
+  GameSpecDraft,
+  LoseCondition,
+  MovementStyle,
+  WinCondition,
+} from '@sparkplay/spec';
+import { ageBand } from './prompt.js';
+
+export type GuidedStepId = 'kind' | 'hero' | 'place' | 'goal' | 'extras' | 'view';
+
+/** One card a kid can tap. `picture` names what to show: `model:<pack>/<id>`, `place:<id>`, `icon:<id>`. */
+export interface GuidedCard {
+  id: string;
+  label: string;
+  picture: string;
+}
+
+interface KindCard extends GuidedCard {
+  movement: MovementStyle;
+  controls: ControlScheme;
+  /** Cameras that fit this movement; the first is the usual one. */
+  cameras: readonly GameCamera[];
+  /** "jump on platforms" (for the plan's goal sentence). */
+  doing: string;
+}
+
+interface HeroCard extends GuidedCard {
+  /** The hero in plain words, matching the model library ("a little fox"). */
+  role: string;
+  /** Only for these kinds of game (a spaceship flies). */
+  kinds?: readonly string[];
+}
+
+interface PlaceCard extends GuidedCard {
+  /** "a sunny forest" (the plan's setting). */
+  setting: string;
+  /** "in the forest" (for the goal sentence). */
+  in: string;
+  /** Something to collect that fits the place, beside stars, coins and gems. */
+  collect?: string;
+  /** Only for these kinds of game (a space station is walked around). */
+  kinds?: readonly string[];
+}
+
+interface GoalCard extends GuidedCard {
+  win: 'collect' | 'reach-goal' | 'survive';
+  /** What to collect or reach. */
+  target?: string;
+}
+
+interface ExtraCard extends GuidedCard {
+  type: 'hazard' | 'enemy' | 'helper' | 'none';
+  /** How an enemy moves. */
+  behavior?: 'patrol' | 'chase';
+  /** What a helper does. */
+  effect?: 'extra-life' | 'speed' | 'big-jump';
+  /** Only in these places, or for these kinds of game. */
+  places?: readonly string[];
+  kinds?: readonly string[];
+  /** Too scary for the youngest. */
+  olderOnly?: boolean;
+}
+
+const SIDE = ['side'] as const;
+const WALK = ['behind', 'above'] as const;
+
+export const KINDS: readonly KindCard[] = [
+  {
+    id: 'jump',
+    label: 'Jump on platforms',
+    picture: 'icon:jump',
+    movement: 'platformer',
+    controls: 'buttons',
+    cameras: SIDE,
+    doing: 'jump on platforms',
+  },
+  {
+    id: 'run',
+    label: 'Run and dodge',
+    picture: 'icon:run',
+    movement: 'auto-runner',
+    controls: 'tap',
+    cameras: SIDE,
+    doing: 'run and dodge',
+  },
+  {
+    id: 'fly',
+    label: 'Fly through the sky',
+    picture: 'icon:fly',
+    movement: 'flying',
+    controls: 'tap',
+    cameras: SIDE,
+    doing: 'fly around',
+  },
+  {
+    id: 'explore',
+    label: 'Walk around and explore',
+    picture: 'icon:explore',
+    movement: 'top-down',
+    controls: 'drag',
+    cameras: WALK,
+    doing: 'explore',
+  },
+  {
+    id: 'tap',
+    label: 'Tap where to go',
+    picture: 'icon:tap',
+    movement: 'tap-to-move',
+    controls: 'tap',
+    cameras: WALK,
+    doing: 'tap to move around',
+  },
+];
+
+export const HEROES: readonly HeroCard[] = [
+  { id: 'fox', label: 'Fox', picture: 'model:kenney-cube-pets/animal-fox', role: 'a little fox' },
+  { id: 'bunny', label: 'Bunny', picture: 'model:kenney-cube-pets/animal-bunny', role: 'a bunny' },
+  { id: 'cat', label: 'Cat', picture: 'model:kenney-cube-pets/animal-cat', role: 'a cat' },
+  { id: 'puppy', label: 'Puppy', picture: 'model:kenney-cube-pets/animal-dog', role: 'a puppy' },
+  {
+    id: 'penguin',
+    label: 'Penguin',
+    picture: 'model:kenney-cube-pets/animal-penguin',
+    role: 'a penguin',
+  },
+  { id: 'panda', label: 'Panda', picture: 'model:kenney-cube-pets/animal-panda', role: 'a panda' },
+  {
+    id: 'monkey',
+    label: 'Monkey',
+    picture: 'model:kenney-cube-pets/animal-monkey',
+    role: 'a monkey',
+  },
+  {
+    id: 'chick',
+    label: 'Chick',
+    picture: 'model:kenney-cube-pets/animal-chick',
+    role: 'a little chick',
+  },
+  {
+    id: 'astronaut',
+    label: 'Astronaut',
+    picture: 'model:kenney-space/astronaut-a',
+    role: 'an astronaut',
+  },
+  {
+    id: 'knight',
+    label: 'Knight',
+    picture: 'model:kenney-characters/character-boy',
+    role: 'a brave knight',
+  },
+  {
+    id: 'princess',
+    label: 'Princess',
+    picture: 'model:kenney-characters/character-girl',
+    role: 'a princess',
+  },
+  {
+    id: 'alien',
+    label: 'Alien blob',
+    picture: 'model:kenney-platformer-3d/character-oobi',
+    role: 'a purple alien blob',
+  },
+  {
+    id: 'superhero',
+    label: 'Superhero',
+    picture: 'model:kenney-characters/character-cyborg',
+    role: 'a superhero',
+  },
+  {
+    id: 'spaceship',
+    label: 'Spaceship',
+    picture: 'model:kenney-space/craft-speeder-a',
+    role: 'a spaceship',
+    kinds: ['fly'],
+  },
+];
+
+const SIDE_KINDS = ['jump', 'run', 'fly'];
+const WALK_KINDS = ['explore', 'tap'];
+
+export const PLACES: readonly PlaceCard[] = [
+  {
+    id: 'forest',
+    label: 'Forest',
+    picture: 'place:forest',
+    setting: 'a sunny forest',
+    in: 'in the forest',
+    collect: 'mushroom',
+  },
+  {
+    id: 'jungle',
+    label: 'Jungle',
+    picture: 'place:jungle',
+    setting: 'a green jungle',
+    in: 'in the jungle',
+    collect: 'melon',
+  },
+  {
+    id: 'castle',
+    label: 'Castle',
+    picture: 'place:castle',
+    setting: 'a big castle',
+    in: 'in the castle',
+    collect: 'key',
+  },
+  {
+    id: 'snow',
+    label: 'Snowy land',
+    picture: 'place:snow',
+    setting: 'a snowy land',
+    in: 'in the snow',
+  },
+  {
+    id: 'beach',
+    label: 'Beach',
+    picture: 'place:beach',
+    setting: 'a sunny beach',
+    in: 'on the beach',
+    collect: 'treasure chest',
+  },
+  {
+    id: 'meadow',
+    label: 'Meadow',
+    picture: 'place:meadow',
+    setting: 'a flower meadow',
+    in: 'in the meadow',
+    collect: 'carrot',
+  },
+  {
+    id: 'space',
+    label: 'Outer space',
+    picture: 'place:space',
+    setting: 'outer space with planets',
+    in: 'in space',
+    collect: 'crystal',
+  },
+  {
+    id: 'sky',
+    label: 'Up in the clouds',
+    picture: 'place:sky',
+    setting: 'high up in the clouds',
+    in: 'in the clouds',
+    kinds: SIDE_KINDS,
+  },
+  {
+    id: 'space-station',
+    label: 'Space station',
+    picture: 'place:space-station',
+    setting: 'a big space station',
+    in: 'on the space station',
+    collect: 'supply pod',
+    kinds: WALK_KINDS,
+  },
+];
+
+const COLLECT_EVERYWHERE = ['star', 'coin', 'gem'];
+
+export const EXTRAS: readonly ExtraCard[] = [
+  { id: 'none', label: 'No dangers, just fun', picture: 'icon:none', type: 'none' },
+  {
+    id: 'spikes',
+    label: 'Spikes',
+    picture: 'model:kenney-platformer-3d/trap-spikes',
+    type: 'hazard',
+  },
+  { id: 'saws', label: 'Spinning saws', picture: 'model:kenney-platformer-3d/saw', type: 'hazard' },
+  { id: 'bombs', label: 'Bombs', picture: 'model:kenney-platformer-3d/bomb', type: 'hazard' },
+  {
+    id: 'fire',
+    label: 'Fire',
+    picture: 'model:kenney-nature/campfire-logs',
+    type: 'hazard',
+    places: ['forest', 'castle', 'jungle', 'snow'],
+  },
+  {
+    id: 'bees',
+    label: 'Buzzy bees',
+    picture: 'model:kenney-cube-pets/animal-bee',
+    type: 'enemy',
+    behavior: 'patrol',
+    places: ['forest', 'jungle', 'meadow'],
+  },
+  {
+    id: 'crabs',
+    label: 'Crabs',
+    picture: 'model:kenney-cube-pets/animal-crab',
+    type: 'enemy',
+    behavior: 'patrol',
+    places: ['beach'],
+  },
+  {
+    id: 'meteors',
+    label: 'Meteors',
+    picture: 'model:kenney-space/meteor',
+    type: 'hazard',
+    places: ['space', 'space-station', 'sky'],
+  },
+  {
+    id: 'aliens',
+    label: 'Aliens',
+    picture: 'model:kenney-space/alien',
+    type: 'enemy',
+    behavior: 'patrol',
+    places: ['space', 'space-station'],
+  },
+  {
+    id: 'zombies',
+    label: 'Zombies',
+    picture: 'model:kenney-characters/character-zombie-boy',
+    type: 'enemy',
+    behavior: 'chase',
+    places: ['castle', 'forest'],
+    olderOnly: true,
+  },
+  {
+    id: 'hearts',
+    label: 'Hearts for extra lives',
+    picture: 'model:kenney-platformer-3d/heart',
+    type: 'helper',
+    effect: 'extra-life',
+  },
+  { id: 'speed', label: 'Speed boost', picture: 'icon:speed', type: 'helper', effect: 'speed' },
+  {
+    id: 'spring',
+    label: 'Super jump',
+    picture: 'icon:spring',
+    type: 'helper',
+    effect: 'big-jump',
+    kinds: ['jump'],
+  },
+];
+
+/** What a dangerous card is called in the plan (its name in the game). */
+const DANGER_NAME: Record<string, string> = {
+  spikes: 'spikes',
+  saws: 'saw',
+  bombs: 'bomb',
+  fire: 'fire',
+  bees: 'bee',
+  crabs: 'crab',
+  meteors: 'meteor',
+  aliens: 'alien',
+  zombies: 'zombie',
+};
+const HELPER_NAME: Record<string, string> = {
+  hearts: 'heart',
+  speed: 'speed star',
+  spring: 'spring',
+};
+
+/** How many of a thing a kid can choose to collect. */
+export const COUNTS = { little: [5, 10], other: [5, 10, 20] } as const;
+const SURVIVE_SECONDS = 60;
+/** At most this many friends and dangers. */
+export const MAX_EXTRAS = 3;
+
+/** A kid's answer to a step: cards they tapped (a surprise is a tap too), or their own words. */
+export type GuidedAnswer =
+  { pick: string[]; count?: number; surprise?: boolean } | { text: string };
+export type GuidedAnswers = Partial<Record<GuidedStepId, GuidedAnswer>>;
+
+/** A step as the kid sees it now: the question and the cards that fit the answers so far. */
+export interface GuidedStepView {
+  id: GuidedStepId;
+  question: string;
+  cards: GuidedCard[];
+  /** Up to this many cards may be picked (1 = pick one). */
+  pickUpTo: number;
+  /** For a collect goal: how many to choose from. */
+  counts?: readonly number[];
+}
+
+const QUESTION: Record<GuidedStepId, string> = {
+  kind: 'What kind of game do you want to make?',
+  hero: 'Who is the hero?',
+  place: 'Where does it happen?',
+  goal: 'How do you win?',
+  extras: 'Any friends or dangers? Pick up to three!',
+  view: 'How do you want to see your game?',
+};
+
+const picked = (a: GuidedAnswer | undefined) => (a && 'pick' in a ? a.pick : []);
+const first = (a: GuidedAnswer | undefined) => picked(a)[0];
+const fits = (kinds: readonly string[] | undefined, kind: string | undefined) =>
+  !kinds || !kind || kinds.includes(kind);
+const card = <T extends GuidedCard>(list: readonly T[], id: string | undefined) =>
+  list.find((c) => c.id === id);
+const strip = ({ id, label, picture }: GuidedCard): GuidedCard => ({ id, label, picture });
+
+function goalCards(place: string | undefined): GoalCard[] {
+  const extra = card(PLACES, place)?.collect;
+  const things = [...(extra ? [extra] : []), ...COLLECT_EVERYWHERE];
+  return [
+    ...things.map((t) => ({
+      id: `collect-${t.replace(/ /g, '-')}`,
+      label: `Collect ${plural(t)}`,
+      picture: `icon:collect-${t.replace(/ /g, '-')}`,
+      win: 'collect' as const,
+      target: t,
+    })),
+    {
+      id: 'reach-flag',
+      label: 'Get to the flag',
+      picture: 'model:kenney-platformer-3d/flag',
+      win: 'reach-goal',
+      target: 'flag',
+    },
+    {
+      id: 'survive',
+      label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
+      picture: 'icon:survive',
+      win: 'survive',
+    },
+  ];
+}
+
+function plural(name: string): string {
+  if (/s$/.test(name)) return name;
+  if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
+  if (/(x|ch|sh)$/.test(name)) return `${name}es`;
+  return `${name}s`;
+}
+
+function extraCards(answers: GuidedAnswers, age: number): ExtraCard[] {
+  const kind = first(answers.kind);
+  const place = first(answers.place);
+  const little = ageBand(age) === 'little';
+  return EXTRAS.filter(
+    (e) =>
+      fits(e.kinds, kind) &&
+      (!e.places || !place || e.places.includes(place)) &&
+      !(little && e.olderOnly),
+  );
+}
+
+/** The steps this kid answers (5-7: the first four). */
+export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId[] {
+  const kind = card(KINDS, first(answers.kind));
+  const steps: GuidedStepId[] = ['kind', 'hero', 'place', 'goal'];
+  if (ageBand(age) === 'little') return steps;
+  steps.push('extras');
+  // Only ask how it's seen when more than one camera fits (jumping games are seen side-on).
+  if (!kind || kind.cameras.length > 1) steps.push('view');
+  return steps;
+}
+
+/** One step as the kid sees it, with the cards that fit the answers so far. */
+export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers): GuidedStepView {
+  const kind = first(answers.kind);
+  const little = ageBand(age) === 'little';
+  switch (id) {
+    case 'kind':
+      return { id, question: QUESTION.kind, cards: KINDS.map(strip), pickUpTo: 1 };
+    case 'hero':
+      return {
+        id,
+        question: QUESTION.hero,
+        cards: HEROES.filter((h) => fits(h.kinds, kind)).map(strip),
+        pickUpTo: 1,
+      };
+    case 'place':
+      return {
+        id,
+        question: QUESTION.place,
+        cards: PLACES.filter((p) => fits(p.kinds, kind)).map(strip),
+        pickUpTo: 1,
+      };
+    case 'goal':
+      return {
+        id,
+        question: QUESTION.goal,
+        cards: goalCards(first(answers.place)).map(strip),
+        pickUpTo: 1,
+        counts: little ? COUNTS.little : COUNTS.other,
+      };
+    case 'extras':
+      return {
+        id,
+        question: QUESTION.extras,
+        cards: extraCards(answers, age).map(strip),
+        pickUpTo: MAX_EXTRAS,
+      };
+    case 'view': {
+      const cameras = card(KINDS, kind)?.cameras ?? WALK;
+      return {
+        id,
+        question: QUESTION.view,
+        cards: cameras.map((c) => ({ id: c, label: CAMERA_LABEL[c], picture: `icon:camera-${c}` })),
+        pickUpTo: 1,
+      };
+    }
+  }
+}
+
+const CAMERA_LABEL: Record<GameCamera, string> = {
+  behind: 'Behind the hero',
+  side: 'From the side',
+  above: 'From above, like a map',
+};
+
+/**
+ * "Surprise me": a card for the step, picked with `random` (0 to 1). For friends and dangers,
+ * one danger and one helper.
+ */
+export function surprise(
+  id: GuidedStepId,
+  age: number,
+  answers: GuidedAnswers,
+  random: () => number,
+): GuidedAnswer {
+  const view = guidedStep(id, age, answers);
+  const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length) % list.length]!;
+  if (id === 'extras') {
+    const cards = extraCards(answers, age);
+    const danger = pick(cards.filter((c) => c.type === 'hazard' || c.type === 'enemy'));
+    const helper = pick(cards.filter((c) => c.type === 'helper'));
+    return { pick: [danger.id, helper.id], surprise: true };
+  }
+  const chosen = pick(view.cards);
+  return {
+    pick: [chosen.id],
+    surprise: true,
+    ...(id === 'goal' && view.counts && { count: pick(view.counts) }),
+  };
+}
+
+/** The answers with a card tapped, or untapped (friends and dangers allow several). */
+export function toggle(answers: GuidedAnswers, id: GuidedStepId, cardId: string): GuidedAnswers {
+  const now = picked(answers[id]);
+  if (id !== 'extras') return { ...answers, [id]: { pick: [cardId] } };
+  if (now.includes(cardId))
+    return { ...answers, extras: { pick: now.filter((c) => c !== cardId) } };
+  // "No dangers" stands alone.
+  if (cardId === 'none') return { ...answers, extras: { pick: ['none'] } };
+  const rest = now.filter((c) => c !== 'none');
+  return rest.length >= MAX_EXTRAS ? answers : { ...answers, extras: { pick: [...rest, cardId] } };
+}
+
+export interface GuidedResult {
+  draft: GameSpecDraft;
+  /** Steps answered in the kid's own words that Pixel's model must turn into plan fields. */
+  needsPixel: GuidedStepId[];
+}
+
+/**
+ * The game plan from the answers, in plain code. Taps (and surprises the kid asked for) count as
+ * the kid's choices; steps the kid wasn't asked (by age) are filled in as Pixel's assumptions.
+ * Words go where the plan takes plain words (the hero, the place); where it needs a structured
+ * value (how the hero moves, how you win), the step is listed in `needsPixel`.
+ */
+export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
+  const little = ageBand(age) === 'little';
+  const asked = new Set(stepsFor(age, answers));
+  const needsPixel: GuidedStepId[] = [];
+  const kid = <T>(value: T): Field<T> => ({ value, source: 'kid', locked: false });
+  const assumed = <T>(value: T): Field<T> => ({ value, source: 'assumed', locked: false });
+  const text = (a: GuidedAnswer | undefined) =>
+    a && 'text' in a ? a.text.trim().slice(0, 200) : undefined;
+
+  const draft: GameSpecDraft = {
+    specVersion: 1,
+    core: {},
+    flavor: { view: assumed('3d') },
+    notes: [],
+  };
+
+  // Kind of game: movement, controls and the usual camera.
+  const kind = card(KINDS, first(answers.kind));
+  if (kind) {
+    draft.core.movement = kid(kind.movement);
+    draft.core.controls = kid(kind.controls);
+  } else if (text(answers.kind)) needsPixel.push('kind');
+
+  // Hero.
+  const hero = card(HEROES, first(answers.hero));
+  const heroWords = hero?.role ?? text(answers.hero);
+  if (heroWords) draft.core.hero = { role: kid(heroWords) };
+
+  // Place.
+  const place = card(PLACES, first(answers.place));
+  const placeWords = place?.setting ?? text(answers.place);
+  if (placeWords) draft.flavor.setting = kid(placeWords);
+
+  // How it's seen: the kid's pick, or the kind's usual camera.
+  const camera = first(answers.view) as GameCamera | undefined;
+  if (camera && kind?.cameras.includes(camera)) draft.flavor.camera = kid(camera);
+  else if (kind) {
+    // Side-on follows from the kind the kid picked (jumping games are seen side-on); otherwise
+    // the usual camera is Pixel's default.
+    const usual = kind.cameras[0]!;
+    draft.flavor.camera = kind.cameras.length === 1 ? kid(usual) : assumed(usual);
+  }
+
+  // Friends and dangers (assumed for the youngest: one gentle danger and hearts).
+  let extras = picked(answers.extras)
+    .map((id) => card(EXTRAS, id))
+    .filter((e): e is ExtraCard => e !== undefined);
+  const extrasSource = asked.has('extras') && answers.extras ? kid : assumed;
+  if (!asked.has('extras')) {
+    const fitting = extraCards(answers, age);
+    const gentle =
+      fitting.find((e) => e.type === 'enemy') ?? fitting.find((e) => e.id === 'spikes')!;
+    extras = [gentle, ...fitting.filter((e) => e.id === 'hearts')];
+  }
+  if (text(answers.extras)) {
+    draft.notes.push(kid(`Friends and dangers: ${text(answers.extras)!}`));
+    needsPixel.push('extras');
+  }
+
+  // Goal: how you win.
+  const goal = goalCards(place?.id).find((g) => g.id === first(answers.goal));
+  const goalAnswer = answers.goal && 'pick' in answers.goal ? answers.goal : undefined;
+  let win: WinCondition | undefined;
+  if (goal?.win === 'collect') {
+    const counts = little ? COUNTS.little : COUNTS.other;
+    const count =
+      goalAnswer?.count && goalAnswer.count > 0 ? goalAnswer.count : counts[counts.length - 1]!;
+    win = { type: 'collect', target: goal.target!, count };
+    draft.flavor.collectibles = kid([{ name: goal.target! }]);
+  } else if (goal?.win === 'reach-goal') {
+    win = { type: 'reach-goal', target: goal.target! };
+  } else if (goal?.win === 'survive') {
+    win = { type: 'survive', seconds: SURVIVE_SECONDS };
+    // Something has to be dangerous to survive.
+    if (!extras.some((e) => e.type === 'hazard' || e.type === 'enemy'))
+      extras = [...extras.filter((e) => e.type !== 'none'), card(EXTRAS, 'spikes')!];
+  }
+  if (win) draft.core.win = kid(win);
+  else if (text(answers.goal)) needsPixel.push('goal');
+
+  const dangers = extras.filter((e) => e.type === 'hazard' || e.type === 'enemy');
+  const hazards = dangers
+    .filter((e) => e.type === 'hazard')
+    .map((e) => ({ name: DANGER_NAME[e.id]! }));
+  const enemies = dangers
+    .filter((e) => e.type === 'enemy')
+    .map((e) => ({ name: DANGER_NAME[e.id]!, behavior: e.behavior! }));
+  const helpers = extras
+    .filter((e) => e.type === 'helper')
+    .map((e) => ({ name: HELPER_NAME[e.id]!, effect: e.effect! }));
+  if (hazards.length) draft.flavor.hazards = extrasSource(hazards);
+  if (enemies.length) draft.flavor.enemies = extrasSource(enemies);
+  if (helpers.length) draft.flavor.powerUps = extrasSource(helpers);
+  const lose: LoseCondition = dangers.length
+    ? { type: 'lives', lives: little ? 5 : 3, loseLifeOn: dangers.map((e) => DANGER_NAME[e.id]!) }
+    : { type: 'none' };
+  // Lose follows from the dangers: the kid's choice when they picked them (or "no dangers").
+  draft.core.lose = extrasSource(lose);
+
+  // The goal in plain words: "jump on platforms in the forest and collect 10 stars".
+  if (kind && win) {
+    const winWords =
+      win.type === 'collect'
+        ? `collect ${win.count} ${plural(win.target)}`
+        : win.type === 'reach-goal'
+          ? `get to the ${win.target}`
+          : `stay safe for ${SURVIVE_SECONDS} seconds`;
+    draft.core.goal = kid(
+      `${kind.doing} ${place?.in ?? ''} and ${winWords}`.replace(/\s+/g, ' ').trim(),
+    );
+  } else if (text(answers.goal)) {
+    draft.core.goal = kid(text(answers.goal)!);
+  }
+  draft.flavor.difficulty = assumed(little ? 'easy' : 'medium');
+
+  return { draft, needsPixel: [...new Set(needsPixel)] };
+}
