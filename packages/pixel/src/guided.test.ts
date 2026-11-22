@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  EXTRAS,
+  guidedDraft,
+  guidedStep,
+  HEROES,
+  stepsFor,
+  surprise,
+  toggle,
+  type GuidedAnswers,
+} from './guided.js';
+import { checkReadiness } from './readiness.js';
+
+const packs = join(import.meta.dirname, '../../../assets/packs');
+
+/** A small seeded random, so surprise tests are repeatable. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+
+describe('guided cards', () => {
+  it('every model picture is a model in the library', () => {
+    for (const c of [...HEROES, ...EXTRAS].filter((c) => c.picture.startsWith('model:'))) {
+      const [pack, id] = c.picture.slice('model:'.length).split('/') as [string, string];
+      const catalog = JSON.parse(readFileSync(join(packs, pack, 'catalog.json'), 'utf8')) as {
+        models: { id: string }[];
+      };
+      expect(
+        catalog.models.map((m) => m.id),
+        `${c.id}: ${c.picture}`,
+      ).toContain(id);
+    }
+  });
+
+  it('an 8-10 year old taps six cards (five for a side-on game) and gets a plan that is ready', () => {
+    let answers: GuidedAnswers = {
+      kind: { pick: ['jump'] },
+      hero: { pick: ['fox'] },
+      place: { pick: ['forest'] },
+      goal: { pick: ['collect-star'], count: 10 },
+    };
+    answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
+    expect(stepsFor(9, answers)).toEqual(['kind', 'hero', 'place', 'goal', 'extras']);
+    const { draft, needsPixel } = guidedDraft(answers, 9);
+    expect(needsPixel).toEqual([]);
+    expect(checkReadiness(draft)).toMatchObject({ ready: true });
+    expect(draft.core).toMatchObject({
+      hero: { role: { value: 'a little fox', source: 'kid' } },
+      movement: { value: 'platformer', source: 'kid' },
+      win: { value: { type: 'collect', target: 'star', count: 10 } },
+      lose: { value: { type: 'lives', lives: 3, loseLifeOn: ['bee'] }, source: 'kid' },
+      goal: { value: 'jump on platforms in the forest and collect 10 stars' },
+    });
+    expect(draft.flavor).toMatchObject({
+      camera: { value: 'side', source: 'kid' },
+      view: { value: '3d' },
+      setting: { value: 'a sunny forest', source: 'kid' },
+      enemies: { value: [{ name: 'bee', behavior: 'patrol' }] },
+      powerUps: { value: [{ name: 'heart', effect: 'extra-life' }] },
+    });
+  });
+
+  it('5-7 year olds answer four steps; friends and dangers are picked for them, gently', () => {
+    const answers: GuidedAnswers = {
+      kind: { pick: ['run'] },
+      hero: { pick: ['bunny'] },
+      place: { pick: ['meadow'] },
+      goal: { pick: ['collect-carrot'], count: 5 },
+    };
+    expect(stepsFor(6, answers)).toEqual(['kind', 'hero', 'place', 'goal']);
+    expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
+    const { draft } = guidedDraft(answers, 6);
+    expect(checkReadiness(draft).ready).toBe(true);
+    expect(draft.core.lose).toMatchObject({
+      value: { type: 'lives', lives: 5 },
+      source: 'assumed',
+    });
+    expect(draft.flavor.enemies).toMatchObject({ value: [{ name: 'bee' }], source: 'assumed' });
+    expect(guidedStep('extras', 6, answers).cards.map((c) => c.id)).not.toContain('zombies');
+  });
+
+  it('cards fit the answers so far: a space station is walked around, a spaceship flies', () => {
+    const walk = guidedStep('place', 9, { kind: { pick: ['explore'] } }).cards.map((c) => c.id);
+    expect(walk).toContain('space-station');
+    expect(walk).not.toContain('sky');
+    expect(
+      guidedStep('hero', 9, { kind: { pick: ['jump'] } }).cards.map((c) => c.id),
+    ).not.toContain('spaceship');
+    // Walking around asks how it's seen; the place adds its own thing to collect.
+    expect(stepsFor(9, { kind: { pick: ['explore'] } })).toContain('view');
+    expect(guidedStep('view', 9, { kind: { pick: ['explore'] } }).cards.map((c) => c.id)).toEqual([
+      'behind',
+      'above',
+    ]);
+    expect(guidedStep('goal', 9, { place: { pick: ['castle'] } }).cards[0]).toMatchObject({
+      id: 'collect-key',
+      label: 'Collect keys',
+    });
+  });
+
+  it('surviving with no dangers gets something to survive', () => {
+    const { draft } = guidedDraft(
+      {
+        kind: { pick: ['fly'] },
+        hero: { pick: ['chick'] },
+        place: { pick: ['sky'] },
+        goal: { pick: ['survive'] },
+        extras: { pick: ['none'] },
+      },
+      9,
+    );
+    expect(checkReadiness(draft).ready).toBe(true);
+    expect(draft.flavor.hazards?.value).toEqual([{ name: 'spikes' }]);
+  });
+
+  it("the kid's own words fill plain fields; structured ones are left for Pixel", () => {
+    const { draft, needsPixel } = guidedDraft(
+      {
+        kind: { text: 'a game where you bounce on clouds' },
+        hero: { text: 'a sparkly unicorn' },
+        place: { pick: ['sky'] },
+        goal: { pick: ['collect-star'], count: 5 },
+      },
+      9,
+    );
+    expect(draft.core.hero?.role).toMatchObject({ value: 'a sparkly unicorn', source: 'kid' });
+    expect(needsPixel).toEqual(['kind']);
+    expect(checkReadiness(draft).missing.map((m) => m.field)).toEqual(
+      expect.arrayContaining(['core.movement', 'core.controls']),
+    );
+  });
+
+  it('every all-surprise game is ready to build, at every age', () => {
+    for (const age of [6, 9, 12]) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const random = seeded(seed);
+        let answers: GuidedAnswers = {};
+        for (let i = 0; i < 6; i++) {
+          const next = stepsFor(age, answers).find((s) => !answers[s]);
+          if (!next) break;
+          answers = { ...answers, [next]: surprise(next, age, answers, random) };
+        }
+        const { draft } = guidedDraft(answers, age);
+        expect(checkReadiness(draft), JSON.stringify(answers)).toMatchObject({ ready: true });
+      }
+    }
+  });
+
+  it('friends and dangers: up to three, and "no dangers" stands alone', () => {
+    let a: GuidedAnswers = {};
+    for (const id of ['spikes', 'saws', 'bombs', 'hearts']) a = toggle(a, 'extras', id);
+    expect(a.extras).toEqual({ pick: ['spikes', 'saws', 'bombs'] });
+    a = toggle(a, 'extras', 'none');
+    expect(a.extras).toEqual({ pick: ['none'] });
+    a = toggle(a, 'extras', 'spikes');
+    expect(a.extras).toEqual({ pick: ['spikes'] });
+    a = toggle(a, 'extras', 'spikes');
+    expect(a.extras).toEqual({ pick: [] });
+  });
+});

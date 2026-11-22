@@ -63,3 +63,22 @@ export {
   type EditState,
   type EditTurnResult,
 } from './edits.js';
+export {
+  COUNTS,
+  EXTRAS,
+  guidedDraft,
+  guidedStep,
+  HEROES,
+  KINDS,
+  MAX_EXTRAS,
+  PLACES,
+  stepsFor,
+  surprise,
+  toggle,
+  type GuidedAnswer,
+  type GuidedAnswers,
+  type GuidedCard,
+  type GuidedResult,
+  type GuidedStepId,
+  type GuidedStepView,
+} from './guided.js';
