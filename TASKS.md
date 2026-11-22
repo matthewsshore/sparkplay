@@ -279,6 +279,47 @@ Games should look as good as the kid imagines: "a space station" means walking a
 - [x] Framing of side-on levels on a tall screen (2D and 3D): the world camera may look `GROUND_BAND` (220 px) below the scene in platformer and auto-runner games, and both renderers fill that strip with a darker shade of the lowest ground, so the level sits above the on-screen buttons. QA's screen checks use the same camera. The manual asks the coder to use the height for platforms and coins.
 - [ ] Later: free-roaming 3D (third-person camera, 3D movement and physics, touch camera controls, QA bots that navigate in 3D) as its own game type.
 
+### Build plan (agreed with Matt, 2026-11-22; see PLANNING.md section 10b)
+
+**Stage 1: a Game Director, so the first build is good**
+
+- [ ] Game design document format (`packages/spec`): concept; characters and things with roles, behaviors and sizes, named for the model library; level plan (counts, places, safe start, difficulty per level); rules with numbers; custom rules stated plainly; look (view, theme or backdrop, mood, music); promises to test; what's not possible. Validated with zod like the spec.
+- [ ] Game Director agent: reads the plan and conversation, writes the design or one to three questions for the kid (with picture-card choices), at most two rounds; knows the engine's blocks, the model library and what builds well. Tested with a fake model; benchmark drafter path uses it.
+- [ ] The builder follows the design (the design in the builder's request; slot names, placement and counts decided once).
+- [ ] QA tests the design's promises (rule check and bots), replacing model-written scenarios for those promises.
+- [ ] Benchmark against the baseline (12 of 15 built, looks 4.7): target 90% first-build pass and fewer tries.
+
+**Stage 2: a guided Pixel**
+
+- [ ] Guided flow: about six picture-card steps with "something else" (voice or text) and "Surprise me"; fewer steps for ages 5-7.
+- [ ] Pixel on a smaller, faster model; re-run `pnpm pixel:safety`.
+- [ ] The Director's questions as cards; a game card before building; a more fun wait.
+- [ ] Decide with Matt: keep sneak peeks, or make the first build the real game.
+- [ ] Kid test after stage 2.
+
+**Stage 3: looks good for anything**
+
+- [ ] Terrain always gets kit pieces that fit the place; scattered, glowing collectibles; side-view camera framing.
+- [ ] Style layer: mood presets (cozy, spooky, bright, pixel art) for shading, outlines, palette, lighting and music.
+- [ ] Generated characters: Tripo or Ludo test on the benchmark's missing characters (animals, rigging, code animation fallback); then generate what's missing in one house style with safety and lookalike checks and a shared library.
+- [ ] 2D path with generated sprites (image model; provider needs Matt's approval).
+- [ ] Kid test after stage 3; target looks 7/10 or more.
+
+**Stage 4: worlds like Tyler's Hometown Pals**
+
+- [ ] Measure Tyler's Godot web build (download, phone load time, frame rate) and check the ithappy license for kid-made games.
+- [ ] World description format (lands, homes, pets, collectibles, activities); prototype a world player that loads one; choose Godot or our engine.
+- [ ] By-hand builder mode (place and decorate); the Director designs worlds.
+
+**Stage 5: changes and sharing**
+
+- [ ] Changes after launch through the Director (update the design, then patch).
+- [ ] Sharing with friends and family: parent approval and safety review.
+
+**Stage 6: subscription and metering (last)**
+
+- [ ] Dollar budget per family with rolling windows, parent top-ups, admin cost alerts, kill switch; a cost cap per build before then.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

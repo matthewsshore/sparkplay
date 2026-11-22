@@ -253,6 +253,41 @@ below; nothing in this summary comes from a real model call yet.
 6. Add human review of a sample of passing games to calibrate the vision judge and the fairness
    thresholds.
 
+## 10b. Build plan (agreed with Matt, 2026-11-22)
+
+Where we are: builds pass about 80% (QA's false failures fixed 2026-11-21), games look about 5/10
+(`benchmark/LOOKS.md`), a build takes 4-14 minutes and about $1, and Pixel is one smart model that
+both talks with the kid and designs the game. The order below: make the first build reliable, then
+guided, then good-looking for any idea, then grow into worlds like Tyler's Hometown Pals. Each stage
+is measured with the benchmarks before the next, and kids test after stages 2 and 3.
+
+- **Stage 1, a Game Director (first build is good).** Split designing from talking. A smart model,
+  the Game Director, reads what Pixel collected and either writes a structured game design document
+  (concept; characters and things named to match the model library; level plan with counts, places,
+  a safe start and difficulty; rules with numbers; custom rules stated plainly; look; promises to
+  test; what's not possible) or sends Pixel one to three questions for the kid, at most two rounds.
+  The builder follows the design instead of inventing it, and QA tests the design's promises with
+  the rule check and bots instead of model-written scenarios. Target: first builds pass 90% or more.
+- **Stage 2, a guided Pixel.** About six steps of picture cards (kind of game, hero, place, goal,
+  friends and dangers, look), each with "something else" by voice or text and "Surprise me", fewer
+  steps for the youngest. Pixel moves to a smaller, faster model (re-run the child-safety cases);
+  the Director's questions show as cards; a game card before building; a more fun wait.
+- **Stage 3, looks good for anything.** Quick wins (terrain always gets kit pieces that fit the
+  place, scattered and glowing items, side-view framing), a style layer (mood presets that set
+  shading, outlines, palette, lighting and music so everything matches), generated characters for
+  anything missing (Tripo or Ludo, one locked house style, safety and lookalike checks, a shared
+  library so the second dragon is instant), and a 2D path with generated sprites. Target: looks 7/10
+  or more on average.
+- **Stage 4, worlds like Tyler's.** Measure his Godot web build, check the ithappy art license for
+  kid-made games, write a world description format (lands, homes, pets, collectibles, activities),
+  prototype a world player that loads one, then choose Godot or our engine. A by-hand builder mode
+  (place and decorate, as in his decorate mode). The Director designs worlds too.
+- **Stage 5, changes and sharing.** Changes after launch go through the Director (update the design,
+  the builder patches); sharing with friends and family with parent approval and safety review.
+- **Stage 6, subscription and metering (last).** A dollar budget per family, rolling windows like
+  Claude Code's limits, parent top-ups, admin cost alerts and a kill switch. Until then, a cost cap
+  per build and today's allowances.
+
 ## 11. Open decisions
 
 - Orchestrator: Temporal vs. Inngest
@@ -260,6 +295,9 @@ below; nothing in this summary comes from a real model call yet.
 - Image and sound generation providers
 - Exact sneak-peek limits and edit allowances per tier
 - Final product and agent names
+- Sneak peeks: keep them, or make the guided first build the real game (stage 2)
+- Godot world player or our engine for worlds (stage 4; after measuring and the art license)
+- Image generation provider for 2D sprites, and Tripo or Ludo for 3D characters (stage 3)
 
 ## 12. Decisions log
 
@@ -370,3 +408,5 @@ below; nothing in this summary comes from a real model call yet.
 | 2026-11-15 | Where the game happens is a required question, answered by the kid (a place Pixel only assumed doesn't make the plan ready); Pixel offers the places with a full 3D world first for walk-around games | The place decides which world gets built, so it should be the kid's choice, and steering toward our best places is how most games end up looking great |
 | 2026-11-15 | QA judges the look of launches (0-10) but looks never fail a game: below 7, a working launch gets one attempt to look better, and the build keeps the working version if that attempt breaks anything or looks worse | Quality should rise without kids losing working games or waiting on cosmetic retries that fail; the score is in the same vision call, so it costs nothing extra unless a retry runs (about $0.15-0.25) |
 | 2026-11-21 | QA trusts what it can check in plain code over what a model predicted: a rule check plays the game's own win rule, and when it (or a bot) wins, model-written win scenarios become advice. Model-written scenarios still count for other rules | Matt's first real builds both failed three times on scenarios that guessed wrong (a spawn timing, a free star under the hero) while the game worked; the builder can't change QA's tests, so every wrong guess cost a kid their game. Mutation catch rate unchanged (36 of 36) |
+| 2026-11-22 | Designing is split from talking: Pixel becomes a guided, cheaper interaction with the kid, and a smart Game Director writes a structured game design document the builder follows (or asks Pixel for more). QA tests the design's promises. Build plan in section 10b | The builder was inventing most of each game from a thin plan, and QA guessed about the builder's guesses; that gap caused most failures. A design made once, by a model that can ask the kid, is cheaper than failed attempts |
+| 2026-11-22 | Unlimited imagination comes from generating what the library lacks in one locked house style, rendered with one shading style per mood, and adding it to a shared library; packs and kits are a starter library, not the limit. Metering and subscriptions come last | Matt: kits alone can't let a kid make "virtually anything" as good as Tyler's game; a consistent style is what made his look great |
