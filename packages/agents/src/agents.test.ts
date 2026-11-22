@@ -77,7 +77,7 @@ describe('the agent store', () => {
       summary: 'Post: kids made 100 games this week',
     });
     expect(store.approvals('pending')).toEqual([a]);
-    store.decide(a.id, 'approved');
+    expect(store.decide(a.id, 'approved', 'matt@example.test').decidedBy).toBe('matt@example.test');
     expect(store.approvals('pending')).toEqual([]);
     expect(() => store.decide(a.id, 'declined')).toThrow(/already approved/);
     store.logChange({

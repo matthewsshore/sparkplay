@@ -31,7 +31,7 @@ Every agent has exactly one level. Never raise an agent's level without the owne
 
 1. **Least access.** Read-only by default. Write access is granted per tool, per agent, and listed in that agent's entry below.
 2. **No money movement.** No agent can transfer funds, change payment methods, or sign contracts. Ad spend is controlled by hard caps set in Meta Ads Manager, not by agent instructions.
-3. **Approval queue.** Anything at "Owner approves" or "Human decides" goes into the approval queue. The chief of staff routes it to the right owner. Agents never act on an item until it is marked approved.
+3. **Approval queue.** Anything at "Owner approves" or "Human decides" goes into the approval queue. The chief of staff routes it to the right owner. Agents never act on an item until it is marked approved. The owners decide on the admin page `/admin/agents` (internal; it records who decided).
 4. **Change log.** Every external action (post, email, campaign change, refund, content removal) is written to the change log with the agent, time, what changed and who approved it.
 5. **Children.** No business agent ever communicates with a child. Customer-facing agents talk to parents only.
 6. **Child data.** Business agents never see kids' voice recordings, game content or profiles, except trust and safety on flagged items. Analytics use aggregated, de-identified data only.
