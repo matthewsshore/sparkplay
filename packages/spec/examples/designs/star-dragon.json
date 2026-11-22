@@ -1,0 +1,112 @@
+{
+  "designVersion": 1,
+  "concept": "A little purple dragon flies around a starry forest collecting 20 glowing stars while dodging grumpy storm clouds. Every 5 stars its fire gets stronger and pops the birds.",
+  "look": {
+    "view": "3d",
+    "camera": "behind",
+    "mood": "bright",
+    "backdrop": "forest",
+    "ground": "forest-grass"
+  },
+  "hero": {
+    "id": "dragon",
+    "description": "A small purple dragon with tiny wings that shoots fireballs at the nearest bird",
+    "movement": "top-down",
+    "controls": "buttons",
+    "speed": "normal"
+  },
+  "things": [
+    {
+      "id": "star",
+      "role": "collectible",
+      "description": "A glowing gold star",
+      "behavior": "still",
+      "points": 1,
+      "size": "small"
+    },
+    {
+      "id": "storm-cloud",
+      "role": "hazard",
+      "description": "A grumpy grey storm cloud that drifts slowly",
+      "behavior": "patrol",
+      "size": "medium"
+    },
+    {
+      "id": "bird",
+      "role": "enemy",
+      "description": "A cheeky bird that chases the dragon; one fireball pops it",
+      "behavior": "chase",
+      "size": "small"
+    },
+    {
+      "id": "tree",
+      "role": "scenery",
+      "description": "A round leafy tree near the edges",
+      "behavior": "still",
+      "size": "large"
+    }
+  ],
+  "rules": {
+    "win": {
+      "type": "collect",
+      "target": "star",
+      "count": 20
+    },
+    "lose": {
+      "type": "lives",
+      "lives": 3,
+      "loseLifeOn": ["storm-cloud", "bird"]
+    },
+    "spawning": [
+      {
+        "thing": "star",
+        "everySeconds": 1.5,
+        "max": 8
+      },
+      {
+        "thing": "bird",
+        "everySeconds": 6,
+        "max": 3
+      }
+    ]
+  },
+  "levels": [
+    {
+      "name": "Starry forest",
+      "layout": "The dragon starts at the bottom middle with a clear circle around it. Eight stars in a winding trail up the forest, two storm clouds drifting across the middle, trees near the edges. Birds appear from the top.",
+      "counts": {
+        "star": 8,
+        "storm-cloud": 2,
+        "tree": 6
+      },
+      "difficulty": "easy"
+    }
+  ],
+  "customRules": [
+    "Every 5 stars collected (up to 15), the dragon's fire gets stronger: one extra fireball at the nearest bird every half second, two at 15 stars."
+  ],
+  "promises": [
+    {
+      "kind": "win",
+      "text": "Collecting 20 star wins the game."
+    },
+    {
+      "kind": "lose",
+      "text": "Touching storm-cloud or bird costs a life; losing 3 lives ends the game."
+    },
+    {
+      "kind": "rule",
+      "text": "A fireball that hits a bird removes it."
+    },
+    {
+      "kind": "layout",
+      "text": "Nothing to collect or dodge starts within 120 pixels of the dragon."
+    }
+  ],
+  "notPossible": [
+    {
+      "idea": "A dragon that breathes rainbow fire",
+      "instead": "The fire is orange fireballs; rainbow colors are not possible yet."
+    }
+  ]
+}

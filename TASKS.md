@@ -283,8 +283,8 @@ Games should look as good as the kid imagines: "a space station" means walking a
 
 **Stage 1: a Game Director, so the first build is good**
 
-- [ ] Game design document format (`packages/spec`): concept; characters and things with roles, behaviors and sizes, named for the model library; level plan (counts, places, safe start, difficulty per level); rules with numbers; custom rules stated plainly; look (view, theme or backdrop, mood, music); promises to test; what's not possible. Validated with zod like the spec.
-- [ ] Game Director agent: reads the plan and conversation, writes the design or one to three questions for the kid (with picture-card choices), at most two rounds; knows the engine's blocks, the model library and what builds well. Tested with a fake model; benchmark drafter path uses it.
+- [x] Game design document format (`packages/spec/src/game-design.ts`, example `packages/spec/examples/designs/star-dragon.json`): concept; look (view, camera, mood, theme or backdrop, ground); hero; things with roles, behaviors and sizes, named for the model library; rules with numbers and spawning; levels with layout, counts, difficulty and their own win; up to 3 custom rules; up to 6 checkable promises; what's not possible. Validated with zod plus a check that it agrees with itself (every id it uses is defined).
+- [x] Game Director agent (`packages/coder-agent/src/director.ts`): reads the plan, the kid's messages, earlier answers and age; writes the design or one to three questions for the kid with tap choices (must design on the last round); knows the engine's blocks and built-ins, the model library, themes and backdrops. Live on three benchmark ideas: a design in one call each, $0.06-0.10, 0-2 custom rules, per-level wins. Not wired into the app or the build yet.
 - [ ] The builder follows the design (the design in the builder's request; slot names, placement and counts decided once).
 - [ ] QA tests the design's promises (rule check and bots), replacing model-written scenarios for those promises.
 - [ ] Benchmark against the baseline (12 of 15 built, looks 4.7): target 90% first-build pass and fewer tries.

@@ -74,6 +74,16 @@ export {
 } from './classifier.js';
 export { draftSpec, DRAFTER_ROLE, type DraftResult } from './drafter.js';
 export {
+  directGame,
+  directorSystem,
+  DIRECTOR_ROLE,
+  engineSummary,
+  type DirectorAnswer,
+  type DirectorQuestion,
+  type DirectorResult,
+  type DirectOptions,
+} from './director.js';
+export {
   loadIdeas,
   resultsMarkdown,
   runBenchmark,
