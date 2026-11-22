@@ -1,10 +1,12 @@
 /**
  * The game screen before launch, as the screens in docs/design:
  *
+ * - picture cards: Pixel's guided steps (`guided-view.tsx`);
  * - planning (2): chat with Pixel, the game plan card, tap-to-answer choices;
- * - ready (3): "I have enough to build a sneak peek" with the plan;
+ * - ready (3): the plan, and "Looks good!" (the Game Director reads it);
+ * - the Director's questions as tap cards, then the game card with "Build my game!";
  * - building (4): the checklist;
- * - sneak peek (5): play it, then launch, change something or play again;
+ * - sneak peek (5): only older games have one; play it, then launch;
  * - out of launches (9): ask a grown-up.
  */
 import Link from 'next/link';
@@ -12,6 +14,7 @@ import type { PlanSummary } from '@sparkplay/pixel';
 import {
   askForLaunchesAction,
   chatAction,
+  directorAction,
   launchAction,
   sneakPeekAction,
 } from '@/app/games/actions';
@@ -23,6 +26,7 @@ import { GameThumb, type ThumbInfo } from './game-thumb';
 import { GuidedView, type GuidedScreen } from './guided-view';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
+import { PendingButton } from './pending-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
@@ -54,6 +58,8 @@ export interface GameViewProps {
   };
   /** The picture-card step to answer, for a game made with the guided steps. */
   guided?: GuidedScreen;
+  /** The Game Director, once it has read the ready plan: its question, or its idea. */
+  director?: { question?: { question: string; choices: string[] }; concept?: string };
   /** Show the chat even when the plan is ready or a sneak peek exists (`?chat=1`). */
   chat?: boolean;
   /** The kid just tried to launch with none left (`?outOfLaunches=1`). */
@@ -69,13 +75,16 @@ export function GameView(props: GameViewProps) {
   const { game, activeBuild, sneakPeekKey } = props;
   if (game.status === 'launched') return <Launched {...props} />;
   if (activeBuild) return <Building {...props} build={activeBuild} />;
-  if (props.outOfLaunches && game.status === 'sneak-peek') return <OutOfLaunches {...props} />;
+  if (props.outOfLaunches && game.status !== 'archived') return <OutOfLaunches {...props} />;
   if (game.status === 'sneak-peek' && sneakPeekKey && !props.chat)
     return <SneakPeek {...props} peekKey={sneakPeekKey} />;
   if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
     return <GuidedView gameId={game.id} screen={props.guided} error={props.error} />;
-  if (game.status === 'draft' && props.ready && !props.chat && !props.failedBuild)
-    return <Ready {...props} />;
+  const planned = game.status === 'draft' && props.ready && !props.chat;
+  if (planned && props.director?.question && !props.failedBuild)
+    return <DirectorAsks {...props} question={props.director.question} />;
+  if (planned && props.director && !props.director.question) return <GameCard {...props} />;
+  if (planned && !props.failedBuild) return <Ready {...props} />;
   return <Planning {...props} />;
 }
 
@@ -150,7 +159,13 @@ function Planning(props: GameViewProps) {
                   {props.failedBuild.kind === 'launch' ? 'game' : 'sneak peek'}. Try again, or tell
                   Pixel to change something.
                 </p>
-                {/* A failed sneak peek can be built again from the same plan. */}
+                {/* A failed game can be built again from the same plan and design. */}
+                {props.failedBuild.kind === 'launch' && props.ready && game.status === 'draft' && (
+                  <form action={launchAction} className="lg:max-w-xs">
+                    <input type="hidden" name="gameId" value={game.id} />
+                    <KidButton type="submit" icon="sparkle" label="Try again" wide />
+                  </form>
+                )}
                 {props.failedBuild.kind === 'sneak-peek' &&
                   props.ready &&
                   game.status === 'draft' &&
@@ -254,13 +269,13 @@ function Ready(props: GameViewProps) {
         <div className="flex items-end gap-2">
           <PixelAvatar />
           <p className="rounded-[14px] rounded-bl-[4px] bg-surface-raised px-3.5 py-2.5 text-[15px]">
-            I have enough to build a sneak peek. Here&apos;s the plan:
+            Here&apos;s your plan! Does it look good?
             <AutoSpeak
-              text={`I have enough to build a sneak peek. Here's the plan for ${game.title}. ${plan.kidIdeas.join('. ')}.`}
+              text={`Here's your plan for ${game.title}. ${plan.kidIdeas.join('. ')}. Does it look good?`}
             />
             <span className="block">
               <ReadAloud
-                text={`I have enough to build a sneak peek. Here's the plan for ${game.title}. ${plan.kidIdeas.join('. ')}.`}
+                text={`Here's your plan for ${game.title}. ${plan.kidIdeas.join('. ')}. Does it look good?`}
               />
             </span>
           </p>
@@ -314,9 +329,9 @@ function Ready(props: GameViewProps) {
         </section>
         <div className="mt-auto flex flex-col gap-2.5 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-5">
           <p className="hidden font-display text-xl font-bold lg:block">Ready to build?</p>
-          <form action={sneakPeekAction}>
+          <form action={directorAction}>
             <input type="hidden" name="gameId" value={game.id} />
-            <KidButton type="submit" icon="sparkle" label="Build sneak peek" size="large" wide />
+            <PendingButton icon="sparkle" label="Looks good!" pendingLabel="Pixel is checking…" />
           </form>
           <KidButton
             href={`/games/${game.id}?chat=1`}
@@ -324,9 +339,132 @@ function Ready(props: GameViewProps) {
             variant="outline"
             wide
           />
+          <FinePrint>Pixel&apos;s friend the game director checks your plan next.</FinePrint>
+        </div>
+      </div>
+    </KidShell>
+  );
+}
+
+/** The Game Director's question for the kid, with tap choices or their own words. */
+function DirectorAsks(
+  props: GameViewProps & { question: { question: string; choices: string[] } },
+) {
+  const { game, question } = props;
+  return (
+    <KidShell width="narrow">
+      <div
+        className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-5 lg:px-0 lg:pt-8"
+        data-testid="director-asks"
+      >
+        <Link
+          href={`/games/${game.id}?chat=1`}
+          aria-label="Back to the plan"
+          className="flex size-11 items-center justify-center rounded-xl hover:bg-surface"
+        >
+          <Icon name="back" className="size-6" />
+        </Link>
+        <div className="flex items-end gap-2">
+          <PixelAvatar />
+          <p className="rounded-[14px] rounded-bl-[4px] bg-surface-raised px-4 py-3 text-[17px] font-semibold">
+            <span className="block text-[15px] font-normal text-ink-muted">
+              One more thing before we build!
+            </span>
+            {question.question}
+            <AutoSpeak text={`One more thing before we build! ${question.question}`} />
+            <span className="block">
+              <ReadAloud text={question.question} />
+            </span>
+          </p>
+        </div>
+        <ErrorNote error={props.error} />
+        <div className="flex flex-col gap-2.5">
+          {question.choices.map((choice) => (
+            <form key={choice} action={directorAction}>
+              <input type="hidden" name="gameId" value={game.id} />
+              <input type="hidden" name="answer" value={choice} />
+              <PendingButton variant="choice" label={choice} pendingLabel="Pixel is thinking…" />
+            </form>
+          ))}
+        </div>
+        <form action={directorAction} className="flex items-center gap-2.5">
+          <input type="hidden" name="gameId" value={game.id} />
+          <VoiceButton inputId="director-answer" gameId={game.id} />
+          <label htmlFor="director-answer" className="sr-only">
+            Something else
+          </label>
+          <input
+            id="director-answer"
+            name="answer"
+            required
+            maxLength={120}
+            autoComplete="off"
+            placeholder="Or say something else…"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
+          />
+          <button
+            type="submit"
+            aria-label="Send"
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sky text-on-sky"
+          >
+            <Icon name="send" className="size-6" />
+          </button>
+        </form>
+      </div>
+    </KidShell>
+  );
+}
+
+/** The game card: what the game will be, and "Build my game!". */
+function GameCard(props: GameViewProps) {
+  const { game, allowance } = props;
+  const idea = props.director?.concept ?? props.plan.kidIdeas.join('. ');
+  return (
+    <KidShell width="narrow">
+      <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-5 lg:px-0 lg:pt-8">
+        <Link
+          href="/games"
+          aria-label="Back to games"
+          className="flex size-11 items-center justify-center rounded-xl hover:bg-surface"
+        >
+          <Icon name="back" className="size-6" />
+        </Link>
+        <section
+          className="overflow-hidden rounded-card border-2 border-sky bg-surface"
+          data-testid="game-card"
+        >
+          <GameThumb info={props.thumb} className="h-[140px] rounded-none lg:h-[220px]" />
+          <div className="flex flex-col gap-2 p-4">
+            <h1 className="font-display text-[26px] font-bold lg:text-[32px]">{game.title}</h1>
+            <p className="text-[17px] leading-relaxed">{idea}</p>
+            <AutoSpeak text={`Here's your game! ${game.title}. ${idea}`} />
+            <ReadAloud text={`${game.title}. ${idea}`} />
+          </div>
+        </section>
+        <ErrorNote error={props.error} />
+        <div className="mt-auto flex flex-col gap-2.5">
+          {props.launchWaiting ? (
+            <p
+              className="rounded-xl bg-surface-raised px-4 py-3 text-center font-semibold"
+              data-testid="launch-waiting"
+            >
+              Waiting for a grown-up to say OK!
+            </p>
+          ) : (
+            <form action={launchAction}>
+              <input type="hidden" name="gameId" value={game.id} />
+              <KidButton type="submit" icon="launch" label="Build my game!" size="large" wide />
+            </form>
+          )}
+          <KidButton
+            href={`/games/${game.id}?chat=1`}
+            label="Change something first"
+            variant="outline"
+            wide
+          />
           <FinePrint>
-            {props.allowance.sneakPeeksLeft} sneak{' '}
-            {props.allowance.sneakPeeksLeft === 1 ? 'peek' : 'peeks'} left for this game
+            Uses 1 of your {allowance.launchesLeft} launches left. You can change it after it&apos;s
+            built.
           </FinePrint>
         </div>
       </div>
@@ -481,7 +619,12 @@ function OutOfLaunches(props: GameViewProps) {
               <KidButton type="submit" label="Ask a grown-up" size="large" wide />
             </form>
           )}
-          <KidButton href={`/games/${game.id}`} label="Play my sneak peek" variant="outline" wide />
+          <KidButton
+            href={`/games/${game.id}`}
+            label={game.status === 'sneak-peek' ? 'Play my sneak peek' : 'Back to my game'}
+            variant="outline"
+            wide
+          />
           <FinePrint>Your grown-up gets a request in Sparkplay. Nothing is bought here.</FinePrint>
         </div>
       </div>

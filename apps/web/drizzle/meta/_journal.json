@@ -57,6 +57,13 @@
       "when": 1794675441506,
       "tag": "0007_activity_events",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795384936630,
+      "tag": "0008_condemned_invaders",
+      "breakpoints": true
     }
   ]
 }

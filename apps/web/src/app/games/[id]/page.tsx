@@ -7,6 +7,7 @@ import {
   type PixelState,
 } from '@sparkplay/pixel';
 import type { GuidedScreen } from '@/components/guided-view';
+import { directorFor } from '@/kid/director';
 import { isGuidedWords } from '@/kid/guided';
 import { thumbInfo } from '@/components/game-thumb';
 import { GameView } from '@/components/game-view';
@@ -51,6 +52,8 @@ export default async function GamePage({
     .slice(0, 2)
     .join(' and ');
   const replay = Number(query.replay);
+  const director = design ? directorFor(design.state, design.spec) : undefined;
+  const question = director?.questions?.[0];
   // The picture cards, until they're answered (or a plan made ready by chatting, with no cards
   // tapped yet, goes straight to the plan).
   const answered = Object.keys(design?.state.guided ?? {}).length > 0;
@@ -83,6 +86,12 @@ export default async function GamePage({
       }}
       chat={query.chat === '1'}
       {...(guided && { guided })}
+      {...(director && {
+        director: {
+          ...(question && { question: { question: question.question, choices: question.choices } }),
+          ...(director.design && { concept: director.design.concept }),
+        },
+      })}
       outOfLaunches={query.outOfLaunches === '1'}
       {...(query.say && { say: query.say.slice(0, 200) })}
       {...(Number.isFinite(replay) && replay > 0 && { replay })}

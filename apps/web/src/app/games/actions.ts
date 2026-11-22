@@ -6,6 +6,7 @@ import { getActivePixelPrompt } from '@/admin/prompts';
 import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { askForMoreLaunches } from '@/kid/allowances';
+import { getDirector, runDirector } from '@/kid/director';
 import { answerGuided, guidedActionFrom } from '@/kid/guided';
 import { chat, createGame, launchGame, startSneakPeek } from '@/kid/games';
 import { requireGame, requireKid } from '@/kid/server';
@@ -68,6 +69,23 @@ export async function guidedAction(form: FormData) {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
+  back(game.id, result.error);
+}
+
+/**
+ * "Looks good!": the Game Director reads the ready plan (first round), or gets the kid's answer
+ * to its question (`answer`). Then the page shows its next question or the game card.
+ */
+export async function directorAction(form: FormData) {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  const answer = text(form, 'answer');
+  const result = await runDirector(
+    await getDb(),
+    kid,
+    game,
+    await getDirector(),
+    answer || undefined,
+  );
   back(game.id, result.error);
 }
 

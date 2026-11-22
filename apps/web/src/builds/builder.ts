@@ -6,7 +6,7 @@
  *
  * The job runner (`runner.ts`) stores what a builder produces as a version of the game.
  */
-import type { GameManifest, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 
 export type BuildKind = 'sneak-peek' | 'launch' | 'edit';
 
@@ -28,6 +28,8 @@ export interface BuildProgress {
 export interface BuildJob {
   kind: BuildKind;
   spec: GameSpec;
+  /** The Game Director's design to follow (sneak peeks and launches). */
+  design?: GameDesign;
   /** Edit: the kid's request (personal information already removed). */
   request?: string;
   /** Edit: the current version. Launch: the approved sneak peek, if there was one. */

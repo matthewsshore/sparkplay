@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import type { GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
 import type { Builder, BuildKind, BuildProgress, GameSource } from './builder';
@@ -142,6 +142,7 @@ export class BuildRunner {
       const output = await builder.build({
         kind: build.kind,
         spec: build.spec,
+        ...(build.design && { design: build.design }),
         ...(build.request !== null && { request: build.request }),
         ...(base && { base }),
         workDir,
@@ -236,7 +237,14 @@ export type RequestBuildResult =
 export async function requestBuild(
   db: Db,
   runner: BuildRunner,
-  input: { gameId: string; kind: BuildKind; spec: GameSpec; request?: string },
+  input: {
+    gameId: string;
+    kind: BuildKind;
+    spec: GameSpec;
+    /** The Game Director's design for the builder to follow. */
+    design?: GameDesign;
+    request?: string;
+  },
 ): Promise<RequestBuildResult> {
   const [game] = await db.select().from(games).where(eq(games.id, input.gameId));
   if (!game) return { error: 'That game was not found.' };
@@ -259,6 +267,7 @@ export async function requestBuild(
         gameId: game.id,
         kind: input.kind,
         spec: input.spec,
+        ...(input.design && { design: input.design }),
         ...(input.request !== undefined && { request: input.request }),
       })
       .returning();

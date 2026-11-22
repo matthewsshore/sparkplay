@@ -81,6 +81,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
             })
           : await coder.buildGameFromSpec({
               spec: job.spec,
+              ...(job.design && { design: job.design }),
               model: client,
               mode: job.kind,
               ...(job.kind === 'launch' && job.base && { approvedPeek: job.base }),
