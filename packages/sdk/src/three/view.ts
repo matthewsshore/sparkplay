@@ -33,6 +33,7 @@ import {
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
+import { mixColor, moodLook } from './moods.js';
 import {
   canFrame,
   contentTop,
@@ -150,6 +151,61 @@ export function shineBob(drawSeconds: number, id: number, height: number): numbe
 /** The glow behind a collectible, as a multiple of its size. */
 const SHINE_GLOW = 1.9;
 
+/** Pixel art draws this share of the screen's pixels (then scales them up, sharp). */
+const PIXEL_RATIO = 0.3;
+/** Outline width, as a share of the screen's height. */
+export const OUTLINE_WIDTH = 0.006;
+
+/**
+ * An outline material: drawn on the back faces, pushed out along the normals by a fixed share of
+ * the screen (so thin and thick things get the same line), in a flat color.
+ */
+function makeOutlineMaterial(color: string): THREE.Material {
+  const material = new THREE.MeshLambertMaterial({
+    color: '#000000',
+    emissive: color,
+    side: THREE.BackSide,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.outlineWidth = { value: OUTLINE_WIDTH };
+    shader.vertexShader = `uniform float outlineWidth;\n${shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 outlineDir = projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.0);
+      gl_Position.xy += normalize(outlineDir.xy + 1e-6) * outlineWidth * gl_Position.w;`,
+    )}`;
+  };
+  return material;
+}
+
+/** Adds an outline to every mesh in a drawing (skinned ones follow their skeleton). */
+function addOutline(root: THREE.Object3D, material: THREE.Material): void {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (mesh.isMesh && !(mesh.userData as { outline?: boolean }).outline) meshes.push(mesh);
+  });
+  for (const mesh of meshes) {
+    const skinned = mesh as THREE.SkinnedMesh;
+    let outline: THREE.Mesh;
+    if (skinned.isSkinnedMesh) {
+      const copy = new THREE.SkinnedMesh(skinned.geometry, material);
+      copy.bind(skinned.skeleton, skinned.bindMatrix);
+      copy.position.copy(skinned.position);
+      copy.quaternion.copy(skinned.quaternion);
+      copy.scale.copy(skinned.scale);
+      skinned.parent?.add(copy);
+      outline = copy;
+    } else {
+      outline = new THREE.Mesh(mesh.geometry, material);
+      mesh.add(outline);
+    }
+    outline.userData = { outline: true };
+    outline.castShadow = false;
+    outline.receiveShadow = false;
+  }
+}
+
 /** A soft round glow (a radial gradient), shared by every collectible. */
 function glowTexture(): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
@@ -191,11 +247,17 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const container = document.createElement('div');
   container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
 
+  // The mood: one look for everything in the game (see moods.ts). Sketches keep their own.
+  const look = moodLook(options.sketch ? undefined : manifest.display?.mood);
+  const tinted = (color: string) => mixColor(color, look.tint, look.tintAmount);
+  /** Pixel art: drawn at low resolution with sharp pixels. */
+  const pixel = !options.sketch && manifest.display?.pixel === true;
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !pixel,
     preserveDrawingBuffer: options.preserveDrawingBuffer,
   });
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(pixel ? PIXEL_RATIO : Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  if (pixel) renderer.domElement.style.imageRendering = 'pixelated';
   renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = !options.sketch;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -204,7 +266,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   hudCanvas.width = width;
   hudCanvas.height = height;
   for (const canvas of [renderer.domElement, hudCanvas]) {
-    canvas.style.cssText = 'position:absolute;left:0;top:0;';
+    canvas.style.cssText = `position:absolute;left:0;top:0;${pixel && canvas === renderer.domElement ? 'image-rendering:pixelated;' : ''}`;
     container.appendChild(canvas);
   }
   const hud = hudCanvas.getContext('2d') as HudContext | null;
@@ -247,9 +309,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
   const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-  const sky = new THREE.HemisphereLight(0xffffff, 0x445566, options.sketch ? 2.5 : 1.6);
+  const sky = new THREE.HemisphereLight(
+    look.sky,
+    look.ground,
+    options.sketch ? 2.5 : look.skyLight,
+  );
   scene.add(sky);
-  const sun = new THREE.DirectionalLight(0xffffff, options.sketch ? 0 : 2.2);
+  const sun = new THREE.DirectionalLight(look.sun, options.sketch ? 0 : look.sunLight);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   const shadowSize = (Math.max(width, height) * UNIT) / 1.2;
@@ -435,7 +501,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       shine: { inner: d.object, glow: sprite, spins: !d.waitingForModel && models.has(d.slot) },
     };
   };
-  const make = (slot: string): Drawn => shine(makeDrawing(slot));
+  const outlineMaterial = look.outline ? makeOutlineMaterial(look.outline) : null;
+  /** A soft outline round characters and things (not ground), in the mood's color. */
+  const outlined = (d: Drawn): Drawn => {
+    if (outlineMaterial && manifest.assets[d.slot]?.kind !== 'terrain')
+      addOutline(d.object, outlineMaterial);
+    return d;
+  };
+  const make = (slot: string): Drawn => shine(outlined(makeDrawing(slot)));
   const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
     if (model) {
@@ -592,8 +665,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         backdrop.add(instanced);
       });
     }
-    scene.background = new THREE.Color(theme.sky);
-    scene.fog = new THREE.Fog(theme.sky, distance * 1.4, distance * 4);
+    scene.background = new THREE.Color(tinted(theme.sky));
+    scene.fog = new THREE.Fog(tinted(theme.sky), distance * 1.4, distance * 4);
     sky.color.set(theme.light.sky);
     sky.groundColor.set(theme.light.ground);
     sun.color.set(theme.light.sun);
@@ -827,8 +900,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // around the play area and a sky that fits the setting.
       const style = first ? floorStyle(first.slot) : 'tiles';
       const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
-      scene.background = new THREE.Color(horizon);
-      scene.fog = new THREE.Fog(horizon, distance * 1.1, distance * 3.2);
+      scene.background = new THREE.Color(tinted(horizon));
+      scene.fog = new THREE.Fog(tinted(horizon), distance * 1.1, distance * 3.2);
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
         new THREE.MeshStandardMaterial({
@@ -846,8 +919,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       addHorizon(sw, sh, style, skyColor);
       return;
     }
-    scene.background = new THREE.Color(skyColor);
-    scene.fog = new THREE.Fog(skyColor, distance * 1.2, distance * 3.5);
+    scene.background = new THREE.Color(tinted(skyColor));
+    scene.fog = new THREE.Fog(tinted(skyColor), distance * 1.2, distance * 3.5);
     addGroundFill(sw, sh);
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
     // them slower than the level (parallax) and the haze softens them.

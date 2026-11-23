@@ -30,6 +30,16 @@ export type SoundRef = `${'sfx' | 'music'}/${string}.m4a`;
 const FALLBACK_SFX = 'pop';
 /** The music for a game whose words don't suggest a mood. */
 const FALLBACK_MUSIC = 'happy';
+/** The loop each mood suggests. */
+const MOOD_MUSIC: Record<string, string> = {
+  bright: 'happy',
+  silly: 'happy',
+  cozy: 'calm',
+  calm: 'calm',
+  adventure: 'adventure',
+  spooky: 'spooky',
+  space: 'space',
+};
 
 const ROLE_BY_BEHAVIOR: Record<string, SoundRole> = {
   collectible: 'collect',
@@ -102,11 +112,14 @@ export function pickSounds(
     if (def.kind !== 'music') continue;
     // The music slot's own name counts most ("spooky-tune"), then the whole game's words.
     const own = new Set(wordsOf(slot));
+    // The game's mood (display.mood) points at a loop too, below the slot's own name.
+    const moodTrack = manifest.display?.mood ? MOOD_MUSIC[manifest.display.mood] : undefined;
     let best = FALLBACK_MUSIC;
     let bestScore = 0;
     for (const track of catalog.music) {
       const score =
         track.words.filter((w) => own.has(w)).length * 10 +
+        (track.id === moodTrack ? 5 : 0) +
         gameWords.filter((w) => track.words.includes(w)).length;
       if (score > bestScore) {
         best = track.id;

@@ -341,6 +341,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
+- **Moods.** A 3D game has one look that ties everything together, set by the platform in
+  `display.mood` (you may leave it out): `bright`, `cozy`, `adventure`, `spooky`, `calm`,
+  `silly` or `space`. The mood sets the light and the sky's tint and draws a soft outline round
+  characters and things (not ground), so models and shapes look like one game. `display.pixel:
+true` draws a 3D game as chunky pixel art. Neither changes the rules.
 - In 3D side-on jumping and running games, the view moves in to fit the level: from a little
   above the highest platform or item down to the ground (never closer than 60%), following the
   hero; the strip under the scene shows more rows of the level's ground. Not when things appear

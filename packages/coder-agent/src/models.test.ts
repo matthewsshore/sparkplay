@@ -7,6 +7,8 @@ import { repoRoot } from './manual.js';
 import {
   attachModels,
   groundFor,
+  pickMood,
+  withDesignLook,
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
@@ -253,5 +255,33 @@ describe('3D model picks', () => {
     const props = withSlots({ pumpkin: 'terrain', pond: 'terrain' });
     props.display = { view: '3d', backdrop: 'castle' };
     expect(pickModels(props, library)).toEqual({});
+  });
+
+  it('picks a mood from the place first, then the story; bright by default', () => {
+    const m = reference('fox-forest');
+    m.title = 'Fox Run';
+    for (const scene of m.scenes) scene.id = 'level-one';
+    const spec = (setting: string, title = 'A game') =>
+      ({
+        flavor: { setting: { value: setting }, title: { value: title } },
+        core: {},
+      }) as unknown as Parameters<typeof pickMood>[1];
+    expect(pickMood(m, spec('a haunted house at night'))).toBe('spooky');
+    expect(pickMood(m, spec('outer space with planets'))).toBe('space');
+    expect(pickMood(m, spec('a big castle'))).toBe('adventure');
+    expect(pickMood(m, spec('a cozy kitchen'))).toBe('cozy');
+    expect(pickMood(m, spec('under the sea'))).toBe('calm');
+    expect(pickMood(m, spec('a sunny meadow'))).toBe('bright');
+    // The place wins over the story.
+    expect(pickMood(m, spec('a haunted castle', 'Space Quest'))).toBe('spooky');
+    // A 3D game gets its mood set; a 2D one doesn't.
+    const three = withSpecView({ ...m, display: { view: '3d' } }, spec('a cozy kitchen'));
+    expect(three.display?.mood).toBe('cozy');
+    expect(
+      withSpecView({ ...m, display: {} }, spec('a cozy kitchen')).display?.mood,
+    ).toBeUndefined();
+    // The Director's mood wins over the words.
+    const design = { look: { view: '3d', camera: 'behind', mood: 'spooky', ground: 'grass' } };
+    expect(withDesignLook(three, design as never).display?.mood).toBe('spooky');
   });
 });

@@ -60,6 +60,21 @@
             "meadow",
             "sky"
           ]
+        },
+        "mood": {
+          "type": "string",
+          "enum": [
+            "bright",
+            "cozy",
+            "adventure",
+            "spooky",
+            "calm",
+            "silly",
+            "space"
+          ]
+        },
+        "pixel": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

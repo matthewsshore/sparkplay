@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 import { validateWith, type ValidationResult } from './errors.js';
-import { GAME_BACKDROPS, GAME_THEMES } from './game-manifest.js';
+import { GAME_BACKDROPS, GAME_MOODS, GAME_THEMES } from './game-manifest.js';
 import {
   ControlSchemeSchema,
   DifficultySchema,
@@ -61,7 +61,8 @@ export const THING_BEHAVIORS = [
   'spawned',
 ] as const;
 
-export const MOODS = ['bright', 'cozy', 'adventure', 'spooky', 'calm', 'silly', 'space'] as const;
+/** The moods a design can pick: the game manifest's (`display.mood`). */
+export const MOODS = GAME_MOODS;
 
 export const ThingSchema = z.strictObject({
   /** Slot and entity name, named for what it is so the model library can find a model. */
