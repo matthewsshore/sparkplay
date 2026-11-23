@@ -14,7 +14,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { addOutline, makeOutlineMaterial, mixColor, moodLook } from '@sparkplay/sdk/three-look';
 import type { World } from '@sparkplay/spec';
 import { LAND_RADIUS, layoutWorld, rng, seedOf, type LandLayout, type Spot } from './layout.js';
-import { groundColor, HEIGHTS, levelFor, placeholderColor, type Role } from './rules.js';
+import { groundColor, levelFor, placeholderColor, thingHeight, type Role } from './rules.js';
 
 /** Each thing's model URL (relative to the page), or null for a stand-in shape. */
 export type ArtMap = Record<string, string | null>;
@@ -39,7 +39,8 @@ interface Walker {
 
 const SPEED = 7;
 const PET_SPEED = 8.5;
-const CAMERA = new THREE.Vector3(0, 11, 13);
+/** Close behind and above you, like Tyler's game (and a little higher indoors). */
+const CAMERA = new THREE.Vector3(0, 5.5, 8.5);
 
 export async function startWorld(
   container: HTMLElement,
@@ -101,7 +102,7 @@ export async function startWorld(
   const random = rng(seedOf(world.id));
 
   /** A copy of a thing's model fitted to a height, or its stand-in shape. */
-  const make = (thing: string, role: Role, height = HEIGHTS[role]): Walker => {
+  const make = (thing: string, role: Role, height = thingHeight(thing, role)): Walker => {
     const url = art[thing];
     const model = url ? models.get(url) : undefined;
     let object: THREE.Object3D;
@@ -235,11 +236,19 @@ export async function startWorld(
       m.receiveShadow = true;
       scene.add(m);
     }
-    // One of each kind of furniture along the walls.
+    // A couple of each kind of furniture: along the back wall, then the side walls.
     const pieces = world.homes.furniture.flatMap((f) => f.things.slice(0, 2));
+    const back = Math.min(pieces.length, Math.floor((width - 2) / 2.2));
     pieces.forEach((thing, i) => {
-      const along = (i / Math.max(1, pieces.length - 1) - 0.5) * (width - 3);
-      place(make(thing, 'furniture'), { x: along, z: i % 2 ? -4.2 : -1.8 }, 0);
+      if (i < back) {
+        const x = (i / Math.max(1, back - 1) - 0.5) * (width - 3);
+        place(make(thing, 'furniture'), { x, z: -4.6 }, 0);
+      } else {
+        const k = i - back;
+        const side = k % 2 ? 1 : -1;
+        const z = -2.2 + Math.floor(k / 2) * 2.2;
+        place(make(thing, 'furniture'), { x: side * (width / 2 - 1.3), z }, -side * (Math.PI / 2));
+      }
     });
     exitDoor = { x: 0, z: 5.5 };
     scene.add(marker(exitDoor, '#ffd166'));
@@ -438,8 +447,8 @@ export async function startWorld(
     hud.prompt(prompt);
 
     for (const w of [player, pet, ...wild]) w.mixer?.update(dt);
-    camera.position.copy(p).add(state.inside ? new THREE.Vector3(0, 8, 10) : CAMERA);
-    camera.lookAt(p.x, p.y + 1, p.z);
+    camera.position.copy(p).add(state.inside ? new THREE.Vector3(0, 7, 9) : CAMERA);
+    camera.lookAt(p.x, p.y + 1.2, p.z - 1.5);
     const { clientWidth: cw, clientHeight: ch } = container;
     if (canvas.width !== Math.floor(cw * renderer.getPixelRatio())) {
       renderer.setSize(cw, ch, false);
@@ -465,6 +474,9 @@ export async function startWorld(
       teleport: (x: number, z: number) => player.object.position.set(x, 0, z),
       layout: () => layouts,
       grant: (xp: number) => earn(0, xp),
+      /** Where the wild pets are now (they wander). */
+      wild: () =>
+        wild.map((w) => ({ species: w.species, x: w.object.position.x, z: w.object.position.z })),
     };
 
   return {

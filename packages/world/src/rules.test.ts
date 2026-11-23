@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '@sparkplay/spec';
-import { groundColor, levelFor, placeholderColor, xpAt } from './rules.js';
+import { groundColor, levelFor, placeholderColor, thingHeight, xpAt } from './rules.js';
 
 const world = {
   lands: [
@@ -29,5 +29,14 @@ describe('world rules', () => {
     expect(groundColor('snow')).not.toBe(groundColor('grass'));
     expect(placeholderColor('coral')).toBe(placeholderColor('coral'));
     expect(placeholderColor('coral')).not.toBe(placeholderColor('kelp'));
+  });
+});
+
+describe('thing sizes', () => {
+  it('draws small things small and tall things tall, giant ones bigger', () => {
+    expect(thingHeight('starfish', 'scenery')).toBeLessThan(thingHeight('coral', 'scenery'));
+    expect(thingHeight('giant shell', 'prop')).toBeGreaterThan(thingHeight('shell', 'prop'));
+    expect(thingHeight('mystery thing', 'scenery')).toBe(3.2);
+    expect(thingHeight('starfish', 'pet')).toBe(0.9);
   });
 });

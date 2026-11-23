@@ -85,10 +85,13 @@ export function resolveThing(
     .filter(({ m }) => m.words.includes(head) || m.id.split('-').includes(head))
     .map(({ ref, m }) => {
       const real = m.id.split('-').includes(head);
+      // A model named for the thing first ("rock-large-a") beats one that only mentions it
+      // ("cliff-block-rock").
+      const first = m.id.split('-')[0] === head;
       return {
         ref,
         real,
-        score: (real ? 10 : 0) + words.filter((w) => m.words.includes(w)).length,
+        score: (real ? 10 : 0) + (first ? 5 : 0) + words.filter((w) => m.words.includes(w)).length,
       };
     })
     .sort((a, b) => b.score - a.score);

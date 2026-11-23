@@ -50,3 +50,24 @@ describe('worlds extensibility test', () => {
     expect(md).toContain("What the templates can't do");
   });
 });
+
+describe('picking the real model', () => {
+  it('prefers a model named for the thing over one that only mentions it', () => {
+    const lib: ModelLibrary = {
+      packs: [
+        {
+          id: 'n',
+          catalog: {
+            name: 'N',
+            shared: [],
+            models: [
+              { id: 'cliff-block-rock', kinds: ['terrain'], words: ['cliff', 'rock'] },
+              { id: 'rock-large-a', kinds: ['hazard'], words: ['rock', 'boulder'] },
+            ],
+          },
+        },
+      ],
+    };
+    expect(resolveThing('rock', lib)).toEqual({ model: 'n/rock-large-a', real: true });
+  });
+});

@@ -20,12 +20,34 @@ export const HEIGHTS: Readonly<Record<Role, number>> = {
   scenery: 3.2,
   landmark: 3,
   prop: 1.3,
-  edge: 16,
+  edge: 11,
   home: 7,
   pickup: 0.6,
   furniture: 1.4,
   ground: 0,
 };
+
+/**
+ * Sizes by what a thing is, for scenery and props (m, largest side): a starfish is small, a
+ * coral or a tree tall. Matched on the thing's words; anything else keeps its role's size.
+ */
+const SIZES: [RegExp, number][] = [
+  [
+    /\b(starfish|shell|seashell|pebble|flower|mushroom|pearl|bubble|candy|gumdrop|snowball|egg|fossil|acorn|lantern)\b/,
+    1.1,
+  ],
+  [/\b(bush|fern|seaweed|rock|stone|crate|barrel|chest|bench|sled|snowman|vegetable|log)\b/, 1.7],
+  [/\b(tree|kelp|coral|palm|lollipop|cane|cactus|crystal|lamp post|pillar|statue)\b/, 3.2],
+];
+
+/** How big to draw a thing: its own size if known, else its role's. */
+export function thingHeight(thing: string, role: Role): number {
+  if (role === 'scenery' || role === 'prop') {
+    const size = SIZES.find(([re]) => re.test(thing))?.[1];
+    if (size !== undefined) return /\b(giant|big|tall)\b/.test(thing) ? size * 1.8 : size;
+  }
+  return HEIGHTS[role];
+}
 
 const GROUNDS: [RegExp, string][] = [
   [/pink/, '#f7b7d2'],

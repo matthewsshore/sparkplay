@@ -142,7 +142,7 @@ export function layoutLand(world: World, index: number): LandLayout {
         const angle = (i / 14) * Math.PI * 2 + random() * 0.2;
         return {
           thing: land.edge[i % land.edge.length]!,
-          ...at(angle, LAND_RADIUS + 10 + random() * 6),
+          ...at(angle, LAND_RADIUS + 18 + random() * 8),
           turn: angle,
         };
       })

@@ -75,10 +75,13 @@ export async function worldShots(
     await page.waitForFunction(() => '__world' in window, null, {
       timeout: 60_000,
     });
-    const api = () =>
-      (window as unknown as { __world: Record<string, (...a: number[]) => unknown> }).__world;
     const go = async (s: Spot, dz = 0) => {
-      await page.evaluate(([x, z]) => api().teleport!(x!, z!), [s.x, s.z + dz]);
+      await page.evaluate(
+        ([x, z]) =>
+          (window as unknown as { __world: Record<string, (...a: number[]) => unknown> }).__world
+            .teleport!(x!, z!),
+        [s.x, s.z + dz],
+      );
       await page.waitForTimeout(900);
     };
     const shot = async (name: string) => {
@@ -88,7 +91,11 @@ export async function worldShots(
     };
     await page.waitForTimeout(1500);
     await shot('1-start');
-    const [land] = await page.evaluate(() => api().layout!() as Layout[]);
+    const [land] = await page.evaluate(
+      () =>
+        (window as unknown as { __world: Record<string, (...a: number[]) => unknown> }).__world
+          .layout!() as Layout[],
+    );
     if (land?.areas[1]) {
       await go(land.areas[1].center, 7);
       await shot('2-area');
@@ -100,6 +107,17 @@ export async function worldShots(
     const wild = land?.wildPets[0];
     if (wild) {
       await go({ x: wild.x + 1.4, z: wild.z + 1.4 });
+      // Wild pets wander: step right up to where it is now.
+      const now = await page.evaluate(
+        () =>
+          (
+            (window as unknown as { __world: Record<string, () => unknown> }).__world.wild!() as {
+              x: number;
+              z: number;
+            }[]
+          )[0],
+      );
+      if (now) await go({ x: now.x + 1, z: now.z + 1 });
       await page.keyboard.press('e');
       await page.waitForTimeout(600);
       await shot('4-friend');
@@ -109,7 +127,10 @@ export async function worldShots(
       await page.waitForTimeout(600);
       await shot('5-inside');
     }
-    const state = await page.evaluate(() => api().state!());
+    const state = await page.evaluate(() =>
+      (window as unknown as { __world: Record<string, (...a: number[]) => unknown> }).__world
+        .state!(),
+    );
     return { files, errors, state };
   } finally {
     await browser.close();

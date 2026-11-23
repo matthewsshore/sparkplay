@@ -1,6 +1,7 @@
 /**
  * `pnpm tripo [--only dragon,owl] [--style toy|realistic] [--no-animate] [--check]`: the Tripo
- * character test (Stage 3, generated characters). `--things "coral,sea flower"` generates those
+ * character test (Stage 3, generated characters). `--things "coral,mermaid:little mermaid with a
+ * fish tail"` generates those (`name:description` names the model and tells Tripo more)
  * things instead, and `--world <file.json>` every thing in a world that has no model yet
  * (`--limit n` caps how many); things are made without a rig (`--no-animate`), and the world
  * player moves creatures in code. Asks Tripo's API for characters the model
@@ -62,9 +63,18 @@ const STYLES = {
   },
 } as const;
 const ANIMATIONS = ['idle', 'walk', 'run', 'jump'] as const;
-/** Things that aren't characters: one object, in the same style. */
+/**
+ * Things asked for by name or by world. Characters keep the shape of what they are (the
+ * cube-pet style made a mermaid, an octopus and a dragon into boxes with eyes); props are one
+ * object in the same toy look.
+ */
+const CHARACTER_STYLES = {
+  toy: 'cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly',
+  realistic:
+    'game character, natural proportions, clearly recognizable, friendly expression, full body, centered, no ground, kid-friendly',
+};
 const PROP_STYLES = {
-  toy: 'cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly',
+  toy: 'cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly',
   realistic:
     'realistic game asset, single object, natural colors and textures, centered, no ground, no background, kid-friendly',
 };
@@ -81,6 +91,10 @@ const { values } = parseArgs({
     things: { type: 'string' },
     world: { type: 'string' },
     limit: { type: 'string' },
+    /** Where the things belong ("an underwater reef"), so a "shell" is a seashell. */
+    context: { type: 'string' },
+    /** With --things: these are characters (pets, the player), not props. */
+    characters: { type: 'boolean', default: false },
   },
 });
 if (!(values.style in STYLES)) {
@@ -164,21 +178,30 @@ if (balance.balance <= 0) {
 }
 
 const only = values.only?.split(',');
+let context = values.context;
 /** Things asked for by name or by world: characters (pets, the player) or props. */
 const asked: { id: string; thing: string; compare?: string; character: boolean }[] = [];
 if (values.things)
   for (const t of values.things
     .split(',')
     .map((x) => x.trim())
-    .filter(Boolean))
-    asked.push({ id: t.replace(/[^a-z0-9]+/g, '-'), thing: t, character: false });
+    .filter(Boolean)) {
+    // "name:description" names the model for the world ("mermaid") and tells Tripo more.
+    const [name, description] = t.includes(':') ? (t.split(':', 2) as [string, string]) : [t, t];
+    asked.push({
+      id: name.trim().replace(/[^a-z0-9]+/g, '-'),
+      thing: description.trim(),
+      character: values.characters,
+    });
+  }
 if (values.world) {
   // Built by `pnpm tripo` first; a runtime path, so type-checking doesn't need the build.
   const built: string = '../packages/coder-agent/dist/world-build.js';
   const { worldMissingArt } = (await import(built)) as {
     worldMissingArt: (world: unknown) => { thing: string; character: boolean }[];
   };
-  const world = JSON.parse(readFileSync(values.world, 'utf8')) as unknown;
+  const world = JSON.parse(readFileSync(values.world, 'utf8')) as { title?: string };
+  context ??= world.title && `a kids' world called ${world.title}`;
   for (const m of worldMissingArt(world))
     asked.push({ id: m.thing.replace(/[^a-z0-9]+/g, '-'), thing: m.thing, character: m.character });
 }
@@ -218,7 +241,11 @@ const save = () => {
 /** Makes one thing (or character); up to four run at once. */
 async function makeOne(c: (typeof chosen)[number]) {
   const start = Date.now();
-  const prompt = `${c.thing}, ${'character' in c && !c.character ? PROP_STYLES[values.style === 'realistic' ? 'realistic' : 'toy'] : look.style}`;
+  const kind = values.style === 'realistic' ? 'realistic' : 'toy';
+  const prompt =
+    'character' in c
+      ? `${c.thing}${context ? ` for ${context}` : ''}, ${(c.character ? CHARACTER_STYLES : PROP_STYLES)[kind]}`
+      : `${c.thing}, ${look.style}`;
   const id = `${c.id}${suffix}`;
   const result: Result = {
     id,

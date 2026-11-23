@@ -43,7 +43,8 @@ export function pickArt(
   packsDir = MODEL_PACKS_DIR,
 ): ArtPick | undefined {
   const words = wordsOf(thing);
-  for (const name of [words.join('-'), words.at(-1)]) {
+  // The thing's own name first ("octopus"), then without plurals, then its last word.
+  for (const name of [thing.replace(/[^a-z0-9]+/g, '-'), words.join('-'), words.at(-1)]) {
     const file = name && join(generatedDir, `${name}.glb`);
     if (file && existsSync(file)) return { url: `models/generated/${name}.glb`, from: file };
   }
