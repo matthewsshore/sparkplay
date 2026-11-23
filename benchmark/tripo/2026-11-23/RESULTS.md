@@ -1,7 +1,21 @@
 # Tripo character test, 2026-11-23
 
-Characters the library lacks, asked for in our cube-pet style, then rigged and animated (idle, walk, run, jump). Each picture is next to the closest Kenney animal. 85 credits in all.
+Six characters the library lacks, asked for in our cube-pet style ("cute chunky low-poly ... blocky rounded-cube body ..."), then rigged and animated by Tripo (idle, walk, run, jump). Each picture is next to the closest Kenney animal. 530 credits in all (about 85 per animated character; the dragon was generated twice because the first download was blocked by the network).
 
-| Character | Tripo | Kenney | Credits | Time | Notes |
+![All six (top) beside the closest Kenney animals (bottom)](sheet.png)
+
+## Verdict
+
+- Style: chunky and toy-like, close to the cube pets, but softer and with noisier painted textures than Kenney's flat colours. The unicorn, owl and knight work; the dinosaur reads half frog; the dragon's cube head hides that it's a dragon; the snake stands upright like a person (the rig expects legs).
+- Rigging and animation work for anything with legs (idle, walk, run, jump all came back). Legless creatures need a different approach (a code wiggle, or no rig).
+- Size: 14-17 MB a model and 19-22 MB per animation (Kenney's are about 50 KB). Too big for a game until shrunk (fewer faces at generation, smaller textures, simplify).
+- Cost and time: about 85 credits and 4-6 minutes per animated character.
+
+| Character | Tripo | Kenney | Credits | Time | Size |
 | --- | --- | --- | --- | --- | --- |
-| dragon | <img src="dragon.png" width="120"> | <img src="dragon-kenney.png" width="120"> | 85 | 72s | model, idle, walk, run, jump |
+| dragon | <img src="dragon.png" width="120"> | <img src="dragon-kenney.png" width="120"> | 105 | 72s | 14.5 MB model, 19.3 MB each animation |
+| unicorn | <img src="unicorn.png" width="120"> | <img src="unicorn-kenney.png" width="120"> | 85 | 316s | 16.3 MB model, 21.7 MB each animation |
+| dinosaur | <img src="dinosaur.png" width="120"> | <img src="dinosaur-kenney.png" width="120"> | 85 | 147s | 16.3 MB model, 21.7 MB each animation |
+| owl | <img src="owl.png" width="120"> | <img src="owl-kenney.png" width="120"> | 85 | 174s | 16.3 MB model, 21.7 MB each animation |
+| snake | <img src="snake.png" width="120"> | <img src="snake-kenney.png" width="120"> | 85 | 148s | 16.8 MB model, 22.2 MB each animation |
+| knight | <img src="knight.png" width="120"> | <img src="knight-kenney.png" width="120"> | 85 | 132s | 16.2 MB model, 21.6 MB each animation |

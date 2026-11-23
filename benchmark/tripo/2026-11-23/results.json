@@ -2,6 +2,40 @@
   "date": "2026-11-23",
   "results": [
     {
+      "id": "dragon",
+      "prompt": "a friendly little dragon with small wings, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 105,
+      "seconds": 72,
+      "files": {
+        "model": {
+          "bytes": 14532952,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 19320540,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 19178408,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 19165052,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 19176428,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "48c9c472-e4d4-42a7-aac1-c6636d128b85",
+        "rig": "ff823fbf-cfef-40de-a900-89572eaf4324"
+      },
+      "note": "Two text_to_model runs (the first download was blocked by the network), 1 rig, 4 animations."
+    },
+    {
       "id": "unicorn",
       "prompt": "a unicorn with a rainbow mane and a golden horn, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
       "ok": true,
@@ -32,6 +66,138 @@
       "tasks": {
         "model": "66910723-77f0-4fab-9463-a9299b0af04f",
         "rig": "23d82f02-e556-4d74-a701-1b3beed92335"
+      }
+    },
+    {
+      "id": "dinosaur",
+      "prompt": "a baby dinosaur (a little green T-rex), cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 147,
+      "files": {
+        "model": {
+          "bytes": 16322332,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 21737848,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 21595556,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 21582500,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 21594012,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "a11f9269-f786-4664-ae6a-1eea7f39cc7d",
+        "rig": "5f2ba797-3a70-442b-9cc9-837204190769"
+      }
+    },
+    {
+      "id": "owl",
+      "prompt": "an owl with big round eyes, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 174,
+      "files": {
+        "model": {
+          "bytes": 16289672,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 21724848,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 21582308,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 21569336,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 21581304,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "a68bb9f8-5e2b-44fe-a544-267c0271f837",
+        "rig": "d68eaab8-2feb-4d45-80c9-e3f58a314692"
+      }
+    },
+    {
+      "id": "snake",
+      "prompt": "a cartoon snake, coiled, with a friendly smile, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 148,
+      "files": {
+        "model": {
+          "bytes": 16796488,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 22238160,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 22095624,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 22082232,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 22094336,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "feb04a35-9374-4b08-9c5c-064f57c153f1",
+        "rig": "db79d0f2-64fe-4a71-aa7e-0a5474cdb1a2"
+      }
+    },
+    {
+      "id": "knight",
+      "prompt": "a little knight in shiny armor with a round helmet, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 132,
+      "files": {
+        "model": {
+          "bytes": 16226120,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 21604468,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 21462724,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 21449240,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 21460204,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "98f71a74-aa79-43b6-8db9-3e0f01373600",
+        "rig": "62e5a053-94c5-46cb-ab42-4125b4775f17"
       }
     }
   ]
