@@ -1,6 +1,9 @@
 /**
  * `pnpm tripo [--only dragon,owl] [--style toy|realistic] [--no-animate] [--check]`: the Tripo
- * character test (Stage 3, generated characters). Asks Tripo's API for characters the model
+ * character test (Stage 3, generated characters). `--things "coral,sea flower"` generates those
+ * things instead, and `--world <file.json>` every thing in a world that has no model yet
+ * (`--limit n` caps how many); things are made without a rig (`--no-animate`), and the world
+ * player moves creatures in code. Asks Tripo's API for characters the model
  * library is missing, in our cube-pet style (or `--style realistic`, saved as `<id>-realistic`),
  * rigs and animates them (idle, walk, run, jump), saves the GLB files and a
  * picture of each next to the closest Kenney animal, and writes `benchmark/tripo/<date>/`:
@@ -59,6 +62,12 @@ const STYLES = {
   },
 } as const;
 const ANIMATIONS = ['idle', 'walk', 'run', 'jump'] as const;
+/** Things that aren't characters: one object, in the same style. */
+const PROP_STYLES = {
+  toy: 'cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly',
+  realistic:
+    'realistic game asset, single object, natural colors and textures, centered, no ground, no background, kid-friendly',
+};
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -69,6 +78,9 @@ const { values } = parseArgs({
     reuse: { type: 'string' },
     check: { type: 'boolean', default: false },
     style: { type: 'string', default: 'toy' },
+    things: { type: 'string' },
+    world: { type: 'string' },
+    limit: { type: 'string' },
   },
 });
 if (!(values.style in STYLES)) {
@@ -152,7 +164,30 @@ if (balance.balance <= 0) {
 }
 
 const only = values.only?.split(',');
-const chosen = only ? CHARACTERS.filter((c) => only.includes(c.id)) : CHARACTERS;
+/** Things asked for by name or by world: characters (pets, the player) or props. */
+const asked: { id: string; thing: string; compare?: string; character: boolean }[] = [];
+if (values.things)
+  for (const t of values.things
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean))
+    asked.push({ id: t.replace(/[^a-z0-9]+/g, '-'), thing: t, character: false });
+if (values.world) {
+  // Built by `pnpm tripo` first; a runtime path, so type-checking doesn't need the build.
+  const built: string = '../packages/coder-agent/dist/world-build.js';
+  const { worldMissingArt } = (await import(built)) as {
+    worldMissingArt: (world: unknown) => { thing: string; character: boolean }[];
+  };
+  const world = JSON.parse(readFileSync(values.world, 'utf8')) as unknown;
+  for (const m of worldMissingArt(world))
+    asked.push({ id: m.thing.replace(/[^a-z0-9]+/g, '-'), thing: m.thing, character: m.character });
+}
+const limit = values.limit ? Number(values.limit) : Infinity;
+const chosen = (
+  asked.length ? asked : only ? CHARACTERS.filter((c) => only.includes(c.id)) : CHARACTERS
+).slice(0, limit);
+const animate = !values['no-animate'] && !asked.length;
+console.log(`${chosen.length} to make: ${chosen.map((c) => c.id).join(', ')}`);
 const date = new Date().toISOString().slice(0, 10);
 const outDir = join(root, 'benchmark', 'tripo', date);
 const glbDir = join(outDir, 'models');
@@ -180,9 +215,10 @@ const save = () => {
   const all = [...earlier.filter((r) => !ids.has(r.id)), ...results];
   writeFileSync(resultsFile, `${JSON.stringify({ date, results: all }, null, 2)}\n`);
 };
-for (const c of chosen) {
+/** Makes one thing (or character); up to four run at once. */
+async function makeOne(c: (typeof chosen)[number]) {
   const start = Date.now();
-  const prompt = `${c.thing}, ${look.style}`;
+  const prompt = `${c.thing}, ${'character' in c && !c.character ? PROP_STYLES[values.style === 'realistic' ? 'realistic' : 'toy'] : look.style}`;
   const id = `${c.id}${suffix}`;
   const result: Result = {
     id,
@@ -210,7 +246,7 @@ for (const c of chosen) {
       bytes: await download(url, join(glbDir, `${id}.glb`)),
       host: new URL(url).host,
     };
-    if (!values['no-animate']) {
+    if (animate) {
       console.log(`${id}: rigging…`);
       const rig = await run({
         type: 'animate_rig',
@@ -243,15 +279,22 @@ for (const c of chosen) {
   result.seconds = Math.round((Date.now() - start) / 1000);
   save();
 }
+const queue = [...chosen];
+await Promise.all(
+  Array.from({ length: Math.min(4, queue.length) }, async () => {
+    for (let c = queue.shift(); c; c = queue.shift()) await makeOne(c);
+  }),
+);
 
 // Pictures: each generated character (idle pose when animated) beside the closest Kenney animal.
 const made = results.filter((r) => r.files.model);
 const items = made.flatMap((r) => {
-  const c = CHARACTERS.find((x) => r.id === x.id || r.id.startsWith(`${x.id}-`))!;
+  const c = CHARACTERS.find((x) => r.id === x.id || r.id.startsWith(`${x.id}-`));
   const own = r.files.idle ? `${r.id}-idle` : r.id;
   return [
     { url: `/benchmark/tripo/${date}/models/${own}.glb` },
-    { url: `/assets/packs/kenney-cube-pets/models/${c.compare}.glb` },
+    // Things asked for by name have no Kenney animal to stand beside: shown on their own.
+    { url: `/assets/packs/kenney-cube-pets/models/${c?.compare ?? 'animal-crab'}.glb` },
   ];
 });
 const pictures = items.length ? await renderModels(items) : [];
