@@ -111,7 +111,7 @@ export async function startWorld(
     let mixer: THREE.AnimationMixer | undefined;
     if (model) {
       const copy = model.skinned ? cloneSkinned(model.scene) : model.scene.clone(true);
-      object = fit(copy, height, role === 'scenery' || role === 'landmark' || role === 'home');
+      object = fit(copy, height, role !== 'player' && role !== 'pet');
       if (model.clips.length) {
         mixer = new THREE.AnimationMixer(copy);
         clips = new Map(model.clips.map((c) => [c.name, c]));
@@ -355,6 +355,8 @@ export async function startWorld(
   showLand(0);
   hud.wallet(world.coins.name, 0, 1, 0);
 
+  /** A fixed camera for pictures (test builds only); null follows you. */
+  let fixedCamera: { at: THREE.Vector3; target: THREE.Vector3 } | null = null;
   const clock = new THREE.Clock();
   let frame = 0;
   const tick = () => {
@@ -461,8 +463,13 @@ export async function startWorld(
 
     for (const w of [player, pet, ...wild]) w.mixer?.update(dt);
     sky?.update(dt, time, p);
-    camera.position.copy(p).add(state.inside ? new THREE.Vector3(0, 7, 9) : CAMERA);
-    camera.lookAt(p.x, p.y + (state.inside ? 1.2 : 2.2), p.z - (state.inside ? 1.5 : 6));
+    if (fixedCamera) {
+      camera.position.copy(fixedCamera.at);
+      camera.lookAt(fixedCamera.target);
+    } else {
+      camera.position.copy(p).add(state.inside ? new THREE.Vector3(0, 7, 9) : CAMERA);
+      camera.lookAt(p.x, p.y + (state.inside ? 1.2 : 2.2), p.z - (state.inside ? 1.5 : 6));
+    }
     const { clientWidth: cw, clientHeight: ch } = container;
     if (canvas.width !== Math.floor(cw * renderer.getPixelRatio())) {
       renderer.setSize(cw, ch, false);
@@ -488,6 +495,21 @@ export async function startWorld(
       teleport: (x: number, z: number) => player.object.position.set(x, 0, z),
       layout: () => layouts,
       grant: (xp: number) => earn(0, xp),
+      /** Holds the camera at a spot looking at another, for pictures; no arguments follows you. */
+      camera: (...a: number[]) => {
+        fixedCamera =
+          a.length >= 6
+            ? {
+                at: new THREE.Vector3(a[0], a[1], a[2]),
+                target: new THREE.Vector3(a[3], a[4], a[5]),
+              }
+            : null;
+      },
+      /** Hides the heads-up display (for pictures). */
+      hud: (show: number) => {
+        const el = container.querySelector<HTMLElement>('[data-w]')?.parentElement;
+        if (el) el.style.display = show ? '' : 'none';
+      },
       /** Where the wild pets are now (they wander). */
       wild: () =>
         wild.map((w) => ({ species: w.species, x: w.object.position.x, z: w.object.position.z })),

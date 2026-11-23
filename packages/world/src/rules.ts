@@ -13,7 +13,7 @@ export type Role =
   | 'furniture'
   | 'ground';
 
-/** How tall each kind of thing is drawn (m); scenery and homes by their largest side. */
+/** How big each kind of thing is drawn (m): characters by their height, everything else by its largest side. */
 export const HEIGHTS: Readonly<Record<Role, number>> = {
   player: 1.7,
   pet: 0.9,

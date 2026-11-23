@@ -85,3 +85,4 @@ export {
   type GuidedStepView,
 } from './guided.js';
 export * from './world-cards.js';
+export * from './pictures.js';
