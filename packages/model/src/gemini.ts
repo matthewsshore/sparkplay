@@ -31,7 +31,8 @@ export function geminiKeyFromEnv(
 }
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 /** The default text model (fast and cheap) and the picture model. */
-export const GEMINI_TEXT_MODEL = 'gemini-2.5-flash';
+// gemini-2.5-flash and -pro are closed to new API keys (404 since late 2026).
+export const GEMINI_TEXT_MODEL = 'gemini-3.8-flash';
 export const GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;

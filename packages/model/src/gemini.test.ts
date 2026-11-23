@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GeminiBlockedError, GeminiModelClient, geminiImage, type Fetch } from './gemini.js';
+import {
+  GEMINI_KEY_NAMES,
+  GeminiBlockedError,
+  GeminiModelClient,
+  geminiImage,
+  type Fetch,
+} from './gemini.js';
 import { AnthropicModelClient, costOf, modelClient } from './model.js';
 
 /** A fake fetch that records requests and answers with `body`. */
@@ -72,13 +78,17 @@ describe('Gemini', () => {
 
   it('sends a placeholder key for the proxy to replace when none is set', async () => {
     const { fetch, calls } = fake(answer('hi'));
-    const saved = process.env.GEMINI_API_KEY;
-    delete process.env.GEMINI_API_KEY;
-    await new GeminiModelClient(undefined, { fetch }).generate({
-      system: 's',
-      messages: [{ role: 'user', content: 'x' }],
-    });
-    if (saved !== undefined) process.env.GEMINI_API_KEY = saved;
+    // Every name the key may be under (the environment may set any of them).
+    const saved = GEMINI_KEY_NAMES.map((name) => [name, process.env[name]] as const);
+    for (const [name] of saved) delete process.env[name];
+    try {
+      await new GeminiModelClient(undefined, { fetch }).generate({
+        system: 's',
+        messages: [{ role: 'user', content: 'x' }],
+      });
+    } finally {
+      for (const [name, value] of saved) if (value !== undefined) process.env[name] = value;
+    }
     expect((calls[0]!.init.headers as Record<string, string>)['x-goog-api-key']).toBe(
       'proxy-injected',
     );
