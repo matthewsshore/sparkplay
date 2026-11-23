@@ -138,3 +138,13 @@ describe('Gemini', () => {
     ).toBeCloseTo(2.8);
   });
 });
+
+describe('the Gemini key', () => {
+  it('is read from any of the names it may be saved under', async () => {
+    const { geminiKeyFromEnv } = await import('./gemini.js');
+    expect(geminiKeyFromEnv({ gemini_api_key: ' a ' })).toBe('a');
+    expect(geminiKeyFromEnv({ GEMINI_API_KEY: 'b', gemini_api_key: 'a' })).toBe('b');
+    expect(geminiKeyFromEnv({ SPARKPLAY_GEMINI_API_KEY: 'c', GEMINI_API_KEY: 'b' })).toBe('c');
+    expect(geminiKeyFromEnv({})).toBeUndefined();
+  });
+});

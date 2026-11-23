@@ -219,6 +219,8 @@ export {
   GEMINI_BASE_URL,
   GEMINI_IMAGE_MODEL,
   GEMINI_KEY_ENV,
+  GEMINI_KEY_NAMES,
+  geminiKeyFromEnv,
   GEMINI_TEXT_MODEL,
   GeminiBlockedError,
   GeminiModelClient,

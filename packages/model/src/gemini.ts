@@ -3,7 +3,7 @@
  * `ModelClient` interface as Claude (so the builder and benchmarks can compare them), and
  * pictures (`geminiImage`) for picture-first worlds.
  *
- * The key is `GEMINI_API_KEY`, or a network secret on the environment that the proxy adds to
+ * The key is `GEMINI_API_KEY` (or `gemini_api_key`, `SPARKPLAY_GEMINI_API_KEY`), or a network secret on the environment that the proxy adds to
  * requests to generativelanguage.googleapis.com (then a placeholder header is sent and replaced).
  * In Node, requests go through the environment's proxy with `NODE_USE_ENV_PROXY=1`.
  *
@@ -12,6 +12,23 @@
 import type { ModelClient, ModelMessage, ModelRequest, ModelResponse, Usage } from './model.js';
 
 export const GEMINI_KEY_ENV = 'GEMINI_API_KEY';
+/** Every name the key may be under (environment settings keep the case they were typed in). */
+export const GEMINI_KEY_NAMES = [
+  'SPARKPLAY_GEMINI_API_KEY',
+  GEMINI_KEY_ENV,
+  'gemini_api_key',
+] as const;
+
+/** The Gemini key from the environment, if any. */
+export function geminiKeyFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): string | undefined {
+  for (const name of GEMINI_KEY_NAMES) {
+    const value = env[name]?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 /** The default text model (fast and cheap) and the picture model. */
 export const GEMINI_TEXT_MODEL = 'gemini-2.5-flash';
@@ -62,7 +79,7 @@ function parts(content: ModelMessage['content']): GeminiPart[] {
 const BLOCKED = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'IMAGE_SAFETY']);
 
 async function call(model: string, body: unknown, options: GeminiOptions): Promise<GeminiAnswer> {
-  const key = options.apiKey ?? process.env[GEMINI_KEY_ENV]?.trim() ?? 'proxy-injected';
+  const key = options.apiKey ?? geminiKeyFromEnv() ?? 'proxy-injected';
   const response = await (options.fetch ?? fetch)(
     `${options.baseUrl ?? GEMINI_BASE_URL}/models/${model}:generateContent`,
     {
