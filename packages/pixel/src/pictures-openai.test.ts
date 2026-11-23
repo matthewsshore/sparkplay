@@ -1,9 +1,9 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FakeModelClient, GeminiBlockedError, type geminiImage } from '@sparkplay/model';
+import { FakeModelClient, OpenAIBlockedError, type openaiImage } from '@sparkplay/model';
 import { describe, expect, it } from 'vitest';
-import { checkChange, checkPicture, geminiPictureProvider } from './pictures-gemini.js';
+import { checkChange, checkPicture, openaiPictureProvider } from './pictures-openai.js';
 import { worldFromAnswers } from './world-cards.js';
 
 const world = worldFromAnswers({ world: { pick: ['reef'] }, you: { pick: ['mermaid'] } });
@@ -40,7 +40,7 @@ describe("a kid's change", () => {
   });
 });
 
-describe('Gemini pictures', () => {
+describe('OpenAI pictures', () => {
   it('only shows pictures that pass the check', async () => {
     expect(
       (await checkPicture(new FakeModelClient(() => '{"ok": false, "reason": "text"}'), 'PNG')).ok,
@@ -52,14 +52,14 @@ describe('Gemini pictures', () => {
   });
 
   it('draws a round, redraws a picture that fails the check once, and saves what passes', async () => {
-    const out = mkdtempSync(join(tmpdir(), 'gemini-'));
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
     let drawn = 0;
-    const draw: typeof geminiImage = () => Promise.resolve(picture(`p${++drawn}`));
+    const draw: typeof openaiImage = () => Promise.resolve(picture(`p${++drawn}`));
     // The second picture drawn fails the check; its redraw passes.
     const checker = new FakeModelClient((_r, call) =>
       call === 1 ? '{"ok": false, "reason": "scary"}' : '{"ok": true}',
     );
-    const provider = geminiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
+    const provider = openaiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
     const pictures = await provider.draw({ world, look: 'stylized', round: 1, count: 2 });
     expect(pictures).toEqual([
       { id: 'round-1-1', url: '/p/round-1-1.png' },
@@ -69,11 +69,11 @@ describe('Gemini pictures', () => {
   });
 
   it("starts a change from the last round's picture, with the change checked first", async () => {
-    const out = mkdtempSync(join(tmpdir(), 'gemini-'));
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
     writeFileSync(join(out, 'round-1-1.png'), 'OLD');
     const prompts: string[] = [];
     const froms: unknown[] = [];
-    const draw: typeof geminiImage = (prompt, options) => {
+    const draw: typeof openaiImage = (prompt, options) => {
       prompts.push(prompt);
       froms.push(options?.from);
       return Promise.resolve(picture('new'));
@@ -83,7 +83,7 @@ describe('Gemini pictures', () => {
         ? '{"ok": false, "change": "a friendly mouse"}'
         : '{"ok": true}',
     );
-    const provider = geminiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
+    const provider = openaiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
     await provider.draw({ world, look: 'toy', round: 2, count: 1, change: 'add a famous mouse' });
     expect(prompts[0]).toContain('Change from the last picture: a friendly mouse');
     expect(prompts[0]).not.toContain('famous mouse');
@@ -92,9 +92,9 @@ describe('Gemini pictures', () => {
     ]);
   });
 
-  it("gives up kindly when nothing passes, and retries when Gemini's filters stop a picture", async () => {
-    const out = mkdtempSync(join(tmpdir(), 'gemini-'));
-    const never = geminiPictureProvider({
+  it("gives up kindly when nothing passes, and retries when OpenAI's filters stop a picture", async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const never = openaiPictureProvider({
       outDir: out,
       urlPrefix: '/p',
       checker: new FakeModelClient(() => '{"ok": false}'),
@@ -104,13 +104,13 @@ describe('Gemini pictures', () => {
       'Try again',
     );
     let n = 0;
-    const blockedOnce = geminiPictureProvider({
+    const blockedOnce = openaiPictureProvider({
       outDir: out,
       urlPrefix: '/p',
       checker: new FakeModelClient(() => '{"ok": true}'),
       draw: () =>
         n++ === 0
-          ? Promise.reject(new GeminiBlockedError('SAFETY'))
+          ? Promise.reject(new OpenAIBlockedError('SAFETY'))
           : Promise.resolve(picture('y')),
     });
     expect(await blockedOnce.draw({ world, look: 'stylized', round: 1, count: 1 })).toHaveLength(1);

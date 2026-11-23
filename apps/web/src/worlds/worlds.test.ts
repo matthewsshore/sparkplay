@@ -55,10 +55,10 @@ describe('worlds in the web app', () => {
 });
 
 describe('pictures', () => {
-  it('come from Gemini only when asked, else the dev pictures', async () => {
+  it('come from OpenAI only when asked, else the dev pictures', async () => {
     const { pictureChoice } = await import('./worlds');
     expect(pictureChoice({})).toBe('dev');
-    expect(pictureChoice({ SPARKPLAY_PICTURES: 'gemini' })).toBe('gemini');
+    expect(pictureChoice({ SPARKPLAY_PICTURES: 'openai' })).toBe('openai');
     expect(pictureChoice({ SPARKPLAY_PICTURES: 'something' })).toBe('dev');
   });
 });

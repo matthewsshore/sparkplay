@@ -1,11 +1,11 @@
 /**
- * Pictures of a kid's world from Gemini's image model (picture-first worlds). Safety comes
+ * Pictures of a kid's world from OpenAI's image model (picture-first worlds). Safety comes
  * first, on both sides:
  *
  * - **What the kid asked for**: personal details are removed, then a quick check decides whether
  *   the change is kind, original and fit for a kids' game; anything else is replaced by a safe
  *   version of the idea (`checkChange`).
- * - **What comes back**: Gemini's own filters, then a look at each picture (no text, real people,
+ * - **What comes back**: OpenAI's own filters, then a look at each picture (no text, real people,
  *   famous characters, scary or unkind things); a picture that fails is drawn again once, else
  *   left out (`checkPicture`).
  *
@@ -15,10 +15,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  GEMINI_TEXT_MODEL,
-  GeminiBlockedError,
-  GeminiModelClient,
-  geminiImage,
+  OPENAI_CHECK_MODEL,
+  OpenAIBlockedError,
+  OpenAIModelClient,
+  openaiImage,
   type ModelClient,
 } from '@sparkplay/model';
 import { removePersonalInfo } from './personal-info.js';
@@ -94,20 +94,20 @@ const VIEWS = [
   'A view across the main square.',
 ];
 
-export interface GeminiPictureOptions {
+export interface OpenAIPictureOptions {
   outDir: string;
   urlPrefix: string;
-  /** The checks' model (default: Gemini Flash). */
+  /** The checks' model (default: OpenAI's small model). */
   checker?: ModelClient;
-  /** Draws a picture (default: Gemini's image model). */
-  draw?: typeof geminiImage;
+  /** Draws a picture (default: OpenAI's image model). */
+  draw?: typeof openaiImage;
 }
 
-export function geminiPictureProvider(options: GeminiPictureOptions): PictureProvider {
-  const checker = options.checker ?? new GeminiModelClient(GEMINI_TEXT_MODEL);
-  const draw = options.draw ?? geminiImage;
+export function openaiPictureProvider(options: OpenAIPictureOptions): PictureProvider {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
   return {
-    name: 'gemini',
+    name: 'openai',
     async draw(request: PictureRequest) {
       mkdirSync(options.outDir, { recursive: true });
       const change = request.change
@@ -131,8 +131,8 @@ export function geminiPictureProvider(options: GeminiPictureOptions): PicturePro
             pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
             break;
           } catch (error) {
-            // Gemini's own filters stopped it: try once more, then leave this one out.
-            if (!(error instanceof GeminiBlockedError)) throw error;
+            // OpenAI's own filters stopped it: try once more, then leave this one out.
+            if (!(error instanceof OpenAIBlockedError)) throw error;
           }
         }
       }

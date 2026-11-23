@@ -5,7 +5,7 @@
  * they're done.
  *
  * Pictures come from the dev picture provider for now (the world player pictures the world the
- * cards describe; no image key), or from Gemini with `SPARKPLAY_PICTURES=gemini`. Worlds are built in plain code (no model calls), so they cost nothing yet. A
+ * cards describe; no image key), or from OpenAI with `SPARKPLAY_PICTURES=openai`. Worlds are built in plain code (no model calls), so they cost nothing yet. A
  * world never carries the kid's name (no personal data inside games).
  */
 import { execFile } from 'node:child_process';
@@ -16,7 +16,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import {
   choosePicture,
-  geminiPictureProvider,
+  openaiPictureProvider,
   lookOf,
   PICTURES_PER_ROUND,
   worldNextStep,
@@ -118,18 +118,18 @@ export function stepsFor(kid: Kid): WorldStepId[] {
 
 /** Pictures for the next round, from the world the cards and changes describe. */
 /**
- * Which pictures: Gemini's image model with `SPARKPLAY_PICTURES=gemini` (and its key), else the
+ * Which pictures: OpenAI's image model with `SPARKPLAY_PICTURES=openai` (and its key), else the
  * dev pictures from the world player (free, no key).
  */
 export function pictureChoice(
   env: Record<string, string | undefined> = process.env,
-): 'gemini' | 'dev' {
-  return env.SPARKPLAY_PICTURES === 'gemini' ? 'gemini' : 'dev';
+): 'openai' | 'dev' {
+  return env.SPARKPLAY_PICTURES === 'openai' ? 'openai' : 'dev';
 }
 
 export async function pictureProvider(worldId: string): Promise<PictureProvider> {
-  if (pictureChoice() === 'gemini')
-    return geminiPictureProvider({
+  if (pictureChoice() === 'openai')
+    return openaiPictureProvider({
       outDir: join(WORLD_PICTURES_DIR, worldId),
       urlPrefix: `/world-pictures/${worldId}`,
     });

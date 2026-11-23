@@ -86,4 +86,4 @@ export {
 } from './guided.js';
 export * from './world-cards.js';
 export * from './pictures.js';
-export * from './pictures-gemini.js';
+export * from './pictures-openai.js';
