@@ -4,7 +4,8 @@
   "controls": "buttons",
   "display": {
     "backgroundColor": "#87c7ff",
-    "view": "3d"
+    "view": "3d",
+    "mood": "bright"
   },
   "assets": {
     "coin": {

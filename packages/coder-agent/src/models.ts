@@ -8,7 +8,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameMood, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { pickBackdrop, placeOf } from './backdrops.js';
 import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
@@ -267,7 +267,113 @@ export function withDesignLook(
   else delete display.camera;
   if (look.view === '3d' && walks && look.theme) display.theme = look.theme;
   if (look.view === '3d' && !walks && look.backdrop) display.backdrop = look.backdrop;
+  if (look.view === '3d') display.mood = look.mood;
   return { ...manifest, display };
+}
+
+/** Words for each mood, checked in this order; a game with none of them is `bright`. */
+const MOOD_WORDS: [GameMood, string[]][] = [
+  [
+    'spooky',
+    [
+      'spooky',
+      'haunted',
+      'ghost',
+      'halloween',
+      'night',
+      'dark',
+      'zombie',
+      'witch',
+      'skeleton',
+      'vampire',
+      'graveyard',
+      'monster',
+    ],
+  ],
+  [
+    'space',
+    [
+      'space',
+      'planet',
+      'galaxy',
+      'rocket',
+      'alien',
+      'astronaut',
+      'moon',
+      'asteroid',
+      'orbit',
+      'spaceship',
+      'mar',
+    ],
+  ],
+  [
+    'adventure',
+    [
+      'castle',
+      'jungle',
+      'knight',
+      'pirate',
+      'treasure',
+      'dragon',
+      'lava',
+      'volcano',
+      'temple',
+      'dungeon',
+      'quest',
+      'desert',
+      'mountain',
+    ],
+  ],
+  [
+    'cozy',
+    [
+      'home',
+      'house',
+      'kitchen',
+      'cozy',
+      'cottage',
+      'garden',
+      'farm',
+      'bakery',
+      'bedroom',
+      'cafe',
+      'candy',
+      'cake',
+    ],
+  ],
+  [
+    'calm',
+    [
+      'ocean',
+      'sea',
+      'underwater',
+      'reef',
+      'cloud',
+      'lake',
+      'beach',
+      'island',
+      'peaceful',
+      'pond',
+      'rainbow',
+    ],
+  ],
+  ['silly', ['silly', 'funny', 'goofy', 'crazy', 'clown', 'jelly', 'slime', 'bounce', 'wobbly']],
+];
+
+/** The mood that fits a game's words (its place first, then its story); `bright` by default. */
+export function pickMood(manifest: GameManifest, spec: GameSpec | undefined): GameMood {
+  const words = (texts: (string | undefined)[]) =>
+    new Set(texts.flatMap((t) => (t ? wordsOf(t) : [])));
+  const place = words([spec?.flavor.setting?.value, ...manifest.scenes.map((s) => s.id)]);
+  const story = words([
+    spec?.flavor.title?.value,
+    manifest.title,
+    spec?.core?.goal?.value,
+    spec?.core?.hero?.role?.value,
+  ]);
+  for (const found of [place, story])
+    for (const [mood, list] of MOOD_WORDS) if (list.some((w) => found.has(w))) return mood;
+  return 'bright';
 }
 
 /**
@@ -313,6 +419,8 @@ export function attachModels(
  */
 export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined): GameManifest {
   const view = spec?.flavor.view?.value ?? manifest.display?.view;
+  // One look for the whole game: the coder's mood if it set one, else one from the kid's words.
+  const mood = view === '3d' ? (manifest.display?.mood ?? pickMood(manifest, spec)) : undefined;
   // A walk-around game the kid wants seen from above; behind the hero is the 3D default.
   const camera = spec?.flavor.camera?.value === 'above' ? 'above' : manifest.display?.camera;
   const theme = view === '3d' ? (pickTheme(manifest, spec) ?? manifest.display?.theme) : undefined;
@@ -323,10 +431,11 @@ export function withSpecView(manifest: GameManifest, spec: GameSpec | undefined)
     ...(camera && { camera }),
     ...(theme && { theme }),
     ...(backdrop && { backdrop }),
+    ...(mood && { mood }),
   };
   if (!theme) delete display.theme;
   if (!backdrop) delete display.backdrop;
-  const same = (['view', 'camera', 'theme', 'backdrop'] as const).every(
+  const same = (['view', 'camera', 'theme', 'backdrop', 'mood'] as const).every(
     (k) => manifest.display?.[k] === display[k],
   );
   if (same) return manifest;

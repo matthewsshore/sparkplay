@@ -549,6 +549,22 @@ export const GAME_BACKDROPS = [
 ] as const;
 export type GameBackdrop = (typeof GAME_BACKDROPS)[number];
 
+/**
+ * A 3D game's mood: one look for everything in it (lighting, sky and fog tint, outlines), so
+ * characters and things from different sources look like one game. Set by the platform from the
+ * Game Director's design or the kid's place.
+ */
+export const GAME_MOODS = [
+  'bright',
+  'cozy',
+  'adventure',
+  'spooky',
+  'calm',
+  'silly',
+  'space',
+] as const;
+export type GameMood = (typeof GAME_MOODS)[number];
+
 /** The models each backdrop uses (`pack/model`, from assets/packs); the builder copies them. */
 export const BACKDROP_PIECES: Record<GameBackdrop, readonly string[]> = {
   forest: [
@@ -581,6 +597,10 @@ export const DisplaySchema = z.strictObject({
   theme: z.enum(GAME_THEMES).optional(),
   /** 3D side-view games: scenery behind the level (trees, towers, clouds). */
   backdrop: z.enum(GAME_BACKDROPS).optional(),
+  /** 3D games: the look that ties everything together (see GAME_MOODS). */
+  mood: z.enum(GAME_MOODS).optional(),
+  /** 3D games: drawn as chunky pixel art (low resolution, sharp pixels). */
+  pixel: z.boolean().optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

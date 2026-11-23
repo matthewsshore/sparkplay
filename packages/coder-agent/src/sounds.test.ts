@@ -93,6 +93,15 @@ describe('sound picks', () => {
     expect(music('tune', 'Blip')).toBe('music/happy.m4a');
   });
 
+  it("music follows the game's mood unless the music slot names one", () => {
+    const spooky = withAudio({}, 'tune', 'Fox Run');
+    spooky.display = { ...spooky.display, mood: 'spooky' };
+    expect(pickSounds(spooky, catalog).tune).toBe('music/spooky.m4a');
+    const named = withAudio({}, 'space-tune', 'Fox Run');
+    named.display = { ...named.display, mood: 'cozy' };
+    expect(pickSounds(named, catalog)['space-tune']).toBe('music/space.m4a');
+  });
+
   it('every catalog sound, music loop and license exists', () => {
     for (const s of catalog.sounds) {
       expect(existsSync(join(SOUNDS_DIR, 'sfx', `${s.id}.m4a`)), s.id).toBe(true);
