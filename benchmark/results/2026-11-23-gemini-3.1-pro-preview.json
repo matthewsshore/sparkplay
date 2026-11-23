@@ -1,10 +1,7 @@
 {
   "date": "2026-11-23",
   "model": "gemini-3.1-pro-preview",
-  "stages": [
-    "sneak-peek",
-    "launch"
-  ],
+  "stages": ["sneak-peek", "launch"],
   "results": [
     {
       "id": "bee-flowers",
@@ -290,9 +287,7 @@
         "costUsd": 0.2349618,
         "looks": {
           "score": 5,
-          "notes": [
-            "Use 'table' models instead of basic shapes to fit the kitchen setting."
-          ],
+          "notes": ["Use 'table' models instead of basic shapes to fit the kitchen setting."],
           "facts": {
             "characters": {
               "total": 3,

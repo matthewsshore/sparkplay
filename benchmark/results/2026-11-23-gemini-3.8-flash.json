@@ -1,10 +1,7 @@
 {
   "date": "2026-11-23",
   "model": "gemini-3.8-flash",
-  "stages": [
-    "sneak-peek",
-    "launch"
-  ],
+  "stages": ["sneak-peek", "launch"],
   "results": [
     {
       "id": "bee-flowers",
