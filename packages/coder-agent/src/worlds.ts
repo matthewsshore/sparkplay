@@ -5,7 +5,7 @@
  * the model library the way the builder looks up game slots. What isn't found is the art a world
  * player would need; `pnpm worlds:check` writes it all to `benchmark/WORLDS.md`.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateWorld, worldThings, type World } from '@sparkplay/spec';
 import {
@@ -99,7 +99,35 @@ export function resolveThing(
   return best && { model: best.ref, real: best.real };
 }
 
-export function checkWorld(input: unknown, library: ModelLibrary): WorldReport {
+/** Generated models (Tripo, shrunk): one GLB per thing, named after it. */
+export const GENERATED_MODELS_DIR = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'assets',
+  'generated',
+  'models',
+);
+
+/** The generated model's file name for a thing: its own name, without plurals, or its last word. */
+export function generatedModel(thing: string, dir = GENERATED_MODELS_DIR): string | undefined {
+  const words = wordsOf(thing);
+  for (const name of [
+    thing.replace(/[^a-z0-9]+/g, '-'),
+    words.join('-'),
+    thing.split(/[^a-z0-9]+/).at(-1),
+    words.at(-1),
+  ])
+    if (name && existsSync(join(dir, `${name}.glb`))) return name;
+  return undefined;
+}
+
+export function checkWorld(
+  input: unknown,
+  library: ModelLibrary,
+  generatedDir = GENERATED_MODELS_DIR,
+): WorldReport {
   const result = validateWorld(input);
   const raw = input as Partial<World>;
   if (!result.ok)
@@ -115,6 +143,8 @@ export function checkWorld(input: unknown, library: ModelLibrary): WorldReport {
     };
   const world = result.value;
   const things = worldThings(world).map((t): ThingMatch => {
+    const generated = generatedModel(t.thing, generatedDir);
+    if (generated) return { ...t, model: `generated/${generated}`, real: true };
     const match = resolveThing(t.thing, library);
     return match ? { ...t, ...match } : t;
   });
@@ -147,13 +177,17 @@ export function checkWorld(input: unknown, library: ModelLibrary): WorldReport {
 export const WORLDS_DIR = join(import.meta.dirname, '..', '..', '..', 'benchmark', 'worlds');
 
 /** Every world in the benchmark folder (not `ideas.json`), checked. */
-export function checkWorlds(dir = WORLDS_DIR, library = loadLibrary()): WorldReport[] {
+export function checkWorlds(
+  dir = WORLDS_DIR,
+  library = loadLibrary(),
+  generatedDir = GENERATED_MODELS_DIR,
+): WorldReport[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json') && f !== 'ideas.json')
     .sort(
       (a, b) => Number(b === 'hometown.json') - Number(a === 'hometown.json') || a.localeCompare(b),
     )
-    .map((f) => checkWorld(JSON.parse(readFileSync(join(dir, f), 'utf8')), library));
+    .map((f) => checkWorld(JSON.parse(readFileSync(join(dir, f), 'utf8')), library, generatedDir));
 }
 
 const PART_ORDER = [
@@ -180,7 +214,7 @@ export function worldsMarkdown(reports: WorldReport[], date: string): string {
   return [
     `# Worlds extensibility test, ${date}`,
     '',
-    "Can one world format and one world designer make worlds like Tyler's Hometown Pals for any kid's idea? Each world below is designed with only `docs/worlds/world-designer.md` into the format (`packages/spec/src/world.ts`); `hometown` is Tyler's own world written in it. The check (`pnpm worlds:check`) validates each one and looks up every thing it names in the model library, as the builder does for games. Until the Director can run it (it needs API credit), the kids' worlds were written by hand from that page alone.",
+    "Can one world format and one world designer make worlds like Tyler's Hometown Pals for any kid's idea? Each world below is designed with only `docs/worlds/world-designer.md` into the format (`packages/spec/src/world.ts`); `hometown` is Tyler's own world written in it. The check (`pnpm worlds:check`) validates each one and looks up every thing it names: a generated model made for it (`assets/generated/models`, from `pnpm tripo` and `pnpm shrink`), else the model library, as the builder does for games. Until the Director can run it (it needs API credit), the kids' worlds were written by hand from that page alone.",
     '',
     '## Fits the format',
     '',

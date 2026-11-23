@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelLibrary } from './models.js';
-import { checkWorlds, partOf, resolveThing, worldsMarkdown } from './worlds.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkWorlds, generatedModel, partOf, resolveThing, worldsMarkdown } from './worlds.js';
 
 const library: ModelLibrary = {
   packs: [
@@ -69,5 +72,15 @@ describe('picking the real model', () => {
       ],
     };
     expect(resolveThing('rock', lib)).toEqual({ model: 'n/rock-large-a', real: true });
+  });
+});
+
+describe('generated models in the extensibility test', () => {
+  it('counts a generated model made for a thing as real art', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gen-'));
+    writeFileSync(join(dir, 'octopus.glb'), '');
+    expect(generatedModel('octopus', dir)).toBe('octopus');
+    expect(generatedModel('giant octopus', dir)).toBe('octopus');
+    expect(generatedModel('sofa', dir)).toBeUndefined();
   });
 });
