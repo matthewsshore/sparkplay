@@ -21,9 +21,9 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e",
     "qa": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js",
     "qa:reference": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/cli.js $(for g in games/reference/*/; do printf -- \"--game %s \" \"$g\"; done) > /dev/null",
-    "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/cli.js",
-    "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/bench-cli.js",
-    "bench:looks": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/looks-bench-cli.js",
+    "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/cli.js",
+    "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/bench-cli.js",
+    "bench:looks": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/looks-bench-cli.js",
     "pixel:sim": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/sim-cli.js",
     "pixel:safety": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/safety-cli.js",
     "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md",
@@ -34,7 +34,8 @@
     "tripo": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node scripts/tripo-test.ts",
     "shrink": "node scripts/shrink-models.ts",
     "worlds:check": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/worlds-cli.js && prettier --write --log-level warn benchmark/WORLDS.md",
-    "world": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/world-cli.js"
+    "world": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/world-cli.js",
+    "pictures": "pnpm --silent --filter \"@sparkplay/pixel...\" build && NODE_USE_ENV_PROXY=1 node packages/pixel/dist/pictures-cli.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

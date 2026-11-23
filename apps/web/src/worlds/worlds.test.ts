@@ -53,3 +53,12 @@ describe('worlds in the web app', () => {
     expect(saved.title).not.toContain('Mia');
   });
 });
+
+describe('pictures', () => {
+  it('come from Gemini only when asked, else the dev pictures', async () => {
+    const { pictureChoice } = await import('./worlds');
+    expect(pictureChoice({})).toBe('dev');
+    expect(pictureChoice({ SPARKPLAY_PICTURES: 'gemini' })).toBe('gemini');
+    expect(pictureChoice({ SPARKPLAY_PICTURES: 'something' })).toBe('dev');
+  });
+});

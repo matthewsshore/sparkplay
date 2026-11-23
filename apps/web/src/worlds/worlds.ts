@@ -5,8 +5,7 @@
  * they're done.
  *
  * Pictures come from the dev picture provider for now (the world player pictures the world the
- * cards describe; no image key). The real image model plugs in behind `pictureProvider()` once
- * it's chosen. Worlds are built in plain code (no model calls), so they cost nothing yet. A
+ * cards describe; no image key), or from Gemini with `SPARKPLAY_PICTURES=gemini`. Worlds are built in plain code (no model calls), so they cost nothing yet. A
  * world never carries the kid's name (no personal data inside games).
  */
 import { execFile } from 'node:child_process';
@@ -17,12 +16,15 @@ import { and, desc, eq } from 'drizzle-orm';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import {
   choosePicture,
+  geminiPictureProvider,
+  lookOf,
   PICTURES_PER_ROUND,
   worldNextStep,
   worldStepsFor,
   worldSurprise,
   worldToggle,
   worldWithChanges,
+  type PictureProvider,
   type PictureRounds,
   type WorldAnswers,
   type WorldStepId,
@@ -115,7 +117,22 @@ export function stepsFor(kid: Kid): WorldStepId[] {
 }
 
 /** Pictures for the next round, from the world the cards and changes describe. */
-export async function pictureProvider(worldId: string) {
+/**
+ * Which pictures: Gemini's image model with `SPARKPLAY_PICTURES=gemini` (and its key), else the
+ * dev pictures from the world player (free, no key).
+ */
+export function pictureChoice(
+  env: Record<string, string | undefined> = process.env,
+): 'gemini' | 'dev' {
+  return env.SPARKPLAY_PICTURES === 'gemini' ? 'gemini' : 'dev';
+}
+
+export async function pictureProvider(worldId: string): Promise<PictureProvider> {
+  if (pictureChoice() === 'gemini')
+    return geminiPictureProvider({
+      outDir: join(WORLD_PICTURES_DIR, worldId),
+      urlPrefix: `/world-pictures/${worldId}`,
+    });
   return (await coderAgent()).devPictureProvider({
     outDir: join(WORLD_PICTURES_DIR, worldId),
     urlPrefix: `/world-pictures/${worldId}`,
@@ -158,8 +175,10 @@ export function startDrawing(db: Db, kid: Kid, row: WorldRow) {
       await pictureProvider(row.id)
     ).draw({
       world,
+      look: lookOf(world),
       round,
       count: PICTURES_PER_ROUND,
+      ...(changes.length && { change: changes.at(-1)! }),
     });
     const next: PictureRounds = {
       rounds: [...rounds.rounds, { pictures, ...(changes.length && { change: changes.at(-1)! }) }],

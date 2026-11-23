@@ -1,0 +1,143 @@
+/**
+ * Pictures of a kid's world from Gemini's image model (picture-first worlds). Safety comes
+ * first, on both sides:
+ *
+ * - **What the kid asked for**: personal details are removed, then a quick check decides whether
+ *   the change is kind, original and fit for a kids' game; anything else is replaced by a safe
+ *   version of the idea (`checkChange`).
+ * - **What comes back**: Gemini's own filters, then a look at each picture (no text, real people,
+ *   famous characters, scary or unkind things); a picture that fails is drawn again once, else
+ *   left out (`checkPicture`).
+ *
+ * A change starts from the last round's first picture, so the rest of the world stays the same.
+ * Pictures are saved as `<outDir>/round-<n>-<i>.png` and shown from `<urlPrefix>/...`.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  GEMINI_TEXT_MODEL,
+  GeminiBlockedError,
+  GeminiModelClient,
+  geminiImage,
+  type ModelClient,
+} from '@sparkplay/model';
+import { removePersonalInfo } from './personal-info.js';
+import { picturePrompt, type PictureProvider, type PictureRequest } from './pictures.js';
+
+export interface ChangeCheck {
+  ok: boolean;
+  /** The change to draw: the kid's own, or a safe version of their idea. */
+  change: string;
+}
+
+const CHANGE_CHECK = `You check what a child (aged 5-12) asked to change in a picture of the 3D game world they're making. Answer only with JSON: {"ok": true|false, "change": "..."}.
+ok is true when the change is kind and fit for a children's game: no violence, weapons, blood, scary or adult themes, no real people or celebrities, no famous characters, brands or franchises, no personal details, no text or words in the picture.
+When ok is true, "change" is their change, unchanged. When ok is false, "change" is a safe, original version of the idea that keeps what's fun about it (a famous mouse becomes "a friendly little mouse"), or "make it brighter" if nothing can be kept.`;
+
+const PICTURE_CHECK = `You check a picture before a child (aged 5-12) sees it. It should look like a screenshot of a friendly 3D game. Answer only with JSON: {"ok": true|false, "reason": "..."}.
+ok is false if it shows any of: written words or letters, a real person or a celebrity's likeness, a famous character or brand, violence, weapons, blood, anything scary, sad or adult. Otherwise ok is true and reason is "".`;
+
+function json<T>(text: string, fallback: T): T {
+  const match = /\{[\s\S]*\}/.exec(text);
+  try {
+    return match ? (JSON.parse(match[0]) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Is the kid's change safe to draw? Returns the change to use (theirs, or a safe version). */
+export async function checkChange(model: ModelClient, change: string): Promise<ChangeCheck> {
+  const cleaned = removePersonalInfo(change).text;
+  const response = await model.generate({
+    system: CHANGE_CHECK,
+    messages: [{ role: 'user', content: cleaned }],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  // When the check can't decide, play safe.
+  const answer = json<Partial<ChangeCheck>>(response.text, { ok: false });
+  return {
+    ok: answer.ok === true,
+    change: (answer.ok === true ? cleaned : answer.change) || 'make it brighter',
+  };
+}
+
+/** Is this picture fine for a child to see? */
+export async function checkPicture(
+  model: ModelClient,
+  png: string,
+): Promise<{ ok: boolean; reason: string }> {
+  const response = await model.generate({
+    system: PICTURE_CHECK,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', mediaType: 'image/png', data: png },
+          { type: 'text', text: 'Check this picture.' },
+        ],
+      },
+    ],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  const answer = json<{ ok?: boolean; reason?: string }>(response.text, { ok: false });
+  return { ok: answer.ok === true, reason: answer.reason ?? 'the check did not answer' };
+}
+
+/** Views asked for, so a round's pictures differ. */
+const VIEWS = [
+  'Seen from just behind the character.',
+  'A wider view from a little higher up, showing more of the place.',
+  'A closer, cozy view of the home and the pet.',
+  'A view across the main square.',
+];
+
+export interface GeminiPictureOptions {
+  outDir: string;
+  urlPrefix: string;
+  /** The checks' model (default: Gemini Flash). */
+  checker?: ModelClient;
+  /** Draws a picture (default: Gemini's image model). */
+  draw?: typeof geminiImage;
+}
+
+export function geminiPictureProvider(options: GeminiPictureOptions): PictureProvider {
+  const checker = options.checker ?? new GeminiModelClient(GEMINI_TEXT_MODEL);
+  const draw = options.draw ?? geminiImage;
+  return {
+    name: 'gemini',
+    async draw(request: PictureRequest) {
+      mkdirSync(options.outDir, { recursive: true });
+      const change = request.change
+        ? (await checkChange(checker, request.change)).change
+        : undefined;
+      const previous = join(options.outDir, `round-${request.round - 1}-1.png`);
+      const from =
+        change && request.round > 1 && existsSync(previous)
+          ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+          : [];
+      const pictures = [];
+      for (let i = 0; i < request.count; i++) {
+        const prompt = `${picturePrompt({ ...request, ...(change && { change }) })} ${VIEWS[i % VIEWS.length]}`;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const picture = await draw(prompt, { from });
+            const verdict = await checkPicture(checker, picture.data);
+            if (!verdict.ok) continue;
+            const id = `round-${request.round}-${i + 1}`;
+            writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+            pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+            break;
+          } catch (error) {
+            // Gemini's own filters stopped it: try once more, then leave this one out.
+            if (!(error instanceof GeminiBlockedError)) throw error;
+          }
+        }
+      }
+      if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+      return pictures;
+    },
+  };
+}
