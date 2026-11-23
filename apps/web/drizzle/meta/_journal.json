@@ -64,6 +64,13 @@
       "when": 1795384936630,
       "tag": "0008_condemned_invaders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795416583686,
+      "tag": "0009_quick_spyke",
+      "breakpoints": true
     }
   ]
 }

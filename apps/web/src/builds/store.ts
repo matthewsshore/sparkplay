@@ -10,6 +10,8 @@ import type { GameSource } from './builder';
 export interface BundleStore {
   /** Copies a production build and its source in under `key`. */
   put(key: string, bundleDir: string, source: GameSource): void;
+  /** Copies a built world (no game source) in under `key`. */
+  putDist(key: string, bundleDir: string): void;
   /** The folder with the production build (local store only; a CDN URL later). */
   distDir(key: string): string;
   source(key: string): GameSource;
@@ -42,6 +44,11 @@ export function localBundleStore(root: string): BundleStore {
       );
       if (source.scripts !== undefined)
         writeFileSync(join(target, 'source', 'scripts.ts'), source.scripts);
+    },
+    putDist(key, bundleDir) {
+      if (!existsSync(join(bundleDir, 'index.html')))
+        throw new Error(`The build in ${bundleDir} has no index.html.`);
+      cpSync(bundleDir, join(dir(key), 'dist'), { recursive: true });
     },
     distDir: (key) => join(dir(key), 'dist'),
     source(key) {
