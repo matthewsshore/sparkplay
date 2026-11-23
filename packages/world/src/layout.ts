@@ -13,7 +13,7 @@ export const LAND_RADIUS = 36;
 export const AREA_RADIUS = 6;
 const RING = 20;
 const PORTAL_RING = 29;
-const SCENERY = 70;
+const SCENERY = 110;
 
 export interface Spot {
   x: number;
@@ -126,23 +126,29 @@ export function layoutLand(world: World, index: number): LandLayout {
     return undefined;
   };
 
+  // Scenery grows in little clusters (two or three of a kind), as coral and bushes do.
   const scenery: Placed[] = [];
-  for (let i = 0; i < SCENERY; i++) {
+  for (let i = 0; scenery.length < SCENERY && i < SCENERY; i++) {
     const s = open(1.2);
     if (!s) continue;
-    taken.push({ spot: s, r: 1.2 });
-    scenery.push({
-      thing: land.scenery[i % land.scenery.length]!,
-      ...s,
-      turn: random() * Math.PI * 2,
-    });
+    const thing = land.scenery[i % land.scenery.length]!;
+    const cluster = [s];
+    for (let k = 0; k < 1 + Math.floor(random() * 2); k++) {
+      const angle = random() * Math.PI * 2;
+      const near = { x: s.x + Math.cos(angle) * 2.4, z: s.z + Math.sin(angle) * 2.4 };
+      if (free(near, 1)) cluster.push(near);
+    }
+    for (const c of cluster) {
+      taken.push({ spot: c, r: 1.1 });
+      scenery.push({ thing, ...c, turn: random() * Math.PI * 2 });
+    }
   }
   const edge = land.edge.length
     ? Array.from({ length: 14 }, (_, i): Placed => {
         const angle = (i / 14) * Math.PI * 2 + random() * 0.2;
         return {
           thing: land.edge[i % land.edge.length]!,
-          ...at(angle, LAND_RADIUS + 18 + random() * 8),
+          ...at(angle, LAND_RADIUS + 22 + random() * 10),
           turn: angle,
         };
       })

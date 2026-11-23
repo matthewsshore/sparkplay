@@ -97,3 +97,24 @@ describe('building a world for the world player', () => {
     expect(missing.slice(firstProp).every((m) => !m.character)).toBe(true);
   });
 });
+
+describe('world art', () => {
+  it("doesn't use a platformer's ground block as grass or rocks", () => {
+    const lib: ModelLibrary = {
+      packs: [
+        {
+          id: 'p',
+          catalog: {
+            name: 'P',
+            shared: [],
+            models: [{ id: 'block-grass', kinds: ['terrain'], words: ['grass', 'block'] }],
+          },
+        },
+      ],
+    };
+    expect(pickArt('grass', lib, '/nowhere', '/nowhere')).toBeUndefined();
+    expect(pickArt('grass block', lib, '/nowhere', '/nowhere')?.url).toBe(
+      'models/p/block-grass.glb',
+    );
+  });
+});

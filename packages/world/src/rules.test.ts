@@ -37,6 +37,7 @@ describe('thing sizes', () => {
     expect(thingHeight('starfish', 'scenery')).toBeLessThan(thingHeight('coral', 'scenery'));
     expect(thingHeight('giant shell', 'prop')).toBeGreaterThan(thingHeight('shell', 'prop'));
     expect(thingHeight('mystery thing', 'scenery')).toBe(3.2);
+    expect(thingHeight('grass', 'scenery')).toBeLessThan(1);
     expect(thingHeight('starfish', 'pet')).toBe(0.9);
   });
 });

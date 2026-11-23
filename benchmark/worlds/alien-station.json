@@ -16,6 +16,7 @@
       "name": "The Hub",
       "ground": "metal floor",
       "opensAtLevel": 1,
+      "sky": "space",
       "areas": [
         {
           "id": "plaza",
@@ -48,6 +49,7 @@
       "ground": "grass",
       "mood": "bright",
       "opensAtLevel": 2,
+      "sky": "day",
       "areas": [
         {
           "id": "garden",
@@ -75,6 +77,7 @@
       "ground": "moon rock",
       "mood": "space",
       "opensAtLevel": 5,
+      "sky": "space",
       "areas": [
         {
           "id": "craters",

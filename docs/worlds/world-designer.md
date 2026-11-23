@@ -35,6 +35,7 @@ JSON that matches the World schema exactly. Write only the JSON.
 - **Lands**: 2 or 3. The first (`opensAtLevel` 1) is where everyone starts and has the shop. A
   second opens at level 2 and a third, if any, at level 5. Each land feels different (another
   ground, mood and creatures) but belongs to the same world.
+- **Sky**: each land's `sky` sets what's overhead: `day` (clouds), `sunset`, `night` (stars and a moon), `space`, `underwater` (the sea's surface far above, light rays and bubbles), `candy` (pastel clouds) or `snow` (falling snow). Under the sea is always `underwater`; a secret land can change it (a night lagoon is `night`).
 - **Areas**: 3 to 5 per land, each a spot with a purpose and 2 to 5 landmarks: a plaza in the
   middle, a place with homes, somewhere with water or a view, the portal's spot. Name them like
   places ("Shell Plaza", "Kelp Woods").

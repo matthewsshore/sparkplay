@@ -12,9 +12,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addOutline, makeOutlineMaterial, mixColor, moodLook } from '@sparkplay/sdk/three-look';
-import type { World } from '@sparkplay/spec';
+import { skyOf, type World, type WorldSky } from '@sparkplay/spec';
 import { LAND_RADIUS, layoutWorld, rng, seedOf, type LandLayout, type Spot } from './layout.js';
 import { groundColor, levelFor, placeholderColor, thingHeight, type Role } from './rules.js';
+import { groundTexture, makeSky, type Sky } from './sky.js';
 
 /** Each thing's model URL (relative to the page), or null for a stand-in shape. */
 export type ArtMap = Record<string, string | null>;
@@ -40,7 +41,7 @@ interface Walker {
 const SPEED = 7;
 const PET_SPEED = 8.5;
 /** Close behind and above you, like Tyler's game (and a little higher indoors). */
-const CAMERA = new THREE.Vector3(0, 5.5, 8.5);
+const CAMERA = new THREE.Vector3(0, 3.6, 8.2);
 
 export async function startWorld(
   container: HTMLElement,
@@ -132,13 +133,28 @@ export async function startWorld(
     return w;
   };
 
-  const lights = (mood: World['mood']) => {
+  let sky: Sky | undefined;
+  const lights = (mood: World['mood'], skyKind?: WorldSky, seed = '') => {
     const look = moodLook(mood);
-    const sky = mixColor('#9fd8ff', look.tint, look.tintAmount);
-    scene.background = new THREE.Color(sky);
-    scene.fog = new THREE.Fog(sky, 55, 120);
-    scene.add(new THREE.HemisphereLight(look.sky, look.ground, look.skyLight));
-    const sun = new THREE.DirectionalLight(look.sun, look.sunLight);
+    if (skyKind) {
+      sky = makeSky(skyKind, seed);
+      scene.add(sky.group);
+      const fog = mixColor(sky.look.fog, look.tint, look.tintAmount * 0.5);
+      scene.background = new THREE.Color(fog);
+      scene.fog = new THREE.Fog(fog, sky.look.fogNear, sky.look.fogFar);
+    } else {
+      sky = undefined;
+      const plain = mixColor('#b9dcf0', look.tint, look.tintAmount);
+      scene.background = new THREE.Color(plain);
+      scene.fog = new THREE.Fog(plain, 30, 80);
+    }
+    // Snow, night, space and the sea have cool light whatever the mood (a cozy sun turned snow
+    // into peach sand).
+    const cool = skyKind && ['snow', 'night', 'space', 'underwater'].includes(skyKind) ? 0.7 : 0;
+    const coolSky = mixColor(look.sky, sky?.look.horizon ?? '#ffffff', cool);
+    const coolSun = mixColor(look.sun, '#f2f7ff', cool);
+    scene.add(new THREE.HemisphereLight(coolSky, look.ground, look.skyLight));
+    const sun = new THREE.DirectionalLight(coolSun, look.sunLight);
     sun.position.set(-20, 40, 25);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -159,26 +175,23 @@ export async function startWorld(
     const layout: LandLayout = layouts[index]!;
     state.land = index;
     state.inside = false;
-    lights(layout.land.mood ?? world.mood);
+    lights(
+      layout.land.mood ?? world.mood,
+      skyOf(layout.land, world),
+      `${world.id}/${layout.land.id}`,
+    );
+    const groundSize = (LAND_RADIUS + 60) * 2;
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(LAND_RADIUS + 30, 64),
-      new THREE.MeshStandardMaterial({ color: groundColor(layout.land.ground), roughness: 1 }),
+      new THREE.PlaneGeometry(groundSize, groundSize),
+      new THREE.MeshStandardMaterial({
+        map: groundTexture(layout, groundColor(layout.land.ground), groundSize),
+        roughness: 1,
+      }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
     for (const a of layout.areas) {
-      const plaza = new THREE.Mesh(
-        new THREE.CircleGeometry(5.5, 40),
-        new THREE.MeshStandardMaterial({
-          color: new THREE.Color(groundColor(layout.land.ground)).offsetHSL(0, -0.1, 0.12),
-          roughness: 1,
-        }),
-      );
-      plaza.rotation.x = -Math.PI / 2;
-      plaza.position.set(a.center.x, 0.02, a.center.z);
-      plaza.receiveShadow = true;
-      scene.add(plaza);
       a.things.forEach((t, i) => place(make(t.thing, i === 0 ? 'landmark' : 'prop'), t, t.turn));
     }
     for (const s of layout.scenery) place(make(s.thing, 'scenery'), s, s.turn);
@@ -447,8 +460,9 @@ export async function startWorld(
     hud.prompt(prompt);
 
     for (const w of [player, pet, ...wild]) w.mixer?.update(dt);
+    sky?.update(dt, time, p);
     camera.position.copy(p).add(state.inside ? new THREE.Vector3(0, 7, 9) : CAMERA);
-    camera.lookAt(p.x, p.y + 1.2, p.z - 1.5);
+    camera.lookAt(p.x, p.y + (state.inside ? 1.2 : 2.2), p.z - (state.inside ? 1.5 : 6));
     const { clientWidth: cw, clientHeight: ch } = container;
     if (canvas.width !== Math.floor(cw * renderer.getPixelRatio())) {
       renderer.setSize(cw, ch, false);
@@ -513,7 +527,7 @@ function standIn(thing: string, role: Role, height: number): THREE.Object3D {
   if (role === 'pickup') mesh = new THREE.Mesh(new THREE.OctahedronGeometry(height / 2), material);
   else if (role === 'player' || role === 'pet')
     mesh = new THREE.Mesh(new THREE.CapsuleGeometry(height * 0.28, height * 0.4, 6, 12), material);
-  else if (/tree|plant|kelp|fern|bush|flower|coral|seaweed|lollipop|cane/.test(thing))
+  else if (/tree|plant|kelp|fern|bush|flower|coral|seaweed|lollipop|cane|grass/.test(thing))
     mesh = new THREE.Mesh(new THREE.ConeGeometry(height * 0.32, height, 10), material);
   else if (role === 'home') {
     const body = new THREE.Mesh(new THREE.BoxGeometry(6, 3.6, 6), material);

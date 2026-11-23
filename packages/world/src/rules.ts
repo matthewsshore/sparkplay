@@ -32,6 +32,7 @@ export const HEIGHTS: Readonly<Record<Role, number>> = {
  * coral or a tree tall. Matched on the thing's words; anything else keeps its role's size.
  */
 const SIZES: [RegExp, number][] = [
+  [/\b(grass|clover|moss|sprout)\b/, 0.6],
   [
     /\b(starfish|shell|seashell|pebble|flower|mushroom|pearl|bubble|candy|gumdrop|snowball|egg|fossil|acorn|lantern)\b/,
     1.1,

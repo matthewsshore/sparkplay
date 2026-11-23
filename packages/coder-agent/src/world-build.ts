@@ -50,6 +50,9 @@ export function pickArt(
   }
   const match = resolveThing(thing, library);
   if (!match?.real) return undefined;
+  // Kit blocks are ground to stand on in a platformer, not grass or rocks in a world.
+  if (/(^|\/|-)(block|cliff)(-|$)/.test(match.model) && !/block|cliff/.test(thing))
+    return undefined;
   const [pack, id] = match.model.split('/') as [string, string];
   return {
     url: `models/${pack}/${id}.glb`,
