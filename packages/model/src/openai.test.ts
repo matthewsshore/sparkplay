@@ -116,6 +116,37 @@ describe('OpenAI', () => {
     ).rejects.toThrow('401 Incorrect API key provided.');
   });
 
+  it('tries again when the connection drops or the server fails, but not on other errors', async () => {
+    let calls = 0;
+    const flaky: Fetch = () => {
+      calls++;
+      if (calls === 1) return Promise.reject(new TypeError('fetch failed'));
+      if (calls === 2) return Promise.resolve(new Response('{}', { status: 503 }));
+      return Promise.resolve(new Response(JSON.stringify(answer('back')), { status: 200 }));
+    };
+    const client = new OpenAIModelClient('m', { fetch: flaky, retryDelayMs: 0 });
+    const request = { system: 's', messages: [{ role: 'user' as const, content: 'x' }] };
+    expect((await client.generate(request)).text).toBe('back');
+    expect(calls).toBe(3);
+
+    const down: Fetch = () => Promise.reject(new TypeError('fetch failed'));
+    await expect(
+      new OpenAIModelClient('m', { fetch: down, retryDelayMs: 0, attempts: 2 }).generate(request),
+    ).rejects.toThrow('fetch failed');
+
+    let bad = 0;
+    const refused: Fetch = () => {
+      bad++;
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: { message: 'no' } }), { status: 400 }),
+      );
+    };
+    await expect(
+      new OpenAIModelClient('m', { fetch: refused, retryDelayMs: 0 }).generate(request),
+    ).rejects.toThrow('400 no');
+    expect(bad).toBe(1);
+  });
+
   it('draws a picture, and edits an earlier one when asked', async () => {
     const reply = {
       data: [{ b64_json: 'PNG' }],

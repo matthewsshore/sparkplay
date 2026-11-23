@@ -39,6 +39,10 @@ export interface OpenAIOptions {
   apiKey?: string;
   baseUrl?: string;
   fetch?: Fetch;
+  /** Tries per call when the connection drops, the rate limit is hit or the server fails (default 3). */
+  attempts?: number;
+  /** The first wait before trying again, in ms (default 2000; then 4 times longer each time). */
+  retryDelayMs?: number;
 }
 
 /** Thrown when OpenAI blocks a request or an answer for safety. */
@@ -79,10 +83,24 @@ async function send<T extends { error?: ChatAnswer['error'] }>(
   options: OpenAIOptions,
 ): Promise<T> {
   const key = options.apiKey ?? openaiKeyFromEnv() ?? 'proxy-injected';
-  const response = await (options.fetch ?? fetch)(`${options.baseUrl ?? OPENAI_BASE_URL}${path}`, {
+  const url = `${options.baseUrl ?? OPENAI_BASE_URL}${path}`;
+  const request = {
     ...init,
     headers: { authorization: `Bearer ${key}`, ...(init.headers as Record<string, string>) },
-  });
+  };
+  // A dropped connection, rate limit or server error is tried again (like the Anthropic SDK does).
+  const attempts = options.attempts ?? 3;
+  let response: Response | undefined;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      response = await (options.fetch ?? fetch)(url, request);
+      if (response.ok || !(response.status === 429 || response.status >= 500)) break;
+      if (attempt >= attempts) break;
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+    }
+    await new Promise((r) => setTimeout(r, (options.retryDelayMs ?? 2000) * 4 ** (attempt - 1)));
+  }
   const answer = (await response.json().catch(() => ({}))) as T;
   if (!response.ok) {
     const code = answer.error?.code ?? '';
