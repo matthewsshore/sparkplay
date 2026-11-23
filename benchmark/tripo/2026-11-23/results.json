@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-23",
+  "results": [
+    {
+      "id": "dragon",
+      "prompt": "a friendly little dragon with small wings, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 72,
+      "files": {
+        "model": {
+          "bytes": 14532952,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 19320540,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 19178408,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 19165052,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 19176428,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "48c9c472-e4d4-42a7-aac1-c6636d128b85",
+        "rig": "ff823fbf-cfef-40de-a900-89572eaf4324"
+      }
+    }
+  ]
+}
