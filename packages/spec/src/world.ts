@@ -51,6 +51,13 @@ export const WORLD_SKIES = [
 ] as const;
 export type WorldSky = (typeof WORLD_SKIES)[number];
 
+/**
+ * How a world is drawn, chosen by its picture: stylized (smooth and rounded, like Tyler's game),
+ * toy (blocky, like Kenney's kits) or realistic. One look per world.
+ */
+export const WORLD_LOOKS = ['stylized', 'toy', 'realistic'] as const;
+export type WorldLook = (typeof WORLD_LOOKS)[number];
+
 /** What a shop can sell. */
 export const SHOP_GOODS = ['furniture', 'clothes', 'homes', 'rooms', 'pets'] as const;
 
@@ -178,6 +185,8 @@ export const WorldSchema = z.strictObject({
   /** The world in a sentence, for the builder (not shown to kids). */
   pitch: text(),
   mood: z.enum(GAME_MOODS),
+  /** How it's drawn (stylized when left out). */
+  look: z.enum(WORLD_LOOKS).optional(),
   /** Who the kid plays ("kid", "mermaid", "robot"); clothes and colors come from the creator. */
   player: thing(),
   coins: z.strictObject({
