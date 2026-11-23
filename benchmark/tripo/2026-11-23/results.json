@@ -232,6 +232,726 @@
         "model": "28660436-3bff-40ea-a917-a7ff2b179bce",
         "rig": "28cd2830-9f79-4ec0-a4ee-cf2b7c5b5845"
       }
+    },
+    {
+      "id": "coral-house",
+      "prompt": "coral house, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16264380,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "77538061-1293-4b95-9ea3-88243645a811"
+      }
+    },
+    {
+      "id": "giant-shell",
+      "prompt": "giant shell, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 74,
+      "files": {
+        "model": {
+          "bytes": 15806036,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "9d454db5-7a7e-45ea-885a-687767a6abde"
+      }
+    },
+    {
+      "id": "seaweed",
+      "prompt": "seaweed, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 65,
+      "files": {
+        "model": {
+          "bytes": 16333416,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "1217a03c-03b3-499b-a3aa-f469045f90f2"
+      }
+    },
+    {
+      "id": "shipwreck",
+      "prompt": "shipwreck, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16555668,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "ed3868e9-451d-4236-90cf-6f8d70e9c1b1"
+      }
+    },
+    {
+      "id": "shell",
+      "prompt": "shell, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 16205324,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "b3868168-1eee-4b19-994c-75619db07148"
+      }
+    },
+    {
+      "id": "coral-arch",
+      "prompt": "coral arch, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 58,
+      "files": {
+        "model": {
+          "bytes": 10015460,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "388c82ef-2c5f-4c29-b963-96094b238bca"
+      }
+    },
+    {
+      "id": "bench",
+      "prompt": "bench, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16051556,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "d4ad41e4-ef94-4891-a5ee-8b12d52bbcd4"
+      }
+    },
+    {
+      "id": "lantern",
+      "prompt": "lantern, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 61,
+      "files": {
+        "model": {
+          "bytes": 15758572,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "d3ad91f7-2b71-4816-8985-7c5917c5e8ae"
+      }
+    },
+    {
+      "id": "starfish",
+      "prompt": "starfish, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 80,
+      "files": {
+        "model": {
+          "bytes": 14616120,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "1dd0d6b7-db4a-445e-8bcf-90438a7b3abd"
+      }
+    },
+    {
+      "id": "bubble",
+      "prompt": "bubble, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 16076756,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "a7fcc579-e101-4b90-afd6-74ca044065ca"
+      }
+    },
+    {
+      "id": "coral",
+      "prompt": "coral, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 67,
+      "files": {
+        "model": {
+          "bytes": 16312844,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "038d4ace-87d7-4aff-8a52-c2a049816b69"
+      }
+    },
+    {
+      "id": "kelp",
+      "prompt": "kelp, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 16015836,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "feabfdb9-9dd5-4fc0-b54d-e6d6dc08f9cd"
+      }
+    },
+    {
+      "id": "cave",
+      "prompt": "cave, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16178676,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "81643332-2a1c-4d32-b4b3-3a798ba3de65"
+      }
+    },
+    {
+      "id": "moon-pool",
+      "prompt": "moon pool, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 73,
+      "files": {
+        "model": {
+          "bytes": 16258524,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "e5779b2b-9886-495a-91ca-721bce49efea"
+      }
+    },
+    {
+      "id": "crystal",
+      "prompt": "crystal, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 90,
+      "files": {
+        "model": {
+          "bytes": 16172088,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "4975fadb-d44c-40c3-a552-4b7ad2bd78c8"
+      }
+    },
+    {
+      "id": "giant-clam",
+      "prompt": "giant clam, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 68,
+      "files": {
+        "model": {
+          "bytes": 16228412,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "af92a987-0815-4917-bd1d-af03547fa7d9"
+      }
+    },
+    {
+      "id": "shell-bed",
+      "prompt": "shell bed, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 15937840,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "ac38431d-1324-4345-b918-afb989a5245f"
+      }
+    },
+    {
+      "id": "clam-bed",
+      "prompt": "clam bed, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 81,
+      "files": {
+        "model": {
+          "bytes": 16427256,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "b99b1b95-8039-4239-a52a-78792f68720b"
+      }
+    },
+    {
+      "id": "rock-seat",
+      "prompt": "rock seat, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 15663680,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "d989456d-b205-430c-be89-e8b046710c73"
+      }
+    },
+    {
+      "id": "sofa",
+      "prompt": "sofa, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 15989284,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "c5cbabc1-63c9-4714-a9d4-a52f46a84478"
+      }
+    },
+    {
+      "id": "shelf",
+      "prompt": "shelf, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 72,
+      "files": {
+        "model": {
+          "bytes": 15900580,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "c29a24e4-f76a-4830-ae1c-c63e48beccdb"
+      }
+    },
+    {
+      "id": "glowing-jellyfish-lamp",
+      "prompt": "glowing jellyfish lamp, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 67,
+      "files": {
+        "model": {
+          "bytes": 16172800,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "b878a658-10a6-4887-b606-f6150feaeb03"
+      }
+    },
+    {
+      "id": "pearl-lamp",
+      "prompt": "pearl lamp, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 77,
+      "files": {
+        "model": {
+          "bytes": 15916288,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "c2f40451-d5a1-4dac-8c60-328fd9828d22"
+      }
+    },
+    {
+      "id": "bubble-machine",
+      "prompt": "bubble machine, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 16184888,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "298fa84a-2100-4e6a-b60a-889363d8841e"
+      }
+    },
+    {
+      "id": "rug",
+      "prompt": "rug, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 87,
+      "files": {
+        "model": {
+          "bytes": 16167864,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "fe0fcc75-8cf5-42e6-bb8c-7089bfaf330e"
+      }
+    },
+    {
+      "id": "mirror",
+      "prompt": "mirror, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 87,
+      "files": {
+        "model": {
+          "bytes": 15547872,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "3f809519-757e-40d9-b2bb-31f054122dae"
+      }
+    },
+    {
+      "id": "big-wave",
+      "prompt": "big wave, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 84,
+      "files": {
+        "model": {
+          "bytes": 15687332,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "a2b12f96-a8f1-4262-b7c3-669c5f217348"
+      }
+    },
+    {
+      "id": "rock-arch",
+      "prompt": "rock arch, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 87,
+      "files": {
+        "model": {
+          "bytes": 13331840,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "8ee6325d-b00c-4449-8ab2-9060415fb4f7"
+      }
+    },
+    {
+      "id": "moon",
+      "prompt": "moon, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 16305100,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "741c48f7-7360-4558-bba3-ab3074e0d4e1"
+      }
+    },
+    {
+      "id": "hammock",
+      "prompt": "hammock, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 1,
+      "files": {
+        "model": {
+          "bytes": 12430296,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "9e7b7df2-87c0-47dc-9ea7-312ce62ee85c"
+      }
+    },
+    {
+      "id": "mermaid",
+      "prompt": "mermaid for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 77,
+      "files": {
+        "model": {
+          "bytes": 16571508,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "0127ac1c-0f84-4685-b4ce-7af28fe5e0ba"
+      }
+    },
+    {
+      "id": "seahorse",
+      "prompt": "seahorse for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 94,
+      "files": {
+        "model": {
+          "bytes": 16520772,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "9a2389a5-4072-446f-986b-a75fca71d5bb"
+      }
+    },
+    {
+      "id": "turtle",
+      "prompt": "turtle for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 87,
+      "files": {
+        "model": {
+          "bytes": 16296324,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "32780edb-01a8-42b0-b221-05028f111077"
+      }
+    },
+    {
+      "id": "octopus",
+      "prompt": "octopus for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 96,
+      "files": {
+        "model": {
+          "bytes": 16198132,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "bb7a87cb-f108-467e-8549-26b757eff7ae"
+      }
+    },
+    {
+      "id": "jellyfish",
+      "prompt": "jellyfish for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 16261928,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "458011a1-d891-4534-ac35-0154dab5222d"
+      }
+    },
+    {
+      "id": "dolphin",
+      "prompt": "dolphin for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 61,
+      "files": {
+        "model": {
+          "bytes": 15955604,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "083ae945-18aa-422e-ba91-3805932df47e"
+      }
+    },
+    {
+      "id": "otter",
+      "prompt": "otter for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 15851236,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "20f61969-2281-4713-a797-154eedc895b9"
+      }
+    },
+    {
+      "id": "narwhal",
+      "prompt": "narwhal for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 67,
+      "files": {
+        "model": {
+          "bytes": 13291952,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "335e92e8-1417-43a6-b916-640592720e45"
+      }
+    },
+    {
+      "id": "whale",
+      "prompt": "whale for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16310768,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "0ac63355-eb93-4a94-8e40-39ce1365ed26"
+      }
+    },
+    {
+      "id": "manta-ray",
+      "prompt": "manta ray for an underwater mermaid reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 84,
+      "files": {
+        "model": {
+          "bytes": 16832456,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "80453d21-1007-4c4d-835e-e7b0662ee37c"
+      }
+    },
+    {
+      "id": "seashell",
+      "prompt": "seashell for an underwater mermaid reef, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 60,
+      "files": {
+        "model": {
+          "bytes": 16336336,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "f46ba4fa-0d33-4081-a23d-6a514a0575a7"
+      }
+    },
+    {
+      "id": "pearl",
+      "prompt": "pearl for an underwater mermaid reef, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 68,
+      "files": {
+        "model": {
+          "bytes": 16128940,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "2e392507-c7b6-48f1-be7f-f6176d8b2063"
+      }
+    },
+    {
+      "id": "giant-seashell",
+      "prompt": "giant seashell for an underwater mermaid reef, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 87,
+      "files": {
+        "model": {
+          "bytes": 16497312,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "6b59574d-d81d-48c7-9beb-7adf6caa4e3a"
+      }
+    },
+    {
+      "id": "little-mermaid-with-a-fish-tail-and-long-hair",
+      "prompt": "little mermaid with a fish tail and long hair for an underwater reef, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 67,
+      "files": {
+        "model": {
+          "bytes": 16294204,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "89702c4d-0fb6-4265-90e5-adfa38aa6a7b"
+      }
+    },
+    {
+      "id": "shiny-white-pearl-in-a-small-open-clam-shell",
+      "prompt": "shiny white pearl in a small open clam shell for an underwater reef, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 16360508,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "b5673885-7adb-4925-b911-4b11d7a53b64"
+      }
     }
   ]
 }

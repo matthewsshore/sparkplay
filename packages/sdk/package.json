@@ -14,6 +14,11 @@
       "source": "./src/headless.ts",
       "types": "./dist/headless.d.ts",
       "import": "./dist/headless.js"
+    },
+    "./three-look": {
+      "source": "./src/three/look.ts",
+      "types": "./dist/three/look.d.ts",
+      "import": "./dist/three/look.js"
     }
   },
   "files": [

@@ -16,6 +16,7 @@
       "name": "Ranger Camp",
       "ground": "grass",
       "opensAtLevel": 1,
+      "sky": "day",
       "areas": [
         {
           "id": "plaza",
@@ -48,6 +49,7 @@
       "ground": "grass",
       "mood": "bright",
       "opensAtLevel": 2,
+      "sky": "day",
       "areas": [
         {
           "id": "ferns",
@@ -75,6 +77,7 @@
       "ground": "rock",
       "mood": "adventure",
       "opensAtLevel": 5,
+      "sky": "sunset",
       "areas": [
         {
           "id": "hot-springs",

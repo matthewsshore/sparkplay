@@ -16,6 +16,7 @@
       "name": "Sugar Town",
       "ground": "pink grass",
       "opensAtLevel": 1,
+      "sky": "candy",
       "areas": [
         {
           "id": "square",
@@ -48,6 +49,7 @@
       "ground": "pink grass",
       "mood": "bright",
       "opensAtLevel": 2,
+      "sky": "candy",
       "areas": [
         {
           "id": "trees",
@@ -75,6 +77,7 @@
       "ground": "cloud",
       "mood": "calm",
       "opensAtLevel": 5,
+      "sky": "day",
       "areas": [
         {
           "id": "castle",

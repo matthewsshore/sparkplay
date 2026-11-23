@@ -1,0 +1,29 @@
+{
+  "name": "@sparkplay/world",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The world player (Stage 4): runs any world description (lands, portals, pets, homes, pick-ups) in 3D.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@sparkplay/sdk": "workspace:*",
+    "@sparkplay/spec": "workspace:*",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0"
+  }
+}

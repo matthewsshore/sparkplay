@@ -31,9 +31,10 @@
     "e2e": "vitest run --config apps/web/vitest.e2e.config.ts",
     "cards": "node scripts/render-cards.ts",
     "agent": "pnpm --silent --filter @sparkplay/agents build && node packages/agents/dist/cli.js",
-    "tripo": "NODE_USE_ENV_PROXY=1 node scripts/tripo-test.ts",
+    "tripo": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node scripts/tripo-test.ts",
     "shrink": "node scripts/shrink-models.ts",
-    "worlds:check": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/worlds-cli.js && prettier --write --log-level warn benchmark/WORLDS.md"
+    "worlds:check": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/worlds-cli.js && prettier --write --log-level warn benchmark/WORLDS.md",
+    "world": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/world-cli.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

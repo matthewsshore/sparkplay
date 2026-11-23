@@ -16,6 +16,7 @@
       "name": "Snowy Village",
       "ground": "snow",
       "opensAtLevel": 1,
+      "sky": "snow",
       "areas": [
         {
           "id": "square",
@@ -48,6 +49,7 @@
       "ground": "ice",
       "mood": "calm",
       "opensAtLevel": 2,
+      "sky": "snow",
       "areas": [
         {
           "id": "lake",
@@ -75,6 +77,7 @@
       "ground": "snow",
       "mood": "calm",
       "opensAtLevel": 5,
+      "sky": "night",
       "areas": [
         {
           "id": "peak",

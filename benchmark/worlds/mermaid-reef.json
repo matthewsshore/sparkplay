@@ -16,6 +16,7 @@
       "name": "Shell Reef",
       "ground": "sand",
       "opensAtLevel": 1,
+      "sky": "underwater",
       "areas": [
         {
           "id": "plaza",
@@ -48,6 +49,7 @@
       "ground": "sand",
       "mood": "adventure",
       "opensAtLevel": 2,
+      "sky": "underwater",
       "areas": [
         {
           "id": "kelp",
@@ -75,6 +77,7 @@
       "ground": "sand",
       "mood": "calm",
       "opensAtLevel": 5,
+      "sky": "underwater",
       "areas": [
         {
           "id": "lagoon",

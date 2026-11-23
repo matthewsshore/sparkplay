@@ -33,6 +33,12 @@ Each character shrunk to one file of about 0.5 MB with all four animations (from
 - Both now keep their shape (the game used to stretch rigged creatures to their square box, which squashed the dragons).
 - The realistic dragon is much darker than the bright meadow and thinner than the round Kenney characters next to it: it looks like it's from another game. The toy dragon fits in better but still doesn't read as a dragon.
 
+## A whole world: the mermaid reef
+
+`pnpm tripo --world benchmark/worlds/mermaid-reef.json` made every thing the reef had no model for (41, unrigged, 20 credits each), then `pnpm shrink` and `pnpm world --shots`. Props came out well (coral, starfish, seaweed, a shipwreck, a coral house, shell furniture), but every character was a box with eyes (the cube-pet style again), so the 10 sea creatures, the mermaid and the shell coins were made again with a character style that asks for a recognizable shape, and the world's name in the prompt. 1,140 credits for the whole world, 745 left. Before (library only) and after:
+
+![The reef with library models and stand-ins (top) and with generated models (bottom)](../../worlds/shots/mermaid-reef-before-after.png)
+
 ## All characters
 
 | Character        | Tripo                                        | Kenney                                      | Credits | Time | Size                                  |

@@ -39,6 +39,18 @@ export const ACTIVITY_TEMPLATES = [
 ] as const;
 export type ActivityTemplate = (typeof ACTIVITY_TEMPLATES)[number];
 
+/** What's overhead in a land: clouds, a sunset, stars, the sea's surface far above... */
+export const WORLD_SKIES = [
+  'day',
+  'sunset',
+  'night',
+  'space',
+  'underwater',
+  'candy',
+  'snow',
+] as const;
+export type WorldSky = (typeof WORLD_SKIES)[number];
+
 /** What a shop can sell. */
 export const SHOP_GOODS = ['furniture', 'clothes', 'homes', 'rooms', 'pets'] as const;
 
@@ -80,8 +92,10 @@ const LandSchema = z.strictObject({
   name: name(),
   /** What you walk on: "grass", "sand", "snow", "metal floor", "cloud". */
   ground: thing(),
-  /** The land's own light and sky (the world's mood if left out). */
+  /** The land's own light (the world's mood if left out). */
   mood: z.enum(GAME_MOODS).optional(),
+  /** What's overhead (from the ground and mood if left out: snow is snowy, space is space). */
+  sky: z.enum(WORLD_SKIES).optional(),
   /** 1 for the land you start in; higher lands open with levels. */
   opensAtLevel: level(),
   areas: z.array(AreaSchema).min(1).max(8),
@@ -199,6 +213,19 @@ export const WorldSchema = z.strictObject({
 
 export type World = z.infer<typeof WorldSchema>;
 export type WorldLand = World['lands'][number];
+
+/** A land's sky: its own, else from its ground and mood. */
+export function skyOf(land: WorldLand, world: Pick<World, 'mood'>): WorldSky {
+  if (land.sky) return land.sky;
+  const mood = land.mood ?? world.mood;
+  if (mood === 'space') return 'space';
+  if (/snow|ice/.test(land.ground)) return 'snow';
+  if (/pink|candy|sugar/.test(land.ground)) return 'candy';
+  if (/sea|water|reef/.test(land.ground)) return 'underwater';
+  if (mood === 'spooky') return 'night';
+  if (mood === 'cozy') return 'sunset';
+  return 'day';
+}
 
 /** Problems the schema can't see: names that point nowhere, lands you can't reach. */
 export function worldProblems(world: World): string[] {

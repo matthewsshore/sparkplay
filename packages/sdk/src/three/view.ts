@@ -165,7 +165,7 @@ export const OUTLINE_WIDTH = 0.006;
  * An outline material: drawn on the back faces, pushed out along the normals by a fixed share of
  * the screen (so thin and thick things get the same line), in a flat color.
  */
-function makeOutlineMaterial(color: string): THREE.Material {
+export function makeOutlineMaterial(color: string): THREE.Material {
   const material = new THREE.MeshLambertMaterial({
     color: '#000000',
     emissive: color,
@@ -184,7 +184,7 @@ function makeOutlineMaterial(color: string): THREE.Material {
 }
 
 /** Adds an outline to every mesh in a drawing (skinned ones follow their skeleton). */
-function addOutline(root: THREE.Object3D, material: THREE.Material): void {
+export function addOutline(root: THREE.Object3D, material: THREE.Material): void {
   const meshes: THREE.Mesh[] = [];
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
