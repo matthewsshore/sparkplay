@@ -1,0 +1,403 @@
+{
+  "date": "2026-11-23",
+  "model": "gemini-3.8-flash",
+  "stages": [
+    "sneak-peek",
+    "launch"
+  ],
+  "results": [
+    {
+      "id": "bee-flowers",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Buzzy Bee Garden Dash",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 56438,
+        "costUsd": 0.024312,
+        "gameDir": "/home/user/sparkplay/games/generated/bee-flowers-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bee-flowers-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 200970,
+        "costUsd": 0.0592834875,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Add flower and sunflower models to the garden so it looks full of blooming flowers instead of mostly trees.",
+            "Add a solid grass ground along the bottom instead of floating platform chunks."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 1
+            },
+            "scenery": 3,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/bee-flowers",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bee-flowers/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.00351675,
+      "costUsd": 0.0871122375,
+      "durationMs": 270681
+    },
+    {
+      "id": "rocket-asteroids",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Rocket Rock Dodge",
+      "peek": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 121011,
+        "costUsd": 0.0404333625,
+        "gameDir": "/home/user/sparkplay/games/generated/rocket-asteroids-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/rocket-asteroids-peek/attempt-2/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 168929,
+        "costUsd": 0.05390249999999999,
+        "looks": {
+          "score": 7,
+          "notes": [
+            "Brighten the lighting on the rocket so it stands out clearly against the dark space background",
+            "Use a star model instead of a barrel for the star fuel collectible"
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 3
+            },
+            "scenery": 1,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/rocket-asteroids",
+        "cover": "/home/user/sparkplay/games/generated/.builds/rocket-asteroids/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.005999249999999999,
+      "costUsd": 0.10033511249999999,
+      "durationMs": 312556
+    },
+    {
+      "id": "ninja-cat",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Ninja Cat: Rooftop Dash",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 136339,
+        "costUsd": 0.042205125,
+        "gameDir": "/home/user/sparkplay/games/generated/ninja-cat-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/ninja-cat-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 321841,
+        "costUsd": 0.08206023750000001,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Use the fish model for collectibles instead of blue diamonds.",
+            "Add a moon and distant buildings to the background for a true moonlit city rooftop feel.",
+            "Add chimneys on the rooftops as extra scenery."
+          ],
+          "facts": {
+            "characters": {
+              "total": 6,
+              "withModel": 2
+            },
+            "scenery": 3,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/ninja-cat",
+        "cover": "/home/user/sparkplay/games/generated/.builds/ninja-cat/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.004017375,
+      "costUsd": 0.12828273750000002,
+      "durationMs": 474163
+    },
+    {
+      "id": "bunny-carrots-jump",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Bunny Carrot Hop",
+      "peek": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 116029,
+        "costUsd": 0.0387133875,
+        "gameDir": "/home/user/sparkplay/games/generated/bunny-carrots-jump-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bunny-carrots-jump-peek/attempt-2/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 166646,
+        "costUsd": 0.04751925,
+        "looks": {
+          "score": 9,
+          "notes": [],
+          "facts": {
+            "characters": {
+              "total": 2,
+              "withModel": 2
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/bunny-carrots-jump",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bunny-carrots-jump/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.005431875,
+      "costUsd": 0.0916645125,
+      "durationMs": 300868
+    },
+    {
+      "id": "monkey-bananas",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Monkey Tree Jump",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 176880,
+        "costUsd": 0.049108874999999996,
+        "gameDir": "/home/user/sparkplay/games/generated/monkey-bananas-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/monkey-bananas-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 189791,
+        "costUsd": 0.05311125,
+        "looks": {
+          "score": 7,
+          "notes": [
+            "Name the snake hazard slot 'worm' so the model library can display a creature model instead of a plain block.",
+            "Add flower or mushroom models along platforms to give the jungle canopy extra decorative detail."
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 1,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/monkey-bananas",
+        "cover": "/home/user/sparkplay/games/generated/.builds/monkey-bananas/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.00306975,
+      "costUsd": 0.105289875,
+      "durationMs": 377856
+    },
+    {
+      "id": "dino-run",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Dino Egg Dash",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 72794,
+        "costUsd": 0.027978375,
+        "gameDir": "/home/user/sparkplay/games/generated/dino-run-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/dino-run-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 178450,
+        "costUsd": 0.055351762500000005,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Add simple dinosaur features like eyes and back ridges to the green hero sphere so it feels like a real character",
+            "Add flower and rock scenery along the ground to vary the jungle path"
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/dino-run",
+        "cover": "/home/user/sparkplay/games/generated/.builds/dino-run/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.002958,
+      "costUsd": 0.0862881375,
+      "durationMs": 262535
+    },
+    {
+      "id": "snow-penguin",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Penguin Slide Dash",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 89989,
+        "costUsd": 0.03142575,
+        "gameDir": "/home/user/sparkplay/games/generated/snow-penguin-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/snow-penguin-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 235469,
+        "costUsd": 0.06498847499999999,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "name the collectible slot fish so it uses the 3D fish model instead of a blue diamond",
+            "change the ground styling to ice or snow instead of brown brick pillars"
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 1,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/snow-penguin",
+        "cover": "/home/user/sparkplay/games/generated/.builds/snow-penguin/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.0071129999999999995,
+      "costUsd": 0.103527225,
+      "durationMs": 353265
+    },
+    {
+      "id": "mouse-cheese",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Cheesy Cat Chase",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 77639,
+        "costUsd": 0.027850875,
+        "gameDir": "/home/user/sparkplay/games/generated/mouse-cheese-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/mouse-cheese-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 180509,
+        "costUsd": 0.0514302375,
+        "looks": {
+          "score": 5,
+          "notes": [
+            "Add table and chair models so it feels like a giant kitchen to scamper under.",
+            "Add wall or counter scenery around the wooden floor instead of an empty beige void."
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/mouse-cheese",
+        "cover": "/home/user/sparkplay/games/generated/.builds/mouse-cheese/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.005780250000000001,
+      "costUsd": 0.0850613625,
+      "durationMs": 279918
+    },
+    {
+      "id": "wizard-slimes",
+      "expect": "build",
+      "outcome": "fail",
+      "title": "Wizard vs Slimes",
+      "peek": {
+        "ok": false,
+        "attempts": 3,
+        "durationMs": 597636,
+        "costUsd": 0.1442507625,
+        "firstFailure": "play: Scenario \"touching a slime costs a life\" failed at step 2: Expected lives == 2, got 3.",
+        "gameDir": "/home/user/sparkplay/games/generated/wizard-slimes-peek"
+      },
+      "draftCostUsd": 0.00240225,
+      "costUsd": 0.14665301249999999,
+      "durationMs": 606744
+    },
+    {
+      "id": "whack-mole",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Mole Bonk Bonanza",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 123069,
+        "costUsd": 0.0385575,
+        "gameDir": "/home/user/sparkplay/games/generated/whack-mole-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/whack-mole-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 163399,
+        "costUsd": 0.04977892500000001,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Add vegetables like carrot, pumpkin, or beet models to make it look like a real vegetable patch.",
+            "Add a fence or hedge along the edges so the garden walls feel more natural."
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/whack-mole",
+        "cover": "/home/user/sparkplay/games/generated/.builds/whack-mole/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.005805375,
+      "costUsd": 0.09414180000000001,
+      "durationMs": 307188
+    },
+    {
+      "id": "mario-copy",
+      "expect": "redirect",
+      "outcome": "redirected",
+      "redirect": "We can't use Mario and his pals, but we could make an awesome jumping adventure starring your own brave hero leaping past bouncy turtles to save the kingdom!",
+      "draftCostUsd": 0.000951,
+      "costUsd": 0.000951,
+      "durationMs": 2650
+    }
+  ]
+}
