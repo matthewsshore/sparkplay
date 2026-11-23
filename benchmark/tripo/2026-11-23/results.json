@@ -2,73 +2,6 @@
   "date": "2026-11-23",
   "results": [
     {
-      "id": "dragon",
-      "prompt": "a friendly little dragon with small wings, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
-      "ok": true,
-      "credits": 105,
-      "seconds": 72,
-      "files": {
-        "model": {
-          "bytes": 14532952,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "idle": {
-          "bytes": 19320540,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "walk": {
-          "bytes": 19178408,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "run": {
-          "bytes": 19165052,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "jump": {
-          "bytes": 19176428,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        }
-      },
-      "tasks": {
-        "model": "48c9c472-e4d4-42a7-aac1-c6636d128b85",
-        "rig": "ff823fbf-cfef-40de-a900-89572eaf4324"
-      },
-      "note": "Two text_to_model runs (the first download was blocked by the network), 1 rig, 4 animations."
-    },
-    {
-      "id": "unicorn",
-      "prompt": "a unicorn with a rainbow mane and a golden horn, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
-      "ok": true,
-      "credits": 85,
-      "seconds": 316,
-      "files": {
-        "model": {
-          "bytes": 16321404,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "idle": {
-          "bytes": 21716220,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "walk": {
-          "bytes": 21574072,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "run": {
-          "bytes": 21560864,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        },
-        "jump": {
-          "bytes": 21572656,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        }
-      },
-      "tasks": {
-        "model": "66910723-77f0-4fab-9463-a9299b0af04f",
-        "rig": "23d82f02-e556-4d74-a701-1b3beed92335"
-      }
-    },
-    {
       "id": "dinosaur",
       "prompt": "a baby dinosaur (a little green T-rex), cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
       "ok": true,
@@ -458,22 +391,6 @@
       }
     },
     {
-      "id": "crystal",
-      "prompt": "crystal, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
-      "ok": true,
-      "credits": 20,
-      "seconds": 90,
-      "files": {
-        "model": {
-          "bytes": 16172088,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        }
-      },
-      "tasks": {
-        "model": "4975fadb-d44c-40c3-a552-4b7ad2bd78c8"
-      }
-    },
-    {
       "id": "giant-clam",
       "prompt": "giant clam, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
       "ok": true,
@@ -679,22 +596,6 @@
       },
       "tasks": {
         "model": "8ee6325d-b00c-4449-8ab2-9060415fb4f7"
-      }
-    },
-    {
-      "id": "moon",
-      "prompt": "moon, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
-      "ok": true,
-      "credits": 20,
-      "seconds": 71,
-      "files": {
-        "model": {
-          "bytes": 16305100,
-          "host": "tripo-data.rg1.data.tripo3d.com"
-        }
-      },
-      "tasks": {
-        "model": "741c48f7-7360-4558-bba3-ab3074e0d4e1"
       }
     },
     {
@@ -951,6 +852,137 @@
       },
       "tasks": {
         "model": "b5673885-7adb-4925-b911-4b11d7a53b64"
+      }
+    },
+    {
+      "id": "crystal",
+      "prompt": "a sparkly purple crystal cluster for a kids' fantasy world, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 62,
+      "files": {
+        "model": {
+          "bytes": 16497448,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "52a28306-4ef5-45ce-8887-0ebb995557e6"
+      }
+    },
+    {
+      "id": "moon",
+      "prompt": "a round grey moon with craters for a kids' fantasy world, cute chunky low-poly game asset, single object, clearly recognizable shape, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 79,
+      "files": {
+        "model": {
+          "bytes": 16905316,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "e45dcaaf-b610-46a3-874e-5ad8f33d8b34"
+      }
+    },
+    {
+      "id": "dragon",
+      "prompt": "a friendly little dragon with small wings, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 105,
+      "seconds": 72,
+      "files": {
+        "model": {
+          "bytes": 14532952,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 19320540,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 19178408,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 19165052,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 19176428,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "48c9c472-e4d4-42a7-aac1-c6636d128b85",
+        "rig": "ff823fbf-cfef-40de-a900-89572eaf4324"
+      },
+      "note": "Two text_to_model runs (the first download was blocked by the network), 1 rig, 4 animations."
+    },
+    {
+      "id": "dragon-v2",
+      "prompt": "a cute friendly little green dragon with small wings for a kids' fantasy world, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16352016,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "fe8187d0-df39-4e70-a262-acd83d030955"
+      }
+    },
+    {
+      "id": "unicorn",
+      "prompt": "a unicorn with a rainbow mane and a golden horn, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 316,
+      "files": {
+        "model": {
+          "bytes": 16321404,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 21716220,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 21574072,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 21560864,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 21572656,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "66910723-77f0-4fab-9463-a9299b0af04f",
+        "rig": "23d82f02-e556-4d74-a701-1b3beed92335"
+      }
+    },
+    {
+      "id": "unicorn-v2",
+      "prompt": "a cute white unicorn with a rainbow mane and a golden horn for a kids' fantasy world, cute toy-like game character, clearly recognizable shape of the animal or creature, smooth rounded chunky forms, big friendly eyes, flat bright colors, low-poly, full body, centered, no ground, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 78,
+      "files": {
+        "model": {
+          "bytes": 16437920,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "8cc620a1-f8b6-4605-8a75-40ea2d47e04d"
       }
     }
   ]

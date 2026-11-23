@@ -3,9 +3,10 @@
 Characters and things made with Tripo (`pnpm tripo`) and shrunk for games (`pnpm shrink`): one GLB
 per thing, named after it, which the world player uses before the model library (`pnpm world`).
 
-- `dragon`, `unicorn`, `dinosaur`, `owl`, `snake`, `knight` and `dragon-realistic` are the
-  character test (rigged, with idle, walk, run and jump).
-- The rest are the mermaid reef's things (`benchmark/worlds/mermaid-reef.json`), unrigged: the
+- `dinosaur`, `owl`, `snake`, `knight` and `dragon-realistic` are from the character test
+  (rigged, with idle, walk, run and jump). `dragon` and `unicorn` were remade with the newer
+  character prompt (the test's cube-headed ones didn't read as a dragon), unrigged like the rest.
+- The rest are the mermaid reef's things (`crystal` and `moon` remade too) (`benchmark/worlds/mermaid-reef.json`), unrigged: the
   world player moves creatures in code.
 
 **License:** made on Tripo's pay-as-you-go API. Kept in this private repo for development only, not
