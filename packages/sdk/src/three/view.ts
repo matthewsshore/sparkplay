@@ -128,6 +128,11 @@ interface Drawn {
   /** A rigged person: drawn taller than its box, with its own proportions. */
   person?: boolean;
   /**
+   * Any rigged model (people and creatures, such as generated characters): drawn in its own
+   * proportions, never stretched to its box, so a long dragon or a tall owl keeps its shape.
+   */
+  rigged?: boolean;
+  /**
    * Collectibles: the drawing inside `object` (which spins if it's a model) and the soft glow
    * behind it. They bob gently, so kids spot what to collect. Drawing only: collisions keep the
    * box, and the game's state never sees it.
@@ -514,12 +519,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     if (model) {
       const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
       const person = model.person;
-      if (model.clips.length === 0) return { object, slot, waitingForModel: false, person };
+      const rigged = model.skinned;
+      if (model.clips.length === 0) return { object, slot, waitingForModel: false, person, rigged };
       return {
         object,
         slot,
         waitingForModel: false,
         person,
+        rigged,
         mixer: new THREE.AnimationMixer(object),
         clips: new Map(model.clips.map((c) => [c.name, c])),
       };
@@ -1090,11 +1097,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const depth = depthFor(kind, entity.width, entity.height);
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
-      if (d.person && models.has(d.slot)) {
-        // People are tall and thin: drawn PERSON_SCALE times the box's height, in their own
-        // proportions, feet on the box's bottom (or on the floor). Only the look changes.
-        const tall =
-          (ground ? Math.max(entity.width, entity.height) : entity.height) * PERSON_SCALE;
+      if ((d.person || d.rigged) && models.has(d.slot)) {
+        // Rigged models keep their own proportions, feet on the box's bottom (or on the floor).
+        // People are tall and thin: drawn PERSON_SCALE times the box's height. Creatures are
+        // drawn as tall as other models of their kind, however long their body or tail. Only
+        // the look changes.
+        const tall = riggedHeight(entity, ground, d.person === true, kind);
         if (ground) d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
         else
           d.object.position.set(
@@ -1243,6 +1251,21 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 /** How much bigger than its box an entity is drawn: models only (placeholders fill their box). */
 export function modelBoost(kind: string, isModel: boolean): number {
   return isModel ? (MODEL_BOOST[kind] ?? 1) : 1;
+}
+
+/**
+ * How tall a rigged model is drawn (it keeps its own proportions): people PERSON_SCALE times
+ * their box (they're thin; boxes are square), creatures as tall as other models of their kind.
+ * The box's height in side-on games; its larger side on the floor of walk-around games.
+ */
+export function riggedHeight(
+  box: { width: number; height: number },
+  ground: boolean,
+  person: boolean,
+  kind: string,
+): number {
+  const size = ground ? Math.max(box.width, box.height) : box.height;
+  return size * (person ? PERSON_SCALE : modelBoost(kind, true));
 }
 
 /** A rigged model much taller than it is deep: a person (not a roundish creature). */

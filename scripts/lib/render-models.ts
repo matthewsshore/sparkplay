@@ -42,7 +42,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserv
 renderer.setSize(${SIZE}, ${SIZE});
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
-window.renderModel = async (url, turn) => {
+window.renderModel = async (url, turn, clipName, time) => {
   const gltf = await new GLTFLoader().loadAsync(url);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
@@ -51,11 +51,14 @@ window.renderModel = async (url, turn) => {
   scene.add(sun);
   const model = gltf.scene;
   // Animated characters stand in their idle pose, not the T-pose they're stored in.
-  const clip = gltf.animations.find((a) => /idle/i.test(a.name)) ?? gltf.animations[0];
+  const clip =
+    gltf.animations.find((a) => a.name === clipName) ??
+    gltf.animations.find((a) => /idle/i.test(a.name)) ??
+    gltf.animations[0];
   if (clip) {
     const mixer = new THREE.AnimationMixer(model);
     mixer.clipAction(clip).play();
-    mixer.update(0.4);
+    mixer.update(time ?? 0.4);
   }
   model.rotation.y = turn;
   model.updateMatrixWorld(true);
@@ -77,10 +80,15 @@ window.ready = true;
 
 const root = join(import.meta.dirname, '..', '..');
 
-/** One model to render: its path from the repo root (`/assets/...`) and a turn in radians. */
+/**
+ * One model to render: its path from the repo root (`/assets/...`), a turn in radians, and for
+ * animated models the animation and the moment in it (idle at 0.4 s by default).
+ */
 export interface RenderItem {
   url: string;
   turn?: number;
+  clip?: string;
+  time?: number;
 }
 
 /** Renders each model to a PNG (in order). */
@@ -110,11 +118,13 @@ export async function renderModels(items: readonly RenderItem[], SIZE = 256): Pr
     const out: Buffer[] = [];
     for (const item of items) {
       const data = await tab.evaluate(
-        ([u, t]) =>
+        ([u, t, c, s]) =>
           (
-            globalThis as unknown as { renderModel: (u: string, t: number) => Promise<string> }
-          ).renderModel(u, t),
-        [item.url, item.turn ?? 0] as const,
+            globalThis as unknown as {
+              renderModel: (u: string, t: number, c: string, s: number) => Promise<string>;
+            }
+          ).renderModel(u, t, c, s),
+        [item.url, item.turn ?? 0, item.clip ?? '', item.time ?? 0.4] as const,
       );
       out.push(Buffer.from(data.split(',')[1] ?? '', 'base64'));
     }

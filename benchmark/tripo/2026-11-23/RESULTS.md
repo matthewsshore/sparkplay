@@ -24,6 +24,15 @@ The same dragon asked for with natural proportions and detailed scales instead o
 - Same size problem: 17.5 MB model, 22.4 MB per animation. Same rig quality (it has legs).
 - So Tripo can do either look. Which one we use is the house-style decision, not a Tripo limit.
 
+## In a game (`pnpm shrink`)
+
+Each character shrunk to one file of about 0.5 MB with all four animations (from about 100 MB in five files): 6,000 triangles instead of ~450,000, 512-pixel textures instead of 2048. Side by side with the originals the shrunk models look the same. Here each dragon is the hero of `meadow-3d` (toy, realistic, and Kenney's oobi for comparison), running with the run animation; QA passes on both games:
+
+![The toy dragon, the realistic dragon and Kenney's oobi as the hero of meadow-3d](in-game.png)
+
+- Both now keep their shape (the game used to stretch rigged creatures to their square box, which squashed the dragons).
+- The realistic dragon is much darker than the bright meadow and thinner than the round Kenney characters next to it: it looks like it's from another game. The toy dragon fits in better but still doesn't read as a dragon.
+
 ## All characters
 
 | Character        | Tripo                                        | Kenney                                      | Credits | Time | Size                                  |
