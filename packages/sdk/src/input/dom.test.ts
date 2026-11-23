@@ -52,6 +52,21 @@ describe('attachDomInput', () => {
     expect(mapper.sample().actions).toEqual([]);
   });
 
+  it('maps pointers through a framed view (3D side-on games drawn closer)', () => {
+    const canvas = fakeCanvas();
+    const mapper = new InputMapper();
+    attachDomInput(canvas, new EventTarget(), mapper, {
+      width: 720,
+      height: 1280,
+      tilt: false,
+      // A view drawn at half size around the middle: the world reads half the distance.
+      mapPointer: (p) => ({ x: 360 + (p.x - 360) / 2, y: 640 + (p.y - 640) / 2 }),
+    });
+    // Client (380, 660) is the canvas's bottom-right corner: game pixels (720, 1280).
+    fire(canvas, 'pointerdown', { pointerId: 1, clientX: 380, clientY: 660 });
+    expect(mapper.sample().pointer).toEqual({ x: 540, y: 960 });
+  });
+
   it('converts pointer positions to game pixels and captures the pointer', () => {
     const { canvas, mapper } = setup();
     expect(canvas.style.touchAction).toBe('none');

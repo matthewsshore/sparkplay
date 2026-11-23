@@ -341,6 +341,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
+- In 3D side-on jumping and running games, the view moves in to fit the level: from a little
+  above the highest platform or item down to the ground (never closer than 60%), following the
+  hero; the strip under the scene shows more rows of the level's ground. Not when things appear
+  during play (spawners, waves) or in flying games. Drawing only, taps still land where they
+  touch, so build levels as usual: there's no need to fill the top of the scene for looks.
 - In 3D, collectibles glow softly and bob, and collectible models spin, by themselves, so kids
   see what to collect (drawing only: their box and the rules don't move). Place them where the
   kid should go: in arcs over jumps and gaps, in trails along a path, and in small clusters

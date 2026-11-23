@@ -33,6 +33,11 @@ export interface DomInputOptions {
    * first touch, when `tilt` is on.
    */
   requestTiltPermission?: () => Promise<unknown>;
+  /**
+   * Maps a pointer (screen pixels) to the point the world should read, for views drawn closer
+   * than the world's view (3D side-on framing). Buttons are hit-tested before it.
+   */
+  mapPointer?: (p: { x: number; y: number }) => { x: number; y: number };
 }
 
 type AnyEvent = Event & Record<string, unknown>;
@@ -68,6 +73,8 @@ export function attachDomInput(
     };
   };
 
+  const world = (p: { x: number; y: number }) => options.mapPointer?.(p) ?? p;
+
   on(win, 'keydown', (e) => {
     const code = String(e.code);
     // Leave browser shortcuts (Ctrl+R, Cmd+W, ...) alone.
@@ -98,12 +105,13 @@ export function attachDomInput(
       mapper.buttonDown(id, button.action);
       return;
     }
-    mapper.pointerDown(id, x, y, e.timeStamp);
+    const at = world({ x, y });
+    mapper.pointerDown(id, at.x, at.y, e.timeStamp);
   });
   on(canvas, 'pointermove', (e) => {
     if (buttonTouches.has(num(e.pointerId))) return;
-    const { x, y } = toScreen(e);
-    mapper.pointerMove(num(e.pointerId), x, y);
+    const at = world(toScreen(e));
+    mapper.pointerMove(num(e.pointerId), at.x, at.y);
   });
   on(canvas, 'pointerup', (e) => {
     const id = num(e.pointerId);
@@ -111,8 +119,8 @@ export function attachDomInput(
       mapper.buttonUp(id);
       return;
     }
-    const { x, y } = toScreen(e);
-    mapper.pointerUp(id, x, y, e.timeStamp);
+    const at = world(toScreen(e));
+    mapper.pointerUp(id, at.x, at.y, e.timeStamp);
   });
   on(canvas, 'pointercancel', (e) => {
     const id = num(e.pointerId);
