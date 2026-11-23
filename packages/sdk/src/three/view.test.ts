@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_BOOST, modelBoost, SHINE_BOB, shineBob } from './view.js';
+import { MODEL_BOOST, modelBoost, riggedHeight, SHINE_BOB, shineBob } from './view.js';
 
 describe('3D model size', () => {
   it('draws characters and items bigger than their box, never terrain', () => {
@@ -16,6 +16,21 @@ describe('3D model size', () => {
 
   it('stays modest, so a drawing never hides what it really touches', () => {
     for (const boost of Object.values(MODEL_BOOST)) expect(boost).toBeLessThanOrEqual(1.5);
+  });
+});
+
+describe('rigged models (people and generated creatures)', () => {
+  it('draws people taller than their box, creatures as tall as other models of their kind', () => {
+    const box = { width: 40, height: 40 };
+    expect(riggedHeight(box, false, true, 'hero')).toBeCloseTo(64);
+    expect(riggedHeight(box, false, false, 'hero')).toBeCloseTo(40 * MODEL_BOOST.hero!);
+    expect(riggedHeight(box, false, false, 'enemy')).toBeCloseTo(40 * MODEL_BOOST.enemy!);
+  });
+
+  it("sizes by the box's height side-on, and by its larger side on the floor", () => {
+    const wide = { width: 60, height: 30 };
+    expect(riggedHeight(wide, false, false, 'hero')).toBeCloseTo(30 * MODEL_BOOST.hero!);
+    expect(riggedHeight(wide, true, false, 'hero')).toBeCloseTo(60 * MODEL_BOOST.hero!);
   });
 });
 
