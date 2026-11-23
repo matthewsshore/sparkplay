@@ -26,4 +26,3 @@ agents/out/
 
 # Tripo test models: big, and not ours to share until the license is checked
 benchmark/tripo/**/models/
-assets/generated/

@@ -5,23 +5,15 @@
  * (from the Kenney packs, or a shrunk generated character in `assets/generated/models` whose
  * file is named after the thing), the rest are drawn as stand-in shapes. Plain code, no model.
  */
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { validateWorld, worldThings, type World } from '@sparkplay/spec';
-import { loadLibrary, MODEL_PACKS_DIR, wordsOf, type ModelLibrary } from './models.js';
-import { resolveThing } from './worlds.js';
+import { loadLibrary, MODEL_PACKS_DIR, type ModelLibrary } from './models.js';
+import { GENERATED_MODELS_DIR, generatedModel, resolveThing } from './worlds.js';
 
 const repoRoot = join(import.meta.dirname, '..', '..', '..');
 export const TEMPLATE_DIR = join(repoRoot, 'packages', 'world', 'template');
-export const GENERATED_MODELS_DIR = join(repoRoot, 'assets', 'generated', 'models');
+export { GENERATED_MODELS_DIR };
 
 export interface ArtPick {
   /** `models/<pack>/<id>.glb` or `models/generated/<id>.glb`. */
@@ -42,12 +34,12 @@ export function pickArt(
   generatedDir = GENERATED_MODELS_DIR,
   packsDir = MODEL_PACKS_DIR,
 ): ArtPick | undefined {
-  const words = wordsOf(thing);
-  // The thing's own name first ("octopus"), then without plurals, then its last word.
-  for (const name of [thing.replace(/[^a-z0-9]+/g, '-'), words.join('-'), words.at(-1)]) {
-    const file = name && join(generatedDir, `${name}.glb`);
-    if (file && existsSync(file)) return { url: `models/generated/${name}.glb`, from: file };
-  }
+  const generated = generatedModel(thing, generatedDir);
+  if (generated)
+    return {
+      url: `models/generated/${generated}.glb`,
+      from: join(generatedDir, `${generated}.glb`),
+    };
   const match = resolveThing(thing, library);
   if (!match?.real) return undefined;
   // Kit blocks are ground to stand on in a platformer, not grass or rocks in a world.

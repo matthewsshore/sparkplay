@@ -7,7 +7,7 @@
  * plays), so games load it like any Kenney model (`scripts/lib/shrink.ts`).
  *
  * Defaults: `--in` is the latest `benchmark/tripo/<date>/models`, `--out` is
- * `assets/generated/models` (git-ignored until the license and house style are decided).
+ * `assets/generated/models` (committed; development only until Tripo's paid plan, see its README).
  */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
