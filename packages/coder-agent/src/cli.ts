@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { validateGameManifest, validateGameSpec, type GameManifest } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
 import { editGame } from './edit.js';
-import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
+import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 import { defaultSandbox } from './sandbox.js';
 
 const { values } = parseArgs({
@@ -49,7 +49,7 @@ if (values.edit) {
     const result = await editGame({
       game,
       request: values.request,
-      model: new AnthropicModelClient(values.model),
+      model: modelClient(values.model),
       qa: sandboxQaRunner(),
       ...(spec?.ok && { spec: spec.value }),
       ...(values.id && { id: values.id }),
@@ -119,7 +119,7 @@ let result: Awaited<ReturnType<typeof buildGameFromSpec>>;
 try {
   result = await buildGameFromSpec({
     spec: parsed.value,
-    model: new AnthropicModelClient(values.model),
+    model: modelClient(values.model),
     mode: values.mode,
     ...(values.peek && { approvedPeek: readGame(values.peek) }),
     maxAttempts: Number(values.attempts),

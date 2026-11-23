@@ -64,6 +64,12 @@ export const PRICES: Readonly<
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  // Gemini (Google's list prices as last known; check before comparing costs).
+  'gemini-2.5-pro': { input: 1.25, output: 10, cacheRead: 0.31, cacheWrite: 0 },
+  'gemini-2.5-flash': { input: 0.3, output: 2.5, cacheRead: 0.075, cacheWrite: 0 },
+  'gemini-2.5-flash-lite': { input: 0.1, output: 0.4, cacheRead: 0.025, cacheWrite: 0 },
+  // Pictures: about 1,290 output tokens each, so about $0.04 a picture.
+  'gemini-2.5-flash-image': { input: 0.3, output: 30, cacheRead: 0, cacheWrite: 0 },
 };
 
 /** Cost of one call in US dollars (unknown models cost as Opus, to stay on the safe side). */
@@ -207,4 +213,23 @@ export class FakeModelClient implements ModelClient {
       },
     });
   }
+}
+
+export {
+  GEMINI_BASE_URL,
+  GEMINI_IMAGE_MODEL,
+  GEMINI_KEY_ENV,
+  GEMINI_KEY_NAMES,
+  geminiKeyFromEnv,
+  GEMINI_TEXT_MODEL,
+  GeminiBlockedError,
+  GeminiModelClient,
+  geminiImage,
+  type GeminiPicture,
+} from './gemini.js';
+import { GeminiModelClient } from './gemini.js';
+
+/** The client for a model name: Gemini for `gemini-*`, else Claude (the default). */
+export function modelClient(name?: string): ModelClient {
+  return name?.startsWith('gemini') ? new GeminiModelClient(name) : new AnthropicModelClient(name);
 }

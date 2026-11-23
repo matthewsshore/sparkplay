@@ -20,7 +20,7 @@ import {
 } from './bench.js';
 import { sandboxQaRunner } from './build-loop.js';
 import { repoRoot } from './manual.js';
-import { AnthropicModelClient, DEFAULT_MODEL, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
+import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -56,7 +56,7 @@ let results: IdeaResult[];
 try {
   results = await runBenchmark({
     ideas,
-    model: new AnthropicModelClient(values.model),
+    model: modelClient(values.model),
     qa: sandboxQaRunner(),
     stages,
     parallel: Number(values.parallel),
