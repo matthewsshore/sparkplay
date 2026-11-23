@@ -232,6 +232,337 @@
         "model": "28660436-3bff-40ea-a917-a7ff2b179bce",
         "rig": "28cd2830-9f79-4ec0-a4ee-cf2b7c5b5845"
       }
+    },
+    {
+      "id": "mermaid",
+      "prompt": "mermaid, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 90,
+      "files": {
+        "model": {
+          "bytes": 15961184,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "7121af97-b61d-4c8f-b2f0-c2a8256a206d"
+      }
+    },
+    {
+      "id": "seahorse",
+      "prompt": "seahorse, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 99,
+      "files": {
+        "model": {
+          "bytes": 14758488,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "3cb44b94-cf48-4bc6-b145-07ae23815fe3"
+      }
+    },
+    {
+      "id": "turtle",
+      "prompt": "turtle, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 110,
+      "files": {
+        "model": {
+          "bytes": 16493376,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "9d6299c7-e3aa-438b-a03e-cc02844091a6"
+      }
+    },
+    {
+      "id": "octopus",
+      "prompt": "octopus, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 97,
+      "files": {
+        "model": {
+          "bytes": 15996724,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "f2cadf1d-bd91-4683-aab1-d275b399cce0"
+      }
+    },
+    {
+      "id": "jellyfish",
+      "prompt": "jellyfish, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 68,
+      "files": {
+        "model": {
+          "bytes": 15957096,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "825c6caf-dc2e-45d0-ada1-c10eaa438f4a"
+      }
+    },
+    {
+      "id": "dolphin",
+      "prompt": "dolphin, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 72,
+      "files": {
+        "model": {
+          "bytes": 16144796,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "56e16f09-b8ca-4592-a037-073cec6cb98c"
+      }
+    },
+    {
+      "id": "otter",
+      "prompt": "otter, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 78,
+      "files": {
+        "model": {
+          "bytes": 15890964,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "e17adf72-fed2-4441-a2ef-b6984332d03c"
+      }
+    },
+    {
+      "id": "narwhal",
+      "prompt": "narwhal, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 15599944,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "2f519c2e-5baa-4ddb-9aba-4b3dcd16857b"
+      }
+    },
+    {
+      "id": "whale",
+      "prompt": "whale, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 67,
+      "files": {
+        "model": {
+          "bytes": 14013140,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "57711158-c3b6-4ace-9611-9648d05e8648"
+      }
+    },
+    {
+      "id": "manta-ray",
+      "prompt": "manta ray, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 13715288,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "766f4c93-7b34-471f-bc45-1492462e5b33"
+      }
+    },
+    {
+      "id": "coral-house",
+      "prompt": "coral house, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16264380,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "77538061-1293-4b95-9ea3-88243645a811"
+      }
+    },
+    {
+      "id": "giant-shell",
+      "prompt": "giant shell, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 74,
+      "files": {
+        "model": {
+          "bytes": 15806036,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "9d454db5-7a7e-45ea-885a-687767a6abde"
+      }
+    },
+    {
+      "id": "seaweed",
+      "prompt": "seaweed, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 65,
+      "files": {
+        "model": {
+          "bytes": 16333416,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "1217a03c-03b3-499b-a3aa-f469045f90f2"
+      }
+    },
+    {
+      "id": "shipwreck",
+      "prompt": "shipwreck, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16555668,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "ed3868e9-451d-4236-90cf-6f8d70e9c1b1"
+      }
+    },
+    {
+      "id": "shell",
+      "prompt": "shell, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 71,
+      "files": {
+        "model": {
+          "bytes": 16205324,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "b3868168-1eee-4b19-994c-75619db07148"
+      }
+    },
+    {
+      "id": "pearl",
+      "prompt": "pearl, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 70,
+      "files": {
+        "model": {
+          "bytes": 16085136,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "fa5b920e-21c5-4940-975f-cbe02cb1ab56"
+      }
+    },
+    {
+      "id": "coral-arch",
+      "prompt": "coral arch, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 58,
+      "files": {
+        "model": {
+          "bytes": 10015460,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "388c82ef-2c5f-4c29-b963-96094b238bca"
+      }
+    },
+    {
+      "id": "bench",
+      "prompt": "bench, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 64,
+      "files": {
+        "model": {
+          "bytes": 16051556,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "d4ad41e4-ef94-4891-a5ee-8b12d52bbcd4"
+      }
+    },
+    {
+      "id": "lantern",
+      "prompt": "lantern, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": true,
+      "credits": 20,
+      "seconds": 61,
+      "files": {
+        "model": {
+          "bytes": 15758572,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "d3ad91f7-2b71-4816-8985-7c5917c5e8ae"
+      }
+    },
+    {
+      "id": "starfish",
+      "prompt": "starfish, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": false,
+      "credits": 0,
+      "seconds": 0,
+      "files": {},
+      "tasks": {}
+    },
+    {
+      "id": "bubble",
+      "prompt": "bubble, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": false,
+      "credits": 0,
+      "seconds": 0,
+      "files": {},
+      "tasks": {}
+    },
+    {
+      "id": "coral",
+      "prompt": "coral, cute chunky low-poly game asset, single object, simple rounded shapes, flat bright colors, toy-like, centered, no ground, no background, kid-friendly",
+      "ok": false,
+      "credits": 0,
+      "seconds": 0,
+      "files": {},
+      "tasks": {}
     }
   ]
 }
