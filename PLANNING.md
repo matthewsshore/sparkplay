@@ -281,10 +281,32 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
   anything missing (Tripo or Ludo, one locked house style, safety and lookalike checks, a shared
   library so the second dragon is instant), and a 2D path with generated sprites. Target: looks 7/10
   or more on average.
-- **Stage 4, worlds like Tyler's.** Measure his Godot web build, check the ithappy art license for
-  kid-made games, write a world description format (lands, homes, pets, collectibles, activities),
-  prototype a world player that loads one, then choose Godot or our engine. A by-hand builder mode
-  (place and decorate, as in his decorate mode). The Director designs worlds too.
+- **Stage 4, worlds like Tyler's, picture first.** A world is data (`packages/spec/src/world.ts`)
+  that one world player runs (`packages/world`). Kids pick the look before anything is built:
+  1. **Guided cards** collect the basics: your world, you, your pet, your home, what you collect, a
+     secret place, something fun (`docs/worlds/hometown-pals.md`).
+  2. **Picture rounds.** Pixel shows 3 or 4 pictures of the world, always drawn as a screenshot of a
+     3D game in a look we can build. The kid taps one or asks for changes ("make it purple", "add a
+     castle"), up to about five rounds. Changing a picture takes seconds and cents; changing a
+     built world takes minutes and dollars.
+  3. **The Director reads the chosen picture** and writes the world description: sky, ground,
+     mood, places, creatures and things, and the look.
+  4. **Art from the picture.** Each thing the library doesn't have is drawn in the picture's style,
+     then turned into 3D (Tripo image-to-model), so the whole world is one art family. New art is
+     capped at about 15 models per world (you, the pets, your home, the coins, a few landmarks);
+     the rest comes from the shared library or the closest model. Everything made goes into the
+     shared library, so the second dragon is instant.
+  5. **The world plays at once** with library art and stand-ins, and improves as models arrive.
+
+  Looks the picture can choose: **stylized** (smooth and rounded, like Tyler's game; the default),
+  **toy** (blocky, like Kenney) or **more realistic**. One look per world. The world player also
+  grows richer scenery in any look: hills, water, more plants, better light.
+
+  Cost targets: about $3-4 per world at first (pictures under $1, about 15 new models at $0.20,
+  the Director), falling to $1-2 as the shared library fills; a game build today is about $1.
+
+  Also: measure Tyler's Godot web build and check the ithappy license; a by-hand decorate mode;
+  then choose Godot or our engine.
 - **Stage 5, changes and sharing.** Changes after launch go through the Director (update the design,
   the builder patches); sharing with friends and family with parent approval and safety review.
 - **Stage 6, subscription and metering (last).** A dollar budget per family, rolling windows like
@@ -295,7 +317,8 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
 
 - Orchestrator: Temporal vs. Inngest
 - Sandbox provider for the coder agent in production (Phase 0 uses Linux network namespaces; see the decisions log)
-- Image and sound generation providers
+- Image and sound generation providers. Pictures for picture-first worlds: Gemini Flash Image recommended (good at changing a picture without redrawing it, consistent style across many things, strong safety filters, about $0.04 a picture); test it against OpenAI's image model on the reef, and check both providers' terms for products used by children
+- Tripo's paid plan before launch (Matt): it licenses generated models commercially
 - Exact edit allowances per tier
 - Final product and agent names
 - Where business agents run (proposed: scheduled Claude Code tasks, which use the plan rather than API credit); needs Matt and Tyler
@@ -418,3 +441,4 @@ is measured with the benchmarks before the next, and kids test after stages 2 an
 | 2026-11-23 | Generated characters are shrunk before games use them (`pnpm shrink`, glTF-Transform plus meshoptimizer and sharp as dev dependencies, approved by Matt): one file per character with all its animations, about 0.5 MB. Rigged models keep their own proportions in 3D games instead of being stretched to their box | Tripo's files are about 100 MB per animated character; a game needs Kenney-sized files. Stretching a long dragon to a square box squashed it |
 | 2026-11-23 | Stage 4 (worlds like Tyler's) starts before the rest of stage 3. A world is data (`packages/spec/src/world.ts`) that one world player runs; activities come from a fixed set of templates; the Game Director writes world descriptions from `docs/worlds/world-designer.md`; `pnpm worlds:check` measures whether the format and the art carry any kid's idea | Matt: we need to make Tyler's game for any kid's request, not polish platformer levels. Tyler's game is already data plus a few systems; the test showed the format carries far-off ideas and that art, not code, is the gap |
 | 2026-11-23 | Shrunk Tripo models are committed (`assets/generated/models`) for development in the private repo. Tripo's paid plan licenses generated models commercially; Matt moves to it before launch | Matt is on pay-as-you-go; the repo is private and not commercial |
+| 2026-11-23 | Picture-first worlds: the kid settles on a picture of their world (picture rounds after the guided cards), the Director writes the world from it, and missing art is drawn in the picture's style and turned into 3D, at most about 15 new models per world. Looks: stylized (default), toy or more realistic, one per world. Targets: $3-4 per world at first, $1-2 with a full shared library | Matt: building from asset packs will never look like what kids imagine. A picture is fast and cheap to change, sets the target for everything, and art made from it is one family; the reef test showed per-thing art works but costs about $11 without a cap |
