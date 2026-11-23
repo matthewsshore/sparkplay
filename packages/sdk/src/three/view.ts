@@ -33,6 +33,14 @@ import {
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
+import {
+  canFrame,
+  contentTop,
+  frame as frameView,
+  framedPointer,
+  frameScale,
+  type Framing,
+} from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
@@ -56,6 +64,11 @@ export interface ThreeView {
   readonly inputCanvas: HTMLCanvasElement;
   /** The current frame (3D scene and HUD) as a PNG data URL. */
   capture(): string;
+  /**
+   * A pointer on the screen as the world should read it: side-on games framed closer (see
+   * `framing.ts`) map it back, so a finger points where it touches. Others pass it through.
+   */
+  mapPointer(p: { x: number; y: number }): { x: number; y: number };
   destroy(): void;
 }
 
@@ -448,6 +461,26 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const addGroundFill = (sw: number, sh: number) => {
     const band = session.world.groundBand;
     if (band <= 0) return;
+    // With a model for the level's lowest ground, the band is more rows of that ground (the
+    // castle road goes on in bricks, the meadow in grass blocks) instead of one flat box.
+    const lowest = options.sketch ? undefined : lowestGround();
+    if (lowest) {
+      const { root, w, h } = lowest;
+      const depth = depthFor('terrain', w, h);
+      // Each row down darker, so the ground fades into soil behind the buttons (the lights are
+      // bright: a model's colors only look darker well below 1).
+      for (let y = sh + h / 2, row = 0; y - h / 2 < sh + band; y += h, row++) {
+        const copies: THREE.Matrix4[] = [];
+        for (let x = w / 2 - w; x - w / 2 < sw + w; x += w)
+          copies.push(
+            new THREE.Matrix4()
+              .makeTranslation(x * UNIT, -y * UNIT, 0)
+              .multiply(new THREE.Matrix4().makeScale(w * UNIT * 1.02, h * UNIT, depth * UNIT)),
+          );
+        addInstanced(root, copies, false, 0.42 * 0.6 ** row);
+      }
+      return;
+    }
     const color = options.sketch
       ? '#2c2c38'
       : groundFillColor(manifest, session.world.liveEntities);
@@ -459,6 +492,21 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     fill.position.set((sw * UNIT) / 2, -(sh + band / 2) * UNIT, 0);
     fill.receiveShadow = true;
     backdrop.add(fill);
+  };
+
+  /** The model and tile size of the scene's lowest ground that has a model, if any. */
+  const lowestGround = (): { root: THREE.Object3D; w: number; h: number } | undefined => {
+    let found: { slot: string; y: number; w: number; h: number } | undefined;
+    for (const e of session.world.liveEntities) {
+      const slot = manifest.entities[e.entity]?.asset;
+      if (slot === undefined || manifest.assets[slot]?.kind !== 'terrain' || !models.has(slot))
+        continue;
+      // Tiles, not long strips (a strip stretched into rows would look squashed).
+      if (e.width > e.height * 3) continue;
+      if (!found || e.y > found.y) found = { slot, y: e.y, w: e.width, h: e.height };
+    }
+    const model = found && models.get(found.slot);
+    return model && found ? { root: model.root, w: found.w, h: found.h } : undefined;
   };
 
   /** One repeat of the floor pattern every FLOOR_REPEAT world pixels. */
@@ -624,7 +672,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * Many copies of a loaded model as instanced meshes (one per part): `place` gives each copy's
    * matrix, before the part's own transform. Cheap material: backdrops fill the screen.
    */
-  const addInstanced = (root: THREE.Object3D, copies: THREE.Matrix4[], castShadow: boolean) => {
+  const addInstanced = (
+    root: THREE.Object3D,
+    copies: THREE.Matrix4[],
+    castShadow: boolean,
+    /** Darker (below 1) or lighter: multiplies the model's colors, e.g. to shade rows. */
+    shade = 1,
+  ) => {
     root.updateMatrixWorld(true);
     root.traverse((child) => {
       const mesh = child as THREE.Mesh;
@@ -633,7 +687,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         THREE.MeshStandardMaterial | undefined;
       const material = new THREE.MeshLambertMaterial({
         map: source?.map ?? null,
-        color: source?.color ?? new THREE.Color('#ffffff'),
+        color: (source?.color ?? new THREE.Color('#ffffff')).clone().multiplyScalar(shade),
       });
       const instanced = new THREE.InstancedMesh(mesh.geometry, material, copies.length);
       copies.forEach((m, i) => instanced.setMatrixAt(i, m.clone().multiply(mesh.matrixWorld)));
@@ -721,7 +775,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
   };
 
+  /** Side-on framing (see `framing.ts`): the share of the view shown, and where it looks. */
+  let frameShare = 1;
+  let framing: Framing = { scale: 1, centerX: width / 2, centerY: height / 2 };
   const showBackground = () => {
+    frameShare =
+      !ground && !above && !options.sketch && canFrame(manifest)
+        ? frameScale({
+            viewHeight: height,
+            sceneHeight: session.world.sceneSize.height,
+            band: session.world.groundBand,
+            top: contentTop(manifest, session.world.liveEntities),
+          })
+        : 1;
     backdrop.clear();
     const layers = session.world.scene.background ?? [];
     const first = layers[0];
@@ -918,10 +984,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
       }
     } else {
-      camera.position.set(cx, cy + height * UNIT * TILT, distance);
-      camera.lookAt(cx, cy, 0);
-      sun.position.set(cx - 6, cy + 14, 18);
-      sun.target.position.set(cx, cy, 0);
+      // Side-on: the world camera's view, framed closer when the level leaves the top empty.
+      const hero = world.player;
+      framing = frameView(world.camera, { width, height }, frameShare, hero ?? null, {
+        height: world.sceneSize.height,
+        band: world.groundBand,
+      });
+      const fx = framing.centerX * UNIT;
+      const fy = -framing.centerY * UNIT;
+      camera.position.set(fx, fy + height * UNIT * TILT * framing.scale, distance * framing.scale);
+      camera.lookAt(fx, fy, 0);
+      sun.position.set(fx - 6, fy + 14, 18);
+      sun.target.position.set(fx, fy, 0);
     }
 
     const alive = new Set<number>();
@@ -1063,6 +1137,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 
   return {
     inputCanvas: hudCanvas,
+    mapPointer(p) {
+      return frameShare === 1
+        ? p
+        : framedPointer(p, framing, session.world.camera, { width, height });
+    },
     capture() {
       renderer.render(scene, camera);
       const out = document.createElement('canvas');

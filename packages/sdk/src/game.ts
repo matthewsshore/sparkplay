@@ -169,7 +169,10 @@ export function createGame(options: GameOptions): SparkGame {
   let detachInput: (() => void) | undefined;
   let removeTestApi: (() => void) | undefined;
   let view: GameView | undefined;
-  const attachInput = (canvas: HTMLCanvasElement) => {
+  const attachInput = (
+    canvas: HTMLCanvasElement,
+    mapPointer?: (p: { x: number; y: number }) => { x: number; y: number },
+  ) => {
     if (destroyed) return;
     const tiltRequest = tiltPermissionRequest();
     detachInput = attachDomInput(canvas, window, input, {
@@ -178,6 +181,7 @@ export function createGame(options: GameOptions): SparkGame {
       height: resolved.height,
       tilt: resolved.manifest.controls === 'tilt',
       ...(tiltRequest && { requestTiltPermission: tiltRequest }),
+      ...(mapPointer && { mapPointer }),
     });
   };
   const sketch = peek?.sketch ?? false;
@@ -203,7 +207,7 @@ export function createGame(options: GameOptions): SparkGame {
           sketch,
           preserveDrawingBuffer: TEST_BUILD,
         });
-        attachInput(three.inputCanvas);
+        attachInput(three.inputCanvas, (p) => three.mapPointer(p));
         return {
           capture: () => Promise.resolve(three.capture()),
           destroy: () => three.destroy(),
