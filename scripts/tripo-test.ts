@@ -8,8 +8,8 @@
  * library is missing, in our cube-pet style (or `--style realistic`, saved as `<id>-realistic`),
  * rigs and animates them (idle, walk, run, jump), saves the GLB files and a
  * picture of each next to the closest Kenney animal, and writes `benchmark/tripo/<date>/`:
- * results.json, RESULTS.md and the pictures (the GLBs stay local: big, and not ours to share
- * until the license is checked). A second run on the same day adds to results.json and leaves an
+ * results.json, RESULTS.md and the pictures (the raw GLBs stay out of git: about 100 MB per
+ * character; `pnpm shrink` makes the small ones that are committed). A second run on the same day adds to results.json and leaves an
  * existing RESULTS.md (which holds the hand-written verdict) alone.
  *
  * The key is a network secret on this environment (the proxy adds it to requests to
