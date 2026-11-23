@@ -199,6 +199,39 @@
         "model": "98f71a74-aa79-43b6-8db9-3e0f01373600",
         "rig": "62e5a053-94c5-46cb-ab42-4125b4775f17"
       }
+    },
+    {
+      "id": "dragon-realistic",
+      "prompt": "a friendly little dragon with small wings, realistic game character, natural proportions, detailed scales and textures, friendly expression, standing on its legs, facing forward, full body, high quality game asset, kid-friendly",
+      "ok": true,
+      "credits": 85,
+      "seconds": 140,
+      "files": {
+        "model": {
+          "bytes": 17504612,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "idle": {
+          "bytes": 22561268,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "walk": {
+          "bytes": 22418452,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "run": {
+          "bytes": 22405760,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        },
+        "jump": {
+          "bytes": 22417156,
+          "host": "tripo-data.rg1.data.tripo3d.com"
+        }
+      },
+      "tasks": {
+        "model": "28660436-3bff-40ea-a917-a7ff2b179bce",
+        "rig": "28cd2830-9f79-4ec0-a4ee-cf2b7c5b5845"
+      }
     }
   ]
 }

@@ -1,17 +1,19 @@
 /**
- * `pnpm tripo [--only dragon,owl] [--no-animate] [--check]`: the Tripo character test (Stage 3,
- * generated characters). Asks Tripo's API for characters the model library is missing, in our
- * cube-pet style, rigs and animates them (idle, walk, run, jump), saves the GLB files and a
+ * `pnpm tripo [--only dragon,owl] [--style toy|realistic] [--no-animate] [--check]`: the Tripo
+ * character test (Stage 3, generated characters). Asks Tripo's API for characters the model
+ * library is missing, in our cube-pet style (or `--style realistic`, saved as `<id>-realistic`),
+ * rigs and animates them (idle, walk, run, jump), saves the GLB files and a
  * picture of each next to the closest Kenney animal, and writes `benchmark/tripo/<date>/`:
  * results.json, RESULTS.md and the pictures (the GLBs stay local: big, and not ours to share
- * until the license is checked).
+ * until the license is checked). A second run on the same day adds to results.json and leaves an
+ * existing RESULTS.md (which holds the hand-written verdict) alone.
  *
  * The key is a network secret on this environment (the proxy adds it to requests to
  * api.tripo3d.ai); a key in TRIPO_API_KEY is used instead when set. `--check` only reads the
  * balance (free). Costs Tripo credits otherwise: roughly 20 to model, 25 to rig and 10 per
  * animation, so about 85 per animated character.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { renderModels } from './lib/render-models.ts';
@@ -41,11 +43,21 @@ const CHARACTERS: { id: string; thing: string; compare: string }[] = [
   },
 ];
 
-/** Our house style: Kenney's cube pets (chunky, blocky, cute). */
-const STYLE =
-  'cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly';
-const NEGATIVE =
-  'realistic, photorealistic, scary, gore, weapons dripping, thin long limbs, text, logo';
+/** Our house style (Kenney's cube pets: chunky, blocky, cute), and a realistic one to compare. */
+const STYLES = {
+  toy: {
+    style:
+      'cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly',
+    negative:
+      'realistic, photorealistic, scary, gore, weapons dripping, thin long limbs, text, logo',
+  },
+  realistic: {
+    style:
+      'realistic game character, natural proportions, detailed scales and textures, friendly expression, standing on its legs, facing forward, full body, high quality game asset, kid-friendly',
+    negative:
+      'cartoon, toy, chibi, low-poly, blocky, scary, angry, teeth bared, gore, blood, text, logo',
+  },
+} as const;
 const ANIMATIONS = ['idle', 'walk', 'run', 'jump'] as const;
 
 const { values } = parseArgs({
@@ -56,8 +68,15 @@ const { values } = parseArgs({
     /** A finished text_to_model task to reuse (when its download failed): id:taskId,... */
     reuse: { type: 'string' },
     check: { type: 'boolean', default: false },
+    style: { type: 'string', default: 'toy' },
   },
 });
+if (!(values.style in STYLES)) {
+  console.error(`--style is toy or realistic, not "${values.style}".`);
+  process.exit(2);
+}
+const look = STYLES[values.style as keyof typeof STYLES];
+const suffix = values.style === 'toy' ? '' : `-${values.style}`;
 
 // The proxy replaces this header with the saved key; a key in the environment wins if set.
 const headers = {
@@ -150,12 +169,23 @@ interface Result {
   tasks: Record<string, string>;
   error?: string;
 }
+const resultsFile = join(outDir, 'results.json');
+/** Earlier runs today (other characters or styles), kept. */
+const earlier: Result[] = existsSync(resultsFile)
+  ? (JSON.parse(readFileSync(resultsFile, 'utf8')) as { results: Result[] }).results
+  : [];
 const results: Result[] = [];
+const save = () => {
+  const ids = new Set(results.map((r) => r.id));
+  const all = [...earlier.filter((r) => !ids.has(r.id)), ...results];
+  writeFileSync(resultsFile, `${JSON.stringify({ date, results: all }, null, 2)}\n`);
+};
 for (const c of chosen) {
   const start = Date.now();
-  const prompt = `${c.thing}, ${STYLE}`;
+  const prompt = `${c.thing}, ${look.style}`;
+  const id = `${c.id}${suffix}`;
   const result: Result = {
-    id: c.id,
+    id,
     prompt,
     ok: false,
     credits: 0,
@@ -168,20 +198,20 @@ for (const c of chosen) {
     const reused = values.reuse
       ?.split(',')
       .map((pair) => pair.split(':'))
-      .find(([id]) => id === c.id)?.[1];
-    console.log(`${c.id}: ${reused ? 'reusing its model' : 'modeling…'}`);
+      .find(([key]) => key === id)?.[1];
+    console.log(`${id}: ${reused ? 'reusing its model' : 'modeling…'}`);
     const model = reused
       ? await call<Task>(`/task/${reused}`)
-      : await run({ type: 'text_to_model', prompt, negative_prompt: NEGATIVE });
+      : await run({ type: 'text_to_model', prompt, negative_prompt: look.negative });
     result.tasks.model = model.task_id;
     result.credits += model.consumed_credit ?? 0;
     const url = modelUrl(model);
     result.files.model = {
-      bytes: await download(url, join(glbDir, `${c.id}.glb`)),
+      bytes: await download(url, join(glbDir, `${id}.glb`)),
       host: new URL(url).host,
     };
     if (!values['no-animate']) {
-      console.log(`${c.id}: rigging…`);
+      console.log(`${id}: rigging…`);
       const rig = await run({
         type: 'animate_rig',
         original_model_task_id: model.task_id,
@@ -190,7 +220,7 @@ for (const c of chosen) {
       result.credits += rig.consumed_credit ?? 0;
       result.tasks.rig = rig.task_id;
       for (const name of ANIMATIONS) {
-        console.log(`${c.id}: ${name}…`);
+        console.log(`${id}: ${name}…`);
         const anim = await run({
           type: 'animate_retarget',
           original_model_task_id: rig.task_id,
@@ -200,7 +230,7 @@ for (const c of chosen) {
         result.credits += anim.consumed_credit ?? 0;
         const animUrl = modelUrl(anim);
         result.files[name] = {
-          bytes: await download(animUrl, join(glbDir, `${c.id}-${name}.glb`)),
+          bytes: await download(animUrl, join(glbDir, `${id}-${name}.glb`)),
           host: new URL(animUrl).host,
         };
       }
@@ -208,16 +238,16 @@ for (const c of chosen) {
     result.ok = true;
   } catch (error) {
     result.error = (error as Error).message.slice(0, 400);
-    console.error(`${c.id}: ${result.error}`);
+    console.error(`${id}: ${result.error}`);
   }
   result.seconds = Math.round((Date.now() - start) / 1000);
-  writeFileSync(join(outDir, 'results.json'), `${JSON.stringify({ date, results }, null, 2)}\n`);
+  save();
 }
 
 // Pictures: each generated character (idle pose when animated) beside the closest Kenney animal.
 const made = results.filter((r) => r.files.model);
 const items = made.flatMap((r) => {
-  const c = CHARACTERS.find((x) => x.id === r.id)!;
+  const c = CHARACTERS.find((x) => r.id === x.id || r.id.startsWith(`${x.id}-`))!;
   const own = r.files.idle ? `${r.id}-idle` : r.id;
   return [
     { url: `/benchmark/tripo/${date}/models/${own}.glb` },
@@ -231,22 +261,26 @@ made.forEach((r, i) => {
 });
 
 const credits = results.reduce((n, r) => n + r.credits, 0);
-writeFileSync(
-  join(outDir, 'RESULTS.md'),
-  [
-    `# Tripo character test, ${date}`,
-    '',
-    `Characters the library lacks, asked for in our cube-pet style${values['no-animate'] ? '' : ', then rigged and animated (idle, walk, run, jump)'}. Each picture is next to the closest Kenney animal. ${credits} credits in all.`,
-    '',
-    '| Character | Tripo | Kenney | Credits | Time | Notes |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...results.map(
-      (r) =>
-        `| ${r.id} | ${r.files.model ? `<img src="${r.id}.png" width="120">` : '-'} | ${r.files.model ? `<img src="${r.id}-kenney.png" width="120">` : '-'} | ${r.credits} | ${r.seconds}s | ${r.ok ? `${Object.keys(r.files).join(', ')}` : (r.error ?? '')} |`,
-    ),
-    '',
-  ].join('\n'),
-);
+const summary = join(outDir, 'RESULTS.md');
+if (existsSync(summary))
+  console.log('RESULTS.md already exists (it holds the verdict): add the new rows by hand.');
+else
+  writeFileSync(
+    summary,
+    [
+      `# Tripo character test, ${date}`,
+      '',
+      `Characters the library lacks, asked for in our cube-pet style${values['no-animate'] ? '' : ', then rigged and animated (idle, walk, run, jump)'}. Each picture is next to the closest Kenney animal. ${credits} credits in all.`,
+      '',
+      '| Character | Tripo | Kenney | Credits | Time | Notes |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...results.map(
+        (r) =>
+          `| ${r.id} | ${r.files.model ? `<img src="${r.id}.png" width="120">` : '-'} | ${r.files.model ? `<img src="${r.id}-kenney.png" width="120">` : '-'} | ${r.credits} | ${r.seconds}s | ${r.ok ? `${Object.keys(r.files).join(', ')}` : (r.error ?? '')} |`,
+      ),
+      '',
+    ].join('\n'),
+  );
 console.log(
   `Done: ${results.filter((r) => r.ok).length} of ${results.length}, ${credits} credits. See benchmark/tripo/${date}/RESULTS.md`,
 );
