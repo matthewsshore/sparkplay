@@ -1,0 +1,252 @@
+/**
+ * `pnpm tripo [--only dragon,owl] [--no-animate] [--check]`: the Tripo character test (Stage 3,
+ * generated characters). Asks Tripo's API for characters the model library is missing, in our
+ * cube-pet style, rigs and animates them (idle, walk, run, jump), saves the GLB files and a
+ * picture of each next to the closest Kenney animal, and writes `benchmark/tripo/<date>/`:
+ * results.json, RESULTS.md and the pictures (the GLBs stay local: big, and not ours to share
+ * until the license is checked).
+ *
+ * The key is a network secret on this environment (the proxy adds it to requests to
+ * api.tripo3d.ai); a key in TRIPO_API_KEY is used instead when set. `--check` only reads the
+ * balance (free). Costs Tripo credits otherwise: roughly 20 to model, 25 to rig and 10 per
+ * animation, so about 85 per animated character.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { renderModels } from './lib/render-models.ts';
+
+const API = 'https://api.tripo3d.ai/v2/openapi';
+const root = join(import.meta.dirname, '..');
+
+/** Characters kids ask for that the library doesn't have (from the looks benchmark's notes). */
+const CHARACTERS: { id: string; thing: string; compare: string }[] = [
+  { id: 'dragon', thing: 'a friendly little dragon with small wings', compare: 'animal-fox' },
+  {
+    id: 'unicorn',
+    thing: 'a unicorn with a rainbow mane and a golden horn',
+    compare: 'animal-deer',
+  },
+  { id: 'dinosaur', thing: 'a baby dinosaur (a little green T-rex)', compare: 'animal-lion' },
+  { id: 'owl', thing: 'an owl with big round eyes', compare: 'animal-parrot' },
+  {
+    id: 'snake',
+    thing: 'a cartoon snake, coiled, with a friendly smile',
+    compare: 'animal-caterpillar',
+  },
+  {
+    id: 'knight',
+    thing: 'a little knight in shiny armor with a round helmet',
+    compare: 'animal-panda',
+  },
+];
+
+/** Our house style: Kenney's cube pets (chunky, blocky, cute). */
+const STYLE =
+  'cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly';
+const NEGATIVE =
+  'realistic, photorealistic, scary, gore, weapons dripping, thin long limbs, text, logo';
+const ANIMATIONS = ['idle', 'walk', 'run', 'jump'] as const;
+
+const { values } = parseArgs({
+  args: process.argv.slice(2).filter((a) => a !== '--'),
+  options: {
+    only: { type: 'string' },
+    'no-animate': { type: 'boolean', default: false },
+    /** A finished text_to_model task to reuse (when its download failed): id:taskId,... */
+    reuse: { type: 'string' },
+    check: { type: 'boolean', default: false },
+  },
+});
+
+// The proxy replaces this header with the saved key; a key in the environment wins if set.
+const headers = {
+  'content-type': 'application/json',
+  authorization: `Bearer ${process.env.TRIPO_API_KEY ?? 'proxy-injected'}`,
+};
+
+interface Task {
+  task_id: string;
+  type: string;
+  status: string;
+  progress?: number;
+  output?: Record<string, unknown>;
+  consumed_credit?: number;
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${API}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  const json = (await response.json().catch(() => ({}))) as {
+    code?: number;
+    data?: T;
+    message?: string;
+  };
+  if (!response.ok || json.code !== 0)
+    throw new Error(`Tripo ${path}: ${response.status} ${json.message ?? JSON.stringify(json)}`);
+  return json.data as T;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Starts a task and waits for it to finish (up to 10 minutes). */
+async function run(body: Record<string, unknown>): Promise<Task> {
+  const { task_id } = await call<{ task_id: string }>('/task', body);
+  for (let i = 0; i < 200; i++) {
+    await sleep(3000);
+    const task = await call<Task>(`/task/${task_id}`);
+    if (task.status === 'success') return task;
+    if (['failed', 'cancelled', 'banned', 'expired', 'unknown'].includes(task.status))
+      throw new Error(`Tripo task ${body.type as string} ${task_id} ended "${task.status}"`);
+  }
+  throw new Error(`Tripo task ${body.type as string} ${task_id} took too long`);
+}
+
+/** The first model URL in a task's output (the textured one if there are several). */
+function modelUrl(task: Task): string {
+  const out = task.output ?? {};
+  for (const key of ['pbr_model', 'model', 'base_model'])
+    if (typeof out[key] === 'string') return out[key];
+  throw new Error(`Tripo task ${task.task_id} has no model in its output: ${JSON.stringify(out)}`);
+}
+
+/** Downloads a file right away (Tripo's links expire within minutes). */
+async function download(url: string, file: string): Promise<number> {
+  const response = await fetch(url).catch((error: Error) => {
+    throw new Error(`Download from ${new URL(url).host} failed: ${error.message}`);
+  });
+  if (!response.ok) throw new Error(`Download failed (${response.status}): ${new URL(url).host}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  writeFileSync(file, bytes);
+  return bytes.length;
+}
+
+const balance = await call<{ balance: number; frozen: number }>('/user/balance');
+console.log(`Tripo balance: ${balance.balance} credits (${balance.frozen} frozen)`);
+if (values.check) process.exit(0);
+if (balance.balance <= 0) {
+  console.error('No Tripo API credits: add some on the Tripo API platform, then run again.');
+  process.exit(2);
+}
+
+const only = values.only?.split(',');
+const chosen = only ? CHARACTERS.filter((c) => only.includes(c.id)) : CHARACTERS;
+const date = new Date().toISOString().slice(0, 10);
+const outDir = join(root, 'benchmark', 'tripo', date);
+const glbDir = join(outDir, 'models');
+mkdirSync(glbDir, { recursive: true });
+
+interface Result {
+  id: string;
+  prompt: string;
+  ok: boolean;
+  credits: number;
+  seconds: number;
+  files: Record<string, { bytes: number; host: string }>;
+  /** Finished task ids, so a failed download can be retried without paying again. */
+  tasks: Record<string, string>;
+  error?: string;
+}
+const results: Result[] = [];
+for (const c of chosen) {
+  const start = Date.now();
+  const prompt = `${c.thing}, ${STYLE}`;
+  const result: Result = {
+    id: c.id,
+    prompt,
+    ok: false,
+    credits: 0,
+    seconds: 0,
+    files: {},
+    tasks: {},
+  };
+  results.push(result);
+  try {
+    const reused = values.reuse
+      ?.split(',')
+      .map((pair) => pair.split(':'))
+      .find(([id]) => id === c.id)?.[1];
+    console.log(`${c.id}: ${reused ? 'reusing its model' : 'modeling…'}`);
+    const model = reused
+      ? await call<Task>(`/task/${reused}`)
+      : await run({ type: 'text_to_model', prompt, negative_prompt: NEGATIVE });
+    result.tasks.model = model.task_id;
+    result.credits += model.consumed_credit ?? 0;
+    const url = modelUrl(model);
+    result.files.model = {
+      bytes: await download(url, join(glbDir, `${c.id}.glb`)),
+      host: new URL(url).host,
+    };
+    if (!values['no-animate']) {
+      console.log(`${c.id}: rigging…`);
+      const rig = await run({
+        type: 'animate_rig',
+        original_model_task_id: model.task_id,
+        out_format: 'glb',
+      });
+      result.credits += rig.consumed_credit ?? 0;
+      result.tasks.rig = rig.task_id;
+      for (const name of ANIMATIONS) {
+        console.log(`${c.id}: ${name}…`);
+        const anim = await run({
+          type: 'animate_retarget',
+          original_model_task_id: rig.task_id,
+          out_format: 'glb',
+          animation: `preset:${name}`,
+        });
+        result.credits += anim.consumed_credit ?? 0;
+        const animUrl = modelUrl(anim);
+        result.files[name] = {
+          bytes: await download(animUrl, join(glbDir, `${c.id}-${name}.glb`)),
+          host: new URL(animUrl).host,
+        };
+      }
+    }
+    result.ok = true;
+  } catch (error) {
+    result.error = (error as Error).message.slice(0, 400);
+    console.error(`${c.id}: ${result.error}`);
+  }
+  result.seconds = Math.round((Date.now() - start) / 1000);
+  writeFileSync(join(outDir, 'results.json'), `${JSON.stringify({ date, results }, null, 2)}\n`);
+}
+
+// Pictures: each generated character (idle pose when animated) beside the closest Kenney animal.
+const made = results.filter((r) => r.files.model);
+const items = made.flatMap((r) => {
+  const c = CHARACTERS.find((x) => x.id === r.id)!;
+  const own = r.files.idle ? `${r.id}-idle` : r.id;
+  return [
+    { url: `/benchmark/tripo/${date}/models/${own}.glb` },
+    { url: `/assets/packs/kenney-cube-pets/models/${c.compare}.glb` },
+  ];
+});
+const pictures = items.length ? await renderModels(items) : [];
+made.forEach((r, i) => {
+  writeFileSync(join(outDir, `${r.id}.png`), pictures[i * 2]!);
+  writeFileSync(join(outDir, `${r.id}-kenney.png`), pictures[i * 2 + 1]!);
+});
+
+const credits = results.reduce((n, r) => n + r.credits, 0);
+writeFileSync(
+  join(outDir, 'RESULTS.md'),
+  [
+    `# Tripo character test, ${date}`,
+    '',
+    `Characters the library lacks, asked for in our cube-pet style${values['no-animate'] ? '' : ', then rigged and animated (idle, walk, run, jump)'}. Each picture is next to the closest Kenney animal. ${credits} credits in all.`,
+    '',
+    '| Character | Tripo | Kenney | Credits | Time | Notes |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...results.map(
+      (r) =>
+        `| ${r.id} | ${r.files.model ? `<img src="${r.id}.png" width="120">` : '-'} | ${r.files.model ? `<img src="${r.id}-kenney.png" width="120">` : '-'} | ${r.credits} | ${r.seconds}s | ${r.ok ? `${Object.keys(r.files).join(', ')}` : (r.error ?? '')} |`,
+    ),
+    '',
+  ].join('\n'),
+);
+console.log(
+  `Done: ${results.filter((r) => r.ok).length} of ${results.length}, ${credits} credits. See benchmark/tripo/${date}/RESULTS.md`,
+);
