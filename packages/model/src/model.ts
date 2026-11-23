@@ -68,6 +68,10 @@ export const PRICES: Readonly<
   'gemini-2.5-pro': { input: 1.25, output: 10, cacheRead: 0.31, cacheWrite: 0 },
   'gemini-2.5-flash': { input: 0.3, output: 2.5, cacheRead: 0.075, cacheWrite: 0 },
   'gemini-2.5-flash-lite': { input: 0.1, output: 0.4, cacheRead: 0.025, cacheWrite: 0 },
+  // Unconfirmed (2026-11-23, from search snapshots; Google's pricing page wasn't reachable):
+  // 3.8 Flash's introductory price to 2026-12-31; 3.1 Pro Preview at Gemini 3 Pro Preview's.
+  'gemini-3.8-flash': { input: 0.375, output: 1.875, cacheRead: 0.0375, cacheWrite: 0 },
+  'gemini-3.1-pro-preview': { input: 2, output: 12, cacheRead: 0.2, cacheWrite: 0 },
   // Pictures: about 1,290 output tokens each, so about $0.04 a picture.
   'gemini-2.5-flash-image': { input: 0.3, output: 30, cacheRead: 0, cacheWrite: 0 },
 };
