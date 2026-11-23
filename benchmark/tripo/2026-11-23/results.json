@@ -2,36 +2,36 @@
   "date": "2026-11-23",
   "results": [
     {
-      "id": "dragon",
-      "prompt": "a friendly little dragon with small wings, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
+      "id": "unicorn",
+      "prompt": "a unicorn with a rainbow mane and a golden horn, cute chunky low-poly game character, blocky rounded-cube body, big round eyes, short stubby legs, flat bright colors, toy-like, standing pose, facing forward, full body, simple shapes, kid-friendly",
       "ok": true,
       "credits": 85,
-      "seconds": 72,
+      "seconds": 316,
       "files": {
         "model": {
-          "bytes": 14532952,
+          "bytes": 16321404,
           "host": "tripo-data.rg1.data.tripo3d.com"
         },
         "idle": {
-          "bytes": 19320540,
+          "bytes": 21716220,
           "host": "tripo-data.rg1.data.tripo3d.com"
         },
         "walk": {
-          "bytes": 19178408,
+          "bytes": 21574072,
           "host": "tripo-data.rg1.data.tripo3d.com"
         },
         "run": {
-          "bytes": 19165052,
+          "bytes": 21560864,
           "host": "tripo-data.rg1.data.tripo3d.com"
         },
         "jump": {
-          "bytes": 19176428,
+          "bytes": 21572656,
           "host": "tripo-data.rg1.data.tripo3d.com"
         }
       },
       "tasks": {
-        "model": "48c9c472-e4d4-42a7-aac1-c6636d128b85",
-        "rig": "ff823fbf-cfef-40de-a900-89572eaf4324"
+        "model": "66910723-77f0-4fab-9463-a9299b0af04f",
+        "rig": "23d82f02-e556-4d74-a701-1b3beed92335"
       }
     }
   ]
