@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "id": "hometown",
+  "title": "Hometown Pals",
+  "pitch": "Tyler's game as a world description: a cozy town with a fountain plaza and homes on plots, Starfall Glade through a portal at level 2, and the Sky Garden floating above it at level 5.",
+  "mood": "bright",
+  "player": "kid",
+  "coins": { "name": "Acorns", "thing": "acorn", "golden": "golden acorn" },
+  "lands": [
+    {
+      "id": "town",
+      "name": "Hometown",
+      "ground": "grass",
+      "opensAtLevel": 1,
+      "areas": [
+        { "id": "plaza", "name": "Fountain Plaza", "things": ["fountain", "bench", "shop stall"] },
+        { "id": "plots", "name": "Home Plots", "things": ["house", "signpost", "fence"] },
+        { "id": "woods", "name": "Edge of the Woods", "things": ["big tree", "bush", "rock"] }
+      ],
+      "scenery": ["tree", "bush", "rock", "flower", "grass"],
+      "edge": ["tree"],
+      "pickups": 10
+    },
+    {
+      "id": "glade",
+      "name": "Starfall Glade",
+      "ground": "grass",
+      "mood": "calm",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "crystal-plaza",
+          "name": "Crystal Plaza",
+          "things": ["crystal", "magic lamp", "pillar"]
+        },
+        {
+          "id": "village",
+          "name": "Mushroom Village",
+          "things": ["mushroom house", "well", "vegetable"]
+        },
+        { "id": "pond", "name": "Lily Pond", "things": ["pond", "water lily", "rock"] },
+        { "id": "castle", "name": "The Castle", "things": ["castle", "tower", "castle wall"] },
+        { "id": "market", "name": "The Market", "things": ["stall", "barrel", "crate", "campfire"] }
+      ],
+      "scenery": ["fantasy tree", "bush", "flower", "mushroom", "rock"],
+      "edge": ["mountain", "floating island"],
+      "pickups": 10
+    },
+    {
+      "id": "sky-garden",
+      "name": "Sky Garden",
+      "ground": "grass",
+      "mood": "bright",
+      "opensAtLevel": 5,
+      "areas": [
+        { "id": "flower-island", "name": "Flower Island", "things": ["flower", "fence", "arch"] }
+      ],
+      "scenery": ["flower", "bush", "tree"],
+      "edge": ["cloud"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    { "from": "town", "to": "glade", "looks": "glowing portal" },
+    { "from": "glade", "to": "sky-garden", "looks": "glowing portal" }
+  ],
+  "pets": {
+    "starters": ["cat", "dog", "bird"],
+    "species": [
+      { "id": "cat", "name": "Cat", "thing": "cat" },
+      { "id": "dog", "name": "Dog", "thing": "dog" },
+      { "id": "bird", "name": "Bird", "thing": "bird" },
+      { "id": "raccoon", "name": "Raccoon", "thing": "raccoon", "land": "town", "price": 25 },
+      { "id": "fox", "name": "Fox", "thing": "fox", "land": "town", "price": 25 },
+      { "id": "fawn", "name": "Fawn", "thing": "deer", "land": "town", "price": 25 },
+      { "id": "bear-cub", "name": "Bear Cub", "thing": "bear", "land": "glade", "price": 40 },
+      { "id": "panda-cub", "name": "Panda Cub", "thing": "panda", "land": "glade", "price": 40 },
+      { "id": "koala", "name": "Koala", "thing": "koala", "land": "glade", "price": 45 },
+      { "id": "tiger-cub", "name": "Tiger Cub", "thing": "tiger", "land": "glade", "price": 50 },
+      {
+        "id": "glimmer-cub",
+        "name": "Glimmer Cub",
+        "thing": "magic cub",
+        "land": "glade",
+        "rare": true
+      },
+      { "id": "honey-bear", "name": "Honey Bear", "thing": "bear", "land": "glade", "rare": true },
+      {
+        "id": "penguin-chick",
+        "name": "Penguin Chick",
+        "thing": "penguin",
+        "land": "sky-garden",
+        "price": 60
+      },
+      {
+        "id": "polar-cub",
+        "name": "Polar Bear Cub",
+        "thing": "polar bear",
+        "land": "sky-garden",
+        "price": 60
+      },
+      { "id": "lion-cub", "name": "Lion Cub", "thing": "lion", "land": "sky-garden", "price": 60 },
+      { "id": "pegasus", "name": "Pegasus", "thing": "pegasus", "land": "sky-garden", "rare": true }
+    ]
+  },
+  "homes": {
+    "starter": "sprout-cottage",
+    "kinds": [
+      {
+        "id": "sprout-cottage",
+        "name": "Sprout Cottage",
+        "looks": ["cottage"],
+        "rooms": [
+          { "name": "Living Room" },
+          { "name": "Garden Room", "price": 300, "opensAtLevel": 3 },
+          { "name": "Bedroom", "price": 450, "opensAtLevel": 4 }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "oak-lookout",
+        "name": "Oak Lookout",
+        "looks": ["tree house", "big tree"],
+        "rooms": [
+          { "name": "Main Room" },
+          { "name": "Lookout Deck", "price": 500, "opensAtLevel": 6 },
+          { "name": "Loft Bedroom", "price": 700, "opensAtLevel": 7 }
+        ],
+        "capacity": 50,
+        "price": 1500,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "safari-camp",
+        "name": "Sunpatch Safari Camp",
+        "looks": ["tent", "campfire"],
+        "rooms": [
+          { "name": "Camp" },
+          { "name": "Sleeping Tent", "price": 600, "opensAtLevel": 9 },
+          { "name": "Explorer Tent", "price": 800, "opensAtLevel": 10 }
+        ],
+        "capacity": 50,
+        "price": 2500,
+        "opensAtLevel": 9
+      },
+      {
+        "id": "toadstool-hollow",
+        "name": "Toadstool Hollow",
+        "looks": ["mushroom house", "giant mushroom"],
+        "rooms": [{ "name": "Hollow" }, { "name": "Glow Garden", "price": 400, "opensAtLevel": 3 }],
+        "capacity": 45,
+        "price": 3000,
+        "opensAtLevel": 3
+      }
+    ],
+    "furniture": [
+      { "category": "beds", "things": ["bed", "bunk bed", "pet bed"] },
+      { "category": "seats", "things": ["sofa", "armchair", "chair"] },
+      { "category": "tables", "things": ["table", "desk", "shelf"] },
+      { "category": "kitchen", "things": ["fridge", "stove", "sink"] },
+      { "category": "bathroom", "things": ["bathtub", "toilet"] },
+      {
+        "category": "fun",
+        "things": ["arcade machine", "piano", "toy box", "rug", "lamp", "plant"]
+      }
+    ]
+  },
+  "activities": [
+    { "id": "acorns", "name": "Acorn Hunt", "template": "collect", "things": ["acorn"] },
+    {
+      "id": "star-chase",
+      "name": "Star Chase",
+      "template": "catch",
+      "land": "glade",
+      "things": ["star"],
+      "seconds": 45
+    },
+    { "id": "wild-pets", "name": "Make Friends", "template": "befriend" },
+    { "id": "pet-care", "name": "Feed and Play", "template": "pet-care" },
+    { "id": "decorate", "name": "Decorate", "template": "decorate" }
+  ],
+  "shop": {
+    "lands": ["town", "glade"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    { "level": 2, "opens": "land:glade" },
+    { "level": 2, "opens": "activity:star-chase" },
+    { "level": 3, "opens": "home:toadstool-hollow" },
+    { "level": 5, "opens": "land:sky-garden" },
+    { "level": 6, "opens": "home:oak-lookout" },
+    { "level": 9, "opens": "home:safari-camp" }
+  ],
+  "notPossible": [
+    "Toadstool Hollow costs premium currency in Tyler's game; here it's coins, since worlds have one price per home."
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "id": "mermaid-reef",
+  "title": "Shell Reef",
+  "pitch": "A mermaid's town under the sea: a shell plaza and coral cottages, the Kelp Woods through a bubble gate at level 2, and a glowing Moon Lagoon at level 5.",
+  "mood": "calm",
+  "player": "mermaid",
+  "coins": {
+    "name": "Shells",
+    "thing": "shell",
+    "golden": "pearl"
+  },
+  "lands": [
+    {
+      "id": "reef",
+      "name": "Shell Reef",
+      "ground": "sand",
+      "opensAtLevel": 1,
+      "areas": [
+        {
+          "id": "plaza",
+          "name": "Shell Plaza",
+          "things": ["giant shell", "coral arch", "bench"]
+        },
+        {
+          "id": "cottages",
+          "name": "Coral Cottages",
+          "things": ["coral house", "seaweed", "lantern"]
+        },
+        {
+          "id": "garden",
+          "name": "Sea Garden",
+          "things": ["sea flower", "starfish", "rock"]
+        },
+        {
+          "id": "gate",
+          "name": "Bubble Gate",
+          "things": ["bubble", "coral"]
+        }
+      ],
+      "scenery": ["coral", "seaweed", "rock", "starfish", "sea flower"],
+      "edge": ["big wave"],
+      "pickups": 10
+    },
+    {
+      "id": "kelp-woods",
+      "name": "Kelp Woods",
+      "ground": "sand",
+      "mood": "adventure",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "kelp",
+          "name": "Tall Kelp",
+          "things": ["kelp", "rock"]
+        },
+        {
+          "id": "wreck",
+          "name": "Old Shipwreck",
+          "things": ["shipwreck", "barrel", "chest"]
+        },
+        {
+          "id": "caves",
+          "name": "Glow Caves",
+          "things": ["cave", "glowing mushroom"]
+        }
+      ],
+      "scenery": ["kelp", "rock", "coral", "seaweed"],
+      "edge": ["rock arch"],
+      "pickups": 10
+    },
+    {
+      "id": "moon-lagoon",
+      "name": "Moon Lagoon",
+      "ground": "sand",
+      "mood": "calm",
+      "opensAtLevel": 5,
+      "areas": [
+        {
+          "id": "lagoon",
+          "name": "Moon Pool",
+          "things": ["moon pool", "crystal", "pearl"]
+        },
+        {
+          "id": "garden",
+          "name": "Pearl Garden",
+          "things": ["giant clam", "sea flower"]
+        }
+      ],
+      "scenery": ["crystal", "coral", "sea flower"],
+      "edge": ["moon"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    {
+      "from": "reef",
+      "to": "kelp-woods",
+      "looks": "bubble gate"
+    },
+    {
+      "from": "kelp-woods",
+      "to": "moon-lagoon",
+      "looks": "bubble gate"
+    }
+  ],
+  "pets": {
+    "starters": ["seahorse", "turtle", "fish"],
+    "species": [
+      {
+        "id": "seahorse",
+        "name": "Seahorse",
+        "thing": "seahorse"
+      },
+      {
+        "id": "turtle",
+        "name": "Sea Turtle",
+        "thing": "turtle"
+      },
+      {
+        "id": "fish",
+        "name": "Clownfish",
+        "thing": "fish"
+      },
+      {
+        "id": "crab",
+        "name": "Crab",
+        "thing": "crab",
+        "land": "reef",
+        "price": 25
+      },
+      {
+        "id": "octopus",
+        "name": "Octopus",
+        "thing": "octopus",
+        "land": "reef",
+        "price": 30
+      },
+      {
+        "id": "jellyfish",
+        "name": "Jellyfish",
+        "thing": "jellyfish",
+        "land": "reef",
+        "rare": true
+      },
+      {
+        "id": "dolphin",
+        "name": "Dolphin",
+        "thing": "dolphin",
+        "land": "kelp-woods",
+        "price": 45
+      },
+      {
+        "id": "otter",
+        "name": "Sea Otter",
+        "thing": "otter",
+        "land": "kelp-woods",
+        "price": 40
+      },
+      {
+        "id": "narwhal",
+        "name": "Narwhal",
+        "thing": "narwhal",
+        "land": "kelp-woods",
+        "rare": true
+      },
+      {
+        "id": "whale",
+        "name": "Baby Whale",
+        "thing": "whale",
+        "land": "moon-lagoon",
+        "price": 60
+      },
+      {
+        "id": "manta",
+        "name": "Manta Ray",
+        "thing": "manta ray",
+        "land": "moon-lagoon",
+        "price": 60
+      },
+      {
+        "id": "glow-fish",
+        "name": "Glow Fish",
+        "thing": "glowing fish",
+        "land": "moon-lagoon",
+        "rare": true
+      }
+    ]
+  },
+  "homes": {
+    "starter": "coral-cottage",
+    "kinds": [
+      {
+        "id": "coral-cottage",
+        "name": "Coral Cottage",
+        "looks": ["coral house"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Bedroom",
+            "price": 300,
+            "opensAtLevel": 3
+          },
+          {
+            "name": "Garden Room",
+            "price": 450,
+            "opensAtLevel": 4
+          }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "shell-house",
+        "name": "Shell House",
+        "looks": ["giant shell", "seaweed"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Pearl Room",
+            "price": 600,
+            "opensAtLevel": 7
+          }
+        ],
+        "capacity": 50,
+        "price": 1800,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "sunken-ship",
+        "name": "Sunken Ship",
+        "looks": ["shipwreck", "chest"],
+        "rooms": [
+          {
+            "name": "Deck"
+          },
+          {
+            "name": "Captain Room",
+            "price": 800,
+            "opensAtLevel": 10
+          }
+        ],
+        "capacity": 55,
+        "price": 2800,
+        "opensAtLevel": 9
+      }
+    ],
+    "furniture": [
+      {
+        "category": "beds",
+        "things": ["shell bed", "clam bed", "hammock"]
+      },
+      {
+        "category": "seats",
+        "things": ["coral chair", "rock seat", "sofa"]
+      },
+      {
+        "category": "tables",
+        "things": ["table", "shelf", "chest"]
+      },
+      {
+        "category": "lights",
+        "things": ["lantern", "glowing jellyfish lamp", "pearl lamp"]
+      },
+      {
+        "category": "plants",
+        "things": ["sea flower", "seaweed", "coral"]
+      },
+      {
+        "category": "fun",
+        "things": ["treasure chest", "bubble machine", "rug", "mirror"]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "collect",
+      "name": "Shells Hunt",
+      "template": "collect",
+      "things": ["shell"]
+    },
+    {
+      "id": "bubble-catch",
+      "name": "Bubble Catch",
+      "template": "catch",
+      "land": "reef",
+      "things": ["bubble"],
+      "seconds": 45
+    },
+    {
+      "id": "pearl-hunt",
+      "name": "Pearl Hunt",
+      "template": "find",
+      "land": "kelp-woods",
+      "things": ["pearl"],
+      "seconds": 75
+    },
+    {
+      "id": "make-friends",
+      "name": "Make Friends",
+      "template": "befriend"
+    },
+    {
+      "id": "pet-care",
+      "name": "Feed and Play",
+      "template": "pet-care"
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "template": "decorate"
+    }
+  ],
+  "shop": {
+    "lands": ["reef"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    {
+      "level": 2,
+      "opens": "land:kelp-woods"
+    },
+    {
+      "level": 2,
+      "opens": "activity:pearl-hunt"
+    },
+    {
+      "level": 5,
+      "opens": "land:moon-lagoon"
+    },
+    {
+      "level": 6,
+      "opens": "home:shell-house"
+    },
+    {
+      "level": 9,
+      "opens": "home:sunken-ship"
+    }
+  ],
+  "notPossible": []
+}

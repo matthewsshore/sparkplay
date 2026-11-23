@@ -5,3 +5,4 @@ export * from './json-schema.js';
 export * from './drift.js';
 export * from './json-patch.js';
 export * from './game-design.js';
+export * from './world.js';

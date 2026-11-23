@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "id": "snowy-village",
+  "title": "Snowy Village",
+  "pitch": "A snow village full of penguins with a big sledding hill: the village first, the Ice Lake at level 2, and the Northern Lights peak at level 5.",
+  "mood": "cozy",
+  "player": "kid",
+  "coins": {
+    "name": "Snowflakes",
+    "thing": "snowflake",
+    "golden": "ice crystal"
+  },
+  "lands": [
+    {
+      "id": "village",
+      "name": "Snowy Village",
+      "ground": "snow",
+      "opensAtLevel": 1,
+      "areas": [
+        {
+          "id": "square",
+          "name": "Village Square",
+          "things": ["snowman", "lamp post", "shop stall"]
+        },
+        {
+          "id": "cabins",
+          "name": "Cabin Row",
+          "things": ["log cabin", "fence", "pine tree"]
+        },
+        {
+          "id": "hill",
+          "name": "Big Hill",
+          "things": ["hill", "sled", "flag"]
+        },
+        {
+          "id": "igloos",
+          "name": "Igloo Corner",
+          "things": ["igloo", "snowball"]
+        }
+      ],
+      "scenery": ["pine tree", "snowy rock", "snowman", "bush"],
+      "edge": ["snowy mountain"],
+      "pickups": 10
+    },
+    {
+      "id": "ice-lake",
+      "name": "Ice Lake",
+      "ground": "ice",
+      "mood": "calm",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "lake",
+          "name": "Skating Lake",
+          "things": ["frozen lake", "bench"]
+        },
+        {
+          "id": "fishing",
+          "name": "Fishing Holes",
+          "things": ["fishing hole", "bucket"]
+        },
+        {
+          "id": "cave",
+          "name": "Ice Cave",
+          "things": ["ice cave", "icicle"]
+        }
+      ],
+      "scenery": ["pine tree", "snowy rock", "icicle"],
+      "edge": ["snowy mountain"],
+      "pickups": 10
+    },
+    {
+      "id": "lights-peak",
+      "name": "Northern Lights Peak",
+      "ground": "snow",
+      "mood": "calm",
+      "opensAtLevel": 5,
+      "areas": [
+        {
+          "id": "peak",
+          "name": "Starry Peak",
+          "things": ["telescope", "campfire"]
+        },
+        {
+          "id": "glow",
+          "name": "Glow Garden",
+          "things": ["ice crystal", "lantern"]
+        }
+      ],
+      "scenery": ["pine tree", "ice crystal"],
+      "edge": ["aurora"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    {
+      "from": "village",
+      "to": "ice-lake",
+      "looks": "ice arch"
+    },
+    {
+      "from": "ice-lake",
+      "to": "lights-peak",
+      "looks": "ski lift"
+    }
+  ],
+  "pets": {
+    "starters": ["penguin", "dog", "cat"],
+    "species": [
+      {
+        "id": "penguin",
+        "name": "Penguin",
+        "thing": "penguin"
+      },
+      {
+        "id": "dog",
+        "name": "Husky Pup",
+        "thing": "dog"
+      },
+      {
+        "id": "cat",
+        "name": "Snow Cat",
+        "thing": "cat"
+      },
+      {
+        "id": "bunny",
+        "name": "Snow Bunny",
+        "thing": "bunny",
+        "land": "village",
+        "price": 25
+      },
+      {
+        "id": "fox",
+        "name": "Arctic Fox",
+        "thing": "fox",
+        "land": "village",
+        "price": 30
+      },
+      {
+        "id": "snow-owl",
+        "name": "Snowy Owl",
+        "thing": "owl",
+        "land": "village",
+        "rare": true
+      },
+      {
+        "id": "seal",
+        "name": "Seal Pup",
+        "thing": "seal",
+        "land": "ice-lake",
+        "price": 45
+      },
+      {
+        "id": "walrus",
+        "name": "Baby Walrus",
+        "thing": "walrus",
+        "land": "ice-lake",
+        "price": 50
+      },
+      {
+        "id": "narwhal",
+        "name": "Narwhal",
+        "thing": "narwhal",
+        "land": "ice-lake",
+        "rare": true
+      },
+      {
+        "id": "polar-bear",
+        "name": "Polar Bear Cub",
+        "thing": "polar bear",
+        "land": "lights-peak",
+        "price": 60
+      },
+      {
+        "id": "reindeer",
+        "name": "Reindeer",
+        "thing": "deer",
+        "land": "lights-peak",
+        "price": 60
+      },
+      {
+        "id": "snow-leopard",
+        "name": "Snow Leopard Cub",
+        "thing": "leopard",
+        "land": "lights-peak",
+        "rare": true
+      }
+    ]
+  },
+  "homes": {
+    "starter": "log-cabin",
+    "kinds": [
+      {
+        "id": "log-cabin",
+        "name": "Log Cabin",
+        "looks": ["log cabin", "chimney"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Bedroom",
+            "price": 300,
+            "opensAtLevel": 3
+          },
+          {
+            "name": "Fireplace Room",
+            "price": 450,
+            "opensAtLevel": 4
+          }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "igloo",
+        "name": "Big Igloo",
+        "looks": ["igloo"],
+        "rooms": [
+          {
+            "name": "Igloo"
+          },
+          {
+            "name": "Ice Room",
+            "price": 600,
+            "opensAtLevel": 7
+          }
+        ],
+        "capacity": 50,
+        "price": 1800,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "lodge",
+        "name": "Mountain Lodge",
+        "looks": ["lodge", "pine tree"],
+        "rooms": [
+          {
+            "name": "Lodge"
+          },
+          {
+            "name": "Loft",
+            "price": 800,
+            "opensAtLevel": 10
+          }
+        ],
+        "capacity": 55,
+        "price": 2800,
+        "opensAtLevel": 9
+      }
+    ],
+    "furniture": [
+      {
+        "category": "beds",
+        "things": ["bed", "bunk bed", "fur blanket"]
+      },
+      {
+        "category": "seats",
+        "things": ["armchair", "sofa", "stool"]
+      },
+      {
+        "category": "tables",
+        "things": ["table", "shelf", "desk"]
+      },
+      {
+        "category": "warm",
+        "things": ["fireplace", "stove", "hot cocoa"]
+      },
+      {
+        "category": "lights",
+        "things": ["lantern", "lamp", "candle"]
+      },
+      {
+        "category": "fun",
+        "things": ["sled", "skis", "rug", "toy box"]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "collect",
+      "name": "Snowflakes Hunt",
+      "template": "collect",
+      "things": ["snowflake"]
+    },
+    {
+      "id": "sled-race",
+      "name": "Sled Race",
+      "template": "race",
+      "land": "village",
+      "things": ["flag"],
+      "seconds": 45
+    },
+    {
+      "id": "snowflake-catch",
+      "name": "Snowflake Catch",
+      "template": "catch",
+      "land": "lights-peak",
+      "things": ["snowflake"],
+      "seconds": 45
+    },
+    {
+      "id": "make-friends",
+      "name": "Make Friends",
+      "template": "befriend"
+    },
+    {
+      "id": "pet-care",
+      "name": "Feed and Play",
+      "template": "pet-care"
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "template": "decorate"
+    }
+  ],
+  "shop": {
+    "lands": ["village"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    {
+      "level": 2,
+      "opens": "land:ice-lake"
+    },
+    {
+      "level": 3,
+      "opens": "activity:sled-race"
+    },
+    {
+      "level": 5,
+      "opens": "land:lights-peak"
+    },
+    {
+      "level": 5,
+      "opens": "activity:snowflake-catch"
+    },
+    {
+      "level": 6,
+      "opens": "home:igloo"
+    },
+    {
+      "level": 9,
+      "opens": "home:lodge"
+    }
+  ],
+  "notPossible": [
+    "Sliding down the hill on a sled: there is no sledding yet. The Sled Race is a run through flags down the hill."
+  ]
+}

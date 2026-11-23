@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "id": "alien-station",
+  "title": "Starlight Station",
+  "pitch": "A friendly space station where you look after baby aliens with your robot dog: the Hub with its cabins, the Greenhouse Dome at level 2, and the Moon Base at level 5.",
+  "mood": "space",
+  "player": "astronaut",
+  "coins": {
+    "name": "Star Bits",
+    "thing": "star",
+    "golden": "golden star"
+  },
+  "lands": [
+    {
+      "id": "hub",
+      "name": "The Hub",
+      "ground": "metal floor",
+      "opensAtLevel": 1,
+      "areas": [
+        {
+          "id": "plaza",
+          "name": "Star Plaza",
+          "things": ["big window", "bench", "shop counter"]
+        },
+        {
+          "id": "cabins",
+          "name": "Cabin Row",
+          "things": ["cabin door", "lamp", "plant"]
+        },
+        {
+          "id": "nursery",
+          "name": "Alien Nursery",
+          "things": ["alien egg", "soft cushion", "toy"]
+        },
+        {
+          "id": "dock",
+          "name": "Rocket Dock",
+          "things": ["rocket", "crate"]
+        }
+      ],
+      "scenery": ["crate", "pipe", "lamp", "plant", "screen"],
+      "edge": ["planet", "stars"],
+      "pickups": 10
+    },
+    {
+      "id": "greenhouse",
+      "name": "Greenhouse Dome",
+      "ground": "grass",
+      "mood": "bright",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "garden",
+          "name": "Space Garden",
+          "things": ["glass dome", "alien plant", "fountain"]
+        },
+        {
+          "id": "pond",
+          "name": "Bubble Pond",
+          "things": ["pond", "crystal"]
+        },
+        {
+          "id": "lab",
+          "name": "Little Lab",
+          "things": ["computer", "table"]
+        }
+      ],
+      "scenery": ["alien plant", "tree", "flower", "crystal"],
+      "edge": ["glass dome"],
+      "pickups": 10
+    },
+    {
+      "id": "moon-base",
+      "name": "Moon Base",
+      "ground": "moon rock",
+      "mood": "space",
+      "opensAtLevel": 5,
+      "areas": [
+        {
+          "id": "craters",
+          "name": "Crater Field",
+          "things": ["crater", "moon rock", "flag"]
+        },
+        {
+          "id": "observatory",
+          "name": "Observatory",
+          "things": ["telescope", "satellite dish"]
+        }
+      ],
+      "scenery": ["moon rock", "crater", "crystal"],
+      "edge": ["planet", "earth"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    {
+      "from": "hub",
+      "to": "greenhouse",
+      "looks": "teleporter pad"
+    },
+    {
+      "from": "hub",
+      "to": "moon-base",
+      "looks": "rocket pad"
+    }
+  ],
+  "pets": {
+    "starters": ["robot-dog", "cat", "bird"],
+    "species": [
+      {
+        "id": "robot-dog",
+        "name": "Robot Dog",
+        "thing": "robot dog"
+      },
+      {
+        "id": "cat",
+        "name": "Space Cat",
+        "thing": "cat"
+      },
+      {
+        "id": "bird",
+        "name": "Space Bird",
+        "thing": "bird"
+      },
+      {
+        "id": "blob",
+        "name": "Baby Blob",
+        "thing": "alien",
+        "land": "hub",
+        "price": 25
+      },
+      {
+        "id": "zib",
+        "name": "Zib",
+        "thing": "alien",
+        "land": "hub",
+        "price": 30
+      },
+      {
+        "id": "star-pup",
+        "name": "Star Pup",
+        "thing": "glowing alien",
+        "land": "hub",
+        "rare": true
+      },
+      {
+        "id": "sprout",
+        "name": "Sprout Alien",
+        "thing": "alien",
+        "land": "greenhouse",
+        "price": 40
+      },
+      {
+        "id": "bubble-bug",
+        "name": "Bubble Bug",
+        "thing": "bug",
+        "land": "greenhouse",
+        "price": 40
+      },
+      {
+        "id": "crystal-cub",
+        "name": "Crystal Cub",
+        "thing": "crystal alien",
+        "land": "greenhouse",
+        "rare": true
+      },
+      {
+        "id": "moon-bunny",
+        "name": "Moon Bunny",
+        "thing": "bunny",
+        "land": "moon-base",
+        "price": 60
+      },
+      {
+        "id": "rover",
+        "name": "Rover Bot",
+        "thing": "robot",
+        "land": "moon-base",
+        "price": 60
+      },
+      {
+        "id": "comet-cat",
+        "name": "Comet Cat",
+        "thing": "cat",
+        "land": "moon-base",
+        "rare": true
+      }
+    ]
+  },
+  "homes": {
+    "starter": "cabin",
+    "kinds": [
+      {
+        "id": "cabin",
+        "name": "Star Cabin",
+        "looks": ["space cabin"],
+        "rooms": [
+          {
+            "name": "Cabin"
+          },
+          {
+            "name": "Bunk Room",
+            "price": 300,
+            "opensAtLevel": 3
+          },
+          {
+            "name": "Window Nook",
+            "price": 450,
+            "opensAtLevel": 4
+          }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "dome-house",
+        "name": "Dome House",
+        "looks": ["glass dome", "plant"],
+        "rooms": [
+          {
+            "name": "Dome"
+          },
+          {
+            "name": "Garden Room",
+            "price": 600,
+            "opensAtLevel": 7
+          }
+        ],
+        "capacity": 50,
+        "price": 1800,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "rocket-home",
+        "name": "Rocket Home",
+        "looks": ["rocket"],
+        "rooms": [
+          {
+            "name": "Cockpit"
+          },
+          {
+            "name": "Upper Deck",
+            "price": 800,
+            "opensAtLevel": 10
+          }
+        ],
+        "capacity": 55,
+        "price": 2800,
+        "opensAtLevel": 9
+      }
+    ],
+    "furniture": [
+      {
+        "category": "beds",
+        "things": ["space bed", "bunk bed", "pod bed"]
+      },
+      {
+        "category": "seats",
+        "things": ["chair", "sofa", "bean bag"]
+      },
+      {
+        "category": "tables",
+        "things": ["table", "desk", "shelf"]
+      },
+      {
+        "category": "lights",
+        "things": ["lamp", "glowing orb", "star light"]
+      },
+      {
+        "category": "tech",
+        "things": ["computer", "screen", "robot", "telescope"]
+      },
+      {
+        "category": "fun",
+        "things": ["rug", "plant", "toy rocket", "arcade machine"]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "collect",
+      "name": "Star Bits Hunt",
+      "template": "collect",
+      "things": ["star"]
+    },
+    {
+      "id": "star-catch",
+      "name": "Meteor Catch",
+      "template": "catch",
+      "land": "moon-base",
+      "things": ["star"],
+      "seconds": 45
+    },
+    {
+      "id": "ring-race",
+      "name": "Ring Race",
+      "template": "race",
+      "land": "hub",
+      "things": ["ring"],
+      "seconds": 45
+    },
+    {
+      "id": "make-friends",
+      "name": "Make Friends",
+      "template": "befriend"
+    },
+    {
+      "id": "pet-care",
+      "name": "Feed and Play",
+      "template": "pet-care"
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "template": "decorate"
+    }
+  ],
+  "shop": {
+    "lands": ["hub"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    {
+      "level": 2,
+      "opens": "land:greenhouse"
+    },
+    {
+      "level": 3,
+      "opens": "activity:ring-race"
+    },
+    {
+      "level": 5,
+      "opens": "land:moon-base"
+    },
+    {
+      "level": 5,
+      "opens": "activity:star-catch"
+    },
+    {
+      "level": 6,
+      "opens": "home:dome-house"
+    },
+    {
+      "level": 9,
+      "opens": "home:rocket-home"
+    }
+  ],
+  "notPossible": []
+}

@@ -317,8 +317,15 @@ Games should look as good as the kid imagines: "a space station" means walking a
 
 **Stage 4: worlds like Tyler's Hometown Pals**
 
-- [ ] Measure Tyler's Godot web build (download, phone load time, frame rate) and check the ithappy license for kid-made games.
-- [ ] World description format (lands, homes, pets, collectibles, activities); prototype a world player that loads one; choose Godot or our engine.
+Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any kid's request").
+
+- [x] Analyze Tyler's game and write the world format: `docs/worlds/hometown-pals.md` (the systems and the data each reads, why it's impressive, the guided questions worlds need); the world description (`packages/spec/src/world.ts`: lands with areas, portals, pets and wild pets, homes with rooms, furniture, pick-ups, activities from seven templates, shop, levels; validation for lands you can't reach, unknown names, prices); the world designer's instructions (`docs/worlds/world-designer.md`, the Director's future system prompt).
+- [x] Worlds extensibility test: `pnpm worlds:check` (`packages/coder-agent/src/worlds.ts`) checks Tyler's world and five far-off kids' worlds (`benchmark/worlds/`) against the format and the model library and writes `benchmark/WORLDS.md`. All 6 fit; templates missed cooking, riding a pet and sledding; only 22-43% of each world's things have a real model (furniture and homes nearly none), so art is the blocker.
+- [ ] Run the extensibility test with the real Director: it designs the same five ideas from `docs/worlds/world-designer.md` alone (needs API credit), then `pnpm worlds:check`; fix the designer page or the format where it fails.
+- [ ] An art family for worlds (Matt's call): more free Kenney kits in one style (furniture, town, holiday, food, pirate, survival), generated models for what no kit has, or a licensed pack; measure each step with `pnpm worlds:check`.
+- [ ] World player prototype in our engine (Three.js): loads a world description (start with `benchmark/worlds/hometown.json`) with stand-in shapes for missing art: walk around lands and through portals, a pet that follows, pick-ups, a home to walk into. Then compare with Tyler's build and choose Godot or our engine.
+- [ ] Guided cards for worlds: world, you, your pet, your home, what you collect, a secret place, something fun (`docs/worlds/hometown-pals.md`), built from what the art family has.
+- [ ] Measure Tyler's Godot web build (download, phone load time, frame rate) and check the ithappy license for kid-made games (needs Tyler).
 - [ ] By-hand builder mode (place and decorate); the Director designs worlds.
 
 **Stage 5: changes and sharing**
