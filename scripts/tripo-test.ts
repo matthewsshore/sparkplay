@@ -320,15 +320,17 @@ const items = made.flatMap((r) => {
   const own = r.files.idle ? `${r.id}-idle` : r.id;
   return [
     { url: `/benchmark/tripo/${date}/models/${own}.glb` },
-    // Things asked for by name have no Kenney animal to stand beside: shown on their own.
-    { url: `/assets/packs/kenney-cube-pets/models/${c?.compare ?? 'animal-crab'}.glb` },
+    // Only the test characters have a Kenney animal to stand beside.
+    ...(c ? [{ url: `/assets/packs/kenney-cube-pets/models/${c.compare}.glb` }] : []),
   ];
 });
 const pictures = items.length ? await renderModels(items) : [];
-made.forEach((r, i) => {
-  writeFileSync(join(outDir, `${r.id}.png`), pictures[i * 2]!);
-  writeFileSync(join(outDir, `${r.id}-kenney.png`), pictures[i * 2 + 1]!);
-});
+let next = 0;
+for (const r of made) {
+  writeFileSync(join(outDir, `${r.id}.png`), pictures[next++]!);
+  if (CHARACTERS.some((x) => r.id === x.id || r.id.startsWith(`${x.id}-`)))
+    writeFileSync(join(outDir, `${r.id}-kenney.png`), pictures[next++]!);
+}
 
 const credits = results.reduce((n, r) => n + r.credits, 0);
 const summary = join(outDir, 'RESULTS.md');
