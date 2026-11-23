@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "id": "candy-kingdom",
+  "title": "Candy Kingdom",
+  "pitch": "A sweet town of gingerbread houses with your pet unicorn: the Sugar Square with its bakery, the Lollipop Forest at level 2, and the Cloud Castle at level 5.",
+  "mood": "silly",
+  "player": "kid",
+  "coins": {
+    "name": "Candies",
+    "thing": "candy",
+    "golden": "golden cupcake"
+  },
+  "lands": [
+    {
+      "id": "sugar-town",
+      "name": "Sugar Town",
+      "ground": "pink grass",
+      "opensAtLevel": 1,
+      "areas": [
+        {
+          "id": "square",
+          "name": "Sugar Square",
+          "things": ["chocolate fountain", "bench", "shop stall"]
+        },
+        {
+          "id": "bakery",
+          "name": "The Bakery",
+          "things": ["bakery", "cupcake", "cake"]
+        },
+        {
+          "id": "houses",
+          "name": "Gingerbread Lane",
+          "things": ["gingerbread house", "candy cane", "fence"]
+        },
+        {
+          "id": "gate",
+          "name": "Rainbow Gate",
+          "things": ["rainbow", "lollipop"]
+        }
+      ],
+      "scenery": ["lollipop", "candy cane", "gumdrop", "cupcake", "flower"],
+      "edge": ["candy mountain"],
+      "pickups": 10
+    },
+    {
+      "id": "lollipop-forest",
+      "name": "Lollipop Forest",
+      "ground": "pink grass",
+      "mood": "bright",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "trees",
+          "name": "Giant Lollipops",
+          "things": ["giant lollipop", "gumdrop"]
+        },
+        {
+          "id": "river",
+          "name": "Soda River",
+          "things": ["river", "bridge"]
+        },
+        {
+          "id": "mushrooms",
+          "name": "Marshmallow Meadow",
+          "things": ["marshmallow", "mushroom"]
+        }
+      ],
+      "scenery": ["lollipop", "cotton candy tree", "gumdrop", "flower"],
+      "edge": ["candy mountain"],
+      "pickups": 10
+    },
+    {
+      "id": "cloud-castle",
+      "name": "Cloud Castle",
+      "ground": "cloud",
+      "mood": "calm",
+      "opensAtLevel": 5,
+      "areas": [
+        {
+          "id": "castle",
+          "name": "Cloud Castle",
+          "things": ["castle", "tower", "flag"]
+        },
+        {
+          "id": "garden",
+          "name": "Rainbow Garden",
+          "things": ["rainbow", "flower"]
+        }
+      ],
+      "scenery": ["cloud", "flower", "star"],
+      "edge": ["rainbow"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    {
+      "from": "sugar-town",
+      "to": "lollipop-forest",
+      "looks": "rainbow gate"
+    },
+    {
+      "from": "lollipop-forest",
+      "to": "cloud-castle",
+      "looks": "rainbow bridge"
+    }
+  ],
+  "pets": {
+    "starters": ["unicorn", "cat", "bunny"],
+    "species": [
+      {
+        "id": "unicorn",
+        "name": "Unicorn",
+        "thing": "unicorn"
+      },
+      {
+        "id": "cat",
+        "name": "Kitty",
+        "thing": "cat"
+      },
+      {
+        "id": "bunny",
+        "name": "Bunny",
+        "thing": "bunny"
+      },
+      {
+        "id": "candy-pup",
+        "name": "Candy Pup",
+        "thing": "dog",
+        "land": "sugar-town",
+        "price": 25
+      },
+      {
+        "id": "bear",
+        "name": "Gummy Bear",
+        "thing": "bear",
+        "land": "sugar-town",
+        "price": 25
+      },
+      {
+        "id": "cupcake-cat",
+        "name": "Cupcake Cat",
+        "thing": "cat",
+        "land": "sugar-town",
+        "rare": true
+      },
+      {
+        "id": "pony",
+        "name": "Cotton Pony",
+        "thing": "pony",
+        "land": "lollipop-forest",
+        "price": 45
+      },
+      {
+        "id": "bee",
+        "name": "Honey Bee",
+        "thing": "bee",
+        "land": "lollipop-forest",
+        "price": 40
+      },
+      {
+        "id": "dragon",
+        "name": "Sugar Dragon",
+        "thing": "dragon",
+        "land": "lollipop-forest",
+        "rare": true
+      },
+      {
+        "id": "pegasus",
+        "name": "Pegasus",
+        "thing": "pegasus",
+        "land": "cloud-castle",
+        "price": 60
+      },
+      {
+        "id": "owl",
+        "name": "Cloud Owl",
+        "thing": "owl",
+        "land": "cloud-castle",
+        "price": 60
+      },
+      {
+        "id": "star-unicorn",
+        "name": "Star Unicorn",
+        "thing": "unicorn",
+        "land": "cloud-castle",
+        "rare": true
+      }
+    ]
+  },
+  "homes": {
+    "starter": "gingerbread",
+    "kinds": [
+      {
+        "id": "gingerbread",
+        "name": "Gingerbread House",
+        "looks": ["gingerbread house", "candy cane"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Bedroom",
+            "price": 300,
+            "opensAtLevel": 3
+          },
+          {
+            "name": "Kitchen",
+            "price": 450,
+            "opensAtLevel": 4
+          }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "cupcake-house",
+        "name": "Cupcake House",
+        "looks": ["cupcake house"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Frosting Loft",
+            "price": 600,
+            "opensAtLevel": 7
+          }
+        ],
+        "capacity": 50,
+        "price": 1800,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "castle-tower",
+        "name": "Castle Tower",
+        "looks": ["tower", "flag"],
+        "rooms": [
+          {
+            "name": "Tower Room"
+          },
+          {
+            "name": "Top Room",
+            "price": 800,
+            "opensAtLevel": 10
+          }
+        ],
+        "capacity": 55,
+        "price": 2800,
+        "opensAtLevel": 9
+      }
+    ],
+    "furniture": [
+      {
+        "category": "beds",
+        "things": ["bed", "cloud bed", "bunk bed"]
+      },
+      {
+        "category": "seats",
+        "things": ["chair", "sofa", "cushion"]
+      },
+      {
+        "category": "tables",
+        "things": ["table", "cake stand", "shelf"]
+      },
+      {
+        "category": "kitchen",
+        "things": ["oven", "mixer", "fridge", "counter"]
+      },
+      {
+        "category": "lights",
+        "things": ["lamp", "lollipop lamp", "star light"]
+      },
+      {
+        "category": "fun",
+        "things": ["toy box", "piano", "rug", "plant"]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "collect",
+      "name": "Candies Hunt",
+      "template": "collect",
+      "things": ["candy"]
+    },
+    {
+      "id": "candy-catch",
+      "name": "Candy Rain",
+      "template": "catch",
+      "land": "sugar-town",
+      "things": ["candy"],
+      "seconds": 45
+    },
+    {
+      "id": "cupcake-hunt",
+      "name": "Cupcake Hunt",
+      "template": "find",
+      "land": "lollipop-forest",
+      "things": ["cupcake"],
+      "seconds": 75
+    },
+    {
+      "id": "make-friends",
+      "name": "Make Friends",
+      "template": "befriend"
+    },
+    {
+      "id": "pet-care",
+      "name": "Feed and Play",
+      "template": "pet-care"
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "template": "decorate"
+    }
+  ],
+  "shop": {
+    "lands": ["sugar-town"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    {
+      "level": 2,
+      "opens": "land:lollipop-forest"
+    },
+    {
+      "level": 2,
+      "opens": "activity:cupcake-hunt"
+    },
+    {
+      "level": 5,
+      "opens": "land:cloud-castle"
+    },
+    {
+      "level": 6,
+      "opens": "home:cupcake-house"
+    },
+    {
+      "level": 9,
+      "opens": "home:castle-tower"
+    }
+  ],
+  "notPossible": [
+    "Running a bakery and making cupcakes: there is no cooking game yet. The bakery is a place in town, and Candy Rain and the Cupcake Hunt fill in."
+  ]
+}

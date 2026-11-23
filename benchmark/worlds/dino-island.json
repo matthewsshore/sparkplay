@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "id": "dino-island",
+  "title": "Dino Island",
+  "pitch": "You're a dino ranger on a jungle island with a smoking volcano far off: Ranger Camp first, the Fern Valley at level 2, and the Volcano Slopes at level 5.",
+  "mood": "adventure",
+  "player": "ranger",
+  "coins": {
+    "name": "Fossils",
+    "thing": "fossil",
+    "golden": "amber"
+  },
+  "lands": [
+    {
+      "id": "camp",
+      "name": "Ranger Camp",
+      "ground": "grass",
+      "opensAtLevel": 1,
+      "areas": [
+        {
+          "id": "plaza",
+          "name": "Camp Square",
+          "things": ["campfire", "tent", "shop stall"]
+        },
+        {
+          "id": "huts",
+          "name": "Ranger Huts",
+          "things": ["hut", "fence", "lantern"]
+        },
+        {
+          "id": "lookout",
+          "name": "Lookout Tower",
+          "things": ["tower", "telescope"]
+        },
+        {
+          "id": "beach",
+          "name": "Beach",
+          "things": ["palm tree", "sand", "rock"]
+        }
+      ],
+      "scenery": ["palm tree", "fern", "rock", "bush", "flower"],
+      "edge": ["volcano", "ocean"],
+      "pickups": 10
+    },
+    {
+      "id": "fern-valley",
+      "name": "Fern Valley",
+      "ground": "grass",
+      "mood": "bright",
+      "opensAtLevel": 2,
+      "areas": [
+        {
+          "id": "ferns",
+          "name": "Giant Ferns",
+          "things": ["fern", "log"]
+        },
+        {
+          "id": "river",
+          "name": "River Bend",
+          "things": ["river", "stepping stone", "rock"]
+        },
+        {
+          "id": "nests",
+          "name": "Dino Nests",
+          "things": ["nest", "dinosaur egg"]
+        }
+      ],
+      "scenery": ["fern", "tree", "rock", "mushroom"],
+      "edge": ["mountain"],
+      "pickups": 10
+    },
+    {
+      "id": "volcano-slopes",
+      "name": "Volcano Slopes",
+      "ground": "rock",
+      "mood": "adventure",
+      "opensAtLevel": 5,
+      "areas": [
+        {
+          "id": "hot-springs",
+          "name": "Hot Springs",
+          "things": ["hot spring", "steam", "crystal"]
+        },
+        {
+          "id": "cave",
+          "name": "Crystal Cave",
+          "things": ["cave", "crystal"]
+        }
+      ],
+      "scenery": ["rock", "crystal", "dead tree"],
+      "edge": ["volcano"],
+      "pickups": 10
+    }
+  ],
+  "portals": [
+    {
+      "from": "camp",
+      "to": "fern-valley",
+      "looks": "jungle gate"
+    },
+    {
+      "from": "fern-valley",
+      "to": "volcano-slopes",
+      "looks": "rope bridge"
+    }
+  ],
+  "pets": {
+    "starters": ["triceratops", "parrot", "dog"],
+    "species": [
+      {
+        "id": "triceratops",
+        "name": "Baby Triceratops",
+        "thing": "triceratops"
+      },
+      {
+        "id": "parrot",
+        "name": "Parrot",
+        "thing": "parrot"
+      },
+      {
+        "id": "dog",
+        "name": "Dog",
+        "thing": "dog"
+      },
+      {
+        "id": "stego",
+        "name": "Baby Stegosaurus",
+        "thing": "stegosaurus",
+        "land": "camp",
+        "price": 25
+      },
+      {
+        "id": "turtle",
+        "name": "Turtle",
+        "thing": "turtle",
+        "land": "camp",
+        "price": 25
+      },
+      {
+        "id": "dodo",
+        "name": "Dodo",
+        "thing": "bird",
+        "land": "camp",
+        "rare": true
+      },
+      {
+        "id": "raptor",
+        "name": "Baby Raptor",
+        "thing": "dinosaur",
+        "land": "fern-valley",
+        "price": 45
+      },
+      {
+        "id": "brachio",
+        "name": "Baby Brachiosaurus",
+        "thing": "long neck dinosaur",
+        "land": "fern-valley",
+        "price": 50
+      },
+      {
+        "id": "ptero",
+        "name": "Pterodactyl",
+        "thing": "pterodactyl",
+        "land": "fern-valley",
+        "rare": true
+      },
+      {
+        "id": "ankylo",
+        "name": "Baby Ankylosaurus",
+        "thing": "dinosaur",
+        "land": "volcano-slopes",
+        "price": 60
+      },
+      {
+        "id": "lava-lizard",
+        "name": "Lava Lizard",
+        "thing": "lizard",
+        "land": "volcano-slopes",
+        "price": 60
+      },
+      {
+        "id": "rex",
+        "name": "Baby T-Rex",
+        "thing": "t-rex",
+        "land": "volcano-slopes",
+        "rare": true
+      }
+    ]
+  },
+  "homes": {
+    "starter": "ranger-hut",
+    "kinds": [
+      {
+        "id": "ranger-hut",
+        "name": "Ranger Hut",
+        "looks": ["hut"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Bunk Room",
+            "price": 300,
+            "opensAtLevel": 3
+          },
+          {
+            "name": "Map Room",
+            "price": 450,
+            "opensAtLevel": 4
+          }
+        ],
+        "capacity": 40
+      },
+      {
+        "id": "treehouse",
+        "name": "Jungle Treehouse",
+        "looks": ["tree house", "rope ladder"],
+        "rooms": [
+          {
+            "name": "Main Room"
+          },
+          {
+            "name": "Lookout",
+            "price": 600,
+            "opensAtLevel": 7
+          }
+        ],
+        "capacity": 50,
+        "price": 1800,
+        "opensAtLevel": 6
+      },
+      {
+        "id": "cave-home",
+        "name": "Cozy Cave",
+        "looks": ["cave", "crystal"],
+        "rooms": [
+          {
+            "name": "Cave"
+          },
+          {
+            "name": "Crystal Room",
+            "price": 800,
+            "opensAtLevel": 10
+          }
+        ],
+        "capacity": 55,
+        "price": 2800,
+        "opensAtLevel": 9
+      }
+    ],
+    "furniture": [
+      {
+        "category": "beds",
+        "things": ["bed", "hammock", "sleeping bag"]
+      },
+      {
+        "category": "seats",
+        "things": ["log seat", "chair", "stool"]
+      },
+      {
+        "category": "tables",
+        "things": ["table", "map table", "shelf"]
+      },
+      {
+        "category": "lights",
+        "things": ["lantern", "campfire", "torch"]
+      },
+      {
+        "category": "plants",
+        "things": ["fern", "flower", "palm tree"]
+      },
+      {
+        "category": "fun",
+        "things": ["dinosaur toy", "fossil display", "rug", "drum"]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "collect",
+      "name": "Fossils Hunt",
+      "template": "collect",
+      "things": ["fossil"]
+    },
+    {
+      "id": "egg-hunt",
+      "name": "Egg Hunt",
+      "template": "find",
+      "land": "fern-valley",
+      "things": ["dinosaur egg"],
+      "seconds": 75
+    },
+    {
+      "id": "jungle-race",
+      "name": "Jungle Run",
+      "template": "race",
+      "land": "camp",
+      "things": ["ring"],
+      "seconds": 45
+    },
+    {
+      "id": "make-friends",
+      "name": "Make Friends",
+      "template": "befriend"
+    },
+    {
+      "id": "pet-care",
+      "name": "Feed and Play",
+      "template": "pet-care"
+    },
+    {
+      "id": "decorate",
+      "name": "Decorate",
+      "template": "decorate"
+    }
+  ],
+  "shop": {
+    "lands": ["camp"],
+    "sells": ["furniture", "clothes", "homes", "rooms", "pets"]
+  },
+  "levels": [
+    {
+      "level": 2,
+      "opens": "land:fern-valley"
+    },
+    {
+      "level": 2,
+      "opens": "activity:egg-hunt"
+    },
+    {
+      "level": 4,
+      "opens": "activity:jungle-race"
+    },
+    {
+      "level": 5,
+      "opens": "land:volcano-slopes"
+    },
+    {
+      "level": 6,
+      "opens": "home:treehouse"
+    },
+    {
+      "level": 9,
+      "opens": "home:cave-home"
+    }
+  ],
+  "notPossible": [
+    "Riding a triceratops: pets follow you but can't be ridden yet. Your baby triceratops walks with you instead."
+  ]
+}

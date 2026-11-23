@@ -32,7 +32,8 @@
     "cards": "node scripts/render-cards.ts",
     "agent": "pnpm --silent --filter @sparkplay/agents build && node packages/agents/dist/cli.js",
     "tripo": "NODE_USE_ENV_PROXY=1 node scripts/tripo-test.ts",
-    "shrink": "node scripts/shrink-models.ts"
+    "shrink": "node scripts/shrink-models.ts",
+    "worlds:check": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/worlds-cli.js && prettier --write --log-level warn benchmark/WORLDS.md"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

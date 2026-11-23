@@ -1,0 +1,30 @@
+{
+  "about": "Kids' world ideas for the extensibility test: each is designed with only docs/worlds/world-designer.md into benchmark/worlds/<id>.json, and pnpm worlds:check checks it fits the format and the art. Chosen to be far from Tyler's town: other places, a non-human player, fun that isn't in his game. hometown.json is Tyler's own world written in the format.",
+  "ideas": [
+    {
+      "id": "mermaid-reef",
+      "age": 6,
+      "words": "I want to be a mermaid and live under the sea with my pet seahorse and collect shells"
+    },
+    {
+      "id": "alien-station",
+      "age": 9,
+      "words": "a space station where I take care of baby aliens and I have a robot dog"
+    },
+    {
+      "id": "dino-island",
+      "age": 7,
+      "words": "dinosaur island!! with a volcano and I'm a dino ranger and I can ride a triceratops"
+    },
+    {
+      "id": "candy-kingdom",
+      "age": 8,
+      "words": "a candy kingdom where I run a bakery and make cupcakes and my pet is a unicorn"
+    },
+    {
+      "id": "snowy-village",
+      "age": 5,
+      "words": "snow village with penguins and I go sledding down the big hill"
+    }
+  ]
+}
