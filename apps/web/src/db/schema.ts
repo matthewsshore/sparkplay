@@ -295,3 +295,50 @@ export const allowanceRequests = pgTable(
       .where(sql`${t.status} = 'pending'`),
   ],
 );
+
+/**
+ * Where a world is in its journey (picture-first worlds): answering cards, looking at pictures
+ * (drawing them, then choosing or asking for a change), building, ready to play, or failed.
+ */
+export const worldStatus = pgEnum('world_status', [
+  'cards',
+  'drawing',
+  'pictures',
+  'building',
+  'ready',
+  'failed',
+]);
+
+/**
+ * A kid's world (Stage 4): the guided cards' answers, the changes asked for in picture rounds,
+ * the rounds themselves, and once built the world description and its bundle (served like a
+ * game's, under `<world id>/<build id>`).
+ */
+export const worlds = pgTable(
+  'worlds',
+  {
+    id: id(),
+    kidId: uuid('kid_id')
+      .notNull()
+      .references(() => kids.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    status: worldStatus('status').notNull().default('cards'),
+    /** The world cards' answers (`WorldAnswers` in @sparkplay/pixel). */
+    answers: jsonb('answers').$type<Record<string, unknown>>().notNull().default({}),
+    /** Changes asked for in picture rounds, in the kid's words or a button's label. */
+    changes: jsonb('changes').$type<string[]>().notNull().default([]),
+    /** The picture rounds (`PictureRounds` in @sparkplay/pixel). */
+    rounds: jsonb('rounds')
+      .$type<{ rounds: unknown[]; chosen?: string }>()
+      .notNull()
+      .default({ rounds: [] }),
+    /** The world as built (`World` in @sparkplay/spec). */
+    world: jsonb('world').$type<Record<string, unknown>>(),
+    /** The build whose bundle plays this world. */
+    buildId: uuid('build_id'),
+    error: text('error'),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('worlds_kid_idx').on(t.kidId)],
+);

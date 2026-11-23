@@ -75,6 +75,7 @@ describe('database', () => {
       'prompt_versions',
       'safety_events',
       'versions',
+      'worlds',
     ]);
   });
 

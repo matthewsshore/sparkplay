@@ -4,6 +4,7 @@ import { KidShell, PixelAvatar } from '@/components/kid/ui';
 import { ReadAloud } from '@/components/read-aloud';
 import { requireKid } from '@/kid/server';
 import { createGameAction } from '../actions';
+import { newWorldAction } from '../../worlds/actions';
 
 export const metadata: Metadata = { title: 'Create · Sparkplay' };
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,16 @@ export default async function CreatePage() {
         </ul>
         <form action={createGameAction} className="mt-auto lg:mt-0 lg:max-w-sm">
           <KidButton type="submit" icon="sparkle" label="My own idea" size="large" wide />
+        </form>
+        <form action={newWorldAction} className="lg:max-w-sm">
+          <KidButton
+            type="submit"
+            icon="sparkle"
+            label="Make a world"
+            variant="sky"
+            size="large"
+            wide
+          />
         </form>
       </div>
     </KidShell>

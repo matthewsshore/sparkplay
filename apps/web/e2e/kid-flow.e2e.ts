@@ -162,6 +162,45 @@ describe('kid flow', () => {
   });
 });
 
+describe('worlds, picture first', () => {
+  it('make a world with cards, change its picture, pick one and play it', async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'worlds@example.test', 'Noor', '7');
+    await page.goto(app.url);
+    await page.click('button:has-text("Noor")');
+    await page.waitForSelector('text=Welcome back, Noor');
+    await page.goto(`${app.url}/games/new`);
+    await page.click('button:has-text("Make a world")');
+    // A 7-year-old answers four world cards.
+    await page.waitForSelector('text=Where is your world?');
+    await page.click('button:has-text("Under the sea")');
+    await page.waitForSelector('text=Who are you?');
+    await page.click('button:has-text("A mermaid")');
+    await page.waitForSelector('text=Who follows you around?');
+    await page.click('button:has-text("A seahorse")');
+    await page.waitForSelector("text=What's your home like?");
+    await page.click('button:has-text("A coral cottage")');
+    // Pixel draws the world (the dev pictures: the world player pictures it).
+    await page.waitForSelector('[data-testid=world-pictures]', { timeout: 90_000 });
+    expect(await page.locator('[aria-label=Pictures] img').count()).toBe(3);
+    await page.click('button:has-text("Make it night")');
+    await page.waitForSelector('text=You asked: “Make it night”', { timeout: 90_000 });
+    expect(await page.locator('text=Pictures 2 of 5').count()).toBe(1);
+    // Picking a picture builds the world, which then plays in its sandboxed frame.
+    await page.click('[aria-label=Pictures] li:first-child button');
+    await page.waitForSelector('[data-testid=world-ready]', { timeout: 120_000 });
+    const frame = await page.waitForSelector('iframe[sandbox="allow-scripts"]');
+    expect(await frame.getAttribute('src')).toContain('/bundles/');
+    const content = await frame.contentFrame();
+    await content!.waitForSelector('canvas', { timeout: 60_000 });
+    // The world is on the kid's worlds page, with its picture.
+    await page.goto(`${app.url}/worlds`);
+    await page.waitForSelector('[aria-label="My worlds"] li:has-text("Under The Sea") img');
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+});
+
 describe('on a computer', () => {
   it('uses the wide layout through the whole flow, and games say which keys to press', async () => {
     const { context, page, errors } = await laptop();
