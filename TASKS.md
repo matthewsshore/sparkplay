@@ -306,7 +306,7 @@ Games should look as good as the kid imagines: "a space station" means walking a
 **Stage 3: looks good for anything**
 
 - [x] Terrain always gets kit pieces that fit the place (`groundFor` in `packages/coder-agent/src/models.ts`): terrain is matched on specific words only ("ice", "stone", "grass"), not generic ones ("ground", "floor", "wall", "platform"); ground with no specific model gets the place's piece (side view: grass blocks in a forest, jungle or meadow, snow blocks in the snow, clouds only for cloud or rainbow games, bricks in a castle, metal decks in space, planks on a beach; walk-around: hedges, castle walls, station walls, rocks); streets are stone. Scenery filed as terrain that isn't named as ground keeps its shape. Seen on the real knight game: its castle road was grass blocks, now castle bricks.
-- [ ] Scattered, glowing collectibles.
+- [x] Scattered, glowing collectibles: in 3D, collectibles glow softly (an additive glow sprite behind them), bob gently and, as models, spin, all in the drawing only (`packages/sdk/src/three/view.ts`, a drawing clock the game never reads); the agent manual tells the builder to place them in arcs over jumps, trails and small clusters, never neat rows (the Director already plans "trails and clusters"). Seen on `meadow-3d`.
 - [ ] Side-view camera framing: no empty band at the bottom or empty sky.
 - [ ] Style layer: mood presets (cozy, spooky, bright, pixel art) for shading, outlines, palette, lighting and music.
 - [ ] Generated characters: Tripo or Ludo test on the benchmark's missing characters (animals, rigging, code animation fallback); then generate what's missing in one house style with safety and lookalike checks and a shared library.
