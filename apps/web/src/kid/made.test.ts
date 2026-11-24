@@ -1,0 +1,144 @@
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { DrawInput, Drawing } from './made';
+
+process.env.SPARKPLAY_MADE_DIR = mkdtempSync(join(tmpdir(), 'made-'));
+let made: typeof import('./made');
+beforeAll(async () => {
+  made = await import('./made');
+});
+
+const GAME = '00000000-0000-4000-8000-000000000001';
+
+/** A fake drawing: pictures are tiny files; the model is a file named after the picture. */
+function fakeDrawing(options: { model?: boolean } = {}): Drawing & { asked: DrawInput[] } {
+  const asked: DrawInput[] = [];
+  return {
+    asked,
+    draw(input) {
+      asked.push(input);
+      return Promise.resolve(
+        Array.from({ length: input.count }, (_, i) => {
+          const id = `${input.kind}-${input.round}-${i + 1}`;
+          writeFileSync(join(input.outDir, `${id}.png`), id);
+          return { id, url: `${input.urlPrefix}/${id}.png` };
+        }),
+      );
+    },
+    ...(options.model && {
+      makeModel: ({ picture, outDir }: { picture: string; outDir: string }) => {
+        const file = join(outDir, 'hero.glb');
+        writeFileSync(file, picture);
+        return Promise.resolve(file);
+      },
+    }),
+  };
+}
+
+describe('"Make my own"', () => {
+  it('a hero: describes, draws, changes, picks, makes the character, and hands it to the build', async () => {
+    const drawing = fakeDrawing({ model: true });
+    made.startMaking(GAME, 'hero');
+    expect(made.readMade(GAME, 'hero')).toMatchObject({ status: 'describing' });
+    expect(made.picking(made.readMade(GAME, 'hero'))).toBe(true);
+
+    made.describe(GAME, 'hero', 'a mermaid with purple hair', drawing);
+    expect(made.readMade(GAME, 'hero')!.status).toBe('drawing');
+    await made.madeJob(GAME, 'hero');
+    expect(made.readMade(GAME, 'hero')).toMatchObject({
+      status: 'pictures',
+      rounds: [{ pictures: [{ id: 'hero-1-1', url: `/made/${GAME}/hero-1-1.png` }, {}, {}] }],
+    });
+
+    expect(made.changeMade(GAME, 'hero', 'a gold crown', drawing)).toBeUndefined();
+    await made.madeJob(GAME, 'hero');
+    expect(drawing.asked.map((a) => `${a.description}|${a.change ?? ''}`)).toEqual([
+      'a mermaid with purple hair|',
+      'a mermaid with purple hair|a gold crown',
+    ]);
+
+    expect(made.chooseMade(GAME, 'hero', 'nope', drawing)).toMatch(/isn't here/);
+    expect(made.chooseMade(GAME, 'hero', 'hero-2-3', drawing)).toBeUndefined();
+    expect(made.readMade(GAME, 'hero')).toMatchObject({ status: 'making', chosen: 'hero-2-3' });
+    expect(made.picking(made.readMade(GAME, 'hero'))).toBe(false);
+
+    // The build waits for the character, then gets it as the player.
+    expect(await made.madeModelsFor(GAME)).toEqual([
+      {
+        id: 'made-hero',
+        file: join(made.MADE_DIR, GAME, 'hero.glb'),
+        kinds: ['hero'],
+        words: ['a', 'mermaid', 'with', 'purple', 'hair'],
+        player: true,
+      },
+    ]);
+  });
+
+  it("a world: drawn with the kid's made hero in it, picked, and no 3D step", async () => {
+    const drawing = fakeDrawing({ model: true });
+    const hero = made.heroForWorld(GAME, 'a little fox');
+    // The hero made in the test above wins over the plan's words, picture and all.
+    expect(hero).toEqual({
+      description: 'a mermaid with purple hair',
+      picture: join(made.MADE_DIR, GAME, 'hero-2-3.png'),
+    });
+    made.startMaking(GAME, 'world');
+    made.describe(GAME, 'world', 'a candy castle on a cloud', drawing, hero);
+    await made.madeJob(GAME, 'world');
+    expect(drawing.asked.at(-1)).toMatchObject({
+      kind: 'world',
+      description: 'a candy castle on a cloud',
+      hero,
+    });
+    expect(made.chooseMade(GAME, 'world', 'world-1-2', drawing)).toBeUndefined();
+    expect(made.readMade(GAME, 'world')).toMatchObject({ status: 'ready', chosen: 'world-1-2' });
+    expect(made.chosenPicture(made.readMade(GAME, 'world'))!.url).toBe(
+      `/made/${GAME}/world-1-2.png`,
+    );
+    // Starting the world again leaves the hero alone.
+    made.cancelMade(GAME, 'world');
+    expect(made.readMade(GAME, 'world')).toBeUndefined();
+    expect(made.readMade(GAME, 'hero')).toBeDefined();
+    expect(existsSync(join(made.MADE_DIR, GAME, 'hero.glb'))).toBe(true);
+  });
+
+  it('without a 3D maker the hero is ready at once and the build uses a library model', async () => {
+    const drawing = fakeDrawing();
+    made.startMaking(GAME, 'hero');
+    made.describe(GAME, 'hero', 'a robot dog', drawing);
+    await made.madeJob(GAME, 'hero');
+    made.chooseMade(GAME, 'hero', 'hero-1-1', drawing);
+    expect(made.readMade(GAME, 'hero')).toMatchObject({ status: 'ready', chosen: 'hero-1-1' });
+    expect(await made.madeModelsFor(GAME)).toEqual([]);
+    expect(made.heroForWorld(GAME, undefined)).toMatchObject({ description: 'a robot dog' });
+  });
+
+  it('stops after five rounds, and going back removes it', async () => {
+    const drawing = fakeDrawing();
+    made.startMaking(GAME, 'hero');
+    made.describe(GAME, 'hero', 'a cloud cat', drawing);
+    await made.madeJob(GAME, 'hero');
+    for (let i = 0; i < 4; i++) {
+      made.changeMade(GAME, 'hero', `change ${i}`, drawing);
+      await made.madeJob(GAME, 'hero');
+    }
+    expect(made.changeMade(GAME, 'hero', 'one more', drawing)).toMatch(/all the changes/);
+    made.cancelMade(GAME, 'hero');
+    expect(made.readMade(GAME, 'hero')).toBeUndefined();
+  });
+
+  it('a drawing that fails says so and can be tried again', async () => {
+    made.startMaking(GAME, 'world');
+    made.describe(GAME, 'world', 'a dragon cave', {
+      draw: () => Promise.reject(new Error('No picture passed the safety checks. Try again!')),
+    });
+    await made.madeJob(GAME, 'world');
+    expect(made.readMade(GAME, 'world')).toMatchObject({
+      status: 'failed',
+      error: 'No picture passed the safety checks. Try again!',
+    });
+    expect(made.picking(made.readMade(GAME, 'world'))).toBe(true);
+  });
+});

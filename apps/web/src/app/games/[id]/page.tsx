@@ -16,8 +16,8 @@ import { getDb } from '@/db/client';
 import { gameAllowance, launchAllowance, resetsOn } from '@/kid/allowances';
 import { getDesign, latestBuild, latestVersion } from '@/kid/games';
 import { requireGame } from '@/kid/server';
-import type { MadeHeroScreen } from '@/components/made-hero-view';
-import { MAX_HERO_ROUNDS, pickingHero, readMadeHero, type MadeHero } from '@/kid/made-hero';
+import type { MadeScreen } from '@/components/made-view';
+import { chosenPicture, MAX_MADE_ROUNDS, picking, readMade, type Made } from '@/kid/made';
 import { heroWord } from '@/kid/words';
 
 export const dynamic = 'force-dynamic';
@@ -61,11 +61,16 @@ export default async function GamePage({
     heroAnswer && 'pick' in heroAnswer
       ? HEROES.find((h) => h.id === heroAnswer.pick[0])
       : undefined;
-  const madeHero = game.status === 'draft' ? readMadeHero(game.id) : undefined;
-  const madeScreen = pickingHero(madeHero)
-    ? madeHeroScreen(madeHero!, design?.state.messages ?? [])
-    : undefined;
-  const chosen = madeHero?.rounds.flatMap((r) => r.pictures).find((p) => p.id === madeHero.chosen);
+  const madeHero = game.status === 'draft' ? readMade(game.id, 'hero') : undefined;
+  const madeWorld = game.status === 'draft' ? readMade(game.id, 'world') : undefined;
+  const messages = design?.state.messages ?? [];
+  const made = picking(madeHero)
+    ? { what: 'hero' as const, screen: madeScreen(madeHero!, messages) }
+    : picking(madeWorld)
+      ? { what: 'world' as const, screen: madeScreen(madeWorld!, messages) }
+      : undefined;
+  const chosen = chosenPicture(madeHero);
+  const world = chosenPicture(madeWorld);
   const question = director?.questions?.[0];
   // The picture cards, until they're answered (or a plan made ready by chatting, with no cards
   // tapped yet, goes straight to the plan).
@@ -101,7 +106,8 @@ export default async function GamePage({
       {...(guided && { guided })}
       {...(heroCard && { hero: { picture: heroCard.picture, label: heroCard.label } })}
       {...(chosen && { hero: { picture: chosen.url, label: madeHero?.description ?? 'My hero' } })}
-      {...(madeScreen && { madeHero: madeScreen })}
+      {...(made && { made })}
+      {...(world && { worldPicture: world.url })}
       {...(director && {
         director: {
           ...(question && { question: { question: question.question, choices: question.choices } }),
@@ -116,21 +122,18 @@ export default async function GamePage({
   );
 }
 
-/** The "Make my own" hero screen for where the kid is (Pixel's last reply when it steered away). */
-function madeHeroScreen(
-  hero: MadeHero,
-  messages: { from: string; text: string }[],
-): MadeHeroScreen {
-  if (hero.status === 'failed') return { kind: 'failed', error: hero.error ?? '' };
-  if (hero.status === 'drawing') return { kind: 'drawing', description: hero.description ?? '' };
-  const latest = hero.rounds.at(-1);
-  if (hero.status === 'pictures' && latest)
+/** The "Make my own" screen for where the kid is (Pixel's last reply when it steered away). */
+function madeScreen(made: Made, messages: { from: string; text: string }[]): MadeScreen {
+  if (made.status === 'failed') return { kind: 'failed', error: made.error ?? '' };
+  if (made.status === 'drawing') return { kind: 'drawing', description: made.description ?? '' };
+  const latest = made.rounds.at(-1);
+  if (made.status === 'pictures' && latest)
     return {
       kind: 'pictures',
-      description: hero.description ?? '',
+      description: made.description ?? '',
       pictures: latest.pictures,
-      round: hero.rounds.length,
-      maxRounds: MAX_HERO_ROUNDS,
+      round: made.rounds.length,
+      maxRounds: MAX_MADE_ROUNDS,
       ...(latest.change && { change: latest.change }),
     };
   const [kidSaid, pixelSaid] = messages.slice(-2);

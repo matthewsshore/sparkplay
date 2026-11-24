@@ -10,13 +10,15 @@ import { getDirector, runDirector } from '@/kid/director';
 import { answerGuided, guidedActionFrom } from '@/kid/guided';
 import { chat, createGame, getDesign, launchGame, startSneakPeek } from '@/kid/games';
 import {
-  cancelMadeHero,
-  changeHero,
-  chooseHero,
-  describeHero,
-  heroDrawing,
-  startMakingHero,
-} from '@/kid/made-hero';
+  cancelMade,
+  changeMade,
+  chooseMade,
+  describe,
+  heroForWorld,
+  madeDrawing,
+  startMaking,
+  type MadeKind,
+} from '@/kid/made';
 import { requireGame, requireKid } from '@/kid/server';
 import { getPixelModel } from '@/pixel/model';
 
@@ -71,10 +73,14 @@ export async function guidedAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
   const action = guidedActionFrom(form);
   if (!action) return back(game.id, "Let's try that again!");
-  // "Make my own" hero: ask about it and draw it (`madeHeroAction`) rather than taking a card.
-  if (action.kind === 'tap' && action.step === 'hero' && action.card === 'own') {
+  // "Make my own" hero or world: ask about it and draw it (`madeAction`) rather than take a card.
+  if (
+    action.kind === 'tap' &&
+    action.card === 'own' &&
+    (action.step === 'hero' || action.step === 'place')
+  ) {
     if (game.status !== 'draft') return back(game.id, 'This game is already built.');
-    startMakingHero(game.id);
+    startMaking(game.id, action.step === 'hero' ? 'hero' : 'world');
     return back(game.id);
   }
   const db = await getDb();
@@ -87,43 +93,52 @@ export async function guidedAction(form: FormData) {
 }
 
 /**
- * "Make my own" hero: the kid's words (checked by Pixel like any words for a step, then drawn), a
- * change to the pictures, the picture they picked, starting again, or back to the ready heroes.
+ * "Make my own" hero or world: the kid's words (checked by Pixel like any words for a step, then
+ * drawn), a change to the pictures, the picture they picked, starting again, or back to the cards.
  */
-export async function madeHeroAction(form: FormData) {
+export async function madeAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
   if (game.status !== 'draft') return back(game.id, 'This game is already built.');
-  const drawing = heroDrawing();
+  const kind: MadeKind = text(form, 'kind') === 'world' ? 'world' : 'hero';
+  const step = kind === 'hero' ? 'hero' : 'place';
+  const drawing = madeDrawing();
+  const db = await getDb();
+  // A world's pictures show the kid's hero (their made one, or their words for it).
+  const heroOf = async () => {
+    const answer = (await getDesign(db, game))?.state.draft.core.hero?.role?.value;
+    return kind === 'world' ? heroForWorld(game.id, answer) : undefined;
+  };
   switch (text(form, 'op')) {
     case 'start':
-      startMakingHero(game.id);
+      startMaking(game.id, kind);
       return back(game.id);
     case 'cancel':
-      cancelMadeHero(game.id);
+      cancelMade(game.id, kind);
       return back(game.id);
     case 'words': {
-      const db = await getDb();
       const { prompt, version } = await getActivePixelPrompt(db);
-      const words = text(form, 'text');
       const result = await answerGuided(
         db,
         kid,
         game,
-        { kind: 'text', step: 'hero', text: words },
+        { kind: 'text', step, text: text(form, 'text') },
         await getPixelModel(),
         { prompt, ...(version !== undefined && { promptVersion: version }) },
       );
       if (result.error) return back(game.id, result.error);
       // Pixel kept the words (personal details removed): draw them. Otherwise Pixel steered
       // away, and the kid is asked again with Pixel's reply.
-      const answer = (await getDesign(db, game))?.state.guided?.hero;
-      if (answer && 'text' in answer) describeHero(game.id, answer.text, drawing);
+      const answer = (await getDesign(db, game))?.state.guided?.[step];
+      if (answer && 'text' in answer) describe(game.id, kind, answer.text, drawing, await heroOf());
       return back(game.id);
     }
     case 'change':
-      return back(game.id, changeHero(game.id, text(form, 'text'), drawing) ?? undefined);
+      return back(
+        game.id,
+        changeMade(game.id, kind, text(form, 'text'), drawing, await heroOf()) ?? undefined,
+      );
     case 'choose':
-      return back(game.id, chooseHero(game.id, text(form, 'picture'), drawing) ?? undefined);
+      return back(game.id, chooseMade(game.id, kind, text(form, 'picture'), drawing) ?? undefined);
   }
   back(game.id, "Let's try that again!");
 }

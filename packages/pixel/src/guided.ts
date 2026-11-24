@@ -530,7 +530,8 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.place,
-        cards: PLACES.filter((p) => fits(p.kinds, kind)).map(strip),
+        // "Make my own" last: the kid says or types their world and picks a picture of it.
+        cards: [...PLACES.filter((p) => fits(p.kinds, kind)).map(strip), MAKE_OWN],
         pickUpTo: 1,
       };
     case 'goal':
@@ -565,8 +566,8 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
 }
 
 /**
- * The hero step's "Make my own" card: the app asks the kid about their hero and draws pictures of
- * it instead of taking it as an answer (kid-test critical path, step 3).
+ * The "Make my own" card on the hero and place steps: the app asks the kid about their idea and
+ * draws pictures of it instead of taking it as an answer (kid-test critical path, steps 3-4).
  */
 export const MAKE_OWN: GuidedCard = { id: 'own', label: 'Make my own', picture: 'icon:make-own' };
 

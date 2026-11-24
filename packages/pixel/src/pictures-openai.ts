@@ -211,3 +211,81 @@ export async function characterPictures(
   if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
   return pictures;
 }
+
+export interface OwnWorldPictureRequest {
+  /** The kid's words for their world (personal details already removed, checked by Pixel). */
+  description: string;
+  round: number;
+  count: number;
+  /** A change the kid asked for (it starts from the last round's first picture). */
+  change?: string;
+  /** The kid's hero: their words, and the picture of their made hero if they made one (PNG). */
+  hero?: { description: string; picture?: Buffer };
+}
+
+/** What a picture of the kid's own world is asked for: a game screenshot with their hero in it. */
+export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): string {
+  const hero = request.hero;
+  return [
+    'A screenshot of a cozy 3D video game for kids, smooth rounded stylized models like an animated film, bright clear colors.',
+    `The place: ${request.description.trim()}.`,
+    hero
+      ? `The hero is ${hero.description.trim()}${hero.picture ? ', looking just like the character in the reference picture' : ''}, standing in the place.`
+      : '',
+    request.change ? `Change from the last picture: ${request.change}.` : '',
+    view,
+    'Wide view, lots to explore, kid-friendly, an original design: no famous characters or places, no real people, no text, no letters.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const WORLD_VIEWS = [
+  'Seen from just behind the hero.',
+  'A wider view from a little higher up, showing more of the place.',
+  'A view across the place with the hero walking in it.',
+];
+
+/**
+ * A round of pictures of a kid's own world with their hero in it ("Make my own" place), with the
+ * same safety checks as the other pictures. Saved as `<outDir>/world-<round>-<i>.png`.
+ */
+export async function ownWorldPictures(
+  request: OwnWorldPictureRequest,
+  options: OpenAIPictureOptions,
+): Promise<WorldPicture[]> {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
+  mkdirSync(options.outDir, { recursive: true });
+  const change = request.change ? (await checkChange(checker, request.change)).change : undefined;
+  const previous = join(options.outDir, `world-${request.round - 1}-1.png`);
+  const from = [
+    ...(request.hero?.picture
+      ? [{ data: request.hero.picture.toString('base64'), mimeType: 'image/png' }]
+      : []),
+    ...(change && request.round > 1 && existsSync(previous)
+      ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+      : []),
+  ];
+  const pictures: WorldPicture[] = [];
+  for (let i = 0; i < request.count; i++) {
+    const prompt = ownWorldPrompt(
+      { ...request, ...(change && { change }) },
+      WORLD_VIEWS[i % WORLD_VIEWS.length]!,
+    );
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const picture = await draw(prompt, { from });
+        if (!(await checkPicture(checker, picture.data)).ok) continue;
+        const id = `world-${request.round}-${i + 1}`;
+        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+        break;
+      } catch (error) {
+        if (!(error instanceof OpenAIBlockedError)) throw error;
+      }
+    }
+  }
+  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+  return pictures;
+}

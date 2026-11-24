@@ -1,10 +1,11 @@
 /**
- * "Make my own" hero: the kid says or types their hero, waits while Pixel draws it, then taps the
- * picture they like or asks for a change. Every step is a small form, so it works without
+ * "Make my own" hero or world: the kid says or types their idea, waits while Pixel draws it, then
+ * taps the picture they like or asks for a change. Every step is a small form, so it works without
  * scripts; the page refreshes itself while pictures are drawn.
  */
 import type { WorldPicture } from '@sparkplay/pixel';
-import { madeHeroAction } from '@/app/games/actions';
+import { madeAction } from '@/app/games/actions';
+import type { MadeKind } from '@/kid/made';
 import { ErrorNote } from './form';
 import { Icon } from './icon';
 import { KidShell, PixelAvatar, TopBar } from './kid/ui';
@@ -13,7 +14,7 @@ import { ReadAloud } from './read-aloud';
 import { RefreshEvery } from './refresh-every';
 import { VoiceButton } from './voice-button';
 
-export type MadeHeroScreen =
+export type MadeScreen =
   | { kind: 'describing'; reply?: string }
   | { kind: 'drawing'; description: string }
   | {
@@ -26,14 +27,48 @@ export type MadeHeroScreen =
     }
   | { kind: 'failed'; error: string };
 
-function Hidden({ gameId, op }: { gameId: string; op: string }) {
+function Hidden({ gameId, what, op }: { gameId: string; what: MadeKind; op: string }) {
   return (
     <>
       <input type="hidden" name="gameId" value={gameId} />
+      <input type="hidden" name="kind" value={what} />
       <input type="hidden" name="op" value={op} />
     </>
   );
 }
+
+/** What Pixel says, for a hero or a world. */
+const WORDS: Record<
+  MadeKind,
+  {
+    ask: string;
+    drawing: string;
+    pick: string;
+    placeholder: string;
+    subtitle: string;
+    back: string;
+    picture: string;
+  }
+> = {
+  hero: {
+    ask: 'Tell me about your hero! What do they look like?',
+    drawing: 'Ooh! I’m drawing your hero now…',
+    pick: 'Here is your hero! Tap the one you like best, or tell me what to change.',
+    placeholder: 'A mermaid with purple hair…',
+    subtitle: 'Make my own hero',
+    back: 'Pick a ready hero instead',
+    picture: 'your hero',
+  },
+  world: {
+    ask: 'Tell me about your world! Where does your game happen?',
+    drawing: 'Ooh! I’m drawing your world now…',
+    pick: 'Here is your world! Tap the one you like best, or tell me what to change.',
+    placeholder: 'A candy castle on a cloud…',
+    subtitle: 'Make my own world',
+    back: 'Pick a ready world instead',
+    picture: 'your world',
+  },
+};
 
 function Pixel({ text }: { text: string }) {
   return (
@@ -51,20 +86,22 @@ function Pixel({ text }: { text: string }) {
 
 function WordsForm({
   gameId,
+  what,
   op,
   id,
   placeholder,
   label,
 }: {
   gameId: string;
+  what: MadeKind;
   op: string;
   id: string;
   placeholder: string;
   label: string;
 }) {
   return (
-    <form action={madeHeroAction} className="flex items-center gap-2.5">
-      <Hidden gameId={gameId} op={op} />
+    <form action={madeAction} className="flex items-center gap-2.5">
+      <Hidden gameId={gameId} what={what} op={op} />
       <VoiceButton inputId={id} gameId={gameId} />
       <label htmlFor={id} className="sr-only">
         {label}
@@ -89,22 +126,24 @@ function WordsForm({
   );
 }
 
-export function MadeHeroView({
+export function MadeView({
   gameId,
+  what,
   screen,
   error,
 }: {
   gameId: string;
-  screen: MadeHeroScreen;
+  what: MadeKind;
+  screen: MadeScreen;
   error?: string | undefined;
 }) {
   const say =
     screen.kind === 'describing'
-      ? `${screen.reply ? `${screen.reply} ` : ''}Tell me about your hero! What do they look like?`
+      ? `${screen.reply ? `${screen.reply} ` : ''}${WORDS[what].ask}`
       : screen.kind === 'drawing'
-        ? 'Ooh! I’m drawing your hero now…'
+        ? WORDS[what].drawing
         : screen.kind === 'pictures'
-          ? 'Here is your hero! Tap the one you like best, or tell me what to change.'
+          ? WORDS[what].pick
           : 'Oops, my drawing didn’t work. Want to try again?';
   return (
     <KidShell>
@@ -112,20 +151,21 @@ export function MadeHeroView({
         back="/games"
         backLabel="Back to games"
         title="Pixel"
-        subtitle="Make my own hero"
+        subtitle={WORDS[what].subtitle}
         leading={<PixelAvatar />}
         trailing={<TalkToggle />}
       />
       <AutoSpeak text={say} />
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:px-0 lg:pt-8" data-testid="made-hero">
+      <div className="flex flex-1 flex-col gap-4 p-4 lg:px-0 lg:pt-8" data-testid="made">
         <Pixel text={say} />
         <ErrorNote error={error} />
         {screen.kind === 'describing' && (
           <WordsForm
             gameId={gameId}
+            what={what}
             op="words"
-            id="hero-words"
-            placeholder="A mermaid with purple hair…"
+            id="made-words"
+            placeholder={WORDS[what].placeholder}
             label="Tell Pixel"
           />
         )}
@@ -149,8 +189,8 @@ export function MadeHeroView({
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Pictures">
               {screen.pictures.map((p, i) => (
                 <li key={p.id}>
-                  <form action={madeHeroAction}>
-                    <Hidden gameId={gameId} op="choose" />
+                  <form action={madeAction}>
+                    <Hidden gameId={gameId} what={what} op="choose" />
                     <input type="hidden" name="picture" value={p.id} />
                     <button
                       type="submit"
@@ -159,8 +199,8 @@ export function MadeHeroView({
                       {/* eslint-disable-next-line @next/next/no-img-element -- drawn pictures */}
                       <img
                         src={p.url}
-                        alt={`Picture ${i + 1} of your hero`}
-                        className="aspect-square w-full object-contain"
+                        alt={`Picture ${i + 1} of ${WORDS[what].picture}`}
+                        className={`w-full ${what === 'hero' ? 'aspect-square object-contain' : 'aspect-[3/2] object-cover'}`}
                       />
                     </button>
                   </form>
@@ -170,8 +210,9 @@ export function MadeHeroView({
             {screen.round < screen.maxRounds && (
               <WordsForm
                 gameId={gameId}
+                what={what}
                 op="change"
-                id="hero-change"
+                id="made-change"
                 placeholder="What should I change?"
                 label="Change it"
               />
@@ -179,8 +220,8 @@ export function MadeHeroView({
           </>
         )}
         {screen.kind === 'failed' && (
-          <form action={madeHeroAction}>
-            <Hidden gameId={gameId} op="start" />
+          <form action={madeAction}>
+            <Hidden gameId={gameId} what={what} op="start" />
             <button
               type="submit"
               className="flex min-h-target-sm items-center gap-2 rounded-xl bg-spark px-5 font-semibold text-on-spark"
@@ -189,13 +230,13 @@ export function MadeHeroView({
             </button>
           </form>
         )}
-        <form action={madeHeroAction}>
-          <Hidden gameId={gameId} op="cancel" />
+        <form action={madeAction}>
+          <Hidden gameId={gameId} what={what} op="cancel" />
           <button
             type="submit"
             className="font-semibold text-sky-soft underline-offset-4 hover:underline"
           >
-            Pick a ready hero instead
+            {WORDS[what].back}
           </button>
         </form>
       </div>

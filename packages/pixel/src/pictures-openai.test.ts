@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   characterPictures,
   characterPrompt,
+  ownWorldPictures,
   checkChange,
   checkPicture,
   openaiPictureProvider,
@@ -149,5 +150,31 @@ describe('OpenAI pictures', () => {
     );
     expect(calls.at(-1)).toMatchObject({ from: 1 });
     expect(calls.at(-1)!.prompt).toContain('Change from the last picture: a gold crown');
+  });
+
+  it("draws the kid's own world with their made hero in it, from the hero's picture", async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const calls: { prompt: string; from: string[] }[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      calls.push({ prompt, from: (options?.from ?? []).map((f) => f.data) });
+      return Promise.resolve(picture(`w${calls.length}`));
+    };
+    const checker = new FakeModelClient(() => '{"ok": true}');
+    const pictures = await ownWorldPictures(
+      {
+        description: 'a candy castle on a cloud',
+        round: 1,
+        count: 2,
+        hero: { description: 'a mermaid with purple hair', picture: Buffer.from('HERO') },
+      },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(pictures.map((p) => p.id)).toEqual(['world-1-1', 'world-1-2']);
+    expect(calls[0]!.prompt).toMatch(
+      /The place: a candy castle on a cloud\..*a mermaid with purple hair, looking just like the character in the reference picture/,
+    );
+    expect(calls[0]!.from).toEqual([Buffer.from('HERO').toString('base64')]);
+    // The views differ within a round.
+    expect(calls[0]!.prompt).not.toBe(calls[1]!.prompt);
   });
 });
