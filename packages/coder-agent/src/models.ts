@@ -54,6 +54,21 @@ export interface ModelLibrary {
   packs: { id: string; catalog: ModelCatalog }[];
 }
 
+/**
+ * A model made for one game from the kid's own idea (picture → Tripo → shrink): a GLB file and
+ * the kinds and words it answers to. The player's made hero always takes the player's slot;
+ * other made models (a friend or a danger) are matched by their words before the library.
+ */
+export interface MadeModel {
+  id: string;
+  /** The GLB on disk. */
+  file: string;
+  kinds: ModelKind[];
+  words: string[];
+  /** The kid's hero: drawn for the player whatever its slot is called. */
+  player?: boolean;
+}
+
 /** A picked model: `pack/model`. */
 export type ModelRef = `${string}/${string}`;
 
@@ -381,16 +396,51 @@ export function pickMood(manifest: GameManifest, spec: GameSpec | undefined): Ga
  * `public/models/<pack>/...` and returns the asset pack entries (slot id -> relative URL).
  * Each pack keeps its own folder, so packs whose textures share a file name never collide.
  */
+/** The pack id made models are copied under (`public/models/made/<id>.glb`). */
+export const MADE_PACK = 'made';
+
 export function attachModels(
   manifest: GameManifest,
   gameDir: string,
   dir: string = MODEL_PACKS_DIR,
+  made: readonly MadeModel[] = [],
 ): Record<string, string> {
-  if (!existsSync(join(dir, 'index.json'))) return {};
-  const library = loadLibrary(dir);
+  if (!existsSync(join(dir, 'index.json')) && made.length === 0) return {};
+  const packs0 = existsSync(join(dir, 'index.json')) ? loadLibrary(dir).packs : [];
+  // Made models are searched first, so on a tie the kid's own model wins.
+  const library: ModelLibrary = {
+    packs: [
+      ...(made.length
+        ? [
+            {
+              id: MADE_PACK,
+              catalog: {
+                name: 'Made for this game',
+                shared: [],
+                models: made
+                  .filter((m) => !m.player)
+                  .map(({ id, kinds, words }) => ({ id, kinds, words })),
+              },
+            },
+          ]
+        : []),
+      ...packs0,
+    ],
+  };
   const picks = pickModels(manifest, library);
+  // The kid's made hero is the player, whatever the slot is called.
+  const hero = made.find((m) => m.player);
+  const playerSlot = manifest.entities[manifest.player]?.asset;
+  if (hero && playerSlot) picks[playerSlot] = `${MADE_PACK}/${hero.id}`;
   const out = join(gameDir, 'public', 'models');
   const copy = (pack: string, rel: string) => {
+    if (pack === MADE_PACK) {
+      const model = made.find((m) => `models/${m.id}.glb` === rel)!;
+      const to = join(out, MADE_PACK, `${model.id}.glb`);
+      mkdirSync(dirname(to), { recursive: true });
+      copyFileSync(model.file, to);
+      return;
+    }
     // `models/x` lands in `public/models/<pack>/x`; other files (the license) beside them.
     const to = join(out, pack, rel.replace(/^models\//, ''));
     mkdirSync(dirname(to), { recursive: true });

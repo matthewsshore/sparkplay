@@ -34,7 +34,7 @@ import {
   wantsLooksRetry,
   type LooksFacts,
 } from './looks.js';
-import { libraryWords, withDesignLook, withSpecView } from './models.js';
+import { libraryWords, withDesignLook, withSpecView, type MadeModel } from './models.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -125,6 +125,8 @@ export interface BuildOptions {
   id?: string;
   /** Where games are written (default games/generated). */
   root?: string;
+  /** Models made for this game from the kid's ideas (picture → 3D): the hero, a friend or a danger. */
+  made?: readonly MadeModel[];
   /**
    * Have the QA agent write scenario tests from the spec (layer 3c) with its own prompt and
    * conversation (default true). They are written once and rewritten only if a rebuild renamed
@@ -257,6 +259,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         id,
         root,
         sneakPeek: options.mode === 'sneak-peek',
+        ...(options.made && { made: options.made }),
       }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
@@ -353,7 +356,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       kept?.coder.manifest &&
       (!ok || (log.qa?.looks?.score ?? 0) < kept.looks)
     ) {
-      gameDir = writeGame(kept.coder.manifest, kept.coder.scripts, { id, root }).dir;
+      gameDir = writeGame(kept.coder.manifest, kept.coder.scripts, {
+        id,
+        root,
+        ...(options.made && { made: options.made }),
+      }).dir;
       if (scenarios) saveSpecScenarios(gameDir, scenarios);
       lastValid = kept.coder;
       report = kept.report;

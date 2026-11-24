@@ -7,7 +7,7 @@ import { copyFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { attachModels } from './models.js';
+import { attachModels, type MadeModel } from './models.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
 import { attachSounds } from './sounds.js';
@@ -39,6 +39,8 @@ export function writeGame(
     assets?: Record<string, string>;
     /** A sneak peek: the game runs with the SDK's sneak-peek limits and sketch art. */
     sneakPeek?: boolean;
+    /** Models made for this game from the kid's ideas (the hero, a friend or a danger). */
+    made?: readonly MadeModel[];
   } = {},
 ): WrittenGame {
   const id = options.id ?? gameId(manifest.title);
@@ -69,7 +71,9 @@ export function writeGame(
   writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
   const models =
-    manifest.display?.view === '3d' && !options.sneakPeek ? attachModels(manifest, dir) : {};
+    manifest.display?.view === '3d' && !options.sneakPeek
+      ? attachModels(manifest, dir, undefined, options.made)
+      : {};
   // A themed 3D launch gets its world's pieces (floor, walls, furniture).
   if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
     attachTheme(manifest.display.theme, dir);

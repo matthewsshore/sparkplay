@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -164,6 +164,31 @@ describe('3D model picks', () => {
       'kenney-platformer-3d/Textures/colormap.png',
     ])
       expect(existsSync(join(dir, 'public/models', file)), file).toBe(true);
+  });
+
+  it("puts models made from the kid's ideas in the game: the hero first, then by their words", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const file = (name: string) => {
+      const f = join(dir, `${name}.glb`);
+      writeFileSync(f, name);
+      return f;
+    };
+    const manifest = withSlots({ fox: 'hero', 'candy-dragon': 'enemy', coin: 'collectible' });
+    manifest.player = 'fox';
+    const pack = attachModels(manifest, join(dir, 'game'), undefined, [
+      { id: 'kid-hero', file: file('hero'), kinds: ['hero'], words: ['mermaid'], player: true },
+      { id: 'kid-dragon', file: file('dragon'), kinds: ['enemy'], words: ['candy', 'dragon'] },
+    ]);
+    // The player gets the kid's hero even though its slot says "fox".
+    expect(pack.fox).toBe('models/made/kid-hero.glb');
+    // The made danger beats the library's dragon on its words; the coin still comes from a pack.
+    expect(pack['candy-dragon']).toBe('models/made/kid-dragon.glb');
+    expect(pack.coin).toBe('models/kenney-platformer-3d/coin-gold.glb');
+    expect(readFileSync(join(dir, 'game/public/models/made/kid-hero.glb'), 'utf8')).toBe('hero');
+    expect(readFileSync(join(dir, 'game/public/models/made/kid-dragon.glb'), 'utf8')).toBe(
+      'dragon',
+    );
   });
 
   it('draws the game the way the plan says', () => {

@@ -19,3 +19,5 @@ must be retried.
 For the app: run, jump and run animations add 20 credits (95 in all); the picture prompt has to
 ask for the full body, facing the camera, arms out and a plain background, which also helped it
 draw an original look.
+
+**In a game (step 2):** shrunk to 0.5 MB (`pnpm shrink`, idle and walk kept) and given to the builder as the kid's made hero, it plays as the hero of the 3D reference platformer (`in-game.png`).
