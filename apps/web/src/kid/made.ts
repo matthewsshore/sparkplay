@@ -14,8 +14,9 @@
  *
  * Pictures come from OpenAI with `SPARKPLAY_PICTURES=openai` (and its key), checked by Claude when
  * a Claude key is set (else OpenAI's mid model); otherwise from the free dev pictures (the hero
- * cards' and ready worlds' pictures). The 3D character is made with Tripo with
- * `SPARKPLAY_CHARACTERS=tripo` (about 95 credits each); otherwise the build uses a library model.
+ * cards' and ready worlds' pictures). The 3D character, the world's things and its land are made
+ * with the 3D maker the setting picks: `SPARKPLAY_CHARACTERS=ludo` (Ludo.ai, about 18 credits a
+ * character, 4 a thing) or `tripo` (about 95 and 20); otherwise the build uses library models.
  */
 import {
   copyFileSync,
@@ -383,10 +384,23 @@ export async function madeFor(gameId: string): Promise<{
   };
 }
 
-/** The real drawing (OpenAI pictures, Tripo models) or the free dev one, from the environment. */
+/** The 3D maker the setting picks (`SPARKPLAY_CHARACTERS=ludo|tripo`), or none. */
+export type Maker = 'ludo' | 'tripo';
+export function chosenMaker(env: Record<string, string | undefined>): Maker | undefined {
+  const value = env.SPARKPLAY_CHARACTERS;
+  return value === 'ludo' || value === 'tripo' ? value : undefined;
+}
+
+/** Makes a model with the chosen maker: both take the same options and give the same result. */
+async function makeWith(maker: Maker, options: CoderAgentModule.MakeCharacterOptions) {
+  const ca = await coderAgent();
+  return maker === 'ludo' ? ca.makeLudoModel(options) : ca.makeCharacter(options);
+}
+
+/** The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment. */
 export function madeDrawing(env: Record<string, string | undefined> = process.env): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
-  const tripo = env.SPARKPLAY_CHARACTERS === 'tripo';
+  const maker = chosenMaker(env);
   return {
     async draw(input) {
       if (!real) return devPictures(input);
@@ -453,7 +467,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
             ...(ground && { ground }),
           }),
           // Things are made only with the 3D maker on; otherwise the packs' models are used.
-          tripo
+          maker
             ? ca.makeWorldThings({
                 things,
                 picture: image,
@@ -461,19 +475,19 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
                 library: { dir: LIBRARY_DIR },
                 draw: model.openaiImage,
                 makeModel: async ({ picture: p, id, outDir: dir }) =>
-                  (await ca.makeCharacter({ picture: p, id, outDir: dir, rig: false })).file,
+                  (await makeWith(maker, { picture: p, id, outDir: dir, rig: false })).file,
               })
             : Promise.resolve([]),
           // The world's land as a model (a diorama of the picture): walk-around games are
-          // played on it. About 30 Tripo credits; a failure leaves the flat floor.
-          tripo
+          // played on it (about 30 Tripo credits, 4 Ludo); a failure leaves the flat floor.
+          maker
             ? ca
                 .makeLand({
                   picture: image,
                   outDir: join(outDir, 'land'),
                   draw: model.openaiImage,
                   makeModel: async ({ picture: p, id, outDir: dir }) => {
-                    const m = await ca.makeCharacter({
+                    const m = await makeWith(maker, {
                       picture: p,
                       id,
                       outDir: dir,
@@ -508,11 +522,9 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         };
       },
     }),
-    ...(tripo && {
+    ...(maker && {
       async makeModel({ picture, outDir }: { picture: string; outDir: string }) {
-        const made = await (
-          await coderAgent()
-        ).makeCharacter({ picture: readFileSync(picture), id: 'hero', outDir });
+        const made = await makeWith(maker, { picture: readFileSync(picture), id: 'hero', outDir });
         console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
         return made.file;
       },

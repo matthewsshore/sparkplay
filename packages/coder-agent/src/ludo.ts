@@ -1,0 +1,162 @@
+/**
+ * Ludo.ai as the 3D maker (TASKS 13): the same job as `makeCharacter` (Tripo), with the same
+ * options and result, so the app picks either with a setting (`SPARKPLAY_CHARACTERS=ludo`). A
+ * picture becomes a textured model (`prop` quality, 4 credits, for things and land; `hero`
+ * quality, 15, for characters); a character is rigged in the same call and given idle, walk,
+ * run and jump from Ludo's animation presets (0.5 credits each, animation-only files copied onto
+ * the rig by bone name). Measured 2026-11-24 (`benchmark/results/ludo-trial-2026-11-24/`).
+ *
+ * The key is a network secret on the environment for api.ludo.ai (the proxy adds it), or
+ * `LUDO_API_KEY`. Jobs run on Ludo's queue: submit, then long-poll the job until it's done.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { MadeCharacter, MakeCharacterOptions } from './characters.js';
+import { ANIMATIONS } from './shrink.js';
+
+export const LUDO_API = 'https://api.ludo.ai/api';
+
+/** Ludo's model qualities: `prop` (cheap, things and land) or `hero` (detailed, characters). */
+export type LudoQuality = 'prop' | 'hero';
+
+/** Ludo's credits per job (from its /credits/costs, 2026-11-24). */
+export const LUDO_CREDITS = { prop: 4, hero: 15, rig: 1, animation: 0.5 } as const;
+
+/** The Ludo animation preset for each move the SDK plays. */
+export const LUDO_PRESETS: Readonly<Record<(typeof ANIMATIONS)[number], string>> = {
+  idle: 'idle_loop_quaternius',
+  walk: 'walk_forward',
+  run: 'run_forward',
+  jump: 'jump_full',
+};
+
+export interface MakeLudoOptions extends MakeCharacterOptions {
+  /** Default: `hero` for a rigged character, `prop` for a thing. */
+  quality?: LudoQuality;
+}
+
+interface Job {
+  id: string;
+  status: string;
+  result?: Record<string, unknown>;
+  error?: { message?: string };
+}
+
+/** Makes a model with Ludo: the same contract as `makeCharacter`. */
+export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeCharacter> {
+  const start = Date.now();
+  const fetchFn = options.fetch ?? fetch;
+  const log = options.log ?? (() => {});
+  const headers = {
+    authorization: `ApiKey ${process.env.LUDO_API_KEY ?? 'proxy-injected'}`,
+    'content-type': 'application/json',
+  };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const rigged = options.rig !== false;
+  const animations = rigged ? (options.animations ?? ANIMATIONS) : [];
+  const quality = options.quality ?? (rigged ? 'hero' : 'prop');
+
+  const job = async (path: string, body: Record<string, unknown>): Promise<Job['result']> => {
+    const response = await fetchFn(`${LUDO_API}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+    const submitted = (await response.json().catch(() => ({}))) as Partial<Job> & {
+      message?: string;
+    };
+    if (!response.ok || !submitted.id)
+      throw new Error(`Ludo ${path}: ${response.status} ${submitted.message ?? ''}`.trim());
+    // Up to about 15 minutes, holding each request until the job finishes (up to 50 s).
+    for (let i = 0; i < 40; i++) {
+      const polled = await fetchFn(`${LUDO_API}/assets/jobs/${submitted.id}?wait=50`, {
+        headers,
+      });
+      const state = (await polled.json().catch(() => ({}))) as Partial<Job>;
+      if (state.status === 'succeeded') return state.result ?? {};
+      if (state.status === 'failed' || state.status === 'canceled')
+        throw new Error(`Ludo ${path} ${state.status}: ${state.error?.message ?? ''}`.trim());
+      if (options.pollMs) await sleep(options.pollMs);
+    }
+    throw new Error(`Ludo ${path} took too long`);
+  };
+  const download = async (url: string, file: string) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetchFn(url);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+        return;
+      } catch (error) {
+        if (attempt >= 5)
+          throw new Error(`Download failed: ${(error as Error).message}`, { cause: error });
+        await sleep((options.pollMs ?? 2000) * attempt);
+      }
+    }
+  };
+  const url = (result: Job['result'], key: string): string => {
+    const value = result?.[key];
+    if (typeof value !== 'string') throw new Error(`Ludo returned no ${key}`);
+    return value;
+  };
+
+  const work = mkdtempSync(join(tmpdir(), `ludo-${options.id}-`));
+  try {
+    log('modeling');
+    const made = await job('/assets/3d-model', {
+      image: options.picture.toString('base64'),
+      model: quality,
+      ...(rigged && { rig: true }),
+    });
+    const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
+    await download(url(made, 'model_url'), files.model);
+    if (animations.length) {
+      const model = readFileSync(files.model).toString('base64');
+      await Promise.all(
+        animations.map(async (name) => {
+          log(name);
+          const result = await job('/assets/3d-model/animate-preset', {
+            model,
+            preset_id: LUDO_PRESETS[name],
+            // Loops stay on the spot (the game moves the character); a jump keeps its arc.
+            ...(name !== 'jump' && { in_place: true }),
+          });
+          const animation = (result?.animations as { glb_url?: string }[] | undefined)?.[0];
+          files.animations[name] = join(work, `${name}.glb`);
+          await download(animation?.glb_url ?? url(result, 'glb_url'), files.animations[name]);
+        }),
+      );
+    }
+    mkdirSync(options.outDir, { recursive: true });
+    const file = join(options.outDir, `${options.id}.glb`);
+    await (options.combine ?? combineRigged)(files, file);
+    const credits =
+      LUDO_CREDITS[quality] +
+      (rigged ? LUDO_CREDITS.rig : 0) +
+      animations.length * LUDO_CREDITS.animation;
+    return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * One small GLB from a Ludo character: the rigged model, its own animations removed, each preset's
+ * animation copied on by bone name; then shrunk like every character (6,000 triangles, 512 px).
+ */
+async function combineRigged(
+  files: { model: string; animations: Record<string, string> },
+  out: string,
+): Promise<void> {
+  const { NodeIO } = await import('@gltf-transform/core');
+  const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+  const { copyAnimation, shrink } = await import('./shrink.js');
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(files.model);
+  for (const animation of doc.getRoot().listAnimations()) animation.dispose();
+  for (const [name, file] of Object.entries(files.animations))
+    copyAnimation(doc, await io.read(file), name);
+  await shrink(doc);
+  await io.write(out, doc);
+}

@@ -102,7 +102,15 @@ export { attachModels, loadLibrary, MADE_PACK, type MadeModel } from './models.j
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
-export { makeCharacter, type MadeCharacter } from './characters.js';
+export { makeCharacter, type MadeCharacter, type MakeCharacterOptions } from './characters.js';
+export {
+  LUDO_API,
+  LUDO_CREDITS,
+  LUDO_PRESETS,
+  makeLudoModel,
+  type LudoQuality,
+  type MakeLudoOptions,
+} from './ludo.js';
 export {
   drawWorldArt,
   lookFromPicture,

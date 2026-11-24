@@ -211,3 +211,14 @@ describe('"Make my own"', () => {
     expect(made.picking(made.readMade(GAME, 'world'))).toBe(true);
   });
 });
+
+describe('the 3D maker setting', () => {
+  it('picks Ludo or Tripo, and makes nothing without one', () => {
+    expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'ludo' })).toBe('ludo');
+    expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'tripo' })).toBe('tripo');
+    expect(made.chosenMaker({})).toBeUndefined();
+    expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'other' })).toBeUndefined();
+    expect(made.madeDrawing({ SPARKPLAY_CHARACTERS: 'ludo' }).makeModel).toBeTypeOf('function');
+    expect(made.madeDrawing({}).makeModel).toBeUndefined();
+  });
+});
