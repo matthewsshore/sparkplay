@@ -340,6 +340,15 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 - [ ] Measure Tyler's Godot web build (download, phone load time, frame rate) and check the ithappy license for kid-made games (needs Tyler).
 - [ ] By-hand builder mode (place and decorate); the Director designs worlds.
 
+**Kid test: critical path** (Matt, 2026-11-24: finish the journey so real kids can test it; the first test will likely ask for something we've never built, so "Make my own" must work end to end. Everything else in Stage 4b waits.)
+
+- [x] 1. Picture → animated 3D character works (2026-11-24): an OpenAI picture of the character alone, then Tripo image-to-model, rig, idle and walk; about 2.5 minutes and 75 credits plus $0.04, and the model follows the picture closely (`benchmark/tripo/2026-11-24-image-to-model/`). Downloads must be retried (one dropped).
+- [ ] 2. Games use a made model: the builder can put a generated model in one game's character slot (the hero, or one friend or danger), not just library models.
+- [ ] 3. Make my own hero in the app: a "Make my own" card on the hero step → say or type → picture round → pick → the 3D model is made in the background (stand-in until ready). Fix the picture check first (stronger checker, original looks).
+- [ ] 4. Make my own world: a picture round with the kid's hero in it; for the first test the Director builds the closest ready world from the picture (stand-ins or generated models for missing things).
+- [ ] 5. One path: remove `/worlds` and "Make a world".
+- [ ] 6. Kid-test run-through: real builder and Pixel on, costs checked, a full rehearsal with an unusual idea.
+
 **Stage 4b: one make-a-game journey** (agreed with Matt, 2026-11-23; every game has a world, so there is no separate world flow. Decisions in PLANNING.md)
 
 - [x] One flow, part 1: the guided game steps are now kind of game → how you see it (every age, only when more than one view fits) → how you win → hero → friends and dangers (8+) → place. One "Collect stars" card; the place swaps in its own thing (mushrooms in the forest, keys in the castle). Friends and dangers aren't limited by the place any more (they're picked first). `packages/pixel/src/guided.ts`; unit tests and the browser test follow the new order.
