@@ -6,6 +6,7 @@
 import { and, eq } from 'drizzle-orm';
 import {
   guidedStep,
+  nextStep,
   pixelTurn,
   removePersonalInfo,
   stepsFor,
@@ -40,6 +41,10 @@ const SAYS: Record<GuidedStepId, string> = {
   goal: 'You win by',
   extras: 'Friends and dangers in my game:',
   view: 'I want to see my game',
+  pet: 'The pet that follows me around is',
+  home: 'My home is',
+  secret: 'The magic door goes to',
+  fun: 'The fun things I can do:',
 };
 
 export const GUIDED_TEXT_MAX = 120;
@@ -50,7 +55,7 @@ export function isGuidedWords(message: string): boolean {
 }
 
 const isStep = (s: string): s is GuidedStepId =>
-  ['kind', 'hero', 'place', 'goal', 'extras', 'view'].includes(s);
+  ['kind', 'hero', 'place', 'goal', 'extras', 'view', 'pet', 'home', 'secret', 'fun'].includes(s);
 
 /** Reads a guided action from a form, or undefined if it isn't one. */
 export function guidedActionFrom(form: { get(name: string): unknown }): GuidedAction | undefined {
@@ -123,6 +128,18 @@ export async function answerGuided(
       };
       break;
     case 'done': {
+      // "That's it" closes the step that takes several taps: fun things, or friends and dangers.
+      if (nextStep(age, answers) === 'fun') {
+        const fun = answers.fun;
+        const pick = fun && 'pick' in fun ? fun.pick : [];
+        answers = {
+          ...answers,
+          fun: pick.length
+            ? { pick }
+            : surprise('fun', age, answers, options.random ?? Math.random),
+        };
+        break;
+      }
       const extras = answers.extras;
       const pick = extras && 'pick' in extras ? extras.pick : [];
       answers = { ...answers, extras: { pick: pick.length ? pick : ['none'] } };

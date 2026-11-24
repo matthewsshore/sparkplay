@@ -49,7 +49,17 @@ describe('guided cards', () => {
     };
     answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
     // The 2026-11-23 order: kind, (how it's seen), how you win, hero, friends and dangers, place.
-    expect(stepsFor(9, answers)).toEqual(['kind', 'goal', 'hero', 'extras', 'place']);
+    expect(stepsFor(9, answers)).toEqual([
+      'kind',
+      'goal',
+      'hero',
+      'extras',
+      'place',
+      'pet',
+      'home',
+      'secret',
+      'fun',
+    ]);
     const { draft, needsPixel } = guidedDraft(answers, 9);
     expect(needsPixel).toEqual([]);
     expect(checkReadiness(draft)).toMatchObject({ ready: true });
@@ -77,7 +87,7 @@ describe('guided cards', () => {
       place: { pick: ['meadow'] },
       goal: { pick: ['collect-star'], count: 5 },
     };
-    expect(stepsFor(6, answers)).toEqual(['kind', 'goal', 'hero', 'place']);
+    expect(stepsFor(6, answers)).toEqual(['kind', 'goal', 'hero', 'place', 'pet', 'home']);
     expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
     const { draft } = guidedDraft(answers, 6);
     expect(checkReadiness(draft).ready).toBe(true);
@@ -215,6 +225,18 @@ describe('guided cards', () => {
     a = toggle(a, 'extras', 'aliens');
     expect(nextStep(9, a)).toBe('extras');
     a = { ...a, extras: { pick: ['aliens'] } };
+    // Then the world's own questions; fun things take up to two taps, then "That's it".
+    expect(nextStep(9, a)).toBe('pet');
+    a = {
+      ...a,
+      pet: { pick: ['bunny'] },
+      home: { pick: ['mushroom'] },
+      secret: { pick: ['cave'] },
+    };
+    a = toggle(toggle(a, 'fun', 'catch'), 'fun', 'race');
+    expect(nextStep(9, a)).toBe('fun');
+    expect(toggle(a, 'fun', 'find')).toBe(a);
+    a = { ...a, fun: { pick: ['catch', 'race'] } };
     expect(nextStep(9, a)).toBeNull();
     // Changing to a jumping game rules out the space station.
     expect(nextStep(9, { ...a, kind: { pick: ['jump'] } })).toBe('place');
@@ -245,5 +267,37 @@ describe('guided cards', () => {
     const again = withGuided(draft, { ...answers, extras: { pick: ['none'] } }, 9);
     expect(again.flavor.enemies).toBeUndefined();
     expect(again.core.lose?.value).toEqual({ type: 'none' });
+  });
+
+  it("the world's pet, home, magic door and fun things reach the builder, and follow changes", () => {
+    const answers: GuidedAnswers = {
+      kind: { pick: ['jump'] },
+      goal: { pick: ['reach-flag'] },
+      hero: { pick: ['fox'] },
+      extras: { pick: ['none'] },
+      place: { pick: ['reef'] },
+      pet: { pick: ['bunny'] },
+      home: { pick: ['shell'] },
+      secret: { text: 'a candy cloud' },
+      fun: { pick: ['catch'] },
+    };
+    // The magic door goes somewhere else than the world you're in.
+    expect(guidedStep('secret', 9, answers).cards.map((c) => c.id)).not.toContain('reef');
+    const notes = (a: GuidedAnswers) =>
+      withGuided({ specVersion: 1, core: {}, flavor: {}, notes: [] }, a, 9).notes.map(
+        (n) => n.value,
+      );
+    expect(notes(answers)).toEqual([
+      'Pet that follows the hero: a bunny',
+      expect.stringMatching(/^Home \(where the hero starts\): /),
+      'Magic door to a hidden bonus area: a candy cloud',
+      'Fun things: catch falling things',
+    ]);
+    const first = withGuided({ specVersion: 1, core: {}, flavor: {}, notes: [] }, answers, 9);
+    const changed = withGuided(first, { ...answers, pet: { pick: ['dog'] } }, 9).notes.map(
+      (n) => n.value,
+    );
+    expect(changed).toContain('Pet that follows the hero: a dog');
+    expect(changed).not.toContain('Pet that follows the hero: a bunny');
   });
 });

@@ -85,7 +85,7 @@ describe('kid flow', () => {
     await page.click('button:has-text("Ari")');
     await page.waitForSelector('text=Welcome back, Ari');
     await page.click('button:has-text("Create a game")');
-    // A 7-year-old makes the game with four picture cards.
+    // A 7-year-old makes the game with picture cards.
     await page.waitForSelector('text=What kind of game do you want to make?');
     // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
@@ -98,6 +98,9 @@ describe('kid flow', () => {
     await page.click('[data-testid=counts] button:has-text("10")');
     await page.click('[data-testid=guided] button:has-text("Chick")');
     await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
+    // The world's own questions (a 7-year-old gets the pet and the home).
+    await page.click('[data-testid=guided] button:has-text("A bunny")');
+    await page.click('[data-testid=guided] button:has-text("A mushroom house")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
     expect(ready).toContain('Tap to fly');

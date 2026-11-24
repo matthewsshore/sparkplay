@@ -27,6 +27,9 @@ const EMOJI: Record<string, string> = {
   'icon:camera-behind': '🎥',
   'icon:camera-side': '↔️',
   'icon:camera-above': '🗺️',
+  'icon:fun-catch': '🌠',
+  'icon:fun-find': '🧭',
+  'icon:fun-race': '🏁',
 };
 
 export function CardPicture({
