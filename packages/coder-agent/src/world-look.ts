@@ -209,10 +209,12 @@ export interface WorldArt {
 
 /**
  * The world drawn as one diorama: a single piece of land on a plain background, the shape a
- * 3D model maker reads as one object (TASKS 12; benchmark/results/diorama-spike-2026-11-24).
+ * 3D model maker reads as one object (TASKS 12; benchmark/results/diorama-spike-2026-11-24),
+ * wide and joined by gentle slopes so the hero can walk most of it
+ * (benchmark/results/walkable-land-2026-11-24: 58% walkable against 26-41%).
  */
 export const DIORAMA_PROMPT =
-  "The same world as in this picture, made into one round diorama: a single chunky piece of land seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors, ground, paths, water and things exactly, arranged across the land with open space to walk around between them. Smooth rounded stylized 3D like an animated film. No characters, no people, no animals, no text.";
+  "The same world as in this picture, made into one wide diorama: a single broad piece of land, wider than it is deep, seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors and its landmarks exactly where they belong (its waterfalls, bridges, winding paths, water, houses and special things). Most of the top is open ground to walk around on; where the land has higher levels, gentle ramps, stairs or sloping paths join them so a small character could walk everywhere; only the outer edge drops away. Smooth rounded stylized 3D like an animated film. No characters, no people, no animals, no text.";
 
 /** How detailed a land model is kept for games (it is the whole world, so more than a thing). */
 export const LAND_TRIANGLES = 60_000;
