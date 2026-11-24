@@ -50,6 +50,8 @@ export interface GameViewProps {
   /** The latest build, when it failed. */
   failedBuild?: { kind: string };
   sneakPeekKey?: string;
+  /** The sneak peek is a landscape game (3D walk-around): framed wide. */
+  peekWide?: boolean;
   /** The launch is waiting for a grown-up's OK. */
   launchWaiting?: boolean;
   allowance: {
@@ -551,11 +553,16 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
       {/* On computers: the game big on the left, the buttons beside it. */}
       <div className="flex flex-1 flex-col lg:flex-row lg:items-start lg:justify-center lg:gap-8 lg:pb-8">
         <div
-          className="px-4 lg:aspect-[3/4] lg:h-[calc(100dvh-96px)] lg:shrink-0 lg:px-0"
+          className={`px-4 lg:shrink-0 lg:px-0 ${
+            props.peekWide
+              ? 'lg:aspect-video lg:w-[min(calc(100vw-460px),calc((100dvh-96px)*16/9))]'
+              : 'lg:aspect-[3/4] lg:h-[calc(100dvh-96px)]'
+          }`}
           data-testid="sneak-peek"
         >
           <GameFrame
             key={props.replay ?? 0}
+            wide={props.peekWide ?? false}
             bundleKey={props.peekKey}
             title={`${game.title} sneak peek`}
             gameId={game.id}

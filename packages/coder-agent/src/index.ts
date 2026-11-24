@@ -105,6 +105,9 @@ export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures
 export { makeCharacter, type MadeCharacter } from './characters.js';
 export {
   drawWorldArt,
+  DIORAMA_PROMPT,
+  makeLand,
+  shrinkLand,
   makeWorldThings,
   MAX_WORLD_THINGS,
   pictureColors,
@@ -119,3 +122,13 @@ export {
   type WorldLook,
   type WorldThing,
 } from './world-look.js';
+export { bakeGround, GROUND_COLUMNS } from './ground-bake.js';
+export {
+  LAND_FILE,
+  LAND_SLOT,
+  prepareLand,
+  walkableArea,
+  withGround,
+  type PreparedLand,
+} from './ground-layout.js';
+export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';

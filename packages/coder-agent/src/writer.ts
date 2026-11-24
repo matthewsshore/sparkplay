@@ -4,11 +4,12 @@
  * games, with a node_modules link to the SDK so they build without an install.
  */
 import { copyFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { attachModels, type MadeModel } from './models.js';
+import { attachModels, withLandscape, type MadeModel } from './models.js';
 import { attachWorldLook, withWorldLook, type WorldArt } from './world-look.js';
+import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
 import { attachSounds } from './sounds.js';
@@ -44,9 +45,13 @@ export function writeGame(
     made?: readonly MadeModel[];
     /** The world's look drawn from the kid's picture: its backdrop and ground pictures. */
     look?: WorldArt;
+    /** The world's land model, for a game laid out on it (`withGround`). */
+    land?: string;
   } = {},
 ): WrittenGame {
   const id = options.id ?? gameId(manifest.title);
+  // 3D walk-around games are landscape.
+  manifest = withLandscape(manifest);
   // A world's look (3D launches): its backdrop and ground replace the hand-made kits.
   const look = manifest.display?.view === '3d' && !options.sneakPeek ? options.look : undefined;
   if (look) manifest = withWorldLook(manifest);
@@ -87,11 +92,18 @@ export function writeGame(
   if (manifest.display?.view === '3d' && manifest.display.backdrop && !options.sneakPeek)
     attachBackdrop(manifest.display.backdrop, dir);
   const lookPack = look ? attachWorldLook(manifest, dir, look, models) : {};
+  // The world's land model, when the game is laid out on it (`withGround`).
+  const landPack: Record<string, string> = {};
+  if (options.land && manifest.assets[LAND_SLOT] && !options.sneakPeek) {
+    mkdirSync(join(dir, 'public', dirname(LAND_FILE)), { recursive: true });
+    copyFileSync(options.land, join(dir, 'public', LAND_FILE));
+    landPack[LAND_SLOT] = LAND_FILE;
+  }
   // A launch (2D or 3D) gets real sounds and music from the sound library.
   const sounds = options.sneakPeek ? {} : attachSounds(manifest, dir);
   writeFileSync(
     join(dir, 'src', 'asset-pack.json'),
-    `${JSON.stringify({ ...models, ...lookPack, ...sounds, ...options.assets }, null, 2)}\n`,
+    `${JSON.stringify({ ...models, ...lookPack, ...landPack, ...sounds, ...options.assets }, null, 2)}\n`,
   );
   if (scripts) writeFileSync(join(dir, 'src', 'scripts.ts'), scripts);
   const createOptions = ["parent: 'game'", 'manifest', 'assets'];

@@ -12,6 +12,7 @@ import { directorFor } from '@/kid/director';
 import { isGuidedWords } from '@/kid/guided';
 import { thumbInfo } from '@/components/game-thumb';
 import { GameView } from '@/components/game-view';
+import { isWideGame } from '@/builds';
 import { getDb } from '@/db/client';
 import { gameAllowance, launchAllowance, resetsOn } from '@/kid/allowances';
 import { getDesign, latestBuild, latestVersion } from '@/kid/games';
@@ -89,7 +90,7 @@ export default async function GamePage({
       words={{ ...(hero && { hero }), ...(extras && { extras }) }}
       {...(active && { activeBuild: { id: build.id, kind: build.kind } })}
       {...(build?.status === 'failed' && { failedBuild: { kind: build.kind } })}
-      {...(peek && { sneakPeekKey: peek.bundleKey })}
+      {...(peek && { sneakPeekKey: peek.bundleKey, peekWide: isWideGame(peek.bundleKey) })}
       launchWaiting={game.launchRequestedAt !== null}
       allowance={{
         sneakPeeksLeft: perGame.sneakPeeks.left,

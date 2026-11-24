@@ -10,6 +10,7 @@ import {
   groundFor,
   pickMood,
   withDesignLook,
+  withLandscape,
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
@@ -245,6 +246,22 @@ describe('3D model picks', () => {
     );
     // The repo's own generated models are found by default.
     expect(generatedModels().map((m) => m.id)).toContain('generated-unicorn');
+  });
+
+  it('makes 3D walk-around games landscape, keeping the level and following the hero', () => {
+    const base = reference('cat-vs-broccoli');
+    const walk = { ...base, display: { ...base.display, view: '3d' as const } };
+    const wide = withLandscape(walk);
+    expect(wide.display).toMatchObject({ width: 1280, height: 720, view: '3d' });
+    // The level keeps the size it was written for, and the camera follows the hero.
+    expect(wide.scenes[0]!.size).toEqual({ width: 720, height: 1280 });
+    expect(wide.scenes[0]!.camera).toEqual({ follow: base.player });
+    expect(GameManifestSchema.safeParse(wide).success).toBe(true);
+    // Already landscape, 2D or side-on: unchanged.
+    expect(withLandscape(wide)).toBe(wide);
+    expect(withLandscape(base)).toBe(base);
+    const side = reference('meadow-3d');
+    expect(withLandscape(side)).toBe(side);
   });
 
   it('draws the game the way the plan says', () => {

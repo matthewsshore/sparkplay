@@ -52,8 +52,8 @@ export interface Made {
   model?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
   look?: { collect: string; ground?: string; things: { name: string; description: string }[] };
-  /** A world's art drawn from the picture, and its things made as models. */
-  art?: { backdrop: string; ground: string };
+  /** A world's art drawn from the picture (and its land model), and its things made as models. */
+  art?: { backdrop: string; ground: string; land?: string };
   things?: { name: string; file?: string }[];
   error?: string;
 }
@@ -160,7 +160,7 @@ export interface Drawing {
     ground?: string;
     outDir: string;
   }) => Promise<{
-    art: { backdrop: string; ground: string };
+    art: { backdrop: string; ground: string; land?: string };
     things: { name: string; file?: string }[];
   }>;
 }
@@ -317,7 +317,7 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
  */
 export async function madeFor(gameId: string): Promise<{
   models: MadeModel[];
-  look?: { backdrop: string; ground: string; picture?: string };
+  look?: { backdrop: string; ground: string; picture?: string; land?: string };
 }> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
   const models: MadeModel[] = [];
@@ -348,7 +348,12 @@ export async function madeFor(gameId: string): Promise<{
     ...(art &&
       existsSync(art.backdrop) &&
       existsSync(art.ground) && {
-        look: { ...art, ...(picture && existsSync(picture) && { picture }) },
+        look: {
+          backdrop: art.backdrop,
+          ground: art.ground,
+          ...(art.land && existsSync(art.land) && { land: art.land }),
+          ...(picture && existsSync(picture) && { picture }),
+        },
       }),
   };
 }
@@ -405,7 +410,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         const ca = await coderAgent();
         const model = await import('@sparkplay/model');
         const image = readFileSync(picture);
-        const [art, made] = await Promise.all([
+        const [art, made, land] = await Promise.all([
           ca.drawWorldArt({
             picture: image,
             outDir,
@@ -424,12 +429,37 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
                   (await ca.makeCharacter({ picture: p, id, outDir: dir, rig: false })).file,
               })
             : Promise.resolve([]),
+          // The world's land as a model (a diorama of the picture): walk-around games are
+          // played on it. About 30 Tripo credits; a failure leaves the flat floor.
+          tripo
+            ? ca
+                .makeLand({
+                  picture: image,
+                  outDir: join(outDir, 'land'),
+                  draw: model.openaiImage,
+                  makeModel: async ({ picture: p, id, outDir: dir }) => {
+                    const m = await ca.makeCharacter({
+                      picture: p,
+                      id,
+                      outDir: dir,
+                      rig: false,
+                      combine: ca.shrinkLand,
+                    });
+                    console.log(`[made] made the land: ${m.credits} credits, ${m.seconds} s`);
+                    return m.file;
+                  },
+                })
+                .catch((error: unknown) => {
+                  console.log(`[made] the land wasn't made: ${String(error)}`);
+                  return undefined;
+                })
+            : Promise.resolve(undefined),
         ]);
         console.log(
           `[made] drew a world's look; things: ${made.map((t) => `${t.name} (${t.from})`).join(', ')}`,
         );
         return {
-          art,
+          art: { ...art, ...(land && { land }) },
           things: made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }) })),
         };
       },

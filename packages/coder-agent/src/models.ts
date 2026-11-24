@@ -337,6 +337,34 @@ export function withDesignLook(
   return { ...manifest, display };
 }
 
+/** A landscape screen for 3D walk-around games (PLANNING.md, 2026-11-24). */
+export const LANDSCAPE = { width: 1280, height: 720 } as const;
+
+/**
+ * 3D walk-around games are landscape: a world you look across reads best wide (Matt,
+ * 2026-11-24). The level keeps its size and layout (each scene keeps the size it was written
+ * for), and the camera follows the hero where the level no longer fits the screen. Other games
+ * keep their shape.
+ */
+export function withLandscape(manifest: GameManifest): GameManifest {
+  if (manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
+  const was = {
+    width: manifest.display.width ?? 720,
+    height: manifest.display.height ?? 1280,
+  };
+  if (was.width >= was.height) return manifest;
+  const scenes = manifest.scenes.map((scene) => {
+    const size = scene.size ?? was;
+    const bigger = size.width > LANDSCAPE.width || size.height > LANDSCAPE.height;
+    return {
+      ...scene,
+      size,
+      ...(bigger && !scene.camera && { camera: { follow: manifest.player } }),
+    };
+  });
+  return { ...manifest, display: { ...manifest.display, ...LANDSCAPE }, scenes };
+}
+
 /** Words for each mood, checked in this order; a game with none of them is `bright`. */
 const MOOD_WORDS: [GameMood, string[]][] = [
   [

@@ -121,7 +121,11 @@ describe('"Make my own"', () => {
           return f;
         };
         return Promise.resolve({
-          art: { backdrop: file('backdrop.jpg'), ground: file('ground.jpg') },
+          art: {
+            backdrop: file('backdrop.jpg'),
+            ground: file('ground.jpg'),
+            land: file('land.glb'),
+          },
           things: things.map((t) => ({ name: t.name, file: file('tree.glb') })),
         });
       },
@@ -147,6 +151,7 @@ describe('"Make my own"', () => {
     expect(forBuild.look).toEqual({
       backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
       ground: join(made.MADE_DIR, GAME, 'world-look', 'ground.jpg'),
+      land: join(made.MADE_DIR, GAME, 'world-look', 'land.glb'),
       picture: join(made.MADE_DIR, GAME, 'world-1-2.png'),
     });
     // Starting the world again leaves the hero alone.

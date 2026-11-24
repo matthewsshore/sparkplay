@@ -14,7 +14,9 @@ import {
   colorsOf,
   LOOK_BACKDROP,
   LOOK_FLOOR,
+  makeLand,
   makeWorldThings,
+  DIORAMA_PROMPT,
   readWorldLook,
   thingPrompt,
   withWorldLook,
@@ -239,5 +241,33 @@ describe("a world's look from the kid's picture", () => {
     expect(readyWorldLook(undefined, dir)).toBeUndefined();
     // The ready looks made with pnpm world-looks are in the repo.
     expect(readyWorldLook(setting('a sunny forest'))).toBeDefined();
+  });
+
+  it("makes the world's land: the picture drawn as a diorama, then made into a model", async () => {
+    const outDir = temp();
+    const asked: { prompt: string; from?: string }[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      asked.push({ prompt, ...(options?.from && { from: options.from[0]!.data }) });
+      return Promise.resolve({
+        data: Buffer.from('DIORAMA').toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    };
+    const file = await makeLand({
+      picture: Buffer.from('PICKED'),
+      outDir,
+      draw,
+      makeModel: ({ picture, id, outDir: dir }) => {
+        const f = join(dir, `${id}.glb`);
+        writeFileSync(f, picture);
+        return Promise.resolve(f);
+      },
+    });
+    expect(asked).toEqual([
+      { prompt: DIORAMA_PROMPT, from: Buffer.from('PICKED').toString('base64') },
+    ]);
+    expect(readFileSync(file, 'utf8')).toBe('DIORAMA');
+    expect(existsSync(join(outDir, 'land.png'))).toBe(true);
   });
 });

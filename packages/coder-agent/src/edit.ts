@@ -13,7 +13,7 @@ import { sandboxQaRunner } from './build-loop.js';
 import { coderSystemPrompt } from './coder.js';
 import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
-import { withSpecView, type MadeModel } from './models.js';
+import { withLandscape, withSpecView, type MadeModel } from './models.js';
 import type { WorldArt } from './world-look.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
@@ -221,13 +221,15 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
     };
     attempts.push(log);
     if (!accepted) break; // The coder couldn't make a valid edit; keep the launched game.
-    accepted.manifest = withSpecView(accepted.manifest, options.spec);
+    // The launched game is already laid out (on its land, landscape): the edit keeps that.
+    accepted.manifest = withLandscape(withSpecView(accepted.manifest, options.spec));
     best = accepted;
     gameDir = writeGame(accepted.manifest, accepted.scripts, {
       id,
       root,
       ...(options.made && { made: options.made }),
       ...(options.look && { look: options.look }),
+      ...(options.look?.land && { land: options.look.land }),
     }).dir;
     // The launched game's scenarios re-run; for an edited spec the QA agent rewrites the spec
     // ones (once per edit).

@@ -3,6 +3,7 @@ import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
 import { keyHint, showKeyHint } from './input/key-hint.js';
+import { showTurnCard } from './input/turn-card.js';
 import { InputMapper } from './input/mapper.js';
 import type { GameView } from './phaser/start.js';
 import { FixedStepLoop } from './runtime/loop.js';
@@ -186,8 +187,14 @@ export function createGame(options: GameOptions): SparkGame {
     }
   };
   const loop = new FixedStepLoop(runStep);
+  // Landscape games on a phone held upright ask to be turned, and wait until they are.
+  const turnCard =
+    resolved.width > resolved.height
+      ? showTurnCard({ width: resolved.width, height: resolved.height })
+      : undefined;
   const onFrame = (deltaMs: number) => {
     input.gamepads(readGamepads(navigator));
+    if (turnCard?.showing()) return;
     loop.advance(deltaMs);
   };
   const manifestView = resolved.manifest.display?.view ?? '2d';
@@ -305,6 +312,7 @@ export function createGame(options: GameOptions): SparkGame {
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onRejection);
       removeTestApi?.();
+      turnCard?.remove();
       view?.destroy();
     },
   };

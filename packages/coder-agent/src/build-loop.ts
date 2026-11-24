@@ -34,8 +34,15 @@ import {
   wantsLooksRetry,
   type LooksFacts,
 } from './looks.js';
-import { libraryWords, withDesignLook, withSpecView, type MadeModel } from './models.js';
+import {
+  libraryWords,
+  withDesignLook,
+  withLandscape,
+  withSpecView,
+  type MadeModel,
+} from './models.js';
 import { readyWorldLook, type WorldArt } from './world-look.js';
+import { prepareLand, withGround } from './ground-layout.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -191,6 +198,9 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   const qa = options.qa ?? sandboxQaRunner();
   // The world's look: the kid's own world's, else the ready world's for the plan's place.
   const look = options.look ?? readyWorldLook(options.spec);
+  // A made world's land model: 3D walk-around games are laid out on it (read once).
+  const land =
+    look?.land && options.mode !== 'sneak-peek' ? await prepareLand(look.land) : undefined;
   const system = options.system ?? coderSystemPrompt();
   const maxAttempts = options.maxAttempts ?? 3;
   const attempts: AttemptLog[] = [];
@@ -258,7 +268,10 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       },
     };
     if (last.ok && last.manifest) {
-      last.manifest = withDesignLook(withSpecView(last.manifest, options.spec), options.design);
+      last.manifest = withGround(
+        withLandscape(withDesignLook(withSpecView(last.manifest, options.spec), options.design)),
+        land,
+      );
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {
         id,
@@ -266,6 +279,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         sneakPeek: options.mode === 'sneak-peek',
         ...(options.made && { made: options.made }),
         ...(look && { look }),
+        ...(land && { land: land.file }),
       }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
@@ -367,6 +381,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         root,
         ...(options.made && { made: options.made }),
         ...(look && { look }),
+        ...(land && { land: land.file }),
       }).dir;
       if (scenarios) saveSpecScenarios(gameDir, scenarios);
       lastValid = kept.coder;

@@ -191,6 +191,52 @@ export interface WorldArt {
    * beside the game, not shipped in it, for the picture-match judge (`picture-match.ts`).
    */
   picture?: string;
+  /**
+   * A model of the world's land (a diorama drawn from the picture, made with Tripo): 3D
+   * walk-around games are played on it (`ground-layout.ts`).
+   */
+  land?: string;
+}
+
+/**
+ * The world drawn as one diorama: a single piece of land on a plain background, the shape a
+ * 3D model maker reads as one object (TASKS 12; benchmark/results/diorama-spike-2026-11-24).
+ */
+export const DIORAMA_PROMPT =
+  "The same world as in this picture, made into one round diorama: a single chunky piece of land seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors, ground, paths, water and things exactly, arranged across the land with open space to walk around between them. Smooth rounded stylized 3D like an animated film. No characters, no people, no animals, no text.";
+
+/** How detailed a land model is kept for games (it is the whole world, so more than a thing). */
+export const LAND_TRIANGLES = 60_000;
+export const LAND_TEXTURE = 2048;
+
+/**
+ * The world's land as a 3D model: the picture drawn as a diorama, then made into a model
+ * (`makeModel`, Tripo in the app; shrink it with `shrinkLand`). Returns the model's file.
+ */
+export async function makeLand(options: {
+  picture: Buffer;
+  outDir: string;
+  draw: typeof openaiImage;
+  makeModel: (input: { picture: Buffer; id: string; outDir: string }) => Promise<string>;
+}): Promise<string> {
+  mkdirSync(options.outDir, { recursive: true });
+  const drawn = await options.draw(DIORAMA_PROMPT, {
+    from: [{ data: options.picture.toString('base64'), mimeType: 'image/png' }],
+  });
+  const diorama = Buffer.from(drawn.data, 'base64');
+  writeFileSync(join(options.outDir, 'land.png'), diorama);
+  return options.makeModel({ picture: diorama, id: 'land', outDir: options.outDir });
+}
+
+/** Shrinks a downloaded land model for games (a `combine` for `makeCharacter`). */
+export async function shrinkLand(files: { model: string }, out: string): Promise<void> {
+  const { NodeIO } = await import('@gltf-transform/core');
+  const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+  const { shrink } = await import('./shrink.js');
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(files.model);
+  await shrink(doc, { triangles: LAND_TRIANGLES, texture: LAND_TEXTURE });
+  await io.write(out, doc);
 }
 
 /** Draws the backdrop and the ground texture from the picture (JPEG files in `outDir`). */
