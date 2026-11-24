@@ -351,7 +351,13 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 - [ ] Top up the Anthropic account (Matt): Claude has no credit (seen 2026-11-24), which blocks Pixel, the builder and the Director for the rehearsal; the picture checks fall back to OpenAI until then.
 - [x] 5. One path: `/worlds`, "Make a world", the world screens, the world-picture route and the web app's worlds module are gone (2026-11-24); worlds are a step in making a game. The `worlds` table stays (no data dropped) for "My worlds" later.
 - [x] 6. Rehearsal (2026-11-24): everything real, one 8-year-old with a made-up robot hero and candy island; it works end to end with no page errors, the kid's robot is the game's hero, game live in about 12 minutes, build $1.51 plus about $0.26 of pictures and 95 Tripo credits (`benchmark/results/rehearsal-2026-11-24/`). Safety eval before it: 50 of 50.
-- [ ] 7. Make the built world look like the kid's world picture (the biggest gap the rehearsal found: a candy island picture built as brown ground and pine trees). First: the closest backdrop, colors and collectible from the picture; then a few of its key things made as models (part 2c / Stage 4).
+- [ ] 7. Make the built world look like the kid's world picture (the rehearsal's biggest gap; decided 2026-11-24, PLANNING.md: generate the look from the picture, not hand-made kits; up to 3 made things per world):
+  - [ ] 7a. Check the idea: draw a character-free backdrop and a tileable ground texture from the rehearsal's candy-island picture (OpenAI) and look at them.
+  - [ ] 7b. Engine: a picture backdrop and sky for 3D games (side-on and walk-around) and picture ground textures, through the background asset slots; manual and a reference game example.
+  - [ ] 7c. Read the picture: Claude turns the picked picture into a world look (sky, ground, mood, up to 3 key things, what to collect); the palette comes from the picture's pixels in plain code.
+  - [ ] 7d. Draw and make: OpenAI draws the backdrop and ground from the picture; Tripo makes the key things (library first: a thing someone already made is reused); everything saved to the shared library under its words.
+  - [ ] 7e. Build with it: runs in the background after the world is picked; the build waits for it and dresses the game through the asset slots; the collected thing comes from the look.
+  - [ ] 7f. The ready worlds through the same pipeline, once.
 - [ ] 8. Small fixes from the rehearsal: the Director's game card shows the kid's world picture (not the placeholder thumbnail); in a made world, "Collect stars" becomes the world's own thing from the kid's words or picture.
 
 **Stage 4b: one make-a-game journey** (agreed with Matt, 2026-11-23; every game has a world, so there is no separate world flow. Decisions in PLANNING.md)
