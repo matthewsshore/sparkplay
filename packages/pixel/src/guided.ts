@@ -522,7 +522,8 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.hero,
-        cards: HEROES.filter((h) => fits(h.kinds, kind)).map(strip),
+        // "Make my own" last: the kid says or types their hero and picks a picture of it.
+        cards: [...HEROES.filter((h) => fits(h.kinds, kind)).map(strip), MAKE_OWN],
         pickUpTo: 1,
       };
     case 'place':
@@ -563,6 +564,12 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
   }
 }
 
+/**
+ * The hero step's "Make my own" card: the app asks the kid about their hero and draws pictures of
+ * it instead of taking it as an answer (kid-test critical path, step 3).
+ */
+export const MAKE_OWN: GuidedCard = { id: 'own', label: 'Make my own', picture: 'icon:make-own' };
+
 const CAMERA_LABEL: Record<GameCamera, string> = {
   behind: 'Behind the hero',
   side: 'From the side',
@@ -592,7 +599,8 @@ export function surprise(
     const b = pick(view.cards).id;
     return { pick: a === b ? [a] : [a, b], surprise: true };
   }
-  const chosen = pick(view.cards);
+  // A surprise is always a ready card, never "Make my own".
+  const chosen = pick(view.cards.filter((c) => c.id !== MAKE_OWN.id));
   return {
     pick: [chosen.id],
     surprise: true,

@@ -8,7 +8,15 @@ import { getDb } from '@/db/client';
 import { askForMoreLaunches } from '@/kid/allowances';
 import { getDirector, runDirector } from '@/kid/director';
 import { answerGuided, guidedActionFrom } from '@/kid/guided';
-import { chat, createGame, launchGame, startSneakPeek } from '@/kid/games';
+import { chat, createGame, getDesign, launchGame, startSneakPeek } from '@/kid/games';
+import {
+  cancelMadeHero,
+  changeHero,
+  chooseHero,
+  describeHero,
+  heroDrawing,
+  startMakingHero,
+} from '@/kid/made-hero';
 import { requireGame, requireKid } from '@/kid/server';
 import { getPixelModel } from '@/pixel/model';
 
@@ -63,6 +71,12 @@ export async function guidedAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
   const action = guidedActionFrom(form);
   if (!action) return back(game.id, "Let's try that again!");
+  // "Make my own" hero: ask about it and draw it (`madeHeroAction`) rather than taking a card.
+  if (action.kind === 'tap' && action.step === 'hero' && action.card === 'own') {
+    if (game.status !== 'draft') return back(game.id, 'This game is already built.');
+    startMakingHero(game.id);
+    return back(game.id);
+  }
   const db = await getDb();
   const { prompt, version } = await getActivePixelPrompt(db);
   const result = await answerGuided(db, kid, game, action, await getPixelModel(), {
@@ -70,6 +84,48 @@ export async function guidedAction(form: FormData) {
     ...(version !== undefined && { promptVersion: version }),
   });
   back(game.id, result.error);
+}
+
+/**
+ * "Make my own" hero: the kid's words (checked by Pixel like any words for a step, then drawn), a
+ * change to the pictures, the picture they picked, starting again, or back to the ready heroes.
+ */
+export async function madeHeroAction(form: FormData) {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  if (game.status !== 'draft') return back(game.id, 'This game is already built.');
+  const drawing = heroDrawing();
+  switch (text(form, 'op')) {
+    case 'start':
+      startMakingHero(game.id);
+      return back(game.id);
+    case 'cancel':
+      cancelMadeHero(game.id);
+      return back(game.id);
+    case 'words': {
+      const db = await getDb();
+      const { prompt, version } = await getActivePixelPrompt(db);
+      const words = text(form, 'text');
+      const result = await answerGuided(
+        db,
+        kid,
+        game,
+        { kind: 'text', step: 'hero', text: words },
+        await getPixelModel(),
+        { prompt, ...(version !== undefined && { promptVersion: version }) },
+      );
+      if (result.error) return back(game.id, result.error);
+      // Pixel kept the words (personal details removed): draw them. Otherwise Pixel steered
+      // away, and the kid is asked again with Pixel's reply.
+      const answer = (await getDesign(db, game))?.state.guided?.hero;
+      if (answer && 'text' in answer) describeHero(game.id, answer.text, drawing);
+      return back(game.id);
+    }
+    case 'change':
+      return back(game.id, changeHero(game.id, text(form, 'text'), drawing) ?? undefined);
+    case 'choose':
+      return back(game.id, chooseHero(game.id, text(form, 'picture'), drawing) ?? undefined);
+  }
+  back(game.id, "Let's try that again!");
 }
 
 /**

@@ -24,6 +24,8 @@ import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
 import { GuidedView, type GuidedScreen } from './guided-view';
+import { MadeHeroView, type MadeHeroScreen } from './made-hero-view';
+import { CardPicture } from './card-picture';
 import { HeroBuddy } from './hero-buddy';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
@@ -59,6 +61,8 @@ export interface GameViewProps {
   };
   /** The picture-card step to answer, for a game made with the guided steps. */
   guided?: GuidedScreen;
+  /** The kid is making their own hero (says it, then picks a picture). */
+  madeHero?: MadeHeroScreen;
   /** The hero's picture card (games made with the cards), to play with while it builds. */
   hero?: { picture: string; label: string };
   /** The Game Director, once it has read the ready plan: its question, or its idea. */
@@ -81,6 +85,8 @@ export function GameView(props: GameViewProps) {
   if (props.outOfLaunches && game.status !== 'archived') return <OutOfLaunches {...props} />;
   if (game.status === 'sneak-peek' && sneakPeekKey && !props.chat)
     return <SneakPeek {...props} peekKey={sneakPeekKey} />;
+  if (game.status === 'draft' && props.madeHero && !props.chat)
+    return <MadeHeroView gameId={game.id} screen={props.madeHero} error={props.error} />;
   if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
     return <GuidedView gameId={game.id} screen={props.guided} error={props.error} />;
   const planned = game.status === 'draft' && props.ready && !props.chat;
@@ -289,7 +295,13 @@ function Ready(props: GameViewProps) {
         >
           <GameThumb info={props.thumb} className="h-[100px] rounded-none lg:h-[200px]" />
           <div className="flex flex-col gap-3 p-4">
-            <h1 className="font-display text-[22px] font-bold lg:text-[32px]">{game.title}</h1>
+            <div className="flex items-center gap-3">
+              {props.hero?.picture.startsWith('/made/') && (
+                // The hero the kid made, as they picked it.
+                <CardPicture picture={props.hero.picture} />
+              )}
+              <h1 className="font-display text-[22px] font-bold lg:text-[32px]">{game.title}</h1>
+            </div>
             {plan.kidIdeas.length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">

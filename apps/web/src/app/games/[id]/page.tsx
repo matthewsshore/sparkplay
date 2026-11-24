@@ -16,6 +16,8 @@ import { getDb } from '@/db/client';
 import { gameAllowance, launchAllowance, resetsOn } from '@/kid/allowances';
 import { getDesign, latestBuild, latestVersion } from '@/kid/games';
 import { requireGame } from '@/kid/server';
+import type { MadeHeroScreen } from '@/components/made-hero-view';
+import { MAX_HERO_ROUNDS, pickingHero, readMadeHero, type MadeHero } from '@/kid/made-hero';
 import { heroWord } from '@/kid/words';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +61,11 @@ export default async function GamePage({
     heroAnswer && 'pick' in heroAnswer
       ? HEROES.find((h) => h.id === heroAnswer.pick[0])
       : undefined;
+  const madeHero = game.status === 'draft' ? readMadeHero(game.id) : undefined;
+  const madeScreen = pickingHero(madeHero)
+    ? madeHeroScreen(madeHero!, design?.state.messages ?? [])
+    : undefined;
+  const chosen = madeHero?.rounds.flatMap((r) => r.pictures).find((p) => p.id === madeHero.chosen);
   const question = director?.questions?.[0];
   // The picture cards, until they're answered (or a plan made ready by chatting, with no cards
   // tapped yet, goes straight to the plan).
@@ -93,6 +100,8 @@ export default async function GamePage({
       chat={query.chat === '1'}
       {...(guided && { guided })}
       {...(heroCard && { hero: { picture: heroCard.picture, label: heroCard.label } })}
+      {...(chosen && { hero: { picture: chosen.url, label: madeHero?.description ?? 'My hero' } })}
+      {...(madeScreen && { madeHero: madeScreen })}
       {...(director && {
         director: {
           ...(question && { question: { question: question.question, choices: question.choices } }),
@@ -105,6 +114,31 @@ export default async function GamePage({
       {...(query.error && { error: query.error })}
     />
   );
+}
+
+/** The "Make my own" hero screen for where the kid is (Pixel's last reply when it steered away). */
+function madeHeroScreen(
+  hero: MadeHero,
+  messages: { from: string; text: string }[],
+): MadeHeroScreen {
+  if (hero.status === 'failed') return { kind: 'failed', error: hero.error ?? '' };
+  if (hero.status === 'drawing') return { kind: 'drawing', description: hero.description ?? '' };
+  const latest = hero.rounds.at(-1);
+  if (hero.status === 'pictures' && latest)
+    return {
+      kind: 'pictures',
+      description: hero.description ?? '',
+      pictures: latest.pictures,
+      round: hero.rounds.length,
+      maxRounds: MAX_HERO_ROUNDS,
+      ...(latest.change && { change: latest.change }),
+    };
+  const [kidSaid, pixelSaid] = messages.slice(-2);
+  const reply =
+    kidSaid?.from === 'kid' && isGuidedWords(kidSaid.text) && pixelSaid?.from === 'pixel'
+      ? pixelSaid.text
+      : undefined;
+  return { kind: 'describing', ...(reply && { reply }) };
 }
 
 /** The picture-card step to show: the one asked for (`?step=`, going back), else the next one. */

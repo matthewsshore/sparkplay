@@ -27,6 +27,7 @@ const EMOJI: Record<string, string> = {
   'icon:camera-behind': '🎥',
   'icon:camera-side': '↔️',
   'icon:camera-above': '🗺️',
+  'icon:make-own': '🎨',
   'icon:fun-catch': '🌠',
   'icon:fun-find': '🧭',
   'icon:fun-race': '🏁',
@@ -39,6 +40,17 @@ export function CardPicture({
   picture: string;
   size?: 'card' | 'big';
 }) {
+  if (picture.startsWith('/made/')) {
+    // A hero the kid made: the picture they picked.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- drawn pictures
+      <img
+        src={picture}
+        alt=""
+        className={size === 'big' ? 'size-36 object-contain' : 'size-20 object-contain lg:size-24'}
+      />
+    );
+  }
   if (picture.startsWith('world:')) {
     // A ready world, as the world player shows it.
     return (

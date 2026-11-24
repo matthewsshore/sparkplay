@@ -3,7 +3,8 @@
  * for their game. Tripo turns the picture into a model (`image_to_model`), rigs it and adds the
  * animations the SDK plays (idle, walk, run, jump); the files are then shrunk to one small GLB
  * (`shrink.ts`, about 0.5 MB) that the builder puts in the game as a made model (`MadeModel`).
- * About 2.5 minutes and 95 Tripo credits per character (measured 2026-11-24: model 30, rig 25,
+ * The picture itself is drawn by Pixel's character picture round (`characterPictures` in
+ * `@sparkplay/pixel`). About 2.5 minutes and 95 Tripo credits per character (measured 2026-11-24: model 30, rig 25,
  * 10 per animation).
  *
  * The Tripo key is a network secret on the environment (the proxy adds it to requests to
@@ -16,17 +17,6 @@ import { join } from 'node:path';
 import { ANIMATIONS, copyAnimation, shrink } from './shrink.js';
 
 export const TRIPO_API = 'https://api.tripo3d.ai/v2/openapi';
-
-/** What a character picture is asked for, so Tripo can turn it into a model that animates well. */
-export function characterPicturePrompt(description: string): string {
-  return [
-    `A full-body 3D game character for a kids' game: ${description.trim()}.`,
-    'An original design, not resembling any famous character, brand or real person.',
-    'Cute stylized toy look like an animated film, friendly face.',
-    'Standing upright facing the camera, arms a little away from the body, the whole character in',
-    'view, plain light grey background, no text, no letters.',
-  ].join(' ');
-}
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 

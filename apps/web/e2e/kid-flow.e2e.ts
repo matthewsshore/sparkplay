@@ -206,6 +206,34 @@ describe('worlds, picture first', () => {
 });
 
 describe('on a computer', () => {
+  it('a kid makes up their own hero: says it, picks a picture, and the plan shows it', async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'own@example.test', 'Ivy', '7');
+    await page.goto(app.url);
+    await page.click('button:has-text("Ivy")');
+    await page.click('button:has-text("Create a game")');
+    await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
+    await page.click('[data-testid=guided] button:has-text("Collect stars")');
+    await page.click('[data-testid=counts] button:has-text("10")');
+    // "Make my own": tell Pixel about the hero, then pick one of the pictures it draws.
+    await page.click('[data-testid=guided] button:has-text("Make my own")');
+    await page.waitForSelector('[data-testid=made-hero] >> text=Tell me about your hero!');
+    await page.fill('#hero-words', 'a purple cloud dragon');
+    await page.click('button[aria-label="Tell Pixel"]');
+    await page.waitForSelector('[data-testid=made-hero] img[alt="Picture 1 of your hero"]', {
+      timeout: 20_000,
+    });
+    await page.click('[data-testid=made-hero] button:has(img[alt="Picture 2 of your hero"])');
+    // Back to the cards: the place and the pet, then the plan with the kid's own hero.
+    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
+    await page.click('[data-testid=guided] button:has-text("A bunny")');
+    const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
+    expect(ready).toContain('purple cloud dragon');
+    expect(await page.locator('[data-testid=ready] img[src*="/made/"]').count()).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   it('uses the wide layout through the whole flow, and games say which keys to press', async () => {
     const { context, page, errors } = await laptop();
     await signUpFamily(page, 'laptop@example.test', 'Eli', '7');

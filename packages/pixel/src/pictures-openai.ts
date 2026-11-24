@@ -22,7 +22,12 @@ import {
   type ModelClient,
 } from '@sparkplay/model';
 import { removePersonalInfo } from './personal-info.js';
-import { picturePrompt, type PictureProvider, type PictureRequest } from './pictures.js';
+import {
+  picturePrompt,
+  type PictureProvider,
+  type PictureRequest,
+  type WorldPicture,
+} from './pictures.js';
 
 export interface ChangeCheck {
   ok: boolean;
@@ -140,4 +145,69 @@ export function openaiPictureProvider(options: OpenAIPictureOptions): PicturePro
       return pictures;
     },
   };
+}
+
+/**
+ * What a character picture is asked for ("Make my own" hero): the character alone, full body,
+ * facing the camera, on a plain background, so it can become an animated 3D model (measured
+ * 2026-11-24: asking for an original design also kept famous looks away).
+ */
+export function characterPrompt(description: string, change?: string): string {
+  return [
+    `A full-body 3D game character for a kids' game: ${description.trim()}.`,
+    change ? `Change from the last picture: ${change}.` : '',
+    'An original design, not resembling any famous character, brand or real person.',
+    'Cute stylized toy look like an animated film, friendly face.',
+    'Standing upright facing the camera, arms a little away from the body, the whole character in',
+    'view, plain light grey background, no text, no letters.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export interface CharacterPictureRequest {
+  /** The kid's words for their hero (personal details already removed, checked by Pixel). */
+  description: string;
+  round: number;
+  count: number;
+  /** A change the kid asked for (it starts from the last round's first picture). */
+  change?: string;
+}
+
+/**
+ * A round of pictures of a kid's own hero, with the same safety checks as world pictures: the
+ * kid's change is checked first, and every picture is looked at before a kid sees it (redrawn
+ * once if it fails). Saved as `<outDir>/hero-<round>-<i>.png`.
+ */
+export async function characterPictures(
+  request: CharacterPictureRequest,
+  options: OpenAIPictureOptions,
+): Promise<WorldPicture[]> {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
+  mkdirSync(options.outDir, { recursive: true });
+  const change = request.change ? (await checkChange(checker, request.change)).change : undefined;
+  const previous = join(options.outDir, `hero-${request.round - 1}-1.png`);
+  const from =
+    change && request.round > 1 && existsSync(previous)
+      ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+      : [];
+  const prompt = characterPrompt(request.description, change);
+  const pictures: WorldPicture[] = [];
+  for (let i = 0; i < request.count; i++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const picture = await draw(prompt, { from });
+        if (!(await checkPicture(checker, picture.data)).ok) continue;
+        const id = `hero-${request.round}-${i + 1}`;
+        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+        break;
+      } catch (error) {
+        if (!(error instanceof OpenAIBlockedError)) throw error;
+      }
+    }
+  }
+  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+  return pictures;
 }

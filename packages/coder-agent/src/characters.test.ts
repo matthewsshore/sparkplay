@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { characterPicturePrompt, makeCharacter, TRIPO_API } from './characters.js';
+import { makeCharacter, TRIPO_API } from './characters.js';
 
 /** A fake Tripo: tasks finish on their second check; downloads can fail a few times first. */
 function fakeTripo(options: { failDownloads?: number; failTask?: string } = {}) {
@@ -46,14 +46,6 @@ function fakeTripo(options: { failDownloads?: number; failTask?: string } = {}) 
 }
 
 describe('making a character from a picture', () => {
-  it('asks for a full-body, original character on a plain background', () => {
-    const prompt = characterPicturePrompt('a mermaid with purple hair');
-    expect(prompt).toContain('a mermaid with purple hair');
-    expect(prompt).toMatch(/full-body/);
-    expect(prompt).toMatch(/not resembling any famous character/);
-    expect(prompt).toMatch(/plain light grey background/);
-  });
-
   it('models, rigs and animates it with Tripo, then combines the files into one', async () => {
     const tripo = fakeTripo({ failDownloads: 2 });
     const out = mkdtempSync(join(tmpdir(), 'made-'));

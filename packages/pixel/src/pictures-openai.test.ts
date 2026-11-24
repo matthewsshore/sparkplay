@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FakeModelClient, OpenAIBlockedError, type openaiImage } from '@sparkplay/model';
 import { describe, expect, it } from 'vitest';
-import { checkChange, checkPicture, openaiPictureProvider } from './pictures-openai.js';
+import {
+  characterPictures,
+  characterPrompt,
+  checkChange,
+  checkPicture,
+  openaiPictureProvider,
+} from './pictures-openai.js';
 import { worldFromAnswers } from './world-cards.js';
 
 const world = worldFromAnswers({ world: { pick: ['reef'] }, you: { pick: ['mermaid'] } });
@@ -114,5 +120,34 @@ describe('OpenAI pictures', () => {
           : Promise.resolve(picture('y')),
     });
     expect(await blockedOnce.draw({ world, look: 'stylized', round: 1, count: 1 })).toHaveLength(1);
+  });
+
+  it("draws the kid's own hero alone, checked, and a change starts from the last picture", async () => {
+    expect(characterPrompt('a mermaid with purple hair')).toMatch(
+      /full-body.*a mermaid with purple hair.*not resembling any famous character.*plain light grey background/s,
+    );
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const calls: { prompt: string; from: number }[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      calls.push({ prompt, from: options?.from?.length ?? 0 });
+      return Promise.resolve(picture(`p${calls.length}`));
+    };
+    const checker = new FakeModelClient((r) =>
+      r.system.includes('asked to change') ? '{"ok": true, "change": "x"}' : '{"ok": true}',
+    );
+    const first = await characterPictures(
+      { description: 'a mermaid with purple hair', round: 1, count: 2 },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(first).toEqual([
+      { id: 'hero-1-1', url: '/made/hero-1-1.png' },
+      { id: 'hero-1-2', url: '/made/hero-1-2.png' },
+    ]);
+    await characterPictures(
+      { description: 'a mermaid with purple hair', round: 2, count: 1, change: 'a gold crown' },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(calls.at(-1)).toMatchObject({ from: 1 });
+    expect(calls.at(-1)!.prompt).toContain('Change from the last picture: a gold crown');
   });
 });
