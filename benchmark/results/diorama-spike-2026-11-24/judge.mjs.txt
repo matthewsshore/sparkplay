@@ -1,0 +1,36 @@
+// Picture-match judge (spike): how close a game frame is to the picture the kid picked.
+import { readFileSync } from 'node:fs';
+const md = await import('/home/user/sparkplay/packages/model/dist/model.js');
+const claude = md.trackCost(new md.AnthropicModelClient());
+const img = (f) => ({
+  type: 'image',
+  mediaType: f.endsWith('.png') ? 'image/png' : 'image/jpeg',
+  data: readFileSync(f).toString('base64'),
+});
+const [picture, ...frames] = process.argv.slice(2);
+for (const frame of frames) {
+  const r = await claude.generate({
+    system:
+      'You judge how closely a frame from a 3D kids game matches the picture of the world the kid picked. Be strict and consistent.',
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Picture 1 is the world the kid picked. Picture 2 is a frame from the game built from it (the kid\'s hero may differ in size). Score 0-10 how close the game is to the picture on each of: layout (the shape of the land, paths, water, heights), things (the same objects present), style (the same look and materials), colors, overall ("does the kid recognize their world?"). Reply JSON only: {"layout":n,"things":n,"style":n,"colors":n,"overall":n,"why":"one sentence"}',
+          },
+          img(picture),
+          img(frame),
+        ],
+      },
+    ],
+    maxTokens: 400,
+  });
+  const n = (k) => r.text.match(new RegExp('"' + k + '"\\s*:\\s*(\\d+)'))?.[1];
+  console.log(
+    frame.split('/').pop().padEnd(24),
+    ['layout', 'things', 'style', 'colors', 'overall'].map((k) => k + ' ' + n(k)).join('  '),
+  );
+}
+console.log('cost $' + claude.costUsd.toFixed(3));

@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.module.js",
+          "three/addons/": "./three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      const q = new URLSearchParams(location.search);
+      const world = q.get('world');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 500);
+      // Sky: the world's backdrop around everything.
+      const sky = await new THREE.TextureLoader().loadAsync(`./${world}-sky.jpg`);
+      sky.colorSpace = THREE.SRGBColorSpace;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(200, 48, 24),
+        new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide }),
+      );
+      sky.wrapS = THREE.MirroredRepeatWrapping;
+      sky.repeat.set(2, 1);
+      scene.add(dome);
+      scene.add(new THREE.HemisphereLight('#ffffff', '#a08870', 1.6));
+      const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+      sun.position.set(8, 14, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
+      scene.add(sun);
+      const loader = new GLTFLoader();
+      const land = (await loader.loadAsync(`./${world}.glb`)).scene;
+      // Normalize: 20 units across, base at y=0, centered.
+      const box = new THREE.Box3().setFromObject(land);
+      const size = box.getSize(new THREE.Vector3());
+      const s = 20 / Math.max(size.x, size.z);
+      land.scale.setScalar(s);
+      box.setFromObject(land);
+      const c = box.getCenter(new THREE.Vector3());
+      land.position.sub(new THREE.Vector3(c.x, box.min.y, c.z));
+      land.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      scene.add(land);
+      land.updateMatrixWorld(true);
+      // The ground height under a point (top surface of the diorama).
+      const ray = new THREE.Raycaster();
+      const heightAt = (x, z) => {
+        ray.set(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0));
+        const h = ray.intersectObject(land, true)[0];
+        return h ? h.point.y : null;
+      };
+      // Walkability: how much of the top is fairly flat, on a grid.
+      let cells = 0,
+        flat = 0,
+        onLand = 0;
+      const step = 0.5,
+        grid = {};
+      for (let x = -10; x <= 10; x += step)
+        for (let z = -10; z <= 10; z += step) {
+          cells++;
+          const h = heightAt(x, z);
+          grid[`${x},${z}`] = h;
+          if (h !== null) onLand++;
+        }
+      for (let x = -10; x <= 10 - step; x += step)
+        for (let z = -10; z <= 10 - step; z += step) {
+          const a = grid[`${x},${z}`],
+            b = grid[`${x + step},${z}`],
+            d = grid[`${x},${z + step}`];
+          if (
+            a !== null &&
+            b !== null &&
+            d !== null &&
+            Math.abs(a - b) < 0.25 &&
+            Math.abs(a - d) < 0.25
+          )
+            flat++;
+        }
+      // The walkable top: the most common height band among the land's top surface.
+      const hits = Object.entries(grid)
+        .filter(([, h]) => h !== null)
+        .map(([k, h]) => {
+          const [x, z] = k.split(',').map(Number);
+          return { x, z, h };
+        });
+      const bands = {};
+      for (const p of hits) {
+        const b = Math.round(p.h / 0.5);
+        bands[b] = (bands[b] ?? 0) + 1;
+      }
+      const ground = Number(Object.entries(bands).sort((a, b) => b[1] - a[1])[0][0]) * 0.5;
+      const walk = hits.filter((p) => Math.abs(p.h - ground) < 0.4);
+      // The hero stands on the walkable top nearest the front (+z), a little toward the middle.
+      const spot =
+        walk.filter((p) => Math.abs(p.x) < 4).sort((a, b) => b.z - a.z)[
+          Number(q.get('pick') ?? 6)
+        ] ?? walk[0];
+      const hero = (await loader.loadAsync('./hero.glb')).scene;
+      const hb = new THREE.Box3().setFromObject(hero);
+      hero.scale.setScalar(1.1 / hb.getSize(new THREE.Vector3()).y);
+      hero.position.set(spot.x, spot.h, spot.z);
+      hero.rotation.y = Math.PI;
+      hero.traverse((o) => {
+        if (o.isMesh) o.castShadow = true;
+      });
+      scene.add(hero);
+      const top = box.max.y;
+      const shot = q.get('shot');
+      if (shot === 'overview') {
+        camera.position.set(0, top + 8, 26);
+        camera.lookAt(0, top * 0.55, 0);
+      } else {
+        const back = Number(q.get('back') ?? 2.4),
+          up = Number(q.get('up') ?? 1.3);
+        camera.position.set(spot.x, spot.h + up, spot.z + back);
+        camera.lookAt(spot.x * 0.3, spot.h + 0.6, spot.z - 8);
+      }
+      window.__walk = { ground, walkShare: walk.length / cells, spot };
+      renderer.render(scene, camera);
+      window.__done = {
+        land: +(onLand / cells).toFixed(2),
+        flat: +(flat / cells).toFixed(2),
+        ...window.__walk,
+        top,
+      };
+    </script>
+  </body>
+</html>
