@@ -39,7 +39,10 @@ by Claude for character quality, without knowing which was which.
 
 The film look is now the standard 3D renderer for launches (`packages/sdk/src/three/view.ts`:
 `RoomEnvironment` light, `NeutralToneMapping`, `PCFSoftShadowMap`, no outlines); sneak peeks and
-pixel art keep their own looks. Characters stay at 6k / 512.
+pixel art keep their own looks. Characters stay at 6k / 512. Where the browser draws without a
+GPU (QA's headless browser, SwiftShader) the light from the surroundings is left out: worked out
+per pixel on the CPU it slowed hill-3d to 23 game steps a second, which QA fails. Real devices
+draw it on their GPU; the tablet check will confirm.
 
 ## What still keeps it from a film frame (the judge)
 

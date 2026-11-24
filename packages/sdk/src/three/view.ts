@@ -241,6 +241,20 @@ interface LoadedModel {
   skinned: boolean;
 }
 
+/** True when the browser draws without a GPU (SwiftShader, llvmpipe: headless browsers, VMs). */
+export function softwareRendering(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(
+      info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+    return /swiftshader|llvmpipe|software|softpipe/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 export function createThreeView(options: ThreeViewOptions): ThreeView {
   const { width, height, session } = options;
   const manifest = session.world.manifest;
@@ -351,9 +365,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   });
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
-  if (film) {
+  if (film && !softwareRendering(renderer)) {
     // Light from a soft room all around (no files: made in code), so models' materials shade
-    // and shine as they were made to; the sky light steps back to keep the colors.
+    // and shine as they were made to; the sky light steps back to keep the colors. Skipped
+    // where the browser draws without a GPU (QA's headless browser): every pixel's lighting
+    // from the surroundings would be worked out on the CPU, too slow to keep the game at speed.
     const environment = new THREE.PMREMGenerator(renderer);
     scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
     environment.dispose();
