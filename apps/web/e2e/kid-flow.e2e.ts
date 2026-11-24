@@ -98,9 +98,8 @@ describe('kid flow', () => {
     await page.click('[data-testid=counts] button:has-text("10")');
     await page.click('[data-testid=guided] button:has-text("Chick")');
     await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
-    // The world's own questions (a 7-year-old gets the pet and the home).
+    // The pet that follows the hero.
     await page.click('[data-testid=guided] button:has-text("A bunny")');
-    await page.click('[data-testid=guided] button:has-text("A mushroom house")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
     expect(ready).toContain('Tap to fly');

@@ -19,7 +19,7 @@ import type {
   WinCondition,
 } from '@sparkplay/spec';
 import { ageBand } from './prompt.js';
-import { MAX_FUN, SECRET_PLACES, WORLD_FUN, WORLD_HOMES, WORLD_PETS } from './world-cards.js';
+import { MAX_FUN, WORLD_FUN, WORLD_PETS } from './world-cards.js';
 
 export type GuidedStepId =
   | 'kind'
@@ -28,10 +28,9 @@ export type GuidedStepId =
   | 'goal'
   | 'extras'
   | 'view'
-  // The world's own questions, asked in every game after the place (2026-11-23 journey).
+  // The world's questions kids actually ask for, after the place: a pet that follows you and
+  // fun things (2026-11-24: home and magic door dropped, no kid asked for them).
   | 'pet'
-  | 'home'
-  | 'secret'
   | 'fun';
 
 /** One card a kid can tap. `picture` names what to show: `model:<pack>/<id>`, `place:<id>`, `icon:<id>`. */
@@ -428,8 +427,6 @@ const QUESTION: Record<GuidedStepId, string> = {
   extras: 'Any friends or dangers? Pick up to three!',
   view: 'How do you want to see your game?',
   pet: 'Who follows you around?',
-  home: "What's your home like?",
-  secret: 'Where does the magic door go?',
   fun: 'What fun things can you do? Pick up to two!',
 };
 
@@ -498,10 +495,10 @@ function extraCards(answers: GuidedAnswers, age: number, byPlace = true): ExtraC
 
 /**
  * The steps this kid answers, in order (2026-11-23 journey): kind of game, how it's seen, how you
- * win, the hero, friends and dangers, then the place and the world's own questions (the pet that
- * follows you, your home; from 8, where the magic door goes and the fun things). How it's seen is asked at every age, but
+ * win, the hero, friends and dangers, then the place and the pet that follows you (from 8, also
+ * the fun things). How it's seen is asked at every age, but
  * only when more than one camera fits (jumping games are seen side-on). Ages 5-7 skip friends and
- * dangers, the magic door and the fun things (Pixel picks them).
+ * dangers and the fun things (Pixel picks them).
  */
 export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId[] {
   const kind = card(KINDS, first(answers.kind));
@@ -509,8 +506,8 @@ export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId
   if (!kind || kind.cameras.length > 1) steps.push('view');
   steps.push('goal', 'hero');
   if (ageBand(age) !== 'little') steps.push('extras');
-  steps.push('place', 'pet', 'home');
-  if (ageBand(age) !== 'little') steps.push('secret', 'fun');
+  steps.push('place', 'pet');
+  if (ageBand(age) !== 'little') steps.push('fun');
   return steps;
 }
 
@@ -552,18 +549,6 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       };
     case 'pet':
       return { id, question: QUESTION.pet, cards: WORLD_PETS.map(strip), pickUpTo: 1 };
-    case 'home':
-      return { id, question: QUESTION.home, cards: WORLD_HOMES.map(strip), pickUpTo: 1 };
-    case 'secret': {
-      // The magic door goes somewhere other than the world you're in.
-      const world = card(PLACES, first(answers.place))?.world;
-      return {
-        id,
-        question: QUESTION.secret,
-        cards: SECRET_PLACES.filter((p) => p.id !== world).map(strip),
-        pickUpTo: 1,
-      };
-    }
     case 'fun':
       return { id, question: QUESTION.fun, cards: WORLD_FUN.map(strip), pickUpTo: MAX_FUN };
     case 'view': {
@@ -665,20 +650,15 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
   view: { core: [], flavor: ['camera'] },
   // The world's own answers go to the builder as notes for now (see WORLD_NOTES).
   pet: { core: [], flavor: [] },
-  home: { core: [], flavor: [] },
-  secret: { core: [], flavor: [] },
   fun: { core: [], flavor: [] },
 };
 
 /**
- * How the world's own answers reach the builder: one note each, replaced when the kid changes the
- * answer. In side-on games (Matt, 2026-11-23) the pet follows the hero, the level starts at the
- * home, the magic door opens a hidden bonus area, and the fun things become helpers.
+ * How the pet and fun things reach the builder: one note each, replaced when the kid changes the
+ * answer. The pet follows the hero; fun things become the game's helpers.
  */
-const WORLD_NOTES: Record<'pet' | 'home' | 'secret' | 'fun', string> = {
+const WORLD_NOTES: Record<'pet' | 'fun', string> = {
   pet: 'Pet that follows the hero:',
-  home: 'Home (where the hero starts):',
-  secret: 'Magic door to a hidden bonus area:',
   fun: 'Fun things:',
 };
 const isWorldNote = (text: string) => Object.values(WORLD_NOTES).some((p) => text.startsWith(p));
@@ -887,9 +867,9 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   } else if (text(answers.goal)) {
     draft.core.goal = kid(text(answers.goal)!);
   }
-  // The world's own answers (a tap, or the kid's words).
-  const worldCards = { pet: WORLD_PETS, home: WORLD_HOMES, secret: SECRET_PLACES, fun: WORLD_FUN };
-  for (const id of ['pet', 'home', 'secret', 'fun'] as const) {
+  // The pet and fun things (a tap, or the kid's words).
+  const worldCards = { pet: WORLD_PETS, fun: WORLD_FUN };
+  for (const id of ['pet', 'fun'] as const) {
     const answer = answers[id];
     if (!answer) continue;
     const words =
