@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js';
 import { hudModel } from '../hud/hud-model.js';
@@ -270,6 +271,17 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   renderer.shadowMap.enabled = !options.sketch;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  /**
+   * The lit, film-like look (benchmark/results/character-quality-2026-11-24): soft light from
+   * the surroundings on every model, tone mapping that keeps the colors, softer shadows, and
+   * no cartoon outlines. Sketches (sneak peeks) keep their plain look.
+   */
+  const film = !options.sketch && !pixel;
+  if (film) {
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
   const hudCanvas = document.createElement('canvas');
   hudCanvas.width = width;
   hudCanvas.height = height;
@@ -339,6 +351,16 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   });
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
+  if (film) {
+    // Light from a soft room all around (no files: made in code), so models' materials shade
+    // and shine as they were made to; the sky light steps back to keep the colors.
+    const environment = new THREE.PMREMGenerator(renderer);
+    scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+    environment.dispose();
+    scene.environmentIntensity = 0.35;
+    sky.intensity *= 0.6;
+    sun.shadow.radius = 4;
+  }
 
   // Shared geometry and materials per slot.
   const looks = new Map<
@@ -538,7 +560,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       shine: { inner: d.object, glow: sprite, spins: !d.waitingForModel && models.has(d.slot) },
     };
   };
-  const outlineMaterial = look.outline ? makeOutlineMaterial(look.outline) : null;
+  // Outlines made characters read as flat cartoon stickers; the film look shades them instead.
+  const outlineMaterial = look.outline && !film ? makeOutlineMaterial(look.outline) : null;
   /** A soft outline round characters and things (not ground), in the mood's color. */
   const outlined = (d: Drawn): Drawn => {
     if (outlineMaterial && manifest.assets[d.slot]?.kind !== 'terrain')
