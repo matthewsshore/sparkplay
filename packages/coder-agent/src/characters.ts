@@ -1,0 +1,186 @@
+/**
+ * Characters a kid makes up ("Make my own"): the picture they picked becomes an animated 3D model
+ * for their game. Tripo turns the picture into a model (`image_to_model`), rigs it and adds the
+ * animations the SDK plays (idle, walk, run, jump); the files are then shrunk to one small GLB
+ * (`shrink.ts`, about 0.5 MB) that the builder puts in the game as a made model (`MadeModel`).
+ * About 2.5 minutes and 95 Tripo credits per character (measured 2026-11-24: model 30, rig 25,
+ * 10 per animation).
+ *
+ * The Tripo key is a network secret on the environment (the proxy adds it to requests to
+ * api.tripo3d.ai), or `TRIPO_API_KEY`. Tripo's download links expire within minutes and
+ * connections sometimes drop, so downloads are tried again.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ANIMATIONS, copyAnimation, shrink } from './shrink.js';
+
+export const TRIPO_API = 'https://api.tripo3d.ai/v2/openapi';
+
+/** What a character picture is asked for, so Tripo can turn it into a model that animates well. */
+export function characterPicturePrompt(description: string): string {
+  return [
+    `A full-body 3D game character for a kids' game: ${description.trim()}.`,
+    'An original design, not resembling any famous character, brand or real person.',
+    'Cute stylized toy look like an animated film, friendly face.',
+    'Standing upright facing the camera, arms a little away from the body, the whole character in',
+    'view, plain light grey background, no text, no letters.',
+  ].join(' ');
+}
+
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+export interface MakeCharacterOptions {
+  /** The picture the kid picked (PNG). */
+  picture: Buffer;
+  /** The model's id (its file name). */
+  id: string;
+  /** Where the finished `<id>.glb` goes. */
+  outDir: string;
+  animations?: readonly (typeof ANIMATIONS)[number][];
+  fetch?: Fetch;
+  /** How long to wait between checks on a Tripo task (default 3 s). */
+  pollMs?: number;
+  /** Turns the downloaded files into one small GLB (default: shrink them). */
+  combine?: (
+    files: { model: string; animations: Record<string, string> },
+    out: string,
+  ) => Promise<void>;
+  log?: (message: string) => void;
+}
+
+export interface MadeCharacter {
+  file: string;
+  credits: number;
+  seconds: number;
+}
+
+interface Task {
+  task_id: string;
+  status: string;
+  output?: Record<string, unknown>;
+  consumed_credit?: number;
+}
+
+const FAILED = new Set(['failed', 'cancelled', 'banned', 'expired', 'unknown']);
+
+export async function makeCharacter(options: MakeCharacterOptions): Promise<MadeCharacter> {
+  const start = Date.now();
+  const fetchFn = options.fetch ?? fetch;
+  const pollMs = options.pollMs ?? 3000;
+  const log = options.log ?? (() => {});
+  const headers = { authorization: `Bearer ${process.env.TRIPO_API_KEY ?? 'proxy-injected'}` };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const call = async <T>(path: string, body?: unknown): Promise<T> => {
+    const form = body instanceof FormData;
+    const response = await fetchFn(`${TRIPO_API}${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers:
+        form || body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+      ...(body !== undefined && { body: form ? body : JSON.stringify(body) }),
+    });
+    const json = (await response.json().catch(() => ({}))) as {
+      code?: number;
+      data?: T;
+      message?: string;
+    };
+    if (!response.ok || json.code !== 0)
+      throw new Error(`Tripo ${path}: ${response.status} ${json.message ?? ''}`.trim());
+    return json.data as T;
+  };
+  let credits = 0;
+  const run = async (body: Record<string, unknown>): Promise<Task> => {
+    const { task_id } = await call<{ task_id: string }>('/task', body);
+    // Up to about 15 minutes per task.
+    for (let i = 0; i < 300; i++) {
+      await sleep(pollMs);
+      const task = await call<Task>(`/task/${task_id}`);
+      if (task.status === 'success') {
+        credits += task.consumed_credit ?? 0;
+        return task;
+      }
+      if (FAILED.has(task.status))
+        throw new Error(`Tripo ${String(body.type)} ended "${task.status}"`);
+    }
+    throw new Error(`Tripo ${String(body.type)} took too long`);
+  };
+  const modelUrl = (task: Task): string => {
+    for (const key of ['pbr_model', 'model', 'base_model']) {
+      const url = task.output?.[key];
+      if (typeof url === 'string') return url;
+    }
+    throw new Error(`Tripo task ${task.task_id} has no model`);
+  };
+  const download = async (url: string, file: string) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetchFn(url);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+        return;
+      } catch (error) {
+        if (attempt >= 5)
+          throw new Error(`Download failed: ${(error as Error).message}`, { cause: error });
+        await sleep(pollMs * attempt);
+      }
+    }
+  };
+
+  const work = mkdtempSync(join(tmpdir(), `character-${options.id}-`));
+  try {
+    const form = new FormData();
+    form.append(
+      'file',
+      new Blob([new Uint8Array(options.picture)], { type: 'image/png' }),
+      'character.png',
+    );
+    const { image_token } = await call<{ image_token: string }>('/upload', form);
+    log('modeling');
+    const model = await run({
+      type: 'image_to_model',
+      file: { type: 'png', file_token: image_token },
+    });
+    const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
+    await download(modelUrl(model), files.model);
+    log('rigging');
+    const rig = await run({
+      type: 'animate_rig',
+      original_model_task_id: model.task_id,
+      out_format: 'glb',
+    });
+    for (const name of options.animations ?? ANIMATIONS) {
+      log(name);
+      const anim = await run({
+        type: 'animate_retarget',
+        original_model_task_id: rig.task_id,
+        out_format: 'glb',
+        animation: `preset:${name}`,
+      });
+      files.animations[name] = join(work, `${name}.glb`);
+      await download(modelUrl(anim), files.animations[name]);
+    }
+    mkdirSync(options.outDir, { recursive: true });
+    const file = join(options.outDir, `${options.id}.glb`);
+    await (options.combine ?? combineAndShrink)(files, file);
+    return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** One small GLB with every animation (the first animation's file has the rig). */
+async function combineAndShrink(
+  files: { model: string; animations: Record<string, string> },
+  out: string,
+): Promise<void> {
+  const { NodeIO } = await import('@gltf-transform/core');
+  const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const names = Object.keys(files.animations);
+  const doc = await io.read(names[0] ? files.animations[names[0]]! : files.model);
+  for (const name of names.slice(1))
+    copyAnimation(doc, await io.read(files.animations[name]!), name);
+  await shrink(doc);
+  await io.write(out, doc);
+}

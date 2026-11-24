@@ -1,6 +1,6 @@
 import { Document } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
-import { copyAnimation, shrink, triangleCount } from './lib/shrink.ts';
+import { copyAnimation, shrink, triangleCount } from './shrink.js';
 
 /** A finely divided square (2·n² triangles) on a node named "Body", and a bone named "Hip". */
 function character(n: number) {

@@ -4,7 +4,7 @@
  * model plus one file per animation (`<id>.glb`, `<id>-idle.glb`, `<id>-walk.glb`...), together
  * about 100 MB with ~450,000 triangles and 2048-pixel textures. This writes one `<id>.glb` per
  * character, about 0.5 MB, with every animation in it (idle, walk, run, jump: the names the SDK
- * plays), so games load it like any Kenney model (`scripts/lib/shrink.ts`).
+ * plays), so games load it like any Kenney model (`packages/coder-agent/src/shrink.ts`).
  *
  * Defaults: `--in` is the latest `benchmark/tripo/<date>/models`, `--out` is
  * `assets/generated/models` (committed; development only until Tripo's paid plan, see its README).
@@ -14,7 +14,12 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { ANIMATIONS, copyAnimation, shrink, triangleCount } from './lib/shrink.ts';
+import {
+  ANIMATIONS,
+  copyAnimation,
+  shrink,
+  triangleCount,
+} from '../packages/coder-agent/src/shrink.ts';
 
 const root = join(import.meta.dirname, '..');
 

@@ -19,8 +19,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "@sparkplay/model": "workspace:*",
     "@sparkplay/qa": "workspace:*",
-    "@sparkplay/spec": "workspace:*"
+    "@sparkplay/spec": "workspace:*",
+    "meshoptimizer": "1.1.1",
+    "sharp": "0.35.5"
   }
 }

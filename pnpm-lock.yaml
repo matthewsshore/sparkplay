@@ -205,6 +205,15 @@ importers:
 
   packages/coder-agent:
     dependencies:
+      '@gltf-transform/core':
+        specifier: 4.5.1
+        version: 4.5.1
+      '@gltf-transform/extensions':
+        specifier: 4.5.1
+        version: 4.5.1
+      '@gltf-transform/functions':
+        specifier: 4.5.1
+        version: 4.5.1(@types/node@24.19.2)
       '@sparkplay/model':
         specifier: workspace:*
         version: link:../model
@@ -214,6 +223,12 @@ importers:
       '@sparkplay/spec':
         specifier: workspace:*
         version: link:../spec
+      meshoptimizer:
+        specifier: 1.1.1
+        version: 1.1.1
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@24.19.2)
 
   packages/model:
     dependencies:

@@ -102,3 +102,4 @@ export { attachModels, loadLibrary, MADE_PACK, type MadeModel } from './models.j
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
+export { characterPicturePrompt, makeCharacter, type MadeCharacter } from './characters.js';
