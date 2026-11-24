@@ -11,6 +11,7 @@ import { RestartGate } from './hud/restart-gate.js';
 import { PlayReporter } from './play-report.js';
 import { installLockdown, type LockdownTarget } from './lockdown.js';
 import { GameSession } from './session.js';
+import { groundPhysicsLoaded, loadGroundPhysics, needsGroundPhysics } from './runtime/ground.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
 import { TestInput } from './test-api/test-input.js';
 
@@ -58,6 +59,38 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
  */
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
+  // A shaped ground walks with Rapier, whose WebAssembly loads first (a moment).
+  if (needsGroundPhysics(resolved.manifest) && !groundPhysicsLoaded()) {
+    let game: SparkGame | undefined;
+    let stopped = false;
+    void loadGroundPhysics().then(
+      () => {
+        if (!stopped) game = createGame(options);
+      },
+      (error: unknown) => {
+        const inFrame = typeof window !== 'undefined' && window.parent !== window;
+        new ErrorReporter({
+          ...(options.onError && { onError: options.onError }),
+          ...(inFrame && { parent: window.parent }),
+        }).report(error, 'window', {
+          game: resolved.manifest.title,
+          sceneId: resolved.manifest.scenes[0]!.id,
+          step: 0,
+          seed: resolved.seed,
+          inputLog: [],
+        });
+      },
+    );
+    return {
+      get seed() {
+        return game?.seed ?? resolved.seed;
+      },
+      destroy: () => {
+        stopped = true;
+        game?.destroy();
+      },
+    };
+  }
   // Before anything else runs: games can't reach the network or leave the page.
   installLockdown(window as unknown as LockdownTarget);
   const peek = resolved.sneakPeek;

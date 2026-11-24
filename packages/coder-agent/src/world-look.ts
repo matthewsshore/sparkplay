@@ -15,7 +15,7 @@
  * The builder then puts the art in through the standard asset slots (`withWorldLook`).
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import type { ModelClient, openaiImage } from '@sparkplay/model';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
@@ -186,6 +186,11 @@ type Draw = typeof openaiImage;
 export interface WorldArt {
   backdrop: string;
   ground: string;
+  /**
+   * The picture the look was drawn from (the kid's picked picture, or a ready world's): kept
+   * beside the game, not shipped in it, for the picture-match judge (`picture-match.ts`).
+   */
+  picture?: string;
 }
 
 /** Draws the backdrop and the ground texture from the picture (JPEG files in `outDir`). */
@@ -391,6 +396,10 @@ export function attachWorldLook(
   mkdirSync(out, { recursive: true });
   copyFileSync(art.backdrop, join(out, 'backdrop.jpg'));
   copyFileSync(art.ground, join(out, 'ground.jpg'));
+  if (art.picture && existsSync(art.picture)) {
+    mkdirSync(join(gameDir, 'look'), { recursive: true });
+    copyFileSync(art.picture, join(gameDir, 'look', `picture${extname(art.picture)}`));
+  }
   const pack: Record<string, string> = { [LOOK_BACKDROP]: 'look/backdrop.jpg' };
   if (manifest.assets[LOOK_FLOOR]) pack[LOOK_FLOOR] = 'look/ground.jpg';
   if (walksAround(manifest)) return pack;
@@ -426,5 +435,8 @@ export function readyWorldLook(
     backdrop: join(dir, best.id, 'backdrop.jpg'),
     ground: join(dir, best.id, 'ground.jpg'),
   };
-  return existsSync(art.backdrop) && existsSync(art.ground) ? art : undefined;
+  const picture = join(dir, best.id, 'picture.jpg');
+  return existsSync(art.backdrop) && existsSync(art.ground)
+    ? { ...art, ...(existsSync(picture) && { picture }) }
+    : undefined;
 }

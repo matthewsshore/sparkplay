@@ -12,7 +12,8 @@ export const LOCKDOWN_MESSAGE =
 /** A Content-Security-Policy for game pages (also put in each game's index.html). */
 export const GAME_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  // WebAssembly may compile (the SDK's ground physics, Rapier); JavaScript eval stays blocked.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",

@@ -19,11 +19,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@sparkplay/model": "workspace:*",
     "@sparkplay/qa": "workspace:*",
+    "@sparkplay/sdk": "workspace:*",
     "@sparkplay/spec": "workspace:*",
     "meshoptimizer": "1.1.1",
     "sharp": "0.35.5"

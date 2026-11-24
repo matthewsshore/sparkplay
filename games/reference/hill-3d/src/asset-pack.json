@@ -1,0 +1,6 @@
+{
+  "hero": "models/character-oobi.glb",
+  "star": "models/coin-gold.glb",
+  "ding": "sounds/sfx/chime.m4a",
+  "tune": "sounds/music/adventure.m4a"
+}

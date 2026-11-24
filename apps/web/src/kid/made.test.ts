@@ -143,9 +143,11 @@ describe('"Make my own"', () => {
     expect(forBuild.models[1]).toMatchObject({ words: ['lollipop', 'tree'] });
     expect(forBuild.models[2]).toMatchObject({ words: ['chocolate', 'river'], whole: true });
     expect(forBuild.models[1]!.kinds).toContain('terrain');
+    // The picked picture goes with the look, for the picture-match judge.
     expect(forBuild.look).toEqual({
       backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
       ground: join(made.MADE_DIR, GAME, 'world-look', 'ground.jpg'),
+      picture: join(made.MADE_DIR, GAME, 'world-1-2.png'),
     });
     // Starting the world again leaves the hero alone.
     made.cancelMade(GAME, 'world');

@@ -82,7 +82,7 @@ describe('looks benchmark', () => {
       model: 'm',
       entries: [
         { ...looksEntry(idea, result('low', 4)), image: 'low.jpg' },
-        looksEntry(idea, result('high', 8)),
+        { ...looksEntry(idea, result('high', 8)), match: 5, matchWhy: 'Same trees, flat land.' },
         looksEntry(idea, result('broken', null, 'fail')),
       ],
     };
@@ -106,6 +106,9 @@ describe('looks benchmark', () => {
     expect(md.indexOf('**HIGH**')).toBeLessThan(md.indexOf('**LOW**'));
     expect(md).toContain('| fail |');
     expect(md).toContain('Cost: $1.50');
+    // Games set in a world with a picture show how close they are to it.
+    expect(md).toContain('Picture match (games set in a world with a picture): 5.0 over 1');
+    expect(md).toContain('**5**/10<br>Same trees, flat land.');
   });
 
   it('finds earlier runs, oldest first', () => {

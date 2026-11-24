@@ -44,6 +44,8 @@ import {
 } from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
 import { backgroundPictures, bottomColor, paintingRepeat, picturesToLoad } from './pictures.js';
+import { gridPoint, groundFit, groundHeight } from '../runtime/ground-shape.js';
+import type { Ground } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -544,6 +546,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     return d;
   };
   const make = (slot: string): Drawn => shine(outlined(makeDrawing(slot)));
+  /** How high something stands on a shaped ground (world pixels; 0 on a flat floor). */
+  const liftOf = (e: { x: number; y: number; z?: number | undefined }): number => {
+    const shape = session.world.scene.ground;
+    if (!shape) return 0;
+    return e.z ?? groundHeight(shape, session.world.sceneSize, e.x, e.y) ?? 0;
+  };
   const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
     if (model) {
@@ -960,9 +968,27 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     picture: THREE.Texture,
     floorPicture: THREE.Texture | undefined,
     floorColor: string,
+    withLand = true,
   ) => {
     // A ring of sky and far scenery around the play area, seen from inside.
     const radius = Math.max(sw, sh) * UNIT * 1.4 + 20;
+    const ring = (): void => {
+      const tall = radius * 0.9;
+      const map = picture.clone();
+      map.wrapS = THREE.MirroredRepeatWrapping;
+      map.repeat.set(3, 1);
+      map.needsUpdate = true;
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, tall, 48, 1, true),
+        new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false }),
+      );
+      mesh.position.set((sw * UNIT) / 2, tall / 2 - tall * 0.12, (sh * UNIT) / 2);
+      backdrop.add(mesh);
+    };
+    if (!withLand) {
+      ring();
+      return;
+    }
     // Ground out to the ring, a little below the floor and in the floor's own picture, so the
     // world goes on past the walls (no gap of empty sky between them and the scenery).
     const reach = (radius * 2) / UNIT;
@@ -978,17 +1004,65 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     land.position.set((sw * UNIT) / 2, -0.02, (sh * UNIT) / 2);
     land.receiveShadow = true;
     backdrop.add(land);
-    const tall = radius * 0.9;
-    const map = picture.clone();
-    map.wrapS = THREE.MirroredRepeatWrapping;
-    map.repeat.set(3, 1);
-    map.needsUpdate = true;
-    const ring = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, tall, 48, 1, true),
-      new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false }),
+    ring();
+  };
+  /**
+   * A shaped ground (`scene.ground`): its land model fitted to the scene (the same fit its
+   * heights were read with), or, without one, the heights drawn as a smooth hillside in the
+   * floor's picture or pattern. Places with no land are left open.
+   */
+  const addLand = (
+    shape: Ground,
+    sw: number,
+    sh: number,
+    floor: THREE.Texture | null | undefined,
+  ): void => {
+    const model = models.get(shape.slot);
+    if (model) {
+      const land = model.root.clone(true);
+      const box = new THREE.Box3().setFromObject(land);
+      const fit = groundFit(box, { width: sw, height: sh });
+      const holder = new THREE.Group();
+      holder.add(land);
+      holder.scale.setScalar(fit.scale * UNIT);
+      holder.position.set(fit.offsetX * UNIT, fit.offsetHeight * UNIT, fit.offsetY * UNIT);
+      backdrop.add(holder);
+      return;
+    }
+    const { columns, rows, data } = shape.heights;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < columns; c++) {
+        const p = gridPoint(shape, { width: sw, height: sh }, c, r);
+        positions.push(p.x * UNIT, Math.max(0, data[r * columns + c]!) * UNIT, p.y * UNIT);
+        uvs.push(p.x / PICTURE_REPEAT, 1 - p.y / PICTURE_REPEAT);
+      }
+    const indices: number[] = [];
+    for (let r = 0; r < rows - 1; r++)
+      for (let c = 0; c < columns - 1; c++) {
+        const a = r * columns + c;
+        const corners = [a, a + 1, a + columns, a + columns + 1];
+        if (corners.some((v) => data[v]! < 0)) continue;
+        indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+      }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const map = floor?.clone();
+    if (map) {
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.needsUpdate = true;
+    }
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, ...(map && { map }) }),
     );
-    ring.position.set((sw * UNIT) / 2, tall / 2 - tall * 0.12, (sh * UNIT) / 2);
-    backdrop.add(ring);
+    mesh.receiveShadow = true;
+    backdrop.add(mesh);
   };
   const showBackground = () => {
     frameShare =
@@ -1062,8 +1136,16 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
       floor.receiveShadow = true;
-      backdrop.add(floor);
-      addWalls(sw, sh, wallColor(style, skyColor));
+      // A shaped ground replaces the flat floor and its walls: its own edges and slopes stop
+      // the hero.
+      const shape = session.world.scene.ground;
+      if (shape) addLand(shape, sw, sh, floorPicture ?? floor.material.map);
+      else {
+        backdrop.add(floor);
+        addWalls(sw, sh, wallColor(style, skyColor));
+      }
+      // A land model is the whole world (an island): no endless ground around it.
+      const ownLand = shape !== undefined && models.has(shape.slot);
       // A later layer with a picture is the sky and far scenery all around the play area; the
       // haze toward it is the color along its bottom, where it meets the ground.
       if (shown.sky) {
@@ -1071,8 +1153,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         const haze = tinted(pictureBottom(sky) ?? horizon);
         scene.background = new THREE.Color(haze);
         scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
-        addPanorama(sw, sh, sky, floorPicture, skyColor);
-      } else addHorizon(sw, sh, style, skyColor);
+        addPanorama(sw, sh, sky, floorPicture, skyColor, !ownLand);
+      } else if (!ownLand) addHorizon(sw, sh, style, skyColor);
       return;
     }
     scene.background = new THREE.Color(tinted(skyColor));
@@ -1123,7 +1205,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const angle = (i / 12) * Math.PI * 2;
       const speed = 2.5 + (i % 3) * 1.2;
       const mesh = new THREE.Mesh(sparkGeometry, material);
-      if (ground) mesh.position.set(x * UNIT, 0.6, y * UNIT);
+      if (ground) mesh.position.set(x * UNIT, 0.6 + liftOf({ x, y }) * UNIT, y * UNIT);
       else mesh.position.set(x * UNIT, -y * UNIT, 0.6);
       sparkles.add(mesh);
       sparks.push({
@@ -1206,17 +1288,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const hero = world.player;
       const hx = hero ? hero.x * UNIT : cx;
       const hz = hero ? hero.y * UNIT : -cy;
+      // On a shaped ground the camera rises and falls with the hero.
+      const hy = hero ? liftOf(hero) * UNIT : 0;
       const back = distance * CHASE_DISTANCE;
       const ahead = height * UNIT * CHASE_LOOK_AHEAD;
-      camera.position.set(hx, back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
+      camera.position.set(hx, hy + back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
       // Near the far edge, look at the edge rather than past it, so the field fills the screen
       // instead of empty sky.
-      camera.lookAt(hx, 0, Math.max(hz - ahead, ahead * 0.25));
-      sun.position.set(hx - 6, 20, hz + 8);
-      sun.target.position.set(hx, 0, hz);
+      camera.lookAt(hx, hy, Math.max(hz - ahead, ahead * 0.25));
+      sun.position.set(hx - 6, hy + 20, hz + 8);
+      sun.target.position.set(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
-        heroRing.position.set(hero.x * UNIT, 0.02, hero.y * UNIT);
+        heroRing.position.set(hero.x * UNIT, hy + 0.02, hero.y * UNIT);
         heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
       }
     } else {
@@ -1259,7 +1343,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // drawn as tall as other models of their kind, however long their body or tail. Only
         // the look changes.
         const tall = riggedHeight(entity, ground, d.person === true, kind);
-        if (ground) d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        if (ground)
+          d.object.position.set(
+            entity.x * UNIT,
+            (tall / 2 + liftOf(entity)) * UNIT,
+            entity.y * UNIT,
+          );
         else
           d.object.position.set(
             entity.x * UNIT,
@@ -1271,7 +1360,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // On the floor: the 2D footprint lies flat and the height stands up.
         const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
         const tall = (kind === 'terrain' ? depth : Math.min(entity.width, entity.height)) * boost;
-        d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        d.object.position.set(entity.x * UNIT, (tall / 2 + liftOf(entity)) * UNIT, entity.y * UNIT);
         d.object.scale.set(
           entity.width * UNIT * overlap * boost,
           tall * UNIT,

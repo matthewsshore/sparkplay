@@ -29,6 +29,7 @@ import {
   type MoverState,
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
+import { GroundWalker } from './ground.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
 import {
@@ -108,6 +109,11 @@ export interface EntityState {
   /** Velocity in pixels per second. */
   vx: number;
   vy: number;
+  /**
+   * The player's height above the floor on a shaped ground (`scene.ground`, 3D walk-around
+   * games), world pixels. Unset elsewhere.
+   */
+  z?: number;
 }
 
 /** A snapshot of the whole world. Changing it doesn't change the game. */
@@ -325,6 +331,8 @@ export class World {
   private currentScore = 0;
   private livesLeft: number | null;
   private invulnerableUntilStep = 0;
+  /** The hero's walker on a shaped ground (made on the scene's first step). */
+  private walker: GroundWalker | undefined;
   private collected: Record<string, number> = {};
   private defeated: Record<string, number> = {};
   private goalReached = false;
@@ -415,6 +423,12 @@ export class World {
   }
 
   /** Removes every entity and starts scene `index`: spawns its entities, then runs `start` hooks. */
+  /** Frees memory the world holds outside JavaScript (a shaped ground's physics). */
+  dispose(): void {
+    this.walker?.dispose();
+    this.walker = undefined;
+  }
+
   loadScene(index: number): void {
     if (!Number.isInteger(index) || index < 0 || index >= this.manifest.scenes.length) {
       throw new Error(
@@ -423,6 +437,8 @@ export class World {
     }
     this.currentSceneIndex = index;
     this.sceneStartStep = this.stepCount;
+    this.walker?.dispose();
+    this.walker = undefined;
     this.entities = [];
     this.patrols = new Map();
     this.shooters = new Map();
@@ -687,6 +703,16 @@ export class World {
       solids,
       this.sceneSize,
     );
+    // On a shaped ground the hero walks over the land: up gentle slopes, not up steep ones,
+    // never off its edges (Rapier, `ground.ts`).
+    const ground = this.scene.ground;
+    if (ground && (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move')) {
+      this.walker ??= new GroundWalker(ground, this.sceneSize, player, STEP_SECONDS);
+      const walked = this.walker.move(player, result);
+      result.x = walked.x;
+      result.y = walked.y;
+      player.z = walked.z;
+    }
     player.x = result.x;
     player.y = result.y;
     if ((result.onGround && player.vy > 0) || (result.hitCeiling && player.vy < 0)) player.vy = 0;

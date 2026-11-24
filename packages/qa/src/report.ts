@@ -22,7 +22,7 @@ export interface QaReport {
   version: 1;
   pass: boolean;
   failures: QaFailure[];
-  metrics: { fps: number; bundleKb: number; durationMs: number };
+  metrics: { fps: number; bundleKb: number; engineKb?: number; durationMs: number };
   /** Per-layer summary: did it run, pass, and how long it took. */
   layers: { layer: QaLayer; ran: boolean; pass: boolean; durationMs: number; note?: string }[];
 }

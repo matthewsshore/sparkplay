@@ -29,6 +29,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@sparkplay/spec": "workspace:*",
     "phaser": "3.90.0",
     "three": "0.186.1"

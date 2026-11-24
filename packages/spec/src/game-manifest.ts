@@ -444,6 +444,38 @@ export type Generate = z.infer<typeof GenerateSchema>;
 /** Movement behaviors that can jump (needed by both generators). */
 export const JUMPING_MOVEMENTS = ['platformer', 'auto-runner'] as const;
 
+/**
+ * A shaped ground for a 3D walk-around scene (top-down or tap-to-move hero): hills, slopes and
+ * edges the hero walks on, instead of a flat floor with walls. Usually made by the platform from
+ * a model of the land (a diorama of the kid's world picture), not written by hand.
+ */
+export const GroundSchema = z
+  .strictObject({
+    /**
+     * A `terrain` slot drawn as the land. With a model, the model is scaled evenly so its
+     * footprint fits the scene, centered, its lowest point at height 0 (the same fit the
+     * heights were read with); without one, the heights are drawn as a smooth hillside.
+     */
+    slot: IdSchema,
+    /**
+     * Ground height at evenly spaced points covering the scene, in world pixels (up is
+     * positive): `columns` across, `rows` from the top (far) edge to the bottom, row by row.
+     * A negative value means no land there: the hero can't go (the edge of an island, a pond).
+     */
+    heights: z.strictObject({
+      columns: z.int().min(2).max(128),
+      rows: z.int().min(2).max(128),
+      data: z.array(z.number().min(-1).max(4000)).max(16384),
+    }),
+    /** The steepest slope the hero walks up, in degrees (default 40). Steeper ground blocks. */
+    maxSlope: z.number().min(5).max(80).optional(),
+  })
+  .refine((g) => g.heights.data.length === g.heights.columns * g.heights.rows, {
+    message: 'ground heights need columns x rows values',
+    path: ['heights', 'data'],
+  });
+export type Ground = z.infer<typeof GroundSchema>;
+
 export const SceneSchema = z.strictObject({
   id: IdSchema,
   /** World size. Defaults to the display size; make it bigger for a scrolling level. */
@@ -469,6 +501,8 @@ export const SceneSchema = z.strictObject({
   generate: z.array(GenerateSchema).max(4).optional(),
   /** Overrides `rules.win` for this scene. */
   win: WinRuleSchema.optional(),
+  /** A shaped ground for 3D walk-around games (hills and edges); a flat floor if omitted. */
+  ground: GroundSchema.optional(),
   /** Short lines shown one after another when the scene starts (about 2.5 s each). */
   intro: z.array(z.string().trim().min(1).max(80)).max(5).optional(),
 });

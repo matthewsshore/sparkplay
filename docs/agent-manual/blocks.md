@@ -308,6 +308,16 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   and far scenery around it. Terrain blocks whose slot has a picture are covered with it, and
   so is the ground below a side-on level. Declare the slots and layers as usual; the platform
   sets the pictures, never the game code.
+- **Shaped ground** (`scene.ground`, 3D walk-around games): hills, slopes and edges instead of
+  a flat floor with walls. `{ "slot": "hill", "heights": { "columns": 10, "rows": 17, "data":
+[...] } }`: heights in world pixels at evenly spaced points covering the scene (columns
+  across, rows from the top edge down, row by row); a negative height means no land (a pond,
+  the edge of an island). The hero walks up gentle slopes and small steps, not up slopes
+  steeper than `maxSlope` (degrees, default 40), and never off the land; things stand on the
+  ground where they are, and the player's height is `z` in its state. The `slot` (a `terrain`
+  slot) draws the land: its model fitted to the scene, or the heights as a smooth hillside.
+  Usually the platform adds the ground from a model of the kid's world; keep spawns where
+  there is land. Example: `games/reference/hill-3d`.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and

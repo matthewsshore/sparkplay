@@ -315,9 +315,10 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
  * hero as the player, the world's made things (matched to the level's slots by their names), the
  * shared library's things, and the world's art. Anything that failed to make is left out (the build uses the usual look).
  */
-export async function madeFor(
-  gameId: string,
-): Promise<{ models: MadeModel[]; look?: { backdrop: string; ground: string } }> {
+export async function madeFor(gameId: string): Promise<{
+  models: MadeModel[];
+  look?: { backdrop: string; ground: string; picture?: string };
+}> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
   const models: MadeModel[] = [];
   const hero = readMade(gameId, 'hero');
@@ -339,9 +340,16 @@ export async function madeFor(
   const own = new Set(models.map((m) => m.file));
   models.push(...worldLibraryModels({ dir: LIBRARY_DIR }).filter((m) => !own.has(m.file)));
   const art = world?.status === 'ready' ? world.art : undefined;
+  // The picked picture goes with the look, kept beside the game for the picture-match judge.
+  const chosen = chosenPicture(world);
+  const picture = chosen && pictureFile(gameId, chosen);
   return {
     models,
-    ...(art && existsSync(art.backdrop) && existsSync(art.ground) && { look: art }),
+    ...(art &&
+      existsSync(art.backdrop) &&
+      existsSync(art.ground) && {
+        look: { ...art, ...(picture && existsSync(picture) && { picture }) },
+      }),
   };
 }
 

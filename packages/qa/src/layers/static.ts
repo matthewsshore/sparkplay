@@ -17,6 +17,12 @@ import type { Layer, QaContext } from './layer.js';
 
 /** Largest allowed game bundle (all JS, gzip): games are ~242 KB with the custom Phaser build. */
 export const BUNDLE_LIMIT_KB = 300;
+/**
+ * The SDK's ground physics (Rapier, WebAssembly inlined): loaded only by games with a shaped
+ * ground, counted on its own. TASKS: serve it as one shared, cached file instead.
+ */
+export const ENGINE_CHUNK = /^rapier-[\w-]+\.js$/;
+export const ENGINE_LIMIT_KB = 2000;
 /** Strings that only exist in the test API (must never ship). */
 const TEST_API_MARKERS = ['__spark', 'getInputLog'];
 
@@ -197,10 +203,23 @@ export async function buildGame(context: QaContext): Promise<QaFailure[]> {
   }
   const assets = join(outDir, 'assets');
   const js = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')) : [];
-  const code = js.map((f) => readFileSync(join(assets, f)));
+  const engine = js.filter((f) => ENGINE_CHUNK.test(f));
+  const gameJs = js.filter((f) => !ENGINE_CHUNK.test(f));
+  const code = gameJs.map((f) => readFileSync(join(assets, f)));
   const gzipKb = code.reduce((sum, c) => sum + gzipSync(c).length, 0) / 1024;
   context.metrics.bundleKb = Math.round(gzipKb);
+  const engineKb =
+    engine.reduce((sum, f) => sum + gzipSync(readFileSync(join(assets, f))).length, 0) / 1024;
+  if (engine.length) context.metrics.engineKb = Math.round(engineKb);
   const failures: QaFailure[] = [];
+  if (engineKb > ENGINE_LIMIT_KB)
+    failures.push(
+      fail(
+        'major',
+        `The ground physics is ${Math.round(engineKb)} KB gzipped; the limit is ${ENGINE_LIMIT_KB} KB.`,
+        'bundle',
+      ),
+    );
   const text = code.map((c) => c.toString('utf8')).join('\n');
   for (const marker of TEST_API_MARKERS) {
     if (text.includes(marker)) {
@@ -237,6 +256,10 @@ export const staticLayer: Layer = {
     // Only build when the source is sound; a build of broken code says nothing new.
     if (!failures.some((f) => f.severity === 'blocker'))
       failures.push(...(await buildGame(context)));
-    return { failures, note: `bundle ${context.metrics.bundleKb} KB gzip` };
+    const engine = context.metrics.engineKb;
+    return {
+      failures,
+      note: `bundle ${context.metrics.bundleKb} KB gzip${engine ? ` (+ ground physics ${engine} KB)` : ''}`,
+    };
   },
 };

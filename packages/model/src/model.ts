@@ -4,9 +4,10 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 
-/** A piece of a message: text, or a PNG image (base64) for vision checks. */
+/** A piece of a message: text, or a PNG or JPEG image (base64) for vision checks. */
 export type ContentBlock =
-  { type: 'text'; text: string } | { type: 'image'; mediaType: 'image/png'; data: string };
+  | { type: 'text'; text: string }
+  | { type: 'image'; mediaType: 'image/png' | 'image/jpeg'; data: string };
 
 export interface ModelMessage {
   role: 'user' | 'assistant';
