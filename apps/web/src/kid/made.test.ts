@@ -5,6 +5,16 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { DrawInput, Drawing } from './made';
 
 process.env.SPARKPLAY_MADE_DIR = mkdtempSync(join(tmpdir(), 'made-'));
+// The shared library of things earlier worlds made: a chocolate river.
+const LIBRARY = mkdtempSync(join(tmpdir(), 'library-'));
+process.env.SPARKPLAY_LIBRARY_DIR = LIBRARY;
+writeFileSync(join(LIBRARY, 'chocolate-river-1.glb'), 'GLB');
+writeFileSync(
+  join(LIBRARY, 'index.json'),
+  JSON.stringify([
+    { id: 'chocolate-river-1', name: 'chocolate river', words: ['chocolate', 'river'] },
+  ]),
+);
 let made: typeof import('./made');
 beforeAll(async () => {
   made = await import('./made');
@@ -64,8 +74,8 @@ describe('"Make my own"', () => {
     expect(made.readMade(GAME, 'hero')).toMatchObject({ status: 'making', chosen: 'hero-2-3' });
     expect(made.picking(made.readMade(GAME, 'hero'))).toBe(false);
 
-    // The build waits for the character, then gets it as the player.
-    expect(await made.madeModelsFor(GAME)).toEqual([
+    // The build waits for the character, then gets it as the player (and the shared library).
+    expect((await made.madeModelsFor(GAME)).filter((m) => !m.id.startsWith('library-'))).toEqual([
       {
         id: 'made-hero',
         file: join(made.MADE_DIR, GAME, 'hero.glb'),
@@ -124,8 +134,14 @@ describe('"Make my own"', () => {
     expect(made.readMade(GAME, 'world')).toMatchObject({ chosen: 'world-1-2' });
     // The build waits for the look, and gets the hero, the made thing and the art.
     const forBuild = await made.madeFor(GAME);
-    expect(forBuild.models.map((m) => m.id)).toEqual(['made-hero', 'made-thing-1']);
+    // Then the shared library's things, matched only where a slot names them whole.
+    expect(forBuild.models.map((m) => m.id)).toEqual([
+      'made-hero',
+      'made-thing-1',
+      'library-chocolate-river-1',
+    ]);
     expect(forBuild.models[1]).toMatchObject({ words: ['lollipop', 'tree'] });
+    expect(forBuild.models[2]).toMatchObject({ words: ['chocolate', 'river'], whole: true });
     expect(forBuild.models[1]!.kinds).toContain('terrain');
     expect(forBuild.look).toEqual({
       backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
@@ -155,7 +171,9 @@ describe('"Make my own"', () => {
     await made.madeJob(GAME, 'hero');
     made.chooseMade(GAME, 'hero', 'hero-1-1', drawing);
     expect(made.readMade(GAME, 'hero')).toMatchObject({ status: 'ready', chosen: 'hero-1-1' });
-    expect(await made.madeModelsFor(GAME)).toEqual([]);
+    expect((await made.madeModelsFor(GAME)).map((m) => m.id)).toEqual([
+      'library-chocolate-river-1',
+    ]);
     expect(made.heroForWorld(GAME, undefined)).toMatchObject({ description: 'a robot dog' });
   });
 

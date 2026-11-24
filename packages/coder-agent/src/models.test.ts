@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import {
   attachModels,
+  generatedModels,
   groundFor,
   pickMood,
   withDesignLook,
@@ -189,6 +190,61 @@ describe('3D model picks', () => {
     expect(readFileSync(join(dir, 'game/public/models/made/kid-dragon.glb'), 'utf8')).toBe(
       'dragon',
     );
+  });
+
+  it("matches a world's made things only to slots that name them (one shared word isn't enough)", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const file = (name: string) => {
+      const f = join(dir, `${name}.glb`);
+      writeFileSync(f, name);
+      return f;
+    };
+    // The rehearsal's candy island: every slot says "candy".
+    const manifest = withSlots({
+      robot: 'hero',
+      candy: 'collectible',
+      'rock-candy': 'terrain',
+      'candy-cane-gate': 'terrain',
+      'lollipop-tree': 'terrain',
+    });
+    manifest.player = 'robot';
+    const thing = (id: string, words: string[]) => ({
+      id,
+      file: file(id),
+      kinds: ['terrain' as const, 'hazard' as const, 'enemy' as const, 'collectible' as const],
+      words,
+    });
+    const pack = attachModels(
+      manifest,
+      join(dir, 'game'),
+      undefined,
+      [thing('arch', ['candy', 'cane', 'arch']), thing('tree', ['lollipop', 'tree'])],
+      join(dir, 'no-generated'),
+    );
+    expect(pack.candy).not.toBe('models/made/arch.glb');
+    expect(pack['rock-candy']).not.toBe('models/made/arch.glb');
+    expect(pack['candy-cane-gate']).toBe('models/made/arch.glb');
+    expect(pack['lollipop-tree']).toBe('models/made/tree.glb');
+  });
+
+  it("gets the generated models Pixel's cards show (a unicorn pet is a unicorn)", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const generated = join(dir, 'generated');
+    mkdirSync(generated);
+    for (const name of ['unicorn', 'big-wave']) writeFileSync(join(generated, `${name}.glb`), name);
+    const manifest = withSlots({ fox: 'hero', unicorn: 'hero', wave: 'hazard' });
+    manifest.player = 'fox';
+    const pack = attachModels(manifest, join(dir, 'game'), undefined, [], generated);
+    expect(pack.unicorn).toBe('models/made/generated-unicorn.glb');
+    expect(pack.wave).toBe('models/made/generated-big-wave.glb');
+    expect(pack.fox).toBe('models/kenney-cube-pets/animal-fox.glb');
+    expect(readFileSync(join(dir, 'game/public/models/made/generated-unicorn.glb'), 'utf8')).toBe(
+      'unicorn',
+    );
+    // The repo's own generated models are found by default.
+    expect(generatedModels().map((m) => m.id)).toContain('generated-unicorn');
   });
 
   it('draws the game the way the plan says', () => {

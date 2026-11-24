@@ -176,6 +176,16 @@ describe("a world's look from the kid's picture", () => {
       { slot: LOOK_FLOOR },
       { slot: LOOK_BACKDROP },
     ]);
+    // Terrain stands on the floor (a river, a bush): it keeps its model or shape rather than
+    // being covered with the floor's own picture.
+    const dir = temp();
+    const art = { backdrop: join(dir, 'b.jpg'), ground: join(dir, 'g.jpg') };
+    writeFileSync(art.backdrop, 'B');
+    writeFileSync(art.ground, 'G');
+    expect(attachWorldLook(dressed, join(dir, 'game'), art, {})).toEqual({
+      [LOOK_BACKDROP]: 'look/backdrop.jpg',
+      [LOOK_FLOOR]: 'look/ground.jpg',
+    });
     // 2D games are left alone.
     const flat = { ...base, display: { ...base.display, view: '2d' as const } };
     expect(withWorldLook(flat)).toBe(flat);

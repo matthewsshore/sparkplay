@@ -312,8 +312,8 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
 
 /**
  * What a game's build gets from "Make my own" (waiting for anything still being made): the kid's
- * hero as the player, the world's made things (matched to the level's slots by their names), and
- * the world's art. Anything that failed to make is left out (the build uses the usual look).
+ * hero as the player, the world's made things (matched to the level's slots by their names), the
+ * shared library's things, and the world's art. Anything that failed to make is left out (the build uses the usual look).
  */
 export async function madeFor(
   gameId: string,
@@ -326,14 +326,18 @@ export async function madeFor(
     models.push({ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true });
   }
   const world = readMade(gameId, 'world');
+  const { THING_KINDS, worldLibraryModels } = await coderAgent();
   for (const [i, thing] of (world?.things ?? []).entries())
     if (thing.file && existsSync(thing.file))
       models.push({
         id: `made-thing-${i + 1}`,
         file: thing.file,
-        kinds: ['terrain', 'hazard', 'enemy', 'collectible'],
+        kinds: [...THING_KINDS],
         words: thing.name.toLowerCase().match(/[a-z]+/g) ?? [],
       });
+  // Then everything earlier worlds made (the shared library), wherever a slot names it.
+  const own = new Set(models.map((m) => m.file));
+  models.push(...worldLibraryModels({ dir: LIBRARY_DIR }).filter((m) => !own.has(m.file)));
   const art = world?.status === 'ready' ? world.art : undefined;
   return {
     models,

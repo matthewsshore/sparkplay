@@ -303,17 +303,11 @@ function Ready(props: GameViewProps) {
           className="overflow-hidden rounded-card border border-line bg-surface"
           data-testid="ready"
         >
-          {props.worldPicture ? (
-            // The world the kid made, as they picked it.
-            // eslint-disable-next-line @next/next/no-img-element -- drawn pictures
-            <img
-              src={props.worldPicture}
-              alt="Your world"
-              className="h-[140px] w-full object-cover lg:h-[220px]"
-            />
-          ) : (
-            <GameThumb info={props.thumb} className="h-[100px] rounded-none lg:h-[200px]" />
-          )}
+          <GamePicture
+            world={props.worldPicture}
+            thumb={props.thumb}
+            className="h-[140px] lg:h-[220px]"
+          />
           <div className="flex flex-col gap-3 p-4">
             <div className="flex items-center gap-3">
               {props.hero?.picture.startsWith('/made/') && (
@@ -468,7 +462,11 @@ function GameCard(props: GameViewProps) {
           className="overflow-hidden rounded-card border-2 border-sky bg-surface"
           data-testid="game-card"
         >
-          <GameThumb info={props.thumb} className="h-[140px] rounded-none lg:h-[220px]" />
+          <GamePicture
+            world={props.worldPicture}
+            thumb={props.thumb}
+            className="h-[140px] lg:h-[220px]"
+          />
           <div className="flex flex-col gap-2 p-4">
             <h1 className="font-display text-[26px] font-bold lg:text-[32px]">{game.title}</h1>
             <p className="text-[17px] leading-relaxed">{idea}</p>
@@ -680,5 +678,19 @@ function Launched(props: GameViewProps) {
         <KidButton href={`/play/${props.game.id}`} icon="play" label="Play it" size="large" wide />
       </div>
     </KidShell>
+  );
+}
+
+/** The top of a plan or game card: the world the kid made, as they picked it, else the thumbnail. */
+function GamePicture(props: {
+  world: string | undefined;
+  thumb: Parameters<typeof GameThumb>[0]['info'];
+  className: string;
+}) {
+  return props.world ? (
+    // eslint-disable-next-line @next/next/no-img-element -- drawn pictures
+    <img src={props.world} alt="Your world" className={`${props.className} w-full object-cover`} />
+  ) : (
+    <GameThumb info={props.thumb} className={`${props.className} rounded-none`} />
   );
 }

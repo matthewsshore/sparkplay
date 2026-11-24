@@ -43,7 +43,7 @@ import {
   type Framing,
 } from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
-import { backgroundPictures, paintingRepeat, picturesToLoad } from './pictures.js';
+import { backgroundPictures, bottomColor, paintingRepeat, picturesToLoad } from './pictures.js';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -938,9 +938,46 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     camera.add(mesh);
     painting = mesh;
   };
-  const addPanorama = (sw: number, sh: number, picture: THREE.Texture) => {
+  /** The color along the bottom of a loaded picture, or undefined if it can't be read. */
+  const pictureBottom = (picture: THREE.Texture): string | undefined => {
+    if (typeof document === 'undefined') return undefined;
+    try {
+      const size = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext('2d');
+      if (!context) return undefined;
+      context.drawImage(picture.image as CanvasImageSource, 0, 0, size, size);
+      return bottomColor(context.getImageData(0, 0, size, size).data, size, size);
+    } catch {
+      return undefined;
+    }
+  };
+  const addPanorama = (
+    sw: number,
+    sh: number,
+    picture: THREE.Texture,
+    floorPicture: THREE.Texture | undefined,
+    floorColor: string,
+  ) => {
     // A ring of sky and far scenery around the play area, seen from inside.
     const radius = Math.max(sw, sh) * UNIT * 1.4 + 20;
+    // Ground out to the ring, a little below the floor and in the floor's own picture, so the
+    // world goes on past the walls (no gap of empty sky between them and the scenery).
+    const reach = (radius * 2) / UNIT;
+    const land = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 64),
+      new THREE.MeshStandardMaterial({
+        color: floorPicture ? '#e4e4e4' : shade(floorColor, -0.1),
+        roughness: 1,
+        ...(floorPicture && { map: tiled(floorPicture, reach, reach) }),
+      }),
+    );
+    land.rotation.x = -Math.PI / 2;
+    land.position.set((sw * UNIT) / 2, -0.02, (sh * UNIT) / 2);
+    land.receiveShadow = true;
+    backdrop.add(land);
     const tall = radius * 0.9;
     const map = picture.clone();
     map.wrapS = THREE.MirroredRepeatWrapping;
@@ -1027,9 +1064,15 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       floor.receiveShadow = true;
       backdrop.add(floor);
       addWalls(sw, sh, wallColor(style, skyColor));
-      // A later layer with a picture is the sky and far scenery all around the play area.
-      if (shown.sky) addPanorama(sw, sh, pictures.get(shown.sky)!);
-      else addHorizon(sw, sh, style, skyColor);
+      // A later layer with a picture is the sky and far scenery all around the play area; the
+      // haze toward it is the color along its bottom, where it meets the ground.
+      if (shown.sky) {
+        const sky = pictures.get(shown.sky)!;
+        const haze = tinted(pictureBottom(sky) ?? horizon);
+        scene.background = new THREE.Color(haze);
+        scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
+        addPanorama(sw, sh, sky, floorPicture, skyColor);
+      } else addHorizon(sw, sh, style, skyColor);
       return;
     }
     scene.background = new THREE.Color(tinted(skyColor));

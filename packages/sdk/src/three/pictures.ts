@@ -62,3 +62,27 @@ export function backgroundPictures(
 export function paintingRepeat(viewAspect: number, pictureAspect: number): number {
   return pictureAspect > 0 ? viewAspect / pictureAspect : 1;
 }
+
+/**
+ * The color along the bottom of a picture (RGBA pixels, `width` wide): where a walk-around
+ * game's sky ring meets the ground around the play area. The game's horizon and haze use it,
+ * so the far ground fades into the picture instead of a color that doesn't belong.
+ */
+export function bottomColor(data: ArrayLike<number>, width: number, height: number): string {
+  const rows = Math.max(1, Math.round(height / 10));
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let y = height - rows; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      sum[0]! += data[i]!;
+      sum[1]! += data[i + 1]!;
+      sum[2]! += data[i + 2]!;
+      count++;
+    }
+  const hex = (v: number) =>
+    Math.round(v / Math.max(1, count))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${hex(sum[0]!)}${hex(sum[1]!)}${hex(sum[2]!)}`;
+}

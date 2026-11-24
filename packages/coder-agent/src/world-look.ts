@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import type { ModelClient, openaiImage } from '@sparkplay/model';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { MADE_PACK, loadLibrary, wordsOf, type ModelLibrary } from './models.js';
+import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import { walksAround } from './themes.js';
 
 /** At most this many things are made for one world (Matt, 2026-11-24). */
@@ -251,6 +251,27 @@ export function fromWorldLibrary(library: WorldLibrary, thing: WorldThing): stri
   return file && existsSync(file) ? file : undefined;
 }
 
+/**
+ * Every model in the shared library (things earlier worlds made) as made models for a build, so
+ * a game gets one wherever a slot names it (a chocolate river made for one candy world is there
+ * for the next), not only the few the world's picture was read for.
+ */
+export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
+  return readIndex(library)
+    .map((e) => ({ ...e, file: join(library.dir, `${e.id}.glb`) }))
+    .filter((e) => existsSync(e.file))
+    .map((e) => ({
+      id: `library-${e.id}`,
+      file: e.file,
+      kinds: [...THING_KINDS],
+      words: e.words,
+      whole: true,
+    }));
+}
+
+/** What a world's thing can be in a game: scenery, a danger, or something to collect. */
+export const THING_KINDS = ['terrain', 'hazard', 'enemy', 'collectible'] as const;
+
 function addToLibrary(library: WorldLibrary, thing: WorldThing, file: string): string {
   const index = readIndex(library);
   const id = `${wordsOf(thing.name).join('-') || 'thing'}-${index.length + 1}`;
@@ -355,8 +376,10 @@ export function withWorldLook(manifest: GameManifest): GameManifest {
 
 /**
  * The look's pictures in a written game (`public/look/`), and the asset-pack entries that use
- * them: the backdrop (and floor) slots, and every terrain slot without a made model is covered
- * with the ground.
+ * them: the backdrop (and floor) slots and, in a side-on game, every terrain slot without a
+ * made model is covered with the ground (its platforms are ground to stand on). In a
+ * walk-around game terrain is things standing on the floor (a river, a bush): covered with the
+ * floor's own picture they'd vanish into it, so they keep their models or shapes.
  */
 export function attachWorldLook(
   manifest: GameManifest,
@@ -370,6 +393,7 @@ export function attachWorldLook(
   copyFileSync(art.ground, join(out, 'ground.jpg'));
   const pack: Record<string, string> = { [LOOK_BACKDROP]: 'look/backdrop.jpg' };
   if (manifest.assets[LOOK_FLOOR]) pack[LOOK_FLOOR] = 'look/ground.jpg';
+  if (walksAround(manifest)) return pack;
   for (const [slot, def] of Object.entries(manifest.assets))
     if (def.kind === 'terrain' && !picked[slot]?.startsWith(`models/${MADE_PACK}/`))
       pack[slot] = 'look/ground.jpg';

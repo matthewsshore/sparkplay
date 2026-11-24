@@ -109,6 +109,8 @@ export {
   MAX_WORLD_THINGS,
   pictureColors,
   readWorldLook,
+  THING_KINDS,
+  worldLibraryModels,
   worldThingsNote,
   type MadeThing,
   type WorldArt,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   backgroundPictures,
+  bottomColor,
   paintingRepeat,
   PAINTING_PARALLAX,
   picturesToLoad,
@@ -52,5 +53,16 @@ describe("pictures in 3D games (a world's look drawn from the kid's picture)", (
     // A tall phone view (9:16) shows part of a 3:2 picture; a wide view shows more than one.
     expect(paintingRepeat(9 / 16, 3 / 2)).toBeCloseTo(0.375);
     expect(paintingRepeat(3, 3 / 2)).toBe(2);
+  });
+
+  it("takes the horizon's color from the bottom of the sky picture", () => {
+    // 4 x 10: blue sky above, a pale haze in the bottom row.
+    const width = 4;
+    const height = 10;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        data.set(y === height - 1 ? [200, 220, 250, 255] : [40, 90, 200, 255], (y * width + x) * 4);
+    expect(bottomColor(data, width, height)).toBe('#c8dcfa');
   });
 });
