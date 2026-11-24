@@ -11,3 +11,7 @@ edits with the picture as input, medium quality) drew:
   seen straight from above". The candy path, and it tiles with no visible seams (shown 2 x 2).
 
 About $0.08 for both. Good enough to build the rest of the pipeline on (`look-sheet.jpg`).
+
+**In a game (7b):** the engine draws the backdrop as a far painting and covers the ground blocks
+with the ground texture; with the kid's made robot as the hero, the reference platformer becomes
+the candy island (`in-game.png`).

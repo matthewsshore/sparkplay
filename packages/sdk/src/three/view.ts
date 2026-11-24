@@ -43,6 +43,7 @@ import {
   type Framing,
 } from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
+import { backgroundPictures, paintingRepeat, picturesToLoad } from './pictures.js';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -312,6 +313,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     scene.add(heroRing);
   }
   const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
+  // In the scene so a far painting can ride along with it.
+  scene.add(camera);
   const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
   const sky = new THREE.HemisphereLight(
@@ -372,9 +375,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           edgeMaterial: new THREE.LineBasicMaterial({ color: lighten(pencil, 0.15) }),
         };
       } else {
+        const picture = manifest.assets[slot]?.kind === 'terrain' ? pictures.get(slot) : undefined;
         look = {
           geometry,
-          material: new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
+          material: picture
+            ? new THREE.MeshStandardMaterial({ map: picture, roughness: 0.8, metalness: 0 })
+            : new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
         };
       }
       looks.set(slot, look);
@@ -431,6 +437,30 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         },
       ),
     );
+
+  // Pictures for background and terrain slots (a world's look drawn from the kid's picture):
+  // a background layer becomes a far painting (side-on) or the floor and the sky around the
+  // play area (walk-around); a terrain slot's blocks are covered with its picture. They load
+  // with the models; one that fails keeps the drawn look.
+  const pictures = new Map<string, THREE.Texture>();
+  const textureLoader = new THREE.TextureLoader();
+  const toLoad = new Set(picturesToLoad(options.slots, manifest.assets, options.sketch));
+  for (const resolved of options.slots) {
+    if (!toLoad.has(resolved.slot) || resolved.source !== 'image') continue;
+    loading.push(
+      textureLoader.loadAsync(resolved.url).then(
+        (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.MirroredRepeatWrapping;
+          texture.wrapT = THREE.RepeatWrapping;
+          pictures.set(resolved.slot, texture);
+        },
+        () => {
+          console.warn(`Sparkplay: couldn't load the picture for slot "${resolved.slot}".`);
+        },
+      ),
+    );
+  }
 
   // A world theme (walk-around 3D games): the room's pieces load with the models; if any
   // piece is missing the game keeps the drawn floor and walls.
@@ -565,9 +595,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       ? '#2c2c38'
       : groundFillColor(manifest, session.world.liveEntities);
     const depth = 128;
+    // With a picture for the ground, the band is that ground (the candy path goes on below).
+    const groundPicture = options.sketch ? undefined : lowestGroundPicture();
     const fill = new THREE.Mesh(
       new THREE.BoxGeometry(sw * UNIT + 40, band * UNIT, depth * UNIT),
-      new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+      groundPicture
+        ? new THREE.MeshStandardMaterial({ map: tiled(groundPicture, sw + 40, band), roughness: 1 })
+        : new THREE.MeshStandardMaterial({ color, roughness: 1 }),
     );
     fill.position.set((sw * UNIT) / 2, -(sh + band / 2) * UNIT, 0);
     fill.receiveShadow = true;
@@ -587,6 +621,29 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
     const model = found && models.get(found.slot);
     return model && found ? { root: model.root, w: found.w, h: found.h } : undefined;
+  };
+
+  /** The picture of the scene's lowest ground, when its slot has one. */
+  const lowestGroundPicture = (): THREE.Texture | undefined => {
+    let found: { slot: string; y: number } | undefined;
+    for (const e of session.world.liveEntities) {
+      const slot = manifest.entities[e.entity]?.asset;
+      if (slot === undefined || manifest.assets[slot]?.kind !== 'terrain' || !pictures.has(slot))
+        continue;
+      if (!found || e.y > found.y) found = { slot, y: e.y };
+    }
+    return found && pictures.get(found.slot);
+  };
+
+  /** A copy of a picture repeated once every PICTURE_REPEAT world pixels over w x h. */
+  const PICTURE_REPEAT = 160;
+  const tiled = (picture: THREE.Texture, w: number, h: number): THREE.Texture => {
+    const copy = picture.clone();
+    copy.wrapS = THREE.RepeatWrapping;
+    copy.wrapT = THREE.RepeatWrapping;
+    copy.repeat.set(Math.max(1, w / PICTURE_REPEAT), Math.max(1, h / PICTURE_REPEAT));
+    copy.needsUpdate = true;
+    return copy;
   };
 
   /** One repeat of the floor pattern every FLOOR_REPEAT world pixels. */
@@ -858,6 +915,44 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   /** Side-on framing (see `framing.ts`): the share of the view shown, and where it looks. */
   let frameShare = 1;
   let framing: Framing = { scale: 1, centerX: width / 2, centerY: height / 2 };
+  /** The far painting of a side-on game (a child of the camera), when its scene has one. */
+  let painting: (THREE.Mesh & { userData: { parallax: number; across: number } }) | undefined;
+  const PAINTING_DISTANCE = 300;
+  const addPainting = (picture: THREE.Texture, parallax: number) => {
+    // Sized to fill the view at its distance, the picture's own shape kept (it repeats sideways).
+    const tall = 2 * PAINTING_DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const wide = tall * (width / height);
+    const image = picture.image as { width?: number; height?: number } | undefined;
+    const aspect = image?.width && image.height ? image.width / image.height : 1.5;
+    const map = picture.clone();
+    map.wrapS = THREE.MirroredRepeatWrapping;
+    map.repeat.set(paintingRepeat(wide / tall, aspect), 1);
+    map.needsUpdate = true;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(wide, tall),
+      new THREE.MeshBasicMaterial({ map, fog: false, depthWrite: false }),
+    ) as unknown as NonNullable<typeof painting>;
+    mesh.position.set(0, 0, -PAINTING_DISTANCE);
+    mesh.renderOrder = -1;
+    mesh.userData = { parallax, across: paintingRepeat(wide / tall, aspect) * tall };
+    camera.add(mesh);
+    painting = mesh;
+  };
+  const addPanorama = (sw: number, sh: number, picture: THREE.Texture) => {
+    // A ring of sky and far scenery around the play area, seen from inside.
+    const radius = Math.max(sw, sh) * UNIT * 1.4 + 20;
+    const tall = radius * 0.9;
+    const map = picture.clone();
+    map.wrapS = THREE.MirroredRepeatWrapping;
+    map.repeat.set(3, 1);
+    map.needsUpdate = true;
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, tall, 48, 1, true),
+      new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false }),
+    );
+    ring.position.set((sw * UNIT) / 2, tall / 2 - tall * 0.12, (sh * UNIT) / 2);
+    backdrop.add(ring);
+  };
   const showBackground = () => {
     frameShare =
       !ground && !above && !options.sketch && canFrame(manifest)
@@ -869,6 +964,10 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           })
         : 1;
     backdrop.clear();
+    if (painting) {
+      camera.remove(painting);
+      painting = undefined;
+    }
     const layers = session.world.scene.background ?? [];
     const first = layers[0];
     if (options.sketch) {
@@ -909,13 +1008,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
       scene.background = new THREE.Color(tinted(horizon));
       scene.fog = new THREE.Fog(tinted(horizon), distance * 1.1, distance * 3.2);
+      // Pictures for the floor and the sky (a world's look drawn from the kid's picture).
+      const shown = backgroundPictures(layers, (slot) => pictures.has(slot), true);
+      const floorPicture = shown.floor ? pictures.get(shown.floor) : undefined;
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
         new THREE.MeshStandardMaterial({
           color: '#ffffff',
           roughness: style === 'ice' || style === 'water' ? 0.35 : 0.95,
           metalness: style === 'metal' ? 0.25 : 0,
-          map: floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
+          map: floorPicture
+            ? tiled(floorPicture, sw, sh)
+            : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
         }),
       );
       floor.rotation.x = -Math.PI / 2;
@@ -923,12 +1027,21 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       floor.receiveShadow = true;
       backdrop.add(floor);
       addWalls(sw, sh, wallColor(style, skyColor));
-      addHorizon(sw, sh, style, skyColor);
+      // A later layer with a picture is the sky and far scenery all around the play area.
+      if (shown.sky) addPanorama(sw, sh, pictures.get(shown.sky)!);
+      else addHorizon(sw, sh, style, skyColor);
       return;
     }
     scene.background = new THREE.Color(tinted(skyColor));
     scene.fog = new THREE.Fog(tinted(skyColor), distance * 1.2, distance * 3.5);
     addGroundFill(sw, sh);
+    // A picture for the first layer is a far painting behind the level (a world's backdrop
+    // drawn from the kid's picture): it fills the view and drifts slower than the level.
+    const { painting: far } = backgroundPictures(layers, (slot) => pictures.has(slot), false);
+    if (far) {
+      addPainting(pictures.get(far.slot)!, far.parallax);
+      return;
+    }
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
     // them slower than the level (parallax) and the haze softens them.
     layers.slice(1).forEach((layer, i) => {
@@ -1204,6 +1317,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     playEvents();
     updateSparks(frameSeconds);
     sync();
+    if (painting) {
+      // Drift sideways slower than the level (parallax), so the far scenery feels far.
+      const { parallax, across } = painting.userData;
+      (painting.material as THREE.MeshBasicMaterial).map!.offset.x =
+        (camera.position.x * parallax) / across;
+    }
     renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   };

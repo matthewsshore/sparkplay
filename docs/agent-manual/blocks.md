@@ -300,6 +300,14 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   ground and platforms look like chunky blocks.
 - Extra background layers become far-off rolling hills in the layer's color; the first layer's
   color is the sky.
+- **Pictures in 3D.** When the asset pack gives a background slot or a terrain slot an image
+  (the platform does this for worlds drawn from the kid's picture), 3D games draw it. Side-on:
+  the first background layer with a picture is a far painting that fills the view behind the
+  level and drifts slower than it (its `parallax`; default 0.15). Walk-around: the first layer's
+  picture is the floor, repeated across the play area, and a later layer's picture is the sky
+  and far scenery around it. Terrain blocks whose slot has a picture are covered with it, and
+  so is the ground below a side-on level. Declare the slots and layers as usual; the platform
+  sets the pictures, never the game code.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and

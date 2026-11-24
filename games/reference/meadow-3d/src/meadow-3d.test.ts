@@ -23,6 +23,13 @@ describe('Meadow Hop 3D', () => {
     ]);
   });
 
+  it('has a far painting behind the level: its first background layer is a picture', () => {
+    // The example of pictures in 3D games (a world's look drawn from a picture).
+    const trees = resolveAssets(manifest, assets).find((s) => s.slot === 'trees');
+    expect(trees).toMatchObject({ source: 'image', url: 'pictures/meadow-backdrop.jpg' });
+    expect(manifest.scenes[0]!.background![0]!.slot).toBe('trees');
+  });
+
   it('a bot that runs right and jumps over blobs reaches the flag', () => {
     const w = newGame();
     for (let i = 0; i < 60 * 90 && w.status === 'playing'; i++) {

@@ -10,14 +10,14 @@ unicorn pet and "catch falling things".
 **Result: it works end to end, with no page errors.** The kid's own robot, made from the picture
 they picked, plays as the hero of the built game (`journey.jpg`, `playing.jpg`).
 
-| Step | Time from "Create a game" |
-| --- | --- |
-| Hero pictures ready (3 pictures) | 38 s |
-| World pictures ready (3, with the robot in them) | 91 s |
-| Plan ready | 92 s |
-| Game Director designed it (no questions this time) | 129 s |
-| 3D character made in the background (Tripo, 95 credits) | 169 s after picking |
-| Game live (build 9 m 35 s, 2 attempts: the second made it look better) | 705 s (≈ 12 min) |
+| Step                                                                   | Time from "Create a game" |
+| ---------------------------------------------------------------------- | ------------------------- |
+| Hero pictures ready (3 pictures)                                       | 38 s                      |
+| World pictures ready (3, with the robot in them)                       | 91 s                      |
+| Plan ready                                                             | 92 s                      |
+| Game Director designed it (no questions this time)                     | 129 s                     |
+| 3D character made in the background (Tripo, 95 credits)                | 169 s after picking       |
+| Game live (build 9 m 35 s, 2 attempts: the second made it look better) | 705 s (≈ 12 min)          |
 
 Cost of the game: build $1.51 (Claude), pictures about $0.26 (OpenAI, 6 pictures), Pixel's word
 checks, the picture checks and the Director a few cents more, and 95 Tripo credits.
