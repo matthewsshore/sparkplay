@@ -47,7 +47,7 @@ export async function startApp(): Promise<AppServer> {
         SPARKPLAY_DEV_AUTH: '1',
         SPARKPLAY_DB_DIR: join(data, 'db'),
         SPARKPLAY_BUNDLES_DIR: join(data, 'bundles'),
-        SPARKPLAY_WORLD_PICTURES_DIR: join(data, 'world-pictures'),
+        SPARKPLAY_MADE_DIR: join(data, 'made'),
         SPARKPLAY_AGENTS_OUT: join(data, 'agents'),
         SPARKPLAY_GAME_ORIGIN: `http://127.0.0.1:${port}`,
         SPARKPLAY_ADMIN_EMAILS: 'admin@example.test',
