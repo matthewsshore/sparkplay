@@ -18,6 +18,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from 'node:path';
 import type { ModelClient, openaiImage } from '@sparkplay/model';
 import type { GameManifest } from '@sparkplay/spec';
+import { repoRoot } from './manual.js';
 import { MADE_PACK, loadLibrary, wordsOf, type ModelLibrary } from './models.js';
 import { walksAround } from './themes.js';
 
@@ -192,12 +193,19 @@ export async function drawWorldArt(options: {
   picture: Buffer;
   outDir: string;
   draw: Draw;
+  /** What the ground is ("fresh snow", "green frosting grass"): the picture alone can mislead. */
+  ground?: string;
 }): Promise<WorldArt> {
   mkdirSync(options.outDir, { recursive: true });
   const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
   const [backdrop, ground] = await Promise.all([
     options.draw(BACKDROP_PROMPT, { from }),
-    options.draw(GROUND_PROMPT, { from }),
+    options.draw(
+      options.ground ? `${GROUND_PROMPT} The ground is ${options.ground}.` : GROUND_PROMPT,
+      {
+        from,
+      },
+    ),
   ]);
   // Shrunk to JPEGs a game can load quickly: the backdrop 1024 px wide, the ground 512 px.
   const sharp = (await import('sharp')).default;
@@ -366,4 +374,33 @@ export function attachWorldLook(
     if (def.kind === 'terrain' && !picked[slot]?.startsWith(`models/${MADE_PACK}/`))
       pack[slot] = 'look/ground.jpg';
   return pack;
+}
+
+/** The ready worlds' looks, made once with `pnpm world-looks` (`assets/looks/<place>/`). */
+export const READY_LOOKS_DIR = join(repoRoot, 'assets', 'looks');
+
+/**
+ * The ready world's look for a plan, from its setting's words (a game in "a sunny forest" gets
+ * the forest's look), or undefined when no ready look fits.
+ */
+export function readyWorldLook(
+  spec: { flavor?: { setting?: { value: string } | undefined } } | undefined,
+  dir: string = READY_LOOKS_DIR,
+): WorldArt | undefined {
+  const setting = spec?.flavor?.setting?.value;
+  const indexFile = join(dir, 'index.json');
+  if (!setting || !existsSync(indexFile)) return undefined;
+  const words = new Set(wordsOf(setting));
+  const looks = JSON.parse(readFileSync(indexFile, 'utf8')) as { id: string; words: string[] }[];
+  let best: { id: string; score: number } | undefined;
+  for (const look of looks) {
+    const score = look.words.filter((w) => words.has(w)).length;
+    if (score > 0 && (!best || score > best.score)) best = { id: look.id, score };
+  }
+  if (!best) return undefined;
+  const art = {
+    backdrop: join(dir, best.id, 'backdrop.jpg'),
+    ground: join(dir, best.id, 'ground.jpg'),
+  };
+  return existsSync(art.backdrop) && existsSync(art.ground) ? art : undefined;
 }

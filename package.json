@@ -35,7 +35,8 @@
     "shrink": "node scripts/shrink-models.ts",
     "worlds:check": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/worlds-cli.js && prettier --write --log-level warn benchmark/WORLDS.md",
     "world": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && node packages/coder-agent/dist/world-cli.js",
-    "pictures": "pnpm --silent --filter \"@sparkplay/pixel...\" build && NODE_USE_ENV_PROXY=1 node packages/pixel/dist/pictures-cli.js"
+    "pictures": "pnpm --silent --filter \"@sparkplay/pixel...\" build && NODE_USE_ENV_PROXY=1 node packages/pixel/dist/pictures-cli.js",
+    "world-looks": "pnpm --silent --filter \"@sparkplay/pixel...\" --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node scripts/world-looks.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

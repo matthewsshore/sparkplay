@@ -1,0 +1,46 @@
+[
+  {
+    "id": "reef",
+    "words": ["reef", "under", "sea", "coral"]
+  },
+  {
+    "id": "town",
+    "words": ["town"]
+  },
+  {
+    "id": "forest",
+    "words": ["forest"]
+  },
+  {
+    "id": "jungle",
+    "words": ["jungle", "green"]
+  },
+  {
+    "id": "castle",
+    "words": ["castle"]
+  },
+  {
+    "id": "snow",
+    "words": ["snow", "snowy", "land"]
+  },
+  {
+    "id": "beach",
+    "words": ["beach"]
+  },
+  {
+    "id": "meadow",
+    "words": ["meadow", "flower"]
+  },
+  {
+    "id": "space",
+    "words": ["space", "outer", "planets"]
+  },
+  {
+    "id": "sky",
+    "words": ["sky", "clouds", "high"]
+  },
+  {
+    "id": "space-station",
+    "words": ["space", "station"]
+  }
+]

@@ -35,7 +35,7 @@ import {
   type LooksFacts,
 } from './looks.js';
 import { libraryWords, withDesignLook, withSpecView, type MadeModel } from './models.js';
-import type { WorldArt } from './world-look.js';
+import { readyWorldLook, type WorldArt } from './world-look.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -189,6 +189,8 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     if (/^attempt-\d+$/.test(name)) rmSync(join(buildDir, name), { recursive: true, force: true });
   const logPath = join(buildDir, 'build-log.json');
   const qa = options.qa ?? sandboxQaRunner();
+  // The world's look: the kid's own world's, else the ready world's for the plan's place.
+  const look = options.look ?? readyWorldLook(options.spec);
   const system = options.system ?? coderSystemPrompt();
   const maxAttempts = options.maxAttempts ?? 3;
   const attempts: AttemptLog[] = [];
@@ -263,7 +265,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         root,
         sneakPeek: options.mode === 'sneak-peek',
         ...(options.made && { made: options.made }),
-        ...(options.look && { look: options.look }),
+        ...(look && { look }),
       }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
@@ -364,7 +366,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         id,
         root,
         ...(options.made && { made: options.made }),
-        ...(options.look && { look: options.look }),
+        ...(look && { look }),
       }).dir;
       if (scenarios) saveSpecScenarios(gameDir, scenarios);
       lastValid = kept.coder;

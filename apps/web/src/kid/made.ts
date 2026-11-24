@@ -51,7 +51,7 @@ export interface Made {
   /** The hero's 3D model, once made. */
   model?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
-  look?: { collect: string; things: { name: string; description: string }[] };
+  look?: { collect: string; ground?: string; things: { name: string; description: string }[] };
   /** A world's art drawn from the picture, and its things made as models. */
   art?: { backdrop: string; ground: string };
   things?: { name: string; file?: string }[];
@@ -147,14 +147,17 @@ export interface Drawing {
   /** Makes the hero's 3D model from the picked picture, or undefined to use a library model. */
   makeModel?: (input: { picture: string; outDir: string }) => Promise<string>;
   /** Reads a world's look from its picked picture (undefined: the plan keeps the kid's words). */
-  readLook?: (input: {
-    picture: string;
-    words: string;
-  }) => Promise<{ collect: string; things: { name: string; description: string }[] }>;
+  readLook?: (input: { picture: string; words: string }) => Promise<{
+    collect: string;
+    ground?: string;
+    things: { name: string; description: string }[];
+  }>;
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
     picture: string;
     things: { name: string; description: string }[];
+    /** What the ground is, as read from the picture. */
+    ground?: string;
     outDir: string;
   }) => Promise<{
     art: { backdrop: string; ground: string };
@@ -274,6 +277,7 @@ export async function chooseWorld(
       const { art, things } = await make({
         picture: file,
         things: look?.things ?? [],
+        ...(look?.ground && { ground: look.ground }),
         outDir: join(dirOf(gameId), 'world-look'),
       });
       save(gameId, 'world', { ...readMade(gameId, 'world')!, status: 'ready', art, things });
@@ -373,22 +377,29 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
       async readLook({ picture, words }: { picture: string; words: string }) {
         const ca = await coderAgent();
         const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words);
-        return { collect: look.collect, things: look.things };
+        return { collect: look.collect, ground: look.ground, things: look.things };
       },
       async makeLook({
         picture,
         things,
+        ground,
         outDir,
       }: {
         picture: string;
         things: { name: string; description: string }[];
+        ground?: string;
         outDir: string;
       }) {
         const ca = await coderAgent();
         const model = await import('@sparkplay/model');
         const image = readFileSync(picture);
         const [art, made] = await Promise.all([
-          ca.drawWorldArt({ picture: image, outDir, draw: model.openaiImage }),
+          ca.drawWorldArt({
+            picture: image,
+            outDir,
+            draw: model.openaiImage,
+            ...(ground && { ground }),
+          }),
           // Things are made only with the 3D maker on; otherwise the packs' models are used.
           tripo
             ? ca.makeWorldThings({

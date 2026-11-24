@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,9 @@ import { repoRoot } from './manual.js';
 import { loadLibrary } from './models.js';
 import {
   attachWorldLook,
+  drawWorldArt,
+  GROUND_PROMPT,
+  readyWorldLook,
   colorsOf,
   LOOK_BACKDROP,
   LOOK_FLOOR,
@@ -176,5 +179,55 @@ describe("a world's look from the kid's picture", () => {
     // 2D games are left alone.
     const flat = { ...base, display: { ...base.display, view: '2d' as const } };
     expect(withWorldLook(flat)).toBe(flat);
+  });
+
+  it('draws the ground as the ground it names (the picture alone can mislead)', async () => {
+    const sharp = (await import('sharp')).default;
+    const tiny = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#ffffff' },
+    })
+      .png()
+      .toBuffer();
+    const prompts: string[] = [];
+    const draw: typeof openaiImage = (prompt) => {
+      prompts.push(prompt);
+      return Promise.resolve({
+        data: tiny.toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    };
+    const art = await drawWorldArt({ picture: tiny, outDir: temp(), draw, ground: 'fresh snow' });
+    expect(prompts).toContain(`${GROUND_PROMPT} The ground is fresh snow.`);
+    expect(existsSync(art.backdrop) && existsSync(art.ground)).toBe(true);
+  });
+
+  it("a ready world's look is picked from the plan's setting words", () => {
+    const dir = temp();
+    for (const id of ['forest', 'snow']) {
+      const d = join(dir, id);
+      mkdirSync(d);
+      writeFileSync(join(d, 'backdrop.jpg'), 'B');
+      writeFileSync(join(d, 'ground.jpg'), 'G');
+    }
+    writeFileSync(
+      join(dir, 'index.json'),
+      JSON.stringify([
+        { id: 'forest', words: ['forest'] },
+        { id: 'snow', words: ['snowy', 'land', 'snow'] },
+      ]),
+    );
+    const setting = (value: string) => ({ flavor: { setting: { value } } });
+    expect(readyWorldLook(setting('a snowy land'), dir)).toEqual({
+      backdrop: join(dir, 'snow', 'backdrop.jpg'),
+      ground: join(dir, 'snow', 'ground.jpg'),
+    });
+    expect(readyWorldLook(setting('a sunny forest'), dir)?.backdrop).toBe(
+      join(dir, 'forest', 'backdrop.jpg'),
+    );
+    expect(readyWorldLook(setting('a candy island'), dir)).toBeUndefined();
+    expect(readyWorldLook(undefined, dir)).toBeUndefined();
+    // The ready looks made with pnpm world-looks are in the repo.
+    expect(readyWorldLook(setting('a sunny forest'))).toBeDefined();
   });
 });
