@@ -46,6 +46,11 @@ interface HeroCard extends GuidedCard {
 }
 
 interface PlaceCard extends GuidedCard {
+  /**
+   * The ready world this place is (`WORLD_PLACES` in `world-cards.ts`): its picture is that world's
+   * screenshot (`world:<id>`, rendered by `pnpm cards`), and explore games will be built in it.
+   */
+  world: string;
   /** "a sunny forest" (the plan's setting). */
   setting: string;
   /** "in the forest" (for the goal sentence). */
@@ -179,9 +184,28 @@ const WALK_KINDS = ['explore', 'tap'];
 
 export const PLACES: readonly PlaceCard[] = [
   {
+    id: 'reef',
+    label: 'Under the sea',
+    picture: 'world:reef',
+    world: 'reef',
+    setting: 'a coral reef under the sea',
+    in: 'under the sea',
+    collect: 'shell',
+  },
+  {
+    id: 'town',
+    label: 'Sunny town',
+    picture: 'world:town',
+    world: 'town',
+    setting: 'a sunny little town',
+    in: 'in town',
+    collect: 'coin',
+  },
+  {
     id: 'forest',
     label: 'Forest',
-    picture: 'place:forest',
+    picture: 'world:forest',
+    world: 'forest',
     setting: 'a sunny forest',
     in: 'in the forest',
     collect: 'mushroom',
@@ -189,7 +213,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'jungle',
     label: 'Jungle',
-    picture: 'place:jungle',
+    picture: 'world:jungle',
+    world: 'jungle',
     setting: 'a green jungle',
     in: 'in the jungle',
     collect: 'melon',
@@ -197,7 +222,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'castle',
     label: 'Castle',
-    picture: 'place:castle',
+    picture: 'world:castle',
+    world: 'castle',
     setting: 'a big castle',
     in: 'in the castle',
     collect: 'key',
@@ -205,14 +231,16 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'snow',
     label: 'Snowy land',
-    picture: 'place:snow',
+    picture: 'world:snow',
+    world: 'snow',
     setting: 'a snowy land',
     in: 'in the snow',
   },
   {
     id: 'beach',
     label: 'Beach',
-    picture: 'place:beach',
+    picture: 'world:beach',
+    world: 'beach',
     setting: 'a sunny beach',
     in: 'on the beach',
     collect: 'treasure chest',
@@ -220,7 +248,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'meadow',
     label: 'Meadow',
-    picture: 'place:meadow',
+    picture: 'world:meadow',
+    world: 'meadow',
     setting: 'a flower meadow',
     in: 'in the meadow',
     collect: 'carrot',
@@ -228,15 +257,19 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'space',
     label: 'Outer space',
-    picture: 'place:space',
+    picture: 'world:space',
+    world: 'space',
     setting: 'outer space with planets',
     in: 'in space',
     collect: 'crystal',
+    // Walk-around games get the space station (the same world), so each kind sees one space card.
+    kinds: SIDE_KINDS,
   },
   {
     id: 'sky',
     label: 'Up in the clouds',
-    picture: 'place:sky',
+    picture: 'world:sky',
+    world: 'sky',
     setting: 'high up in the clouds',
     in: 'in the clouds',
     kinds: SIDE_KINDS,
@@ -244,7 +277,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'space-station',
     label: 'Space station',
-    picture: 'place:space-station',
+    picture: 'world:space',
+    world: 'space',
     setting: 'a big space station',
     in: 'on the space station',
     collect: 'supply pod',
@@ -641,6 +675,8 @@ export function withGuided(
 }
 
 const TITLE_PLACE: Record<string, string> = {
+  reef: 'Reef',
+  town: 'Town',
   forest: 'Forest',
   jungle: 'Jungle',
   castle: 'Castle',
