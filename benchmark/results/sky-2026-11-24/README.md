@@ -27,6 +27,11 @@ rainbow") put floating islands in every world; the prompt now adds nothing the p
 | With the sky                          | 5.3    | 6      | 6.3   | 7.3    | 6.3     |
 | With the sky and a lower camera (26°) | 4      | 6      | 6     | 7      | 6.0     |
 
+A cleaner A/B afterwards (the same build and walk, only the sky picture swapped, six judge runs
+each): old backdrop 5.0 / 6.0 / 6.0 / 7.0 / **6.0**, new sky 5.3 / 6.2 / 6.0 / 6.3 / **6.2**: a tie (the
+first table compared frames from different walks with three runs each). Colors dip slightly
+(7.0 → 6.3), possibly from tinting the light with the sky's colors.
+
 The sky is within the judge's noise (about a point between runs): it puts the picture's rainbow and
 far islands in the world, but it is not what holds the match back. A lower camera, looking across
 the land to the sky, was tried (`lower-camera-tried.jpg`) and dropped: near things hid the land's
