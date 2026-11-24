@@ -1,0 +1,369 @@
+/**
+ * A world's look from the picture the kid picked (PLANNING.md, 2026-11-24): each job goes to the
+ * tool made for it.
+ *
+ * - **Read** (`readWorldLook`): a model that sees pictures (Claude in the app) turns the picture
+ *   and the kid's words into a short look: the sky, the ground, the mood, up to 3 key things and
+ *   what to collect.
+ * - **Colors** (`pictureColors`): plain code reads the palette from the picture's pixels.
+ * - **Draw** (`drawWorldArt`): an image model draws, from the picture, a far backdrop with no
+ *   characters and a ground texture that tiles, in the same style.
+ * - **Make** (`makeWorldThings`): each key thing is drawn alone from the picture, then made into
+ *   a 3D model (`makeCharacter` without a rig). The model library comes first: a thing it already
+ *   has, or one an earlier world made (`WorldLibrary`), is reused, so later worlds cost less.
+ *
+ * The builder then puts the art in through the standard asset slots (`withWorldLook`).
+ */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ModelClient, openaiImage } from '@sparkplay/model';
+import type { GameManifest } from '@sparkplay/spec';
+import { MADE_PACK, loadLibrary, wordsOf, type ModelLibrary } from './models.js';
+import { walksAround } from './themes.js';
+
+/** At most this many things are made for one world (Matt, 2026-11-24). */
+export const MAX_WORLD_THINGS = 3;
+
+export interface WorldThing {
+  /** A short name ("lollipop tree"): what the builder and its library know it by. */
+  name: string;
+  /** How it looks in the picture ("a tall swirly pink and white lollipop on a stick"). */
+  description: string;
+}
+
+export interface WorldLook {
+  sky: string;
+  ground: string;
+  mood: string;
+  things: WorldThing[];
+  /** What to collect in this world ("candy"). */
+  collect: string;
+}
+
+export interface WorldColors {
+  sky: string;
+  ground: string;
+  /** The most colorful colors in the picture, most common first. */
+  accents: string[];
+}
+
+const READ_LOOK = `You look at a picture of a world a child (aged 5-12) made for their game, and describe it for the game's builder. Answer only with JSON:
+{"sky": "...", "ground": "...", "mood": "...", "collect": "...", "things": [{"name": "...", "description": "..."}]}
+- sky and ground: a few plain words each ("bright blue sky with puffy clouds", "pink candy path").
+- mood: one or two words ("sweet and bright").
+- collect: one small thing from this world a player could collect, as a singular noun ("candy", "shell").
+- things: up to 3 of the most noticeable standalone objects that could stand in a game level (trees, plants, rocks, houses, towers...): not characters, not the ground, paths, rivers, water or sky. Each has a short name of 1-3 words ("lollipop tree") and a one-sentence description of how it looks in the picture.
+Only things a children's game can have: nothing scary, no real people, no famous characters or brands, no text.`;
+
+function json<T>(text: string): T | undefined {
+  const match = /\{[\s\S]*\}/.exec(text);
+  try {
+    return match ? (JSON.parse(match[0]) as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const clean = (text: unknown, max: number) =>
+  typeof text === 'string'
+    ? text
+        .replace(/[^\w ,.'-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max)
+    : '';
+
+/** The look of the world in the picture (falls back to the kid's words when the reading fails). */
+export async function readWorldLook(
+  model: ModelClient,
+  picture: Buffer,
+  words: string,
+): Promise<WorldLook> {
+  const response = await model.generate({
+    system: READ_LOOK,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', mediaType: 'image/png', data: picture.toString('base64') },
+          { type: 'text', text: `The child said: "${words}". Describe the world in the picture.` },
+        ],
+      },
+    ],
+    maxTokens: 800,
+    effort: 'low',
+  });
+  const answer = json<Partial<WorldLook>>(response.text) ?? {};
+  const things = (Array.isArray(answer.things) ? answer.things : [])
+    .map((t) => ({
+      name: clean(t?.name, 30).toLowerCase(),
+      description: clean(t?.description, 200),
+    }))
+    .filter((t) => t.name && t.description)
+    .slice(0, MAX_WORLD_THINGS);
+  return {
+    sky: clean(answer.sky, 80) || 'a bright sky',
+    ground: clean(answer.ground, 80) || clean(words, 80),
+    mood: clean(answer.mood, 30) || 'bright',
+    collect: clean(answer.collect, 20).toLowerCase() || 'star',
+    things,
+  };
+}
+
+const hex = ([r, g, b]: number[]) =>
+  `#${[r, g, b].map((v) => Math.round(v!).toString(16).padStart(2, '0')).join('')}`;
+
+/** The picture's palette from its pixels: the top is the sky, the bottom the ground. */
+export async function pictureColors(picture: Buffer): Promise<WorldColors> {
+  const sharp = (await import('sharp')).default;
+  const size = 24;
+  const { data } = await sharp(picture)
+    .resize(size, size, { fit: 'fill' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return colorsOf(data, size);
+}
+
+/** The palette of a `size` x `size` RGB picture (raw bytes). */
+export function colorsOf(data: Uint8Array, size: number): WorldColors {
+  const pixel = (x: number, y: number) => {
+    const i = (y * size + x) * 3;
+    return [data[i]!, data[i + 1]!, data[i + 2]!];
+  };
+  const average = (rows: number[]) => {
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (const y of rows)
+      for (let x = 0; x < size; x++) {
+        const p = pixel(x, y);
+        sum[0]! += p[0]!;
+        sum[1]! += p[1]!;
+        sum[2]! += p[2]!;
+        n++;
+      }
+    return sum.map((v) => v / n);
+  };
+  const band = Math.max(1, Math.round(size / 5));
+  const sky = average(Array.from({ length: band }, (_, i) => i));
+  const ground = average(Array.from({ length: band }, (_, i) => size - 1 - i));
+  // Accents: colorful pixels grouped into coarse buckets, most common first.
+  const buckets = new Map<string, { count: number; sum: number[] }>();
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const [r, g, b] = pixel(x, y) as [number, number, number];
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      if (max - min < 60 || max < 80) continue;
+      const key = [r, g, b].map((v) => Math.floor(v / 64)).join('');
+      const bucket = buckets.get(key) ?? { count: 0, sum: [0, 0, 0] };
+      bucket.count++;
+      bucket.sum = bucket.sum.map((v, i) => v + [r, g, b][i]!);
+      buckets.set(key, bucket);
+    }
+  const accents = [...buckets.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4)
+    .map((b) => hex(b.sum.map((v) => v / b.count)));
+  return { sky: hex(sky), ground: hex(ground), accents };
+}
+
+/** What the far backdrop is drawn as, from the picture. */
+export const BACKDROP_PROMPT =
+  'The same world in the same art style, as a wide background painting for a 3D game: only the sky and the distant scenery, no characters, no creatures, nothing in the foreground, no path, an empty lower edge, no text.';
+/** What the ground texture is drawn as, from the picture. */
+export const GROUND_PROMPT =
+  'A seamless tileable texture of the ground material in this picture, seen straight from above, flat even lighting, no objects, no characters, no shadows, no text, the pattern repeats perfectly at the edges.';
+
+/** What one of the world's things is drawn as, from the picture, before it becomes a model. */
+export function thingPrompt(thing: WorldThing): string {
+  return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text.`;
+}
+
+type Draw = typeof openaiImage;
+
+export interface WorldArt {
+  backdrop: string;
+  ground: string;
+}
+
+/** Draws the backdrop and the ground texture from the picture (JPEG files in `outDir`). */
+export async function drawWorldArt(options: {
+  picture: Buffer;
+  outDir: string;
+  draw: Draw;
+}): Promise<WorldArt> {
+  mkdirSync(options.outDir, { recursive: true });
+  const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
+  const [backdrop, ground] = await Promise.all([
+    options.draw(BACKDROP_PROMPT, { from }),
+    options.draw(GROUND_PROMPT, { from }),
+  ]);
+  // Shrunk to JPEGs a game can load quickly: the backdrop 1024 px wide, the ground 512 px.
+  const sharp = (await import('sharp')).default;
+  const files = {
+    backdrop: join(options.outDir, 'backdrop.jpg'),
+    ground: join(options.outDir, 'ground.jpg'),
+  };
+  await sharp(Buffer.from(backdrop.data, 'base64'))
+    .resize(1024)
+    .jpeg({ quality: 82 })
+    .toFile(files.backdrop);
+  await sharp(Buffer.from(ground.data, 'base64'))
+    .resize(512, 512)
+    .jpeg({ quality: 82 })
+    .toFile(files.ground);
+  return files;
+}
+
+/**
+ * Things worlds have made, shared by every world: `<dir>/index.json` lists each with its words,
+ * and `<dir>/<id>.glb` is its model. A later world asking for a thing with the same words reuses it.
+ */
+export interface WorldLibrary {
+  dir: string;
+}
+
+interface LibraryEntry {
+  id: string;
+  name: string;
+  words: string[];
+}
+
+function readIndex(library: WorldLibrary): LibraryEntry[] {
+  const file = join(library.dir, 'index.json');
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as LibraryEntry[]) : [];
+}
+
+/** The library's model for a thing, if a world already made one with the same name. */
+export function fromWorldLibrary(library: WorldLibrary, thing: WorldThing): string | undefined {
+  const words = wordsOf(thing.name).join(' ');
+  const entry = readIndex(library).find((e) => e.words.join(' ') === words);
+  const file = entry && join(library.dir, `${entry.id}.glb`);
+  return file && existsSync(file) ? file : undefined;
+}
+
+function addToLibrary(library: WorldLibrary, thing: WorldThing, file: string): string {
+  const index = readIndex(library);
+  const id = `${wordsOf(thing.name).join('-') || 'thing'}-${index.length + 1}`;
+  mkdirSync(library.dir, { recursive: true });
+  const to = join(library.dir, `${id}.glb`);
+  writeFileSync(to, readFileSync(file));
+  writeFileSync(
+    join(library.dir, 'index.json'),
+    `${JSON.stringify([...index, { id, name: thing.name, words: wordsOf(thing.name) }], null, 2)}\n`,
+  );
+  return to;
+}
+
+/**
+ * True when the model packs already have the whole thing: one model answers to every word of its
+ * name ("gold coin" is the gold coin). A "lollipop tree" is not a tree: the packs' green tree would
+ * be the wrong thing, so it gets made.
+ */
+export function packsHave(library: ModelLibrary, thing: WorldThing): boolean {
+  const words = wordsOf(thing.name);
+  return (
+    words.length > 0 &&
+    library.packs.some((p) => p.catalog.models.some((m) => words.every((w) => m.words.includes(w))))
+  );
+}
+
+export interface MadeThing {
+  name: string;
+  /** The model, or undefined when the model packs already have one (the builder picks it). */
+  file?: string;
+  /** Where it came from: the packs, an earlier world, or made now. */
+  from: 'packs' | 'library' | 'made';
+}
+
+/**
+ * Up to MAX_WORLD_THINGS of the world's things as models: the packs first, then things earlier
+ * worlds made, and only then made now (drawn alone from the picture, then turned into a model).
+ */
+export async function makeWorldThings(options: {
+  things: readonly WorldThing[];
+  picture: Buffer;
+  outDir: string;
+  library: WorldLibrary;
+  draw: Draw;
+  makeModel: (input: { picture: Buffer; id: string; outDir: string }) => Promise<string>;
+  packs?: ModelLibrary;
+}): Promise<MadeThing[]> {
+  const packs = options.packs ?? loadLibrary();
+  mkdirSync(options.outDir, { recursive: true });
+  const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
+  return Promise.all(
+    options.things.slice(0, MAX_WORLD_THINGS).map(async (thing, i): Promise<MadeThing> => {
+      if (packsHave(packs, thing)) return { name: thing.name, from: 'packs' };
+      const reused = fromWorldLibrary(options.library, thing);
+      if (reused) return { name: thing.name, file: reused, from: 'library' };
+      const drawn = await options.draw(thingPrompt(thing), { from });
+      const file = await options.makeModel({
+        picture: Buffer.from(drawn.data, 'base64'),
+        id: `thing-${i + 1}`,
+        outDir: options.outDir,
+      });
+      return { name: thing.name, file: addToLibrary(options.library, thing, file), from: 'made' };
+    }),
+  );
+}
+
+/** A note for the builder and the Director listing the world's things, so the game has them. */
+export function worldThingsNote(look: WorldLook): string {
+  return `Things in this world (put them in the level as scenery): ${look.things.map((t) => t.name).join(', ')}.`;
+}
+
+/** The slots the platform adds for a world's look. */
+export const LOOK_BACKDROP = 'world-backdrop';
+export const LOOK_FLOOR = 'world-floor';
+
+/**
+ * The game drawn with its world's look: a backdrop slot first in every scene's background
+ * (walk-around games: the floor first, the backdrop as the sky around it), and no hand-made
+ * backdrop or theme kit (the look replaces them). 3D games only; the game code is untouched.
+ */
+export function withWorldLook(manifest: GameManifest): GameManifest {
+  if (manifest.display?.view !== '3d') return manifest;
+  const walk = walksAround(manifest);
+  const assets = {
+    ...manifest.assets,
+    [LOOK_BACKDROP]: { kind: 'background' as const },
+    ...(walk && { [LOOK_FLOOR]: { kind: 'background' as const } }),
+  };
+  const lookSlots = new Set([LOOK_BACKDROP, LOOK_FLOOR]);
+  const scenes = manifest.scenes.map((scene) => {
+    const rest = (scene.background ?? []).filter((l) => !lookSlots.has(l.slot));
+    const background = walk
+      ? [{ slot: LOOK_FLOOR }, { slot: LOOK_BACKDROP }, ...rest.slice(1)]
+      : [{ slot: LOOK_BACKDROP, parallax: 0.15 }, ...rest];
+    return { ...scene, background: background.slice(0, 5) };
+  });
+  const display = { ...manifest.display };
+  delete display.backdrop;
+  delete display.theme;
+  return { ...manifest, assets, scenes, display };
+}
+
+/**
+ * The look's pictures in a written game (`public/look/`), and the asset-pack entries that use
+ * them: the backdrop (and floor) slots, and every terrain slot without a made model is covered
+ * with the ground.
+ */
+export function attachWorldLook(
+  manifest: GameManifest,
+  gameDir: string,
+  art: WorldArt,
+  picked: Record<string, string>,
+): Record<string, string> {
+  const out = join(gameDir, 'public', 'look');
+  mkdirSync(out, { recursive: true });
+  copyFileSync(art.backdrop, join(out, 'backdrop.jpg'));
+  copyFileSync(art.ground, join(out, 'ground.jpg'));
+  const pack: Record<string, string> = { [LOOK_BACKDROP]: 'look/backdrop.jpg' };
+  if (manifest.assets[LOOK_FLOOR]) pack[LOOK_FLOOR] = 'look/ground.jpg';
+  for (const [slot, def] of Object.entries(manifest.assets))
+    if (def.kind === 'terrain' && !picked[slot]?.startsWith(`models/${MADE_PACK}/`))
+      pack[slot] = 'look/ground.jpg';
+  return pack;
+}

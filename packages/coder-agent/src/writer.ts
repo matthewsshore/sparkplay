@@ -8,6 +8,7 @@ import { join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { attachModels, type MadeModel } from './models.js';
+import { attachWorldLook, withWorldLook, type WorldArt } from './world-look.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
 import { attachSounds } from './sounds.js';
@@ -41,9 +42,14 @@ export function writeGame(
     sneakPeek?: boolean;
     /** Models made for this game from the kid's ideas (the hero, a friend or a danger). */
     made?: readonly MadeModel[];
+    /** The world's look drawn from the kid's picture: its backdrop and ground pictures. */
+    look?: WorldArt;
   } = {},
 ): WrittenGame {
   const id = options.id ?? gameId(manifest.title);
+  // A world's look (3D launches): its backdrop and ground replace the hand-made kits.
+  const look = manifest.display?.view === '3d' && !options.sneakPeek ? options.look : undefined;
+  if (look) manifest = withWorldLook(manifest);
   const dir = join(options.root ?? join(repoRoot, 'games', 'generated'), id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, 'src'), { recursive: true });
@@ -80,11 +86,12 @@ export function writeGame(
   // A 3D side-view launch gets its backdrop's models (trees, towers, palms...).
   if (manifest.display?.view === '3d' && manifest.display.backdrop && !options.sneakPeek)
     attachBackdrop(manifest.display.backdrop, dir);
+  const lookPack = look ? attachWorldLook(manifest, dir, look, models) : {};
   // A launch (2D or 3D) gets real sounds and music from the sound library.
   const sounds = options.sneakPeek ? {} : attachSounds(manifest, dir);
   writeFileSync(
     join(dir, 'src', 'asset-pack.json'),
-    `${JSON.stringify({ ...models, ...sounds, ...options.assets }, null, 2)}\n`,
+    `${JSON.stringify({ ...models, ...lookPack, ...sounds, ...options.assets }, null, 2)}\n`,
   );
   if (scripts) writeFileSync(join(dir, 'src', 'scripts.ts'), scripts);
   const createOptions = ["parent: 'game'", 'manifest', 'assets'];

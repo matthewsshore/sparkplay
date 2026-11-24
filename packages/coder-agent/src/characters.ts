@@ -28,6 +28,8 @@ export interface MakeCharacterOptions {
   /** Where the finished `<id>.glb` goes. */
   outDir: string;
   animations?: readonly (typeof ANIMATIONS)[number][];
+  /** False for a thing (a lollipop tree, a candy rock): modeled only, no rig or animations. */
+  rig?: boolean;
   fetch?: Fetch;
   /** How long to wait between checks on a Tripo task (default 3 s). */
   pollMs?: number;
@@ -133,17 +135,20 @@ export async function makeCharacter(options: MakeCharacterOptions): Promise<Made
     });
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(modelUrl(model), files.model);
-    log('rigging');
-    const rig = await run({
-      type: 'animate_rig',
-      original_model_task_id: model.task_id,
-      out_format: 'glb',
-    });
-    for (const name of options.animations ?? ANIMATIONS) {
+    const animations = options.rig === false ? [] : (options.animations ?? ANIMATIONS);
+    const rig = animations.length
+      ? (log('rigging'),
+        await run({
+          type: 'animate_rig',
+          original_model_task_id: model.task_id,
+          out_format: 'glb',
+        }))
+      : undefined;
+    for (const name of animations) {
       log(name);
       const anim = await run({
         type: 'animate_retarget',
-        original_model_task_id: rig.task_id,
+        original_model_task_id: rig!.task_id,
         out_format: 'glb',
         animation: `preset:${name}`,
       });

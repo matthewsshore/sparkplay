@@ -1,0 +1,180 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { FakeModelClient, type openaiImage } from '@sparkplay/model';
+import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
+import { repoRoot } from './manual.js';
+import { loadLibrary } from './models.js';
+import {
+  attachWorldLook,
+  colorsOf,
+  LOOK_BACKDROP,
+  LOOK_FLOOR,
+  makeWorldThings,
+  readWorldLook,
+  thingPrompt,
+  withWorldLook,
+} from './world-look.js';
+
+const temp = () => mkdtempSync(join(tmpdir(), 'look-'));
+const reference = (game: string): GameManifest =>
+  GameManifestSchema.parse(
+    JSON.parse(readFileSync(join(repoRoot, 'games/reference', game, 'src/manifest.json'), 'utf8')),
+  );
+
+describe("a world's look from the kid's picture", () => {
+  it('takes the palette from the pixels: the top is the sky, the bottom the ground', () => {
+    const size = 10;
+    const data = new Uint8Array(size * size * 3);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 3;
+        // Blue sky on top, pink ground below.
+        const [r, g, b] = y < 5 ? [80, 160, 250] : [250, 150, 190];
+        data.set([r, g, b], i);
+      }
+    const colors = colorsOf(data, size);
+    expect(colors.sky).toBe('#50a0fa');
+    expect(colors.ground).toBe('#fa96be');
+    expect(colors.accents).toHaveLength(2);
+  });
+
+  it('reads the look from the picture and the words, keeping at most 3 things', async () => {
+    const model = new FakeModelClient(() =>
+      JSON.stringify({
+        sky: 'bright blue sky with puffy clouds',
+        ground: 'pink candy path',
+        mood: 'sweet',
+        collect: 'Candy',
+        things: [
+          { name: 'Lollipop Tree', description: 'a tall swirly lollipop' },
+          { name: 'candy rock', description: 'a round striped candy' },
+          { name: 'chocolate river', description: 'a brown flowing river' },
+          { name: 'gumdrop', description: 'a green gumdrop' },
+        ],
+      }),
+    );
+    const look = await readWorldLook(model, Buffer.from('PNG'), 'a candy island');
+    expect(look).toMatchObject({ ground: 'pink candy path', collect: 'candy' });
+    expect(look.things.map((t) => t.name)).toEqual([
+      'lollipop tree',
+      'candy rock',
+      'chocolate river',
+    ]);
+    // The picture went with the question.
+    const content = model.requests[0]!.messages[0]!.content as { type: string }[];
+    expect(content[0]).toMatchObject({ type: 'image' });
+    // A reading that isn't JSON falls back to the kid's words.
+    const fallback = await readWorldLook(
+      new FakeModelClient(() => 'hmm'),
+      Buffer.from('PNG'),
+      'a cloud castle',
+    );
+    expect(fallback).toMatchObject({ ground: 'a cloud castle', collect: 'star', things: [] });
+  });
+
+  it('makes only the things nobody has: the model packs first, then earlier worlds', async () => {
+    const library = { dir: temp() };
+    const drawn: string[] = [];
+    const draw: typeof openaiImage = (prompt) => {
+      drawn.push(prompt);
+      return Promise.resolve({
+        data: Buffer.from('PIC').toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    };
+    let made = 0;
+    const makeModel = ({ id, outDir }: { id: string; outDir: string }) => {
+      made++;
+      const file = join(outDir, `${id}.glb`);
+      writeFileSync(file, 'GLB');
+      return Promise.resolve(file);
+    };
+    const things = [
+      { name: 'lollipop tree', description: 'a tall swirly lollipop' },
+      { name: 'gold coin', description: 'a shiny coin' },
+    ];
+    const first = await makeWorldThings({
+      things,
+      picture: Buffer.from('PNG'),
+      outDir: temp(),
+      library,
+      draw,
+      makeModel,
+      packs: loadLibrary(),
+    });
+    // The packs already have coins; the lollipop tree is drawn alone and made, then shared.
+    expect(first.map((t) => t.from)).toEqual(['made', 'packs']);
+    expect(drawn).toEqual([thingPrompt(things[0]!)]);
+    expect(existsSync(first[0]!.file!)).toBe(true);
+    // A later world asking for a lollipop tree reuses it.
+    const second = await makeWorldThings({
+      things: [{ name: 'Lollipop trees', description: 'pink' }],
+      picture: Buffer.from('PNG'),
+      outDir: temp(),
+      library,
+      draw,
+      makeModel,
+      packs: loadLibrary(),
+    });
+    expect(second).toEqual([{ name: 'Lollipop trees', file: first[0]!.file, from: 'library' }]);
+    expect(made).toBe(1);
+  });
+
+  it('dresses a side-on game: the backdrop first behind the level, terrain covered with the ground', () => {
+    const manifest = {
+      ...reference('meadow-3d'),
+      display: { ...reference('meadow-3d').display, backdrop: 'forest' as const },
+    };
+    const dressed = withWorldLook(manifest);
+    expect(dressed.assets[LOOK_BACKDROP]).toEqual({ kind: 'background' });
+    expect(dressed.scenes[0]!.background![0]).toEqual({ slot: LOOK_BACKDROP, parallax: 0.15 });
+    expect(dressed.display?.backdrop).toBeUndefined();
+    expect(GameManifestSchema.safeParse(dressed).success).toBe(true);
+    const dir = temp();
+    const art = { backdrop: join(dir, 'b.jpg'), ground: join(dir, 'g.jpg') };
+    writeFileSync(art.backdrop, 'B');
+    writeFileSync(art.ground, 'G');
+    const pack = attachWorldLook(dressed, join(dir, 'game'), art, {
+      hero: 'models/made/made-hero.glb',
+    });
+    expect(pack).toMatchObject({
+      [LOOK_BACKDROP]: 'look/backdrop.jpg',
+      dirt: 'look/ground.jpg',
+      branch: 'look/ground.jpg',
+    });
+    expect(readFileSync(join(dir, 'game/public/look/ground.jpg'), 'utf8')).toBe('G');
+  });
+
+  it('dresses a walk-around game: the floor first, the backdrop as the sky around it', () => {
+    const base = reference('meadow-3d');
+    const walk = {
+      ...base,
+      entities: Object.fromEntries(
+        Object.entries(base.entities).map(([id, e]) =>
+          id === base.player
+            ? [
+                id,
+                {
+                  ...e,
+                  behaviors: e.behaviors.map((b) =>
+                    b.type === 'platformer' ? { type: 'top-down' as const } : b,
+                  ),
+                },
+              ]
+            : [id, e],
+        ),
+      ),
+    } as GameManifest;
+    const dressed = withWorldLook(walk);
+    expect(dressed.scenes[0]!.background!.slice(0, 2)).toEqual([
+      { slot: LOOK_FLOOR },
+      { slot: LOOK_BACKDROP },
+    ]);
+    // 2D games are left alone.
+    const flat = { ...base, display: { ...base.display, view: '2d' as const } };
+    expect(withWorldLook(flat)).toBe(flat);
+  });
+});

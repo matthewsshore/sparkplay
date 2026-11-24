@@ -14,6 +14,7 @@ import { coderSystemPrompt } from './coder.js';
 import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
 import { withSpecView, type MadeModel } from './models.js';
+import type { WorldArt } from './world-look.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
 import { repoRoot } from './manual.js';
@@ -139,6 +140,8 @@ export interface EditOptions {
   root?: string;
   /** Models made for this game from the kid's ideas, kept through edits. */
   made?: readonly MadeModel[];
+  /** The world's look drawn from the kid's picture, kept through edits. */
+  look?: WorldArt;
   qa?: QaRunner;
   /** At most this many edit attempts (default 2: the edit and one QA fix). */
   maxAttempts?: number;
@@ -224,6 +227,7 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
       id,
       root,
       ...(options.made && { made: options.made }),
+      ...(options.look && { look: options.look }),
     }).dir;
     // The launched game's scenarios re-run; for an edited spec the QA agent rewrites the spec
     // ones (once per edit).

@@ -103,3 +103,17 @@ export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
 export { makeCharacter, type MadeCharacter } from './characters.js';
+export {
+  drawWorldArt,
+  makeWorldThings,
+  MAX_WORLD_THINGS,
+  pictureColors,
+  readWorldLook,
+  worldThingsNote,
+  type MadeThing,
+  type WorldArt,
+  type WorldColors,
+  type WorldLibrary,
+  type WorldLook,
+  type WorldThing,
+} from './world-look.js';

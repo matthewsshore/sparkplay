@@ -35,6 +35,7 @@ import {
   type LooksFacts,
 } from './looks.js';
 import { libraryWords, withDesignLook, withSpecView, type MadeModel } from './models.js';
+import type { WorldArt } from './world-look.js';
 import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
@@ -127,6 +128,8 @@ export interface BuildOptions {
   root?: string;
   /** Models made for this game from the kid's ideas (picture → 3D): the hero, a friend or a danger. */
   made?: readonly MadeModel[];
+  /** The world's look drawn from the kid's picture (backdrop and ground), for 3D launches. */
+  look?: WorldArt;
   /**
    * Have the QA agent write scenario tests from the spec (layer 3c) with its own prompt and
    * conversation (default true). They are written once and rewritten only if a rebuild renamed
@@ -260,6 +263,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         root,
         sneakPeek: options.mode === 'sneak-peek',
         ...(options.made && { made: options.made }),
+        ...(options.look && { look: options.look }),
       }).dir;
       if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
@@ -360,6 +364,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         id,
         root,
         ...(options.made && { made: options.made }),
+        ...(options.look && { look: options.look }),
       }).dir;
       if (scenarios) saveSpecScenarios(gameDir, scenarios);
       lastValid = kept.coder;
