@@ -48,16 +48,17 @@ describe('guided cards', () => {
       goal: { pick: ['collect-star'], count: 10 },
     };
     answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
-    expect(stepsFor(9, answers)).toEqual(['kind', 'hero', 'place', 'goal', 'extras']);
+    // The 2026-11-23 order: kind, (how it's seen), how you win, hero, friends and dangers, place.
+    expect(stepsFor(9, answers)).toEqual(['kind', 'goal', 'hero', 'extras', 'place']);
     const { draft, needsPixel } = guidedDraft(answers, 9);
     expect(needsPixel).toEqual([]);
     expect(checkReadiness(draft)).toMatchObject({ ready: true });
     expect(draft.core).toMatchObject({
       hero: { role: { value: 'a little fox', source: 'kid' } },
       movement: { value: 'platformer', source: 'kid' },
-      win: { value: { type: 'collect', target: 'star', count: 10 } },
+      win: { value: { type: 'collect', target: 'mushroom', count: 10 } },
       lose: { value: { type: 'lives', lives: 3, loseLifeOn: ['bee'] }, source: 'kid' },
-      goal: { value: 'jump on platforms in the forest and collect 10 stars' },
+      goal: { value: 'jump on platforms in the forest and collect 10 mushrooms' },
     });
     expect(draft.flavor).toMatchObject({
       camera: { value: 'side', source: 'kid' },
@@ -74,12 +75,16 @@ describe('guided cards', () => {
       kind: { pick: ['run'] },
       hero: { pick: ['bunny'] },
       place: { pick: ['meadow'] },
-      goal: { pick: ['collect-carrot'], count: 5 },
+      goal: { pick: ['collect-star'], count: 5 },
     };
-    expect(stepsFor(6, answers)).toEqual(['kind', 'hero', 'place', 'goal']);
+    expect(stepsFor(6, answers)).toEqual(['kind', 'goal', 'hero', 'place']);
     expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
     const { draft } = guidedDraft(answers, 6);
     expect(checkReadiness(draft).ready).toBe(true);
+    // "Collect stars" becomes the meadow's own thing.
+    expect(draft.core.win).toMatchObject({
+      value: { type: 'collect', target: 'carrot', count: 5 },
+    });
     expect(draft.core.lose).toMatchObject({
       value: { type: 'lives', lives: 5 },
       source: 'assumed',
@@ -95,16 +100,42 @@ describe('guided cards', () => {
     expect(
       guidedStep('hero', 9, { kind: { pick: ['jump'] } }).cards.map((c) => c.id),
     ).not.toContain('spaceship');
-    // Walking around asks how it's seen; the place adds its own thing to collect.
-    expect(stepsFor(9, { kind: { pick: ['explore'] } })).toContain('view');
+    // Walking around asks how it's seen, at every age, right after the kind of game.
+    expect(stepsFor(9, { kind: { pick: ['explore'] } }).slice(0, 2)).toEqual(['kind', 'view']);
+    expect(stepsFor(6, { kind: { pick: ['explore'] } })).toContain('view');
+    expect(stepsFor(6, { kind: { pick: ['jump'] } })).not.toContain('view');
     expect(guidedStep('view', 9, { kind: { pick: ['explore'] } }).cards.map((c) => c.id)).toEqual([
       'behind',
       'above',
     ]);
-    expect(guidedStep('goal', 9, { place: { pick: ['castle'] } }).cards[0]).toMatchObject({
-      id: 'collect-key',
-      label: 'Collect keys',
-    });
+    // How you win comes before the place: one collect card, and the place swaps in its own thing.
+    expect(guidedStep('goal', 9, {}).cards.map((c) => c.id)).toEqual([
+      'collect-star',
+      'reach-flag',
+      'survive',
+    ]);
+    const castle = guidedDraft(
+      {
+        kind: { pick: ['explore'] },
+        goal: { pick: ['collect-star'], count: 5 },
+        place: { pick: ['castle'] },
+      },
+      9,
+    ).draft;
+    expect(castle.core.win).toMatchObject({ value: { target: 'key' } });
+    const sky = guidedDraft(
+      {
+        kind: { pick: ['fly'] },
+        goal: { pick: ['collect-star'], count: 5 },
+        place: { pick: ['sky'] },
+      },
+      9,
+    ).draft;
+    expect(sky.core.win).toMatchObject({ value: { target: 'star' } });
+    // Friends and dangers come before the place, so the place doesn't limit them.
+    expect(
+      guidedStep('extras', 9, { place: { pick: ['space'] } }).cards.map((c) => c.id),
+    ).toContain('crabs');
   });
 
   it('surviving with no dangers gets something to survive', () => {
@@ -175,6 +206,8 @@ describe('guided cards', () => {
       hero: { pick: ['fox'] },
       place: { pick: ['space-station'] },
     };
+    expect(nextStep(9, a)).toBe('view');
+    a = { ...a, view: { pick: ['above'] } };
     expect(nextStep(9, a)).toBe('goal');
     a = { ...a, goal: { pick: ['collect-star'] } };
     expect(nextStep(9, a)).toBe('goal');
@@ -182,13 +215,11 @@ describe('guided cards', () => {
     a = toggle(a, 'extras', 'aliens');
     expect(nextStep(9, a)).toBe('extras');
     a = { ...a, extras: { pick: ['aliens'] } };
-    expect(nextStep(9, a)).toBe('view');
-    a = { ...a, view: { pick: ['above'] } };
     expect(nextStep(9, a)).toBeNull();
     // Changing to a jumping game rules out the space station.
     expect(nextStep(9, { ...a, kind: { pick: ['jump'] } })).toBe('place');
     // Words count as an answer.
-    expect(nextStep(6, { kind: { text: 'bouncing' } })).toBe('hero');
+    expect(nextStep(6, { kind: { text: 'bouncing' } })).toBe('view');
   });
 
   it("the plan takes the cards' fields and keeps what Pixel made of the kid's words", () => {

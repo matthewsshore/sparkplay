@@ -109,7 +109,7 @@ describe('the Game Director in the app', () => {
     expect(build?.kind).toBe('launch');
     expect((await getGame(db, kid, game.id))?.status).toBe('launched');
     expect(build?.design?.concept).toBe(
-      'A little fox: jump on platforms in the forest and collect 10 stars.',
+      'A little fox: jump on platforms in the forest and collect 10 mushrooms.',
     );
   });
 

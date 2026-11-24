@@ -252,8 +252,6 @@ export const PLACES: readonly PlaceCard[] = [
   },
 ];
 
-const COLLECT_EVERYWHERE = ['star', 'coin', 'gem'];
-
 export const EXTRAS: readonly ExtraCard[] = [
   { id: 'none', label: 'No dangers, just fun', picture: 'icon:none', type: 'none' },
   {
@@ -393,31 +391,36 @@ const card = <T extends GuidedCard>(list: readonly T[], id: string | undefined) 
   list.find((c) => c.id === id);
 const strip = ({ id, label, picture }: GuidedCard): GuidedCard => ({ id, label, picture });
 
-function goalCards(place: string | undefined): GoalCard[] {
-  const extra = card(PLACES, place)?.collect;
-  const things = [...(extra ? [extra] : []), ...COLLECT_EVERYWHERE];
-  return [
-    ...things.map((t) => ({
-      id: `collect-${t.replace(/ /g, '-')}`,
-      label: `Collect ${plural(t)}`,
-      picture: `icon:collect-${t.replace(/ /g, '-')}`,
-      win: 'collect' as const,
-      target: t,
-    })),
-    {
-      id: 'reach-flag',
-      label: 'Get to the flag',
-      picture: 'model:kenney-platformer-3d/flag',
-      win: 'reach-goal',
-      target: 'flag',
-    },
-    {
-      id: 'survive',
-      label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
-      picture: 'icon:survive',
-      win: 'survive',
-    },
-  ];
+/**
+ * How you win, asked before the place (2026-11-23 journey): "Collect stars" stands for collecting,
+ * and the place picked later swaps in its own thing (mushrooms in the forest, keys in the castle).
+ */
+const GOALS: readonly GoalCard[] = [
+  {
+    id: 'collect-star',
+    label: 'Collect stars',
+    picture: 'icon:collect-star',
+    win: 'collect',
+    target: 'star',
+  },
+  {
+    id: 'reach-flag',
+    label: 'Get to the flag',
+    picture: 'model:kenney-platformer-3d/flag',
+    win: 'reach-goal',
+    target: 'flag',
+  },
+  {
+    id: 'survive',
+    label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
+    picture: 'icon:survive',
+    win: 'survive',
+  },
+];
+
+/** What a collect goal picks up: the place's own thing, else stars. */
+function collectTarget(place: PlaceCard | undefined): string {
+  return place?.collect ?? 'star';
 }
 
 function plural(name: string): string {
@@ -427,9 +430,13 @@ function plural(name: string): string {
   return `${name}s`;
 }
 
-function extraCards(answers: GuidedAnswers, age: number): ExtraCard[] {
+/**
+ * Friends and dangers that fit. The kid picks them before the place, so the cards they see aren't
+ * limited by it (`byPlace` false); the defaults for kids who aren't asked do follow the place.
+ */
+function extraCards(answers: GuidedAnswers, age: number, byPlace = true): ExtraCard[] {
   const kind = first(answers.kind);
-  const place = first(answers.place);
+  const place = byPlace ? first(answers.place) : undefined;
   const little = ageBand(age) === 'little';
   return EXTRAS.filter(
     (e) =>
@@ -439,14 +446,19 @@ function extraCards(answers: GuidedAnswers, age: number): ExtraCard[] {
   );
 }
 
-/** The steps this kid answers (5-7: the first four). */
+/**
+ * The steps this kid answers, in order (2026-11-23 journey): kind of game, how it's seen, how you
+ * win, the hero, friends and dangers, then the place. How it's seen is asked at every age, but
+ * only when more than one camera fits (jumping games are seen side-on). Ages 5-7 skip friends and
+ * dangers (Pixel picks a gentle few).
+ */
 export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId[] {
   const kind = card(KINDS, first(answers.kind));
-  const steps: GuidedStepId[] = ['kind', 'hero', 'place', 'goal'];
-  if (ageBand(age) === 'little') return steps;
-  steps.push('extras');
-  // Only ask how it's seen when more than one camera fits (jumping games are seen side-on).
+  const steps: GuidedStepId[] = ['kind'];
   if (!kind || kind.cameras.length > 1) steps.push('view');
+  steps.push('goal', 'hero');
+  if (ageBand(age) !== 'little') steps.push('extras');
+  steps.push('place');
   return steps;
 }
 
@@ -475,7 +487,7 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.goal,
-        cards: goalCards(first(answers.place)).map(strip),
+        cards: GOALS.map(strip),
         pickUpTo: 1,
         counts: little ? COUNTS.little : COUNTS.other,
       };
@@ -483,7 +495,7 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.extras,
-        cards: extraCards(answers, age).map(strip),
+        cards: extraCards(answers, age, false).map(strip),
         pickUpTo: MAX_EXTRAS,
       };
     case 'view': {
@@ -517,7 +529,7 @@ export function surprise(
   const view = guidedStep(id, age, answers);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length) % list.length]!;
   if (id === 'extras') {
-    const cards = extraCards(answers, age);
+    const cards = extraCards(answers, age, false);
     const danger = pick(cards.filter((c) => c.type === 'hazard' || c.type === 'enemy'));
     const helper = pick(cards.filter((c) => c.type === 'helper'));
     return { pick: [danger.id, helper.id], surprise: true };
@@ -722,15 +734,16 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   }
 
   // Goal: how you win.
-  const goal = goalCards(place?.id).find((g) => g.id === first(answers.goal));
+  const goal = GOALS.find((g) => g.id === first(answers.goal));
   const goalAnswer = answers.goal && 'pick' in answers.goal ? answers.goal : undefined;
   let win: WinCondition | undefined;
   if (goal?.win === 'collect') {
     const counts = little ? COUNTS.little : COUNTS.other;
     const count =
       goalAnswer?.count && goalAnswer.count > 0 ? goalAnswer.count : counts[counts.length - 1]!;
-    win = { type: 'collect', target: goal.target!, count };
-    draft.flavor.collectibles = kid([{ name: goal.target! }]);
+    const target = collectTarget(place);
+    win = { type: 'collect', target, count };
+    draft.flavor.collectibles = kid([{ name: target }]);
   } else if (goal?.win === 'reach-goal') {
     win = { type: 'reach-goal', target: goal.target! };
   } else if (goal?.win === 'survive') {

@@ -90,12 +90,14 @@ describe('kid flow', () => {
     // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
     await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
+    // The 2026-11-23 order: kind of game, how you win, hero, then the place (flying is seen
+    // side-on, so how it's seen isn't asked).
     await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
-    await page.click('[data-testid=guided] button:has-text("Chick")');
-    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
     await page.click('[data-testid=guided] button:has-text("Collect stars")');
     await page.waitForSelector('text=How many stars?');
     await page.click('[data-testid=counts] button:has-text("10")');
+    await page.click('[data-testid=guided] button:has-text("Chick")');
+    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
     expect(ready).toContain('Tap to fly');
