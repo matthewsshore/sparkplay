@@ -271,6 +271,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       last.manifest = withGround(
         withLandscape(withDesignLook(withSpecView(last.manifest, options.spec), options.design)),
         land,
+        look?.scenery,
       );
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {

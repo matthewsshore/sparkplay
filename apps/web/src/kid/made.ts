@@ -70,8 +70,23 @@ export interface Made {
   };
   /** A world's art drawn from the picture (and its land model), and its things made as models. */
   art?: WorldArtFiles;
-  things?: { name: string; file?: string }[];
+  /** The world's things and the game's pieces made for it (`piece`), with their models. */
+  things?: MadeThingFile[];
   error?: string;
+}
+
+/** A thing made for a world: one of its kinds (scenery) or a piece of the game (`piece`). */
+export interface MadeThingFile {
+  name: string;
+  file?: string;
+  piece?: boolean;
+}
+
+/** A piece of the game the world's style is given to: a danger, the thing to collect, a friend. */
+export interface GamePiece {
+  name: string;
+  /** What it is in the game ("a danger", "something to collect"). */
+  description: string;
 }
 
 const coderAgent = (): Promise<typeof CoderAgentModule> =>
@@ -175,6 +190,8 @@ export interface Drawing {
   makeLook?: (input: {
     picture: string;
     things: { name: string; description: string }[];
+    /** The game's pieces, made in the world's style when a 3D maker is set. */
+    pieces?: GamePiece[];
     /** What the ground is, as read from the picture. */
     ground?: string;
     /** The kind of light and the glowing things, as read from the picture. */
@@ -183,7 +200,7 @@ export interface Drawing {
     outDir: string;
   }) => Promise<{
     art: WorldArtFiles;
-    things: { name: string; file?: string }[];
+    things: MadeThingFile[];
   }>;
 }
 
@@ -273,6 +290,7 @@ export async function chooseWorld(
   gameId: string,
   pictureId: string,
   drawing: Drawing,
+  pieces: readonly GamePiece[] = [],
 ): Promise<{ look?: { collect: string; things: string[] }; error?: string }> {
   const made = readMade(gameId, 'world');
   const picture = made?.rounds.flatMap((r) => r.pictures).find((p) => p.id === pictureId);
@@ -299,6 +317,11 @@ export async function chooseWorld(
       const { art, things } = await make({
         picture: file,
         things: look?.things ?? [],
+        // The world's own thing to collect, then the dangers and friends the kid picked.
+        pieces: [
+          ...(look?.collect ? [{ name: look.collect, description: 'something to collect' }] : []),
+          ...pieces,
+        ],
         ...(look?.ground && { ground: look.ground }),
         ...(look?.light && { light: look.light }),
         ...(look?.glowing && { glowing: look.glowing }),
@@ -307,6 +330,21 @@ export async function chooseWorld(
       save(gameId, 'world', { ...readMade(gameId, 'world')!, status: 'ready', art, things });
     });
   return look ? { look: { collect: look.collect, things: look.things.map((t) => t.name) } } : {};
+}
+
+/**
+ * The game's pieces in a plan that a world gives its style to: its dangers (hazards and
+ * enemies). The thing to collect is the world's own (read from the picture).
+ */
+export function piecesOf(draft: {
+  flavor: {
+    hazards?: { value: readonly { name: string }[] } | undefined;
+    enemies?: { value: readonly { name: string }[] } | undefined;
+  };
+}): GamePiece[] {
+  return [...(draft.flavor.hazards?.value ?? []), ...(draft.flavor.enemies?.value ?? [])].map(
+    (d) => ({ name: d.name.toLowerCase(), description: 'a danger in the game' }),
+  );
 }
 
 /** A picture's file on disk. */
@@ -341,7 +379,11 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
  */
 export async function madeFor(gameId: string): Promise<{
   models: MadeModel[];
-  look?: Omit<WorldArtFiles, 'look'> & { picture?: string; look?: LookFromPicture };
+  look?: Omit<WorldArtFiles, 'look'> & {
+    picture?: string;
+    look?: LookFromPicture;
+    scenery?: string[];
+  };
 }> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
   const models: MadeModel[] = [];
@@ -352,8 +394,9 @@ export async function madeFor(gameId: string): Promise<{
   }
   const world = readMade(gameId, 'world');
   const { THING_KINDS, worldLibraryModels } = await coderAgent();
-  for (const [i, thing] of (world?.things ?? []).entries())
-    if (thing.file && existsSync(thing.file))
+  const madeThings = (world?.things ?? []).filter((t) => t.file && existsSync(t.file));
+  for (const [i, thing] of madeThings.entries())
+    if (thing.file)
       models.push({
         id: `made-thing-${i + 1}`,
         file: thing.file,
@@ -378,6 +421,10 @@ export async function madeFor(gameId: string): Promise<{
           ...(art.sky && existsSync(art.sky) && { sky: art.sky }),
           ...(art.land && existsSync(art.land) && { land: art.land }),
           ...(art.look && { look: art.look }),
+          // The world's made kinds of thing, spread over its land as scenery.
+          ...(madeThings.some((t) => !t.piece) && {
+            scenery: madeThings.filter((t) => !t.piece).map((t) => t.name),
+          }),
           ...(picture && existsSync(picture) && { picture }),
         },
       }),
@@ -432,7 +479,10 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
     ...(real && {
       async readLook({ picture, words }: { picture: string; words: string }) {
         const ca = await coderAgent();
-        const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words);
+        // As many kinds as the 3D maker can afford to make (Ludo: a world's 25-50 kinds).
+        const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words, {
+          kinds: maker ? ca.WORLD_KINDS[maker] : ca.MAX_WORLD_THINGS,
+        });
         return {
           collect: look.collect,
           ground: look.ground,
@@ -444,6 +494,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
       async makeLook({
         picture,
         things,
+        pieces,
         ground,
         light,
         glowing,
@@ -451,6 +502,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
       }: {
         picture: string;
         things: { name: string; description: string }[];
+        pieces?: GamePiece[];
         ground?: string;
         light?: string;
         glowing?: string[];
@@ -470,6 +522,11 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
           maker
             ? ca.makeWorldThings({
                 things,
+                // One art family: the world's kinds and the game's pieces, all in its style.
+                pieces: pieces ?? [],
+                limit: ca.WORLD_KINDS[maker],
+                family: true,
+                log: (line) => console.log(`[made] ${line}`),
                 picture: image,
                 outDir: join(outDir, 'things'),
                 library: { dir: LIBRARY_DIR },
@@ -518,7 +575,11 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         );
         return {
           art: { ...art, ...(land && { land }), look },
-          things: made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }) })),
+          things: made.map((t) => ({
+            name: t.name,
+            ...(t.file && { file: t.file }),
+            ...(!things.some((k) => k.name === t.name) && { piece: true }),
+          })),
         };
       },
     }),

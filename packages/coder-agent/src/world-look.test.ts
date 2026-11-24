@@ -19,6 +19,7 @@ import {
   makeWorldThings,
   DIORAMA_PROMPT,
   readWorldLook,
+  piecePrompt,
   thingPrompt,
   withWorldLook,
   withLook,
@@ -72,6 +73,10 @@ describe("a world's look from the kid's picture", () => {
       'candy rock',
       'chocolate river',
     ]);
+    // With more kinds asked for (Ludo makes a world's 25-50 kinds), the prompt asks for them.
+    const many = await readWorldLook(model, Buffer.from('PNG'), 'a candy island', { kinds: 30 });
+    expect(many.things).toHaveLength(4);
+    expect(model.requests[1]!.system).toContain('up to 30 different kinds');
     // The picture went with the question.
     const content = model.requests[0]!.messages[0]!.content as { type: string }[];
     expect(content[0]).toMatchObject({ type: 'image' });
@@ -84,7 +89,7 @@ describe("a world's look from the kid's picture", () => {
     expect(fallback).toMatchObject({ ground: 'a cloud castle', collect: 'star', things: [] });
   });
 
-  it('makes only the things nobody has: the model packs first, then earlier worlds', async () => {
+  it('makes only the things nobody has: earlier worlds and the model packs first', async () => {
     const library = { dir: temp() };
     const drawn: string[] = [];
     const draw: typeof openaiImage = (prompt) => {
@@ -131,6 +136,55 @@ describe("a world's look from the kid's picture", () => {
     });
     expect(second).toEqual([{ name: 'Lollipop trees', file: first[0]!.file, from: 'library' }]);
     expect(made).toBe(1);
+  });
+
+  it("makes one art family: the world's kinds and the game's pieces in its style, not the packs'", async () => {
+    const library = { dir: temp() };
+    const drawn: string[] = [];
+    const draw: typeof openaiImage = (prompt) => {
+      drawn.push(prompt);
+      return Promise.resolve({
+        data: Buffer.from('PNG').toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    };
+    const makeModel = ({ id, outDir }: { id: string; outDir: string }) => {
+      if (id === 'thing-3') return Promise.reject(new Error('Ludo said no'));
+      const file = join(outDir, `${id}.glb`);
+      writeFileSync(file, 'GLB');
+      return Promise.resolve(file);
+    };
+    const things = ['lollipop tree', 'gold coin', 'gumdrop bush', 'candy cane', 'jelly rock'].map(
+      (name) => ({ name, description: `a ${name}` }),
+    );
+    const made = await makeWorldThings({
+      things,
+      pieces: [
+        { name: 'bee', description: 'a danger' },
+        { name: 'candy cane', description: 'already a kind' },
+        { name: 'bee', description: 'twice' },
+      ],
+      picture: Buffer.from('PNG'),
+      outDir: temp(),
+      library,
+      draw,
+      makeModel,
+      packs: loadLibrary(),
+      limit: 4,
+      family: true,
+      atOnce: 2,
+    });
+    // Four kinds (the cap), the coin made too (one family), then the bee once; a failed one
+    // falls back to the packs without stopping the rest.
+    expect(made.map((t) => [t.name, t.from])).toEqual([
+      ['lollipop tree', 'made'],
+      ['gold coin', 'made'],
+      ['gumdrop bush', 'packs'],
+      ['candy cane', 'made'],
+      ['bee', 'made'],
+    ]);
+    expect(drawn.at(-1)).toBe(piecePrompt({ name: 'bee', description: 'a danger' }));
   });
 
   it('dresses a side-on game: the backdrop first behind the level, terrain covered with the ground', () => {

@@ -101,6 +101,31 @@ describe('a game laid out on its land', () => {
     expect(at('tree')).toHaveLength(0);
   });
 
+  it("dresses the land with the world's own things, a few of each, behind the start", () => {
+    const land = island();
+    const laid = withGround(game(), land, ['lollipop tree', 'Gumdrop Bush', 'tree', '!!']);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+    // A name the game already uses ("tree") gets its own slot; one with no letters is skipped.
+    expect(laid.entities['lollipop-tree']).toEqual({ asset: 'lollipop-tree', behaviors: [] });
+    expect(laid.assets['gumdrop-bush']).toEqual({ kind: 'terrain' });
+    expect(laid.entities['tree-2']).toBeDefined();
+    const scene = laid.scenes[0]!;
+    const at = (entity: string) =>
+      scene.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.entity === entity && s.place === 'at',
+      );
+    const [robot] = at('robot');
+    const scenery = ['lollipop-tree', 'gumdrop-bush', 'tree-2'].flatMap(at);
+    expect(scenery.length).toBeGreaterThan(3);
+    for (const id of ['lollipop-tree', 'gumdrop-bush', 'tree-2'])
+      expect(at(id).length).toBeLessThanOrEqual(4);
+    for (const s of scenery) {
+      expect(s.y).toBeLessThan(robot!.y);
+      expect(Math.hypot(s.x - robot!.x, s.y - robot!.y)).toBeGreaterThanOrEqual(200);
+      expect(groundHeight(land.ground, land.size, s.x, s.y)).toBe(100);
+    }
+  });
+
   it('leaves other games and tile-map scenes alone', () => {
     const land = island();
     const flat = { ...game(), display: { view: '2d' as const } };

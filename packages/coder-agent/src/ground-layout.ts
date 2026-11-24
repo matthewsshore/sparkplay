@@ -8,7 +8,10 @@
  *   without too-steep slopes);
  * - everything placed keeps its arrangement but moves onto that land, spread out, with dangers
  *   and things to collect a little away from the start, and companions next to the hero;
- * - decorations the coder added are left out: the land model already shows the world's scenery.
+ * - decorations the coder added are left out: the land model already shows the world's scenery;
+ * - the world's own kinds of thing (made in the picture's style, `makeWorldThings`) are spread
+ *   over the land as decorations, a few of each, away from the start and the pieces and never in
+ *   front of the hero's start (the camera looks from behind it).
  *
  * Plain code, run on the coder's manifest before the game is written, so QA's scenarios and
  * checks see the game as kids get it. Scenes with a tile map or generated levels keep their
@@ -145,8 +148,38 @@ function isCompanion(manifest: GameManifest, entity: string): boolean {
   );
 }
 
-/** One scene laid out on the land. */
-function sceneOnLand(manifest: GameManifest, scene: Scene, land: PreparedLand): Scene {
+/** How many decorations the world's things add to a scene at most, and of each kind. */
+export const SCENERY_COPIES = 60;
+export const SCENERY_PER_KIND = 4;
+/** Scenery stays this far from the start and from everything else (world pixels). */
+const SCENERY_CLEAR = 200;
+const SCENERY_GAP = 64;
+
+/** A slot id for a world's thing ("lollipop tree" -> "lollipop-tree"), clear of the game's own. */
+function sceneryId(manifest: GameManifest, name: string, taken: Set<string>): string | undefined {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^[^a-z]+|-+$/g, '')
+    .slice(0, 32);
+  if (!base) return undefined;
+  for (let n = 1; n < 10; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    if (!taken.has(id) && !(id in manifest.assets) && !(id in manifest.entities)) {
+      taken.add(id);
+      return id;
+    }
+  }
+  return undefined;
+}
+
+/** One scene laid out on the land, with the world's scenery (slot ids) spread over it. */
+function sceneOnLand(
+  manifest: GameManifest,
+  scene: Scene,
+  land: PreparedLand,
+  scenery: readonly string[],
+): Scene {
   const was = scene.size ?? {
     width: manifest.display?.width ?? 720,
     height: manifest.display?.height ?? 1280,
@@ -218,6 +251,29 @@ function sceneOnLand(manifest: GameManifest, scene: Scene, land: PreparedLand): 
     used.push(p);
     spawns.push({ place: 'at', entity, x: Math.round(p.x), y: Math.round(p.y) });
   }
+  // The world's scenery: kinds taken in turn, each copy where it's farthest from everything,
+  // behind the start (smaller y), on walkable land (not its very edge).
+  const room = Math.min(SCENERY_COPIES, 200 - spawns.length);
+  const perKind = Math.min(SCENERY_PER_KIND, Math.floor(room / Math.max(1, scenery.length)));
+  const places = inner.filter((p) => p.y < start.y - 40 && distance(p, start) >= SCENERY_CLEAR);
+  const copies = scenery.length ? Math.max(1, perKind) : 0;
+  for (let copy = 0; copy < copies; copy++)
+    for (const entity of scenery) {
+      if (spawns.length >= 200) break;
+      let best: Point | undefined;
+      let bestGap = SCENERY_GAP;
+      for (const p of places) {
+        let gap = Infinity;
+        for (const u of used) gap = Math.min(gap, distance(p, u));
+        if (gap > bestGap) {
+          best = p;
+          bestGap = gap;
+        }
+      }
+      if (!best) break;
+      used.push(best);
+      spawns.push({ place: 'at', entity, x: Math.round(best.x), y: Math.round(best.y) });
+    }
   return {
     ...scene,
     size: land.size,
@@ -228,21 +284,40 @@ function sceneOnLand(manifest: GameManifest, scene: Scene, land: PreparedLand): 
 }
 
 /**
- * The game on its world's land (3D walk-around games); other games, and scenes with a tile map
- * or generated level, are unchanged.
+ * The game on its world's land (3D walk-around games), dressed with the world's things
+ * (`scenery`: their names, each a decoration slot the build gives its made model); other games,
+ * and scenes with a tile map or generated level, are unchanged.
  */
-export function withGround(manifest: GameManifest, land: PreparedLand | undefined): GameManifest {
+export function withGround(
+  manifest: GameManifest,
+  land: PreparedLand | undefined,
+  scenery: readonly string[] = [],
+): GameManifest {
   if (!land || manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
+  const taken = new Set<string>([LAND_SLOT]);
+  const ids = scenery
+    .map((name) => sceneryId(manifest, name, taken))
+    .filter((id): id is string => id !== undefined);
   let changed = false;
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
     changed = true;
-    return sceneOnLand(manifest, scene, land);
+    return sceneOnLand(manifest, scene, land, ids);
   });
   if (!changed) return manifest;
+  const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
+  const placed = ids.filter((id) => used.has(id));
   return {
     ...manifest,
-    assets: { ...manifest.assets, [LAND_SLOT]: { kind: 'terrain' } },
+    assets: {
+      ...manifest.assets,
+      [LAND_SLOT]: { kind: 'terrain' },
+      ...Object.fromEntries(placed.map((id) => [id, { kind: 'terrain' as const }])),
+    },
+    entities: {
+      ...manifest.entities,
+      ...Object.fromEntries(placed.map((id) => [id, { asset: id, behaviors: [] }])),
+    },
     scenes,
   };
 }

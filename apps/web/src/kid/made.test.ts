@@ -104,6 +104,7 @@ describe('"Make my own"', () => {
     });
     // Picking reads the look at once (for the plan), then draws the art and makes the things.
     const read: string[] = [];
+    let askedPieces: { name: string; description: string }[] = [];
     const looked: Drawing = {
       ...drawing,
       readLook: ({ picture, words }) => {
@@ -113,7 +114,8 @@ describe('"Make my own"', () => {
           things: [{ name: 'lollipop tree', description: 'swirly' }],
         });
       },
-      makeLook: ({ things, outDir }) => {
+      makeLook: ({ things, pieces, outDir }) => {
+        askedPieces = pieces ?? [];
         mkdirSync(outDir, { recursive: true });
         const file = (name: string) => {
           const f = join(outDir, name);
@@ -126,12 +128,20 @@ describe('"Make my own"', () => {
             ground: file('ground.jpg'),
             land: file('land.glb'),
           },
-          things: things.map((t) => ({ name: t.name, file: file('tree.glb') })),
+          things: [
+            ...things.map((t) => ({ name: t.name, file: file('tree.glb') })),
+            ...(pieces ?? []).map((p) => ({
+              name: p.name,
+              file: file(`${p.name}.glb`),
+              piece: true,
+            })),
+          ],
         });
       },
     };
     expect((await made.chooseWorld(GAME, 'nope', looked)).error).toMatch(/isn't here/);
-    const chosen = await made.chooseWorld(GAME, 'world-1-2', looked);
+    const bee = { name: 'bee', description: 'a danger in the game' };
+    const chosen = await made.chooseWorld(GAME, 'world-1-2', looked, [bee]);
     expect(chosen).toEqual({ look: { collect: 'gumdrop', things: ['lollipop tree'] } });
     expect(read).toEqual(['world-1-2.png|a candy castle on a cloud']);
     // Making the look runs in the background (here it's instant).
@@ -139,19 +149,26 @@ describe('"Make my own"', () => {
     // The build waits for the look, and gets the hero, the made thing and the art.
     const forBuild = await made.madeFor(GAME);
     // Then the shared library's things, matched only where a slot names them whole.
+    // The world's own thing to collect and the kid's danger were made in its style too.
+    expect(askedPieces).toEqual([{ name: 'gumdrop', description: 'something to collect' }, bee]);
     expect(forBuild.models.map((m) => m.id)).toEqual([
       'made-hero',
       'made-thing-1',
+      'made-thing-2',
+      'made-thing-3',
       'library-chocolate-river-1',
     ]);
     expect(forBuild.models[1]).toMatchObject({ words: ['lollipop', 'tree'] });
-    expect(forBuild.models[2]).toMatchObject({ words: ['chocolate', 'river'], whole: true });
+    expect(forBuild.models[3]).toMatchObject({ words: ['bee'] });
+    expect(forBuild.models[4]).toMatchObject({ words: ['chocolate', 'river'], whole: true });
     expect(forBuild.models[1]!.kinds).toContain('terrain');
     // The picked picture goes with the look, for the picture-match judge.
     expect(forBuild.look).toEqual({
       backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
       ground: join(made.MADE_DIR, GAME, 'world-look', 'ground.jpg'),
       land: join(made.MADE_DIR, GAME, 'world-look', 'land.glb'),
+      // The world's kinds (not the game's pieces) are spread over its land.
+      scenery: ['lollipop tree'],
       picture: join(made.MADE_DIR, GAME, 'world-1-2.png'),
     });
     // Starting the world again leaves the hero alone.
@@ -220,5 +237,22 @@ describe('the 3D maker setting', () => {
     expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'other' })).toBeUndefined();
     expect(made.madeDrawing({ SPARKPLAY_CHARACTERS: 'ludo' }).makeModel).toBeTypeOf('function');
     expect(made.madeDrawing({}).makeModel).toBeUndefined();
+  });
+});
+
+describe("a plan's pieces for the world's style", () => {
+  it('takes its dangers', () => {
+    expect(
+      made.piecesOf({
+        flavor: {
+          hazards: { value: [{ name: 'Lava' }] },
+          enemies: { value: [{ name: 'bee' }] },
+        },
+      }),
+    ).toEqual([
+      { name: 'lava', description: 'a danger in the game' },
+      { name: 'bee', description: 'a danger in the game' },
+    ]);
+    expect(made.piecesOf({ flavor: {} })).toEqual([]);
   });
 });

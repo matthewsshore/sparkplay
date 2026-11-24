@@ -14,6 +14,7 @@ import {
   changeMade,
   chooseMade,
   chooseWorld,
+  piecesOf,
   describe,
   heroForWorld,
   madeDrawing,
@@ -146,7 +147,13 @@ export async function madeAction(form: FormData) {
         );
       // A world: its look is read now (what to collect, its things) and put on the plan; its art
       // is drawn and its things made while the kid carries on.
-      const chosen = await chooseWorld(game.id, text(form, 'picture'), drawing);
+      const draft = (await getDesign(db, game))?.state.draft;
+      const chosen = await chooseWorld(
+        game.id,
+        text(form, 'picture'),
+        drawing,
+        draft ? piecesOf(draft) : [],
+      );
       if (chosen.error) return back(game.id, chosen.error);
       if (chosen.look) await setPlaceLook(db, kid, game, chosen.look);
       return back(game.id);

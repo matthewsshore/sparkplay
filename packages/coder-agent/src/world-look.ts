@@ -28,8 +28,18 @@ import { repoRoot } from './manual.js';
 import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import { walksAround } from './themes.js';
 
-/** At most this many things are made for one world (Matt, 2026-11-24). */
+/** How many of a world's things are read and made by default (Matt, 2026-11-24). */
 export const MAX_WORLD_THINGS = 3;
+
+/**
+ * How many kinds of thing a world gets with each 3D maker: a world has 25-50 kinds (Matt,
+ * 2026-11-24), affordable with Ludo (4 credits and one $0.04 picture each); Tripo (20 credits)
+ * keeps the few most noticed.
+ */
+export const WORLD_KINDS = { ludo: 30, tripo: MAX_WORLD_THINGS } as const;
+
+/** At most this many kinds are read from a picture. */
+export const MAX_READ_KINDS = 40;
 
 export interface WorldThing {
   /** A short name ("lollipop tree"): what the builder and its library know it by. */
@@ -58,14 +68,16 @@ export interface WorldColors {
   accents: string[];
 }
 
-const READ_LOOK = `You look at a picture of a world a child (aged 5-12) made for their game, and describe it for the game's builder. Answer only with JSON:
+const readLookPrompt = (
+  kinds: number,
+) => `You look at a picture of a world a child (aged 5-12) made for their game, and describe it for the game's builder. Answer only with JSON:
 {"sky": "...", "ground": "...", "mood": "...", "light": "...", "glowing": ["..."], "collect": "...", "things": [{"name": "...", "description": "..."}]}
 - sky and ground: a few plain words each ("bright blue sky with puffy clouds", "pink candy path").
 - mood: one or two words ("sweet and bright").
 - light: the kind of light in the picture, exactly one of: day, golden (sunrise or sunset), night, underwater, space, indoor.
 - glowing: up to 4 things in the picture that give off light (lamps, lanterns, windows at night, crystals, mushrooms that glow), 1-2 words each; [] if none.
 - collect: one small thing from this world a player could collect, as a singular noun ("candy", "shell").
-- things: up to 3 of the most noticeable standalone objects that could stand in a game level (trees, plants, rocks, houses, towers...): not characters, not the ground, paths, rivers, water or sky. Each has a short name of 1-3 words ("lollipop tree") and a one-sentence description of how it looks in the picture.
+- things: up to ${kinds} different kinds of standalone object that could stand in a game level (trees, plants, rocks, houses, towers, fences, lamps, flowers, signs...), most noticeable first; kinds that fit this world but aren't in view are fine once those in the picture are listed: not characters, not the ground, paths, rivers, water or sky. Each has a short name of 1-3 words ("lollipop tree") and a one-sentence description of how it looks in the picture.
 Only things a children's game can have: nothing scary, no real people, no famous characters or brands, no text.`;
 
 function json<T>(text: string): T | undefined {
@@ -91,9 +103,11 @@ export async function readWorldLook(
   model: ModelClient,
   picture: Buffer,
   words: string,
+  options: { kinds?: number } = {},
 ): Promise<WorldLook> {
+  const kinds = Math.min(MAX_READ_KINDS, Math.max(1, options.kinds ?? MAX_WORLD_THINGS));
   const response = await model.generate({
-    system: READ_LOOK,
+    system: readLookPrompt(kinds),
     messages: [
       {
         role: 'user',
@@ -103,7 +117,7 @@ export async function readWorldLook(
         ],
       },
     ],
-    maxTokens: 800,
+    maxTokens: 800 + kinds * 60,
     effort: 'low',
   });
   const answer = json<Partial<WorldLook>>(response.text) ?? {};
@@ -112,8 +126,8 @@ export async function readWorldLook(
       name: clean(t?.name, 30).toLowerCase(),
       description: clean(t?.description, 200),
     }))
-    .filter((t) => t.name && t.description)
-    .slice(0, MAX_WORLD_THINGS);
+    .filter((t, i, all) => t.name && t.description && all.findIndex((o) => o.name === t.name) === i)
+    .slice(0, kinds);
   return {
     sky: clean(answer.sky, 80) || 'a bright sky',
     ground: clean(answer.ground, 80) || clean(words, 80),
@@ -207,6 +221,36 @@ export function thingPrompt(thing: WorldThing): string {
   return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text. ${HOUSE_STYLE}`;
 }
 
+/**
+ * A piece of the game (a danger, the thing to collect, a friend) drawn for this world: the kid
+ * named it, the picture may not show it, so it's drawn to belong there, in the picture's style.
+ */
+export function piecePrompt(piece: WorldThing): string {
+  return `A ${piece.name} (${piece.description}) made for the world in this picture: in exactly the same art style, colors and materials, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${HOUSE_STYLE}`;
+}
+
+/** The game's pieces most kids' plans name at most (dangers, things to collect, friends). */
+export const MAX_PIECES = 8;
+
+/** Runs jobs a few at a time (the picture and 3D services limit how many run at once). */
+async function fewAtATime<T, R>(
+  items: readonly T[],
+  at: number,
+  job: (item: T, i: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(at, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await job(items[i]!, i);
+      }
+    }),
+  );
+  return results;
+}
+
 type Draw = typeof openaiImage;
 
 export interface WorldArt {
@@ -226,6 +270,11 @@ export interface WorldArt {
    * walk-around games are played on it (`ground-layout.ts`).
    */
   land?: string;
+  /**
+   * The world's own kinds of thing (their names), made in the picture's style: spread over the
+   * land as decorations (`withGround`), each drawn by its made model.
+   */
+  scenery?: string[];
 }
 
 /**
@@ -395,8 +444,11 @@ export interface MadeThing {
 }
 
 /**
- * Up to MAX_WORLD_THINGS of the world's things as models: the packs first, then things earlier
- * worlds made, and only then made now (drawn alone from the picture, then turned into a model).
+ * The world's things as models (up to `limit` kinds, MAX_WORLD_THINGS by default), and the game's
+ * own pieces drawn to belong in it (`pieces`): earlier worlds' models first (the shared library),
+ * then the model packs, and only then made now (drawn from the picture, then turned into a model).
+ * With `family`, the packs are skipped: everything in the world is made in the picture's style
+ * (one art family), except what earlier worlds already made.
  */
 export async function makeWorldThings(options: {
   things: readonly WorldThing[];
@@ -406,23 +458,47 @@ export async function makeWorldThings(options: {
   draw: Draw;
   makeModel: (input: { picture: Buffer; id: string; outDir: string }) => Promise<string>;
   packs?: ModelLibrary;
+  limit?: number;
+  pieces?: readonly WorldThing[];
+  family?: boolean;
+  /** How many are drawn and made at once (default 6). */
+  atOnce?: number;
+  log?: (line: string) => void;
 }): Promise<MadeThing[]> {
   const packs = options.packs ?? loadLibrary();
   mkdirSync(options.outDir, { recursive: true });
   const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
-  return Promise.all(
-    options.things.slice(0, MAX_WORLD_THINGS).map(async (thing, i): Promise<MadeThing> => {
-      if (packsHave(packs, thing)) return { name: thing.name, from: 'packs' };
+  const things = options.things.slice(0, options.limit ?? MAX_WORLD_THINGS);
+  const names = new Set(things.map((t) => t.name));
+  const pieces = (options.pieces ?? [])
+    .filter((p, i, all) => !names.has(p.name) && all.findIndex((o) => o.name === p.name) === i)
+    .slice(0, MAX_PIECES);
+  const jobs = [
+    ...things.map((thing, i) => ({ thing, id: `thing-${i + 1}`, prompt: thingPrompt(thing) })),
+    ...pieces.map((thing, i) => ({ thing, id: `piece-${i + 1}`, prompt: piecePrompt(thing) })),
+  ];
+  return fewAtATime(
+    jobs,
+    options.atOnce ?? 6,
+    async ({ thing, id, prompt }): Promise<MadeThing> => {
       const reused = fromWorldLibrary(options.library, thing);
       if (reused) return { name: thing.name, file: reused, from: 'library' };
-      const drawn = await options.draw(thingPrompt(thing), { from });
-      const file = await options.makeModel({
-        picture: Buffer.from(drawn.data, 'base64'),
-        id: `thing-${i + 1}`,
-        outDir: options.outDir,
-      });
-      return { name: thing.name, file: addToLibrary(options.library, thing, file), from: 'made' };
-    }),
+      if (!options.family && packsHave(packs, thing)) return { name: thing.name, from: 'packs' };
+      try {
+        const drawn = await options.draw(prompt, { from });
+        const file = await options.makeModel({
+          picture: Buffer.from(drawn.data, 'base64'),
+          id,
+          outDir: options.outDir,
+        });
+        options.log?.(`made ${thing.name}`);
+        return { name: thing.name, file: addToLibrary(options.library, thing, file), from: 'made' };
+      } catch (error) {
+        // One thing that fails doesn't stop the rest: the builder uses a pack model for it.
+        options.log?.(`${thing.name} wasn't made: ${String(error)}`);
+        return { name: thing.name, from: 'packs' };
+      }
+    },
   );
 }
 
