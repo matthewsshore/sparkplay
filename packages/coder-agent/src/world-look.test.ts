@@ -304,7 +304,7 @@ describe("a world's look from the kid's picture", () => {
     const look = lookFromPicture(read, { sky: '#101830', ground: '#2f4a3a', accents: [] });
     expect(look).toEqual({
       light: 'night',
-      colors: { sky: '#101830', grass: '#2f4a3a' },
+      colors: { grass: '#2f4a3a' },
       glowing: ['street lamp', 'crystal'],
     });
     const manifest = {
@@ -314,7 +314,7 @@ describe("a world's look from the kid's picture", () => {
     const lit = withLook(manifest, look);
     expect(lit.display?.look).toEqual({
       light: 'night',
-      colors: { sky: '#101830', grass: '#2f4a3a' },
+      colors: { grass: '#2f4a3a' },
       glowing: ['lamp-post'],
     });
     expect(GameManifestSchema.safeParse(lit).success).toBe(true);

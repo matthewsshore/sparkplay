@@ -65,7 +65,7 @@ const index = existsSync(indexFile)
   ? (JSON.parse(readFileSync(indexFile, 'utf8')) as {
       id: string;
       words: string[];
-      look?: { light: string; colors: { sky: string; grass: string }; glowing: string[] };
+      look?: { light: string; colors: { grass: string }; glowing: string[] };
     }[])
   : [];
 /** The kind of light of each ready place (the rest are day). */
@@ -86,7 +86,7 @@ for (const place of PLACES.filter((p) => !only || only.includes(p.id))) {
     if (entry) {
       entry.look = {
         light: LIGHT[place.id] ?? 'day',
-        colors: { sky: colors.sky, grass: colors.ground },
+        colors: { grass: colors.ground },
         glowing: [],
       };
       writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);

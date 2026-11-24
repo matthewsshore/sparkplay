@@ -505,7 +505,7 @@ export function attachWorldLook(
  */
 export interface LookFromPicture {
   light: LookLight;
-  colors: { sky: string; grass: string };
+  colors: { sky?: string; grass: string };
   glowing: string[];
 }
 
@@ -513,13 +513,10 @@ export function lookFromPicture(
   look: Pick<WorldLook, 'light' | 'glowing'>,
   colors: WorldColors,
 ): LookFromPicture {
-  return {
-    light: look.light,
-    colors: { sky: colors.sky, grass: colors.ground },
-    glowing: look.glowing,
-  };
+  // Only the ground's color: the sky panorama already carries the picture's own sky, and its
+  // averaged color muddied the sky and haze (picture match 6.3 with it, 6.7 without).
+  return { light: look.light, colors: { grass: colors.ground }, glowing: look.glowing };
 }
-
 /**
  * The game drawn with its world's look (3D games): the kind of light and colors, and every
  * slot named for a glowing thing ("lamp" lights "street-lamp") made to glow.

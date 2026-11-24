@@ -894,7 +894,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * hero shows land, not half a screen of empty sky. Fixed positions (every frame matches).
    */
   const addHorizon = (sw: number, sh: number, style: FloorStyle, floor: string) => {
-    const base = style === 'grass' ? '#5f9e4f' : style === 'ice' ? '#e6f0fb' : shade(floor, -0.15);
+    // The far hills take the world's ground color (green hills at night or in space looked wrong).
+    const base = film
+      ? shade(worldLook.grass, -0.05)
+      : style === 'grass'
+        ? '#5f9e4f'
+        : style === 'ice'
+          ? '#e6f0fb'
+          : shade(floor, -0.15);
     const cx = (sw * UNIT) / 2;
     const cz = (sh * UNIT) / 2;
     const reach = Math.max(sw, sh) * UNIT;
@@ -1183,6 +1190,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     if (map) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
+      // The hillside's own coordinates already repeat the picture; don't repeat it twice.
+      map.repeat.set(1, 1);
       map.needsUpdate = true;
     }
     const mesh = new THREE.Mesh(

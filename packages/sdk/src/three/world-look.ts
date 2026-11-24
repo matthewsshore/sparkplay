@@ -43,26 +43,26 @@ export const LOOK_RECIPES: Readonly<Record<LookLight, LookRecipe>> = {
     path: '#cdb385',
   },
   golden: {
-    sun: { color: '#ffb36b', intensity: 2.2, elevation: 18, azimuth: -60 },
-    fill: { color: '#9a8ad8', intensity: 1.05 },
+    sun: { color: '#ffb36b', intensity: 2.3, elevation: 26, azimuth: -60 },
+    fill: { color: '#a898e0', intensity: 1.3 },
     sky: { top: '#5a7ad0', horizon: '#ffcf9a', tintAmount: 0.2 },
     fog: { color: '#f6cfa6', near: 1, far: 3.2 },
     glow: 0.4,
     saturation: 1.1,
     exposure: 1,
-    grass: '#7aa04a',
-    path: '#d8b07a',
+    grass: '#8db457',
+    path: '#dcb880',
   },
   night: {
     sun: { color: '#b8c8ff', intensity: 0.9, elevation: 40, azimuth: -25 },
-    fill: { color: '#4a5ab0', intensity: 1.25 },
+    fill: { color: '#6070c8', intensity: 1.6 },
     sky: { top: '#0e1440', horizon: '#3a3f80', tintAmount: 0.3 },
     fog: { color: '#1a2050', near: 0.9, far: 2.8 },
     glow: 0.65,
     saturation: 1.05,
     exposure: 1.05,
-    grass: '#2f5a4a',
-    path: '#6a6a8a',
+    grass: '#4a8a70',
+    path: '#8a8aaa',
   },
   underwater: {
     sun: { color: '#bdf2ff', intensity: 1.6, elevation: 75, azimuth: -10 },
@@ -77,14 +77,14 @@ export const LOOK_RECIPES: Readonly<Record<LookLight, LookRecipe>> = {
   },
   space: {
     sun: { color: '#ffffff', intensity: 2.6, elevation: 35, azimuth: -40 },
-    fill: { color: '#5a5f9a', intensity: 0.9 },
+    fill: { color: '#7a80c0', intensity: 1.2 },
     sky: { top: '#05061a', horizon: '#1a1f4a', tintAmount: 0.4 },
     fog: null,
     glow: 0.6,
     saturation: 1.08,
     exposure: 1,
-    grass: '#6a6f8a',
-    path: '#9a9fb8',
+    grass: '#8a8fa8',
+    path: '#b0b4c8',
   },
   indoor: {
     sun: { color: '#fff1da', intensity: 1.4, elevation: 60, azimuth: -30 },
@@ -134,7 +134,7 @@ export function heroLight(look: Pick<LookRecipe, 'sun' | 'fill'>): number {
 }
 
 /** The least `heroLight` any look may have: kids always see their hero, at night too. */
-export const MIN_HERO_LIGHT = 1.1;
+export const MIN_HERO_LIGHT = 1.5;
 
 /** A world's look, from its description (or older mood), for a device. */
 export function resolveLook(

@@ -5,7 +5,6 @@
     "look": {
       "light": "underwater",
       "colors": {
-        "sky": "#4cb6de",
         "grass": "#b48b84"
       },
       "glowing": []
@@ -17,7 +16,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#69abb9",
         "grass": "#a69c65"
       },
       "glowing": []
@@ -29,7 +27,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#688e7f",
         "grass": "#7e7d43"
       },
       "glowing": []
@@ -41,7 +38,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#679f93",
         "grass": "#87823e"
       },
       "glowing": []
@@ -53,7 +49,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#67a0d5",
         "grass": "#919250"
       },
       "glowing": []
@@ -65,7 +60,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#71aaef",
         "grass": "#b1b4d3"
       },
       "glowing": []
@@ -77,7 +71,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#6faac8",
         "grass": "#c2a86d"
       },
       "glowing": []
@@ -89,7 +82,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#78afb8",
         "grass": "#a1994a"
       },
       "glowing": []
@@ -101,7 +93,6 @@
     "look": {
       "light": "space",
       "colors": {
-        "sky": "#4f4e7a",
         "grass": "#857bac"
       },
       "glowing": []
@@ -113,7 +104,6 @@
     "look": {
       "light": "day",
       "colors": {
-        "sky": "#71a0c6",
         "grass": "#a7a787"
       },
       "glowing": []
@@ -125,7 +115,6 @@
     "look": {
       "light": "space",
       "colors": {
-        "sky": "#657194",
         "grass": "#8988a6"
       },
       "glowing": []
