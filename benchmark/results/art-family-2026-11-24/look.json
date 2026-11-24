@@ -1,0 +1,90 @@
+{
+  "sky": "bright blue sky with puffy white clouds and a rainbow",
+  "ground": "green grassy hills on pink frosted cake cliffs",
+  "mood": "sweet and cheerful",
+  "light": "day",
+  "glowing": ["cupcake house door", "arch doorway", "dome house window", "blue crystal"],
+  "collect": "candy",
+  "things": [
+    {
+      "name": "swirl lollipop",
+      "description": "A giant rainbow-striped spiral lollipop on a candy-cane stick."
+    },
+    {
+      "name": "cupcake house",
+      "description": "A round cake house with pink frosting drips, a cherry on top and a glowing yellow door."
+    },
+    {
+      "name": "small lollipop",
+      "description": "Little red, purple, blue or orange swirl lollipops poking up from the grass."
+    },
+    {
+      "name": "cookie bridge",
+      "description": "A biscuit-colored arched bridge with pink candy balls along its rails."
+    },
+    {
+      "name": "gumball",
+      "description": "Big shiny round candies in pink, yellow and blue resting in the grass."
+    },
+    {
+      "name": "candy arch",
+      "description": "A pink and white striped arch with a glowing round doorway inside."
+    },
+    {
+      "name": "dome house",
+      "description": "A small purple-domed candy house with a glowing window on a floating island."
+    },
+    {
+      "name": "floating island",
+      "description": "A little pink frosted cake island drifting in the sky with a tiny tree on top."
+    },
+    {
+      "name": "star pedestal",
+      "description": "A round frosted platform holding a shiny golden star."
+    },
+    {
+      "name": "jelly fountain",
+      "description": "A blue jelly fountain with a shiny green bubble dome on top."
+    },
+    {
+      "name": "cake pad",
+      "description": "A pink frosted cake stand with a glowing blue round pad on top."
+    },
+    {
+      "name": "blue crystal",
+      "description": "A cluster of bright sky-blue sparkly crystals."
+    },
+    {
+      "name": "wooden fence",
+      "description": "A low brown wooden fence lining the winding path."
+    },
+    {
+      "name": "chocolate drop",
+      "description": "Round chocolate truffles poking out of the chocolate river."
+    },
+    {
+      "name": "green bush",
+      "description": "Soft round bright green bushes like gumdrops."
+    },
+    {
+      "name": "stepping stone",
+      "description": "Flat round cream-colored stones set in the grass."
+    },
+    {
+      "name": "daisy",
+      "description": "Tiny white flowers with yellow centers in the grass."
+    },
+    {
+      "name": "round tree",
+      "description": "A puffy round green tree on top of a floating island."
+    },
+    {
+      "name": "candy cane",
+      "description": "A red and white striped candy cane standing upright."
+    },
+    {
+      "name": "marshmallow rock",
+      "description": "A soft pale round marshmallow boulder by the river bank."
+    }
+  ]
+}

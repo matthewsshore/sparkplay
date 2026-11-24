@@ -422,14 +422,25 @@ export async function madeFor(gameId: string): Promise<{
           ...(art.land && existsSync(art.land) && { land: art.land }),
           ...(art.look && { look: art.look }),
           // The world's made kinds of thing, spread over its land as scenery.
-          ...(madeThings.some((t) => !t.piece) && {
-            scenery: madeThings.filter((t) => !t.piece).map((t) => t.name),
-          }),
+          ...(ONE_FAMILY &&
+            madeThings.some((t) => !t.piece) && {
+              scenery: madeThings.filter((t) => !t.piece).map((t) => t.name),
+            }),
           ...(picture && existsSync(picture) && { picture }),
         },
       }),
   };
 }
+
+/**
+ * One art family per world (TASKS 13, part 2): the world's 20-30 kinds of thing and the game's
+ * pieces each drawn from the picture and made, the kinds spread over the land. Off: measured on
+ * the candy world (2026-11-24, `benchmark/results/art-family-2026-11-24/`) it looked less like one
+ * family (4.0-5.0 against 5.5) and less readable (4.0-5.0 against 6.5), because separate drawings
+ * don't share one style. Off until the family is drawn together (one sheet); on to try it with
+ * `SPARKPLAY_ONE_FAMILY=on`.
+ */
+export const ONE_FAMILY = process.env.SPARKPLAY_ONE_FAMILY === 'on';
 
 /** The 3D maker the setting picks (`SPARKPLAY_CHARACTERS=ludo|tripo`), or none. */
 export type Maker = 'ludo' | 'tripo';
@@ -481,7 +492,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         const ca = await coderAgent();
         // As many kinds as the 3D maker can afford to make (Ludo: a world's 25-50 kinds).
         const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words, {
-          kinds: maker ? ca.WORLD_KINDS[maker] : ca.MAX_WORLD_THINGS,
+          kinds: maker && ONE_FAMILY ? ca.WORLD_KINDS[maker] : ca.MAX_WORLD_THINGS,
         });
         return {
           collect: look.collect,
@@ -522,10 +533,12 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
           maker
             ? ca.makeWorldThings({
                 things,
-                // One art family: the world's kinds and the game's pieces, all in its style.
-                pieces: pieces ?? [],
-                limit: ca.WORLD_KINDS[maker],
-                family: true,
+                // One art family (when on): the world's kinds and the game's pieces in its style.
+                ...(ONE_FAMILY && {
+                  pieces: pieces ?? [],
+                  limit: ca.WORLD_KINDS[maker],
+                  family: true,
+                }),
                 log: (line) => console.log(`[made] ${line}`),
                 picture: image,
                 outDir: join(outDir, 'things'),

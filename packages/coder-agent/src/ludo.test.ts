@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LUDO_API, makeLudoModel } from './ludo.js';
 
 /** A fake Ludo: jobs finish on their second check; downloads can fail a few times first. */
-function fakeLudo(options: { failDownloads?: number; failJob?: string } = {}) {
+function fakeLudo(options: { failDownloads?: number; failJob?: string; dropPolls?: number } = {}) {
   const calls: {
     url: string;
     body: Record<string, unknown> | undefined;
@@ -14,6 +14,7 @@ function fakeLudo(options: { failDownloads?: number; failJob?: string } = {}) {
   const checks = new Map<string, number>();
   const kinds = new Map<string, string>();
   let failures = options.failDownloads ?? 0;
+  let drops = options.dropPolls ?? 0;
   let next = 0;
   const json = (data: unknown, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(data), { status }));
@@ -34,6 +35,7 @@ function fakeLudo(options: { failDownloads?: number; failJob?: string } = {}) {
       kinds.set(id, path === '/assets/3d-model' ? 'model' : String(body?.preset_id));
       return json({ id, status: 'queued' });
     }
+    if (drops-- > 0) return Promise.reject(new TypeError('fetch failed'));
     const id = path.replace('/assets/jobs/', '').split('?')[0]!;
     const n = (checks.get(id) ?? 0) + 1;
     checks.set(id, n);
@@ -61,7 +63,7 @@ const read = (files: { model: string; animations: Record<string, string> }) => (
 
 describe('making a model with Ludo', () => {
   it('models and rigs a character, animates it with presets and combines the files', async () => {
-    const ludo = fakeLudo({ failDownloads: 2 });
+    const ludo = fakeLudo({ failDownloads: 2, dropPolls: 3 });
     const out = mkdtempSync(join(tmpdir(), 'ludo-'));
     let combined: ReturnType<typeof read> | undefined;
     const made = await makeLudoModel({

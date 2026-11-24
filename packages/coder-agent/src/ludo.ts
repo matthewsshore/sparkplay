@@ -69,11 +69,20 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     if (!response.ok || !submitted.id)
       throw new Error(`Ludo ${path}: ${response.status} ${submitted.message ?? ''}`.trim());
     // Up to about 15 minutes, holding each request until the job finishes (up to 50 s).
-    for (let i = 0; i < 40; i++) {
-      const polled = await fetchFn(`${LUDO_API}/assets/jobs/${submitted.id}?wait=50`, {
-        headers,
-      });
-      const state = (await polled.json().catch(() => ({}))) as Partial<Job>;
+    // A dropped connection while waiting is asked again (up to 5 times in a row).
+    for (let i = 0, dropped = 0; i < 40; i++) {
+      let state: Partial<Job>;
+      try {
+        const polled = await fetchFn(`${LUDO_API}/assets/jobs/${submitted.id}?wait=50`, {
+          headers,
+        });
+        state = (await polled.json().catch(() => ({}))) as Partial<Job>;
+        dropped = 0;
+      } catch (error) {
+        if (++dropped >= 5) throw error;
+        await sleep((options.pollMs ?? 2000) * dropped);
+        continue;
+      }
       if (state.status === 'succeeded') return state.result ?? {};
       if (state.status === 'failed' || state.status === 'canceled')
         throw new Error(`Ludo ${path} ${state.status}: ${state.error?.message ?? ''}`.trim());
