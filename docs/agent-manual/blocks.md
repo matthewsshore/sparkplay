@@ -363,9 +363,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   models at all.
 - **Moods.** A 3D game has one look that ties everything together, set by the platform in
   `display.mood` (you may leave it out): `bright`, `cozy`, `adventure`, `spooky`, `calm`,
-  `silly` or `space`. The mood sets the light and the sky's tint, so models and shapes look like
-  one game; 3D launches are lit like a film frame (soft light all around, soft shadows), with
-  no cartoon outlines. `display.pixel:
+  `silly` or `space`. The mood sets the kind of light, so models and shapes look like one game;
+  3D launches are lit like a film frame (a warm sun, a soft fill in the shade, soft shadows, a
+  little glow), with no cartoon outlines. For worlds the kid made, the platform also sets
+  `display.look` from the kid's picture (the kind of light, the world's colors, the things that
+  glow); leave it out. `display.pixel:
 true` draws a 3D game as chunky pixel art. Neither changes the rules.
 - In 3D side-on jumping and running games, the view moves in to fit the level: from a little
   above the highest platform or item down to the ground (never closer than 60%), following the

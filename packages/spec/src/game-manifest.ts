@@ -619,6 +619,43 @@ export const BACKDROP_PIECES: Record<GameBackdrop, readonly string[]> = {
   sky: [],
 };
 
+/**
+ * The kinds of light a 3D world can have; each has a recipe in the SDK (`three/look.ts`): the
+ * sun or moon, the soft fill in the shade, glow and fog.
+ */
+export const LOOK_LIGHTS = ['day', 'golden', 'night', 'underwater', 'space', 'indoor'] as const;
+export type LookLight = (typeof LOOK_LIGHTS)[number];
+
+/**
+ * A 3D world's look, set by the platform from the kid's picture (never written by the coder):
+ * its kind of light, its own colors, and the things that glow. Every field is optional; the
+ * kind of light's recipe fills in the rest.
+ */
+export const LookSchema = z.strictObject({
+  light: z.enum(LOOK_LIGHTS).optional(),
+  colors: z
+    .strictObject({
+      /** The sky high up, and where it meets the land. */
+      sky: ColorSchema.optional(),
+      horizon: ColorSchema.optional(),
+      /** The sun's (or moon's) light, the soft fill in the shade, the far haze. */
+      sun: ColorSchema.optional(),
+      fill: ColorSchema.optional(),
+      fog: ColorSchema.optional(),
+      /** The ground's grass and paths, for a floor drawn without a picture. */
+      grass: ColorSchema.optional(),
+      path: ColorSchema.optional(),
+    })
+    .optional(),
+  /** How much bright things bloom (0-1). */
+  glow: z.number().min(0).max(1).optional(),
+  /** Color richness (1 = as drawn). */
+  saturation: z.number().min(0.5).max(1.5).optional(),
+  /** Asset slots that glow (lamps, windows, crystals), so they shine at night. */
+  glowing: z.array(IdSchema).max(20).optional(),
+});
+export type Look = z.infer<typeof LookSchema>;
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
@@ -635,6 +672,8 @@ export const DisplaySchema = z.strictObject({
   mood: z.enum(GAME_MOODS).optional(),
   /** 3D games: drawn as chunky pixel art (low resolution, sharp pixels). */
   pixel: z.boolean().optional(),
+  /** 3D games: the world's light and colors, set by the platform (see LookSchema). */
+  look: LookSchema.optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */

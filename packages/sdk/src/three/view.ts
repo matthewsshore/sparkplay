@@ -13,6 +13,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { resolveLook } from './world-look.js';
+import {
+  glowComposer,
+  lightWithLook,
+  makeGlow,
+  paintedGrass,
+  sunOffset,
+  useLookToneMapping,
+} from './world-look-apply.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js';
 import { hudModel } from '../hud/hud-model.js';
@@ -281,7 +290,10 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 
   // The mood: one look for everything in the game (see moods.ts). Sketches keep their own.
   const look = moodLook(options.sketch ? undefined : manifest.display?.mood);
-  const tinted = (color: string) => mixColor(color, look.tint, look.tintAmount);
+  const tinted = (color: string) =>
+    film
+      ? mixColor(color, worldLook.sky.top, worldLook.sky.tintAmount)
+      : mixColor(color, look.tint, look.tintAmount);
   /** Pixel art: drawn at low resolution with sharp pixels. */
   const pixel = !options.sketch && manifest.display?.pixel === true;
   const renderer = new THREE.WebGLRenderer({
@@ -300,10 +312,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * no cartoon outlines. Sketches (sneak peeks) keep their plain look.
    */
   const film = !options.sketch && !pixel;
+  /**
+   * The world's look (`display.look`, from the kid's picture; older games' moods map onto it):
+   * one description every view draws the same way (`world-look.ts`, `world-look-apply.ts`).
+   */
+  const worldLook = resolveLook(manifest.display, softwareRendering(renderer) ? 'software' : 'gpu');
   if (film) {
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.95;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    useLookToneMapping(renderer, worldLook);
+    if (worldLook.effects.softShadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
   const hudCanvas = document.createElement('canvas');
   hudCanvas.width = width;
@@ -376,18 +392,56 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   });
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
-  if (film && !softwareRendering(renderer)) {
-    // Light from a soft room all around (no files: made in code), so models' materials shade
-    // and shine as they were made to; the sky light steps back to keep the colors. Skipped
-    // where the browser draws without a GPU (QA's headless browser): every pixel's lighting
-    // from the surroundings would be worked out on the CPU, too slow to keep the game at speed.
+  if (film) lightWithLook(worldLook, sky, sun);
+  if (film && worldLook.effects.softShadows) {
+    // Soft reflections from a room made in code, so shiny and rough materials read as they were
+    // made (Tyler's game reflects its sky the same way). Only on a GPU: worked out per pixel on
+    // the CPU (QA's headless browser) it is too slow to keep the game at speed.
     const environment = new THREE.PMREMGenerator(renderer);
     scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
     environment.dispose();
-    scene.environmentIntensity = 0.35;
-    sky.intensity *= 0.6;
+    scene.environmentIntensity = 0.25;
     sun.shadow.radius = 4;
   }
+  /**
+   * Far things fade into the world's horizon color (Tyler's depth fog), or into `color` without a
+   * look; no haze at all in space. Distances are in camera distances.
+   */
+  const lookFog = (color: string, near: number, far: number): THREE.Fog | null => {
+    if (!film) return new THREE.Fog(color, distance * near, distance * far);
+    const fog = worldLook.fog;
+    return fog ? new THREE.Fog(fog.color, distance * fog.near, distance * fog.far) : null;
+  };
+  /** A grass floor without a picture: painted grass in the world's grass color, repeated. */
+  let grassTile: THREE.CanvasTexture | null | undefined;
+  const grassFloor = (sw: number, sh: number): THREE.Texture | null => {
+    grassTile ??= paintedGrass(worldLook);
+    if (!grassTile) return null;
+    const copy = grassTile.clone();
+    copy.repeat.set(Math.max(1, sw / 320), Math.max(1, sh / 320));
+    copy.needsUpdate = true;
+    return copy;
+  };
+  /** Where the sun sits from what it lights (the look's height and side). */
+  const sunFrom = film ? sunOffset(worldLook, 22) : new THREE.Vector3(-6, 20, 8);
+  const placeSun = (x: number, y: number, z: number) => {
+    sun.position.set(x + sunFrom.x, y + sunFrom.y, z + sunFrom.z);
+    sun.target.position.set(x, y, z);
+  };
+  /** Bright things bloom a little, where the device can afford it. */
+  const composer = film
+    ? glowComposer(renderer, scene, camera, worldLook, width, height)
+    : undefined;
+  /** Small scenery (decorations: terrain nothing touches) casts no shadow: cleaner, cheaper. */
+  const decorations = new Set(
+    Object.entries(manifest.assets)
+      .filter(([, a]) => a.kind === 'terrain')
+      .map(([slot]) => slot)
+      .filter((slot) => {
+        const users = Object.values(manifest.entities).filter((e) => e.asset === slot);
+        return users.length > 0 && users.every((e) => e.behaviors.length === 0);
+      }),
+  );
 
   // Shared geometry and materials per slot.
   const looks = new Map<
@@ -595,7 +649,16 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       addOutline(d.object, outlineMaterial);
     return d;
   };
-  const make = (slot: string): Drawn => shine(outlined(makeDrawing(slot)));
+  const make = (slot: string): Drawn => {
+    const d = shine(outlined(makeDrawing(slot)));
+    // Glowing slots (lamps, windows, crystals) shine with their own color.
+    if (film && worldLook.glowing.has(slot) && !d.waitingForModel) makeGlow(d.object, 0.9);
+    if (decorations.has(slot))
+      d.object.traverse((child) => {
+        child.castShadow = false;
+      });
+    return d;
+  };
   /** How high something stands on a shaped ground (world pixels; 0 on a flat floor). */
   const liftOf = (e: { x: number; y: number; z?: number | undefined }): number => {
     const shape = session.world.scene.ground;
@@ -1184,7 +1247,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const style = first ? floorStyle(first.slot) : 'tiles';
       const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
       scene.background = new THREE.Color(tinted(horizon));
-      scene.fog = new THREE.Fog(tinted(horizon), distance * 1.1, distance * 3.2);
+      scene.fog = lookFog(tinted(horizon), 1.1, 3.2);
       // Pictures for the floor and the sky (a world's look drawn from the kid's picture).
       const shown = backgroundPictures(layers, (slot) => pictures.has(slot), true);
       const floorPicture = shown.floor ? pictures.get(shown.floor) : undefined;
@@ -1196,7 +1259,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           metalness: style === 'metal' ? 0.25 : 0,
           map: floorPicture
             ? tiled(floorPicture, sw, sh)
-            : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
+            : film && style === 'grass'
+              ? grassFloor(sw, sh)
+              : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
         }),
       );
       floor.rotation.x = -Math.PI / 2;
@@ -1230,7 +1295,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       return;
     }
     scene.background = new THREE.Color(tinted(skyColor));
-    scene.fog = new THREE.Fog(tinted(skyColor), distance * 1.2, distance * 3.5);
+    scene.fog = lookFog(tinted(skyColor), 1.2, 3.5);
     addGroundFill(sw, sh);
     // A picture for the first layer is a far painting behind the level (a world's backdrop
     // drawn from the kid's picture): it fills the view and drifts slower than the level.
@@ -1352,8 +1417,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         cz + distance * Math.cos(ABOVE_ANGLE),
       );
       camera.lookAt(cx, 0, cz);
-      sun.position.set(cx - 6, 20, cz + 8);
-      sun.target.position.set(cx, 0, cz);
+      placeSun(cx, 0, cz);
     } else if (ground) {
       // Behind the hero, low and close, looking ahead (see CHASE_ANGLE). Without a hero,
       // behind the middle of the view.
@@ -1375,8 +1439,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // The sky picture's horizon at the camera's eye height (the ring's middle is the picture's
       // bottom edge).
       if (skyRing) skyRing.mesh.position.y = camera.position.y - SKY_HORIZON * skyRing.tall;
-      sun.position.set(hx - 6, hy + 20, hz + 8);
-      sun.target.position.set(hx, hy, hz);
+      placeSun(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
         heroRing.position.set(hero.x * UNIT, hy + 0.02, hero.y * UNIT);
@@ -1393,8 +1456,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const fy = -framing.centerY * UNIT;
       camera.position.set(fx, fy + height * UNIT * TILT * framing.scale, distance * framing.scale);
       camera.lookAt(fx, fy, 0);
-      sun.position.set(fx - 6, fy + 14, 18);
-      sun.target.position.set(fx, fy, 0);
+      placeSun(fx, fy, 0);
     }
 
     const alive = new Set<number>();
@@ -1534,7 +1596,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       (painting.material as THREE.MeshBasicMaterial).map!.offset.x =
         (camera.position.x * parallax) / across;
     }
-    renderer.render(scene, camera);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   };
   // Show the game (and start its clock) once the models are in.
