@@ -8,7 +8,7 @@ import { dirname, join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { attachModels, withLandscape, type MadeModel } from './models.js';
-import { attachWorldLook, withWorldLook, type WorldArt } from './world-look.js';
+import { attachWorldLook, withLook, withWorldLook, type WorldArt } from './world-look.js';
 import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
@@ -54,7 +54,7 @@ export function writeGame(
   manifest = withLandscape(manifest);
   // A world's look (3D launches): its backdrop and ground replace the hand-made kits.
   const look = manifest.display?.view === '3d' && !options.sneakPeek ? options.look : undefined;
-  if (look) manifest = withWorldLook(manifest);
+  if (look) manifest = withLook(withWorldLook(manifest), look.look);
   const dir = join(options.root ?? join(repoRoot, 'games', 'generated'), id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, 'src'), { recursive: true });

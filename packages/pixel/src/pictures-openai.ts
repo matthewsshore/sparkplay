@@ -12,6 +12,7 @@
  * A change starts from the last round's first picture, so the rest of the world stays the same.
  * Pictures are saved as `<outDir>/round-<n>-<i>.png` and shown from `<urlPrefix>/...`.
  */
+import { HOUSE_STYLE } from '@sparkplay/spec';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -157,7 +158,7 @@ export function characterPrompt(description: string, change?: string): string {
     `A full-body 3D game character for a kids' game: ${description.trim()}.`,
     change ? `Change from the last picture: ${change}.` : '',
     'An original design, not resembling any famous character, brand or real person.',
-    'Cute stylized toy look like an animated film, friendly face.',
+    `${HOUSE_STYLE} A friendly face.`,
     'Standing upright facing the camera, arms a little away from the body, the whole character in',
     'view, plain light grey background, no text, no letters.',
   ]
@@ -227,7 +228,7 @@ export interface OwnWorldPictureRequest {
 export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): string {
   const hero = request.hero;
   return [
-    'A screenshot of a cozy 3D video game for kids, smooth rounded stylized models like an animated film, bright clear colors.',
+    `A screenshot of a 3D video game for kids. ${HOUSE_STYLE}`,
     `The place: ${request.description.trim()}.`,
     hero
       ? `The hero is ${hero.description.trim()}${hero.picture ? ', looking just like the character in the reference picture' : ''}, standing in the place.`

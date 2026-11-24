@@ -1147,3 +1147,12 @@ export function validateGameManifest(input: unknown): ValidationResult<GameManif
 export function formatManifestIssue(issue: ManifestIssue): string {
   return `${formatPath(issue.path)}: ${issue.message}`;
 }
+
+/**
+ * Sparkplay's house style: every picture and model made for any world asks for it, so a kid's
+ * candy world and another kid's dragon world look like one game (as everything in Tyler's
+ * Hometown Pals comes from one art family). The kid's hero and world pictures set it; what is
+ * drawn or made from them keeps their style.
+ */
+export const HOUSE_STYLE =
+  'Art style: a cozy 3D game for kids, like a polished animated film: smooth rounded shapes with soft bevels, slightly chunky toy-like proportions, clean soft materials, warm bright saturated colors, gentle soft light.';

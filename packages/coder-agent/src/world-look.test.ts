@@ -21,6 +21,8 @@ import {
   readWorldLook,
   thingPrompt,
   withWorldLook,
+  withLook,
+  lookFromPicture,
 } from './world-look.js';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'look-'));
@@ -52,6 +54,8 @@ describe("a world's look from the kid's picture", () => {
         sky: 'bright blue sky with puffy clouds',
         ground: 'pink candy path',
         mood: 'sweet',
+        light: 'day',
+        glowing: [],
         collect: 'Candy',
         things: [
           { name: 'Lollipop Tree', description: 'a tall swirly lollipop' },
@@ -62,7 +66,7 @@ describe("a world's look from the kid's picture", () => {
       }),
     );
     const look = await readWorldLook(model, Buffer.from('PNG'), 'a candy island');
-    expect(look).toMatchObject({ ground: 'pink candy path', collect: 'candy' });
+    expect(look).toMatchObject({ ground: 'pink candy path', collect: 'candy', light: 'day' });
     expect(look.things.map((t) => t.name)).toEqual([
       'lollipop tree',
       'candy rock',
@@ -282,5 +286,40 @@ describe("a world's look from the kid's picture", () => {
     ]);
     expect(readFileSync(file, 'utf8')).toBe('DIORAMA');
     expect(existsSync(join(outDir, 'land.png'))).toBe(true);
+  });
+
+  it("reads the picture's kind of light and what glows, and lights the game with them", async () => {
+    const model = new FakeModelClient(() =>
+      JSON.stringify({ light: 'night', glowing: ['Street Lamp', 'crystal'], things: [] }),
+    );
+    const read = await readWorldLook(model, Buffer.from('PNG'), 'a town at night');
+    expect(read).toMatchObject({ light: 'night', glowing: ['street lamp', 'crystal'] });
+    // An unknown kind of light is day.
+    const odd = await readWorldLook(
+      new FakeModelClient(() => JSON.stringify({ light: 'disco' })),
+      Buffer.from('PNG'),
+      'x',
+    );
+    expect(odd.light).toBe('day');
+    const look = lookFromPicture(read, { sky: '#101830', ground: '#2f4a3a', accents: [] });
+    expect(look).toEqual({
+      light: 'night',
+      colors: { sky: '#101830', grass: '#2f4a3a' },
+      glowing: ['street lamp', 'crystal'],
+    });
+    const manifest = {
+      ...reference('meadow-3d'),
+      assets: { ...reference('meadow-3d').assets, 'lamp-post': { kind: 'terrain' as const } },
+    };
+    const lit = withLook(manifest, look);
+    expect(lit.display?.look).toEqual({
+      light: 'night',
+      colors: { sky: '#101830', grass: '#2f4a3a' },
+      glowing: ['lamp-post'],
+    });
+    expect(GameManifestSchema.safeParse(lit).success).toBe(true);
+    // 2D games are left alone.
+    const flat = { ...manifest, display: { ...manifest.display, view: '2d' as const } };
+    expect(withLook(flat, look)).toBe(flat);
   });
 });

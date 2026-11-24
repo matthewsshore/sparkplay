@@ -28,7 +28,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
-import type { MadeModel } from '@sparkplay/coder-agent';
+import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
 import type { WorldPicture } from '@sparkplay/pixel';
 import { APP_DIR } from '@/db/client';
 import { singleton } from '@/singleton';
@@ -41,6 +41,15 @@ export const MAX_MADE_ROUNDS = 5;
 export type MadeKind = 'hero' | 'world';
 export type MadeStatus = 'describing' | 'drawing' | 'pictures' | 'making' | 'ready' | 'failed';
 
+/** A made world's art: its pictures, its land model, and its look for the game. */
+export interface WorldArtFiles {
+  backdrop: string;
+  ground: string;
+  sky?: string;
+  land?: string;
+  look?: LookFromPicture;
+}
+
 export interface Made {
   status: MadeStatus;
   /** The kid's words (checked by Pixel, personal details removed). */
@@ -51,9 +60,15 @@ export interface Made {
   /** The hero's 3D model, once made. */
   model?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
-  look?: { collect: string; ground?: string; things: { name: string; description: string }[] };
+  look?: {
+    collect: string;
+    ground?: string;
+    things: { name: string; description: string }[];
+    light?: string;
+    glowing?: string[];
+  };
   /** A world's art drawn from the picture (and its land model), and its things made as models. */
-  art?: { backdrop: string; ground: string; sky?: string; land?: string };
+  art?: WorldArtFiles;
   things?: { name: string; file?: string }[];
   error?: string;
 }
@@ -151,6 +166,9 @@ export interface Drawing {
     collect: string;
     ground?: string;
     things: { name: string; description: string }[];
+    /** The kind of light in the picture and the things that glow (the game's look). */
+    light?: string;
+    glowing?: string[];
   }>;
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
@@ -158,9 +176,12 @@ export interface Drawing {
     things: { name: string; description: string }[];
     /** What the ground is, as read from the picture. */
     ground?: string;
+    /** The kind of light and the glowing things, as read from the picture. */
+    light?: string;
+    glowing?: string[];
     outDir: string;
   }) => Promise<{
-    art: { backdrop: string; ground: string; sky?: string; land?: string };
+    art: WorldArtFiles;
     things: { name: string; file?: string }[];
   }>;
 }
@@ -278,6 +299,8 @@ export async function chooseWorld(
         picture: file,
         things: look?.things ?? [],
         ...(look?.ground && { ground: look.ground }),
+        ...(look?.light && { light: look.light }),
+        ...(look?.glowing && { glowing: look.glowing }),
         outDir: join(dirOf(gameId), 'world-look'),
       });
       save(gameId, 'world', { ...readMade(gameId, 'world')!, status: 'ready', art, things });
@@ -317,7 +340,7 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
  */
 export async function madeFor(gameId: string): Promise<{
   models: MadeModel[];
-  look?: { backdrop: string; ground: string; sky?: string; picture?: string; land?: string };
+  look?: Omit<WorldArtFiles, 'look'> & { picture?: string; look?: LookFromPicture };
 }> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
   const models: MadeModel[] = [];
@@ -353,6 +376,7 @@ export async function madeFor(gameId: string): Promise<{
           ground: art.ground,
           ...(art.sky && existsSync(art.sky) && { sky: art.sky }),
           ...(art.land && existsSync(art.land) && { land: art.land }),
+          ...(art.look && { look: art.look }),
           ...(picture && existsSync(picture) && { picture }),
         },
       }),
@@ -395,17 +419,27 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
       async readLook({ picture, words }: { picture: string; words: string }) {
         const ca = await coderAgent();
         const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words);
-        return { collect: look.collect, ground: look.ground, things: look.things };
+        return {
+          collect: look.collect,
+          ground: look.ground,
+          things: look.things,
+          light: look.light,
+          glowing: look.glowing,
+        };
       },
       async makeLook({
         picture,
         things,
         ground,
+        light,
+        glowing,
         outDir,
       }: {
         picture: string;
         things: { name: string; description: string }[];
         ground?: string;
+        light?: string;
+        glowing?: string[];
         outDir: string;
       }) {
         const ca = await coderAgent();
@@ -459,8 +493,17 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         console.log(
           `[made] drew a world's look; things: ${made.map((t) => `${t.name} (${t.from})`).join(', ')}`,
         );
+        // The game's look: the picture's kind of light and its colors from the pixels.
+        const colors = await ca.pictureColors(image);
+        const look = ca.lookFromPicture(
+          {
+            light: (light ?? 'day') as LookFromPicture['light'],
+            glowing: glowing ?? [],
+          },
+          colors,
+        );
         return {
-          art: { ...art, ...(land && { land }) },
+          art: { ...art, ...(land && { land }), look },
           things: made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }) })),
         };
       },

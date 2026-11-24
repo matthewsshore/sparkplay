@@ -1,46 +1,134 @@
 [
   {
     "id": "reef",
-    "words": ["reef", "under", "sea", "coral"]
+    "words": ["reef", "under", "sea", "coral"],
+    "look": {
+      "light": "underwater",
+      "colors": {
+        "sky": "#4cb6de",
+        "grass": "#b48b84"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "town",
-    "words": ["town"]
+    "words": ["town"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#69abb9",
+        "grass": "#a69c65"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "forest",
-    "words": ["forest"]
+    "words": ["forest"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#688e7f",
+        "grass": "#7e7d43"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "jungle",
-    "words": ["jungle", "green"]
+    "words": ["jungle", "green"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#679f93",
+        "grass": "#87823e"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "castle",
-    "words": ["castle"]
+    "words": ["castle"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#67a0d5",
+        "grass": "#919250"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "snow",
-    "words": ["snow", "snowy", "land"]
+    "words": ["snow", "snowy", "land"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#71aaef",
+        "grass": "#b1b4d3"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "beach",
-    "words": ["beach"]
+    "words": ["beach"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#6faac8",
+        "grass": "#c2a86d"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "meadow",
-    "words": ["meadow", "flower"]
+    "words": ["meadow", "flower"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#78afb8",
+        "grass": "#a1994a"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "space",
-    "words": ["space", "outer", "planets"]
+    "words": ["space", "outer", "planets"],
+    "look": {
+      "light": "space",
+      "colors": {
+        "sky": "#4f4e7a",
+        "grass": "#857bac"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "sky",
-    "words": ["sky", "clouds", "high"]
+    "words": ["sky", "clouds", "high"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "sky": "#71a0c6",
+        "grass": "#a7a787"
+      },
+      "glowing": []
+    }
   },
   {
     "id": "space-station",
-    "words": ["space", "station"]
+    "words": ["space", "station"],
+    "look": {
+      "light": "space",
+      "colors": {
+        "sky": "#657194",
+        "grass": "#8988a6"
+      },
+      "glowing": []
+    }
   }
 ]

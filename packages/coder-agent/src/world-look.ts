@@ -17,7 +17,13 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { ModelClient, openaiImage } from '@sparkplay/model';
-import type { GameManifest } from '@sparkplay/spec';
+import {
+  HOUSE_STYLE,
+  type GameManifest,
+  type Look,
+  type LookLight,
+  LOOK_LIGHTS,
+} from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import { walksAround } from './themes.js';
@@ -36,6 +42,10 @@ export interface WorldLook {
   sky: string;
   ground: string;
   mood: string;
+  /** The kind of light in the picture (its recipe in the SDK's look). */
+  light: LookLight;
+  /** Things in the picture that give off light (lamps, windows, crystals). */
+  glowing: string[];
   things: WorldThing[];
   /** What to collect in this world ("candy"). */
   collect: string;
@@ -49,9 +59,11 @@ export interface WorldColors {
 }
 
 const READ_LOOK = `You look at a picture of a world a child (aged 5-12) made for their game, and describe it for the game's builder. Answer only with JSON:
-{"sky": "...", "ground": "...", "mood": "...", "collect": "...", "things": [{"name": "...", "description": "..."}]}
+{"sky": "...", "ground": "...", "mood": "...", "light": "...", "glowing": ["..."], "collect": "...", "things": [{"name": "...", "description": "..."}]}
 - sky and ground: a few plain words each ("bright blue sky with puffy clouds", "pink candy path").
 - mood: one or two words ("sweet and bright").
+- light: the kind of light in the picture, exactly one of: day, golden (sunrise or sunset), night, underwater, space, indoor.
+- glowing: up to 4 things in the picture that give off light (lamps, lanterns, windows at night, crystals, mushrooms that glow), 1-2 words each; [] if none.
 - collect: one small thing from this world a player could collect, as a singular noun ("candy", "shell").
 - things: up to 3 of the most noticeable standalone objects that could stand in a game level (trees, plants, rocks, houses, towers...): not characters, not the ground, paths, rivers, water or sky. Each has a short name of 1-3 words ("lollipop tree") and a one-sentence description of how it looks in the picture.
 Only things a children's game can have: nothing scary, no real people, no famous characters or brands, no text.`;
@@ -106,6 +118,13 @@ export async function readWorldLook(
     sky: clean(answer.sky, 80) || 'a bright sky',
     ground: clean(answer.ground, 80) || clean(words, 80),
     mood: clean(answer.mood, 30) || 'bright',
+    light: (LOOK_LIGHTS as readonly string[]).includes(String(answer.light))
+      ? (answer.light as LookLight)
+      : 'day',
+    glowing: (Array.isArray(answer.glowing) ? answer.glowing : [])
+      .map((g) => clean(g, 24).toLowerCase())
+      .filter(Boolean)
+      .slice(0, 4),
     collect: clean(answer.collect, 20).toLowerCase() || 'star',
     things,
   };
@@ -185,7 +204,7 @@ export const GROUND_PROMPT =
 
 /** What one of the world's things is drawn as, from the picture, before it becomes a model. */
 export function thingPrompt(thing: WorldThing): string {
-  return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text.`;
+  return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text. ${HOUSE_STYLE}`;
 }
 
 type Draw = typeof openaiImage;
@@ -193,6 +212,8 @@ type Draw = typeof openaiImage;
 export interface WorldArt {
   backdrop: string;
   ground: string;
+  /** The world's look for the game: its kind of light, colors and glowing things. */
+  look?: LookFromPicture;
   /** The sky all around a walk-around game (a wide panorama); the backdrop where it's missing. */
   sky?: string;
   /**
@@ -214,7 +235,8 @@ export interface WorldArt {
  * (benchmark/results/walkable-land-2026-11-24: 58% walkable against 26-41%).
  */
 export const DIORAMA_PROMPT =
-  "The same world as in this picture, made into one wide diorama: a single broad piece of land, wider than it is deep, seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors and its landmarks exactly where they belong (its waterfalls, bridges, winding paths, water, houses and special things). Most of the top is open ground to walk around on; where the land has higher levels, gentle ramps, stairs or sloping paths join them so a small character could walk everywhere; only the outer edge drops away. Smooth rounded stylized 3D like an animated film. No characters, no people, no animals, no text.";
+  "The same world as in this picture, made into one wide diorama: a single broad piece of land, wider than it is deep, seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors and its landmarks exactly where they belong (its waterfalls, bridges, winding paths, water, houses and special things). Most of the top is open ground to walk around on; where the land has higher levels, gentle ramps, stairs or sloping paths join them so a small character could walk everywhere; only the outer edge drops away. No characters, no people, no animals, no text. " +
+  HOUSE_STYLE;
 
 /** How detailed a land model is kept for games (it is the whole world, so more than a thing). */
 export const LAND_TRIANGLES = 60_000;
@@ -476,6 +498,49 @@ export function attachWorldLook(
   return pack;
 }
 
+/**
+ * A world's look for the game (`display.look`): the kind of light the picture has, its colors
+ * from the pixels (the sky's, the ground's), and the words for what glows (matched to the
+ * game's slots by `withLook`).
+ */
+export interface LookFromPicture {
+  light: LookLight;
+  colors: { sky: string; grass: string };
+  glowing: string[];
+}
+
+export function lookFromPicture(
+  look: Pick<WorldLook, 'light' | 'glowing'>,
+  colors: WorldColors,
+): LookFromPicture {
+  return {
+    light: look.light,
+    colors: { sky: colors.sky, grass: colors.ground },
+    glowing: look.glowing,
+  };
+}
+
+/**
+ * The game drawn with its world's look (3D games): the kind of light and colors, and every
+ * slot named for a glowing thing ("lamp" lights "street-lamp") made to glow.
+ */
+export function withLook(manifest: GameManifest, look: LookFromPicture | undefined): GameManifest {
+  if (!look || manifest.display?.view !== '3d') return manifest;
+  const words = new Set(look.glowing.flatMap(wordsOf));
+  const glowing = Object.keys(manifest.assets).filter((slot) =>
+    wordsOf(slot).some((w) => words.has(w)),
+  );
+  const display: GameManifest['display'] = {
+    ...manifest.display,
+    look: {
+      light: look.light,
+      colors: look.colors,
+      ...(glowing.length > 0 && { glowing: glowing.slice(0, 20) }),
+    } satisfies Look,
+  };
+  return { ...manifest, display };
+}
+
 /** The ready worlds' looks, made once with `pnpm world-looks` (`assets/looks/<place>/`). */
 export const READY_LOOKS_DIR = join(repoRoot, 'assets', 'looks');
 
@@ -491,11 +556,15 @@ export function readyWorldLook(
   const indexFile = join(dir, 'index.json');
   if (!setting || !existsSync(indexFile)) return undefined;
   const words = new Set(wordsOf(setting));
-  const looks = JSON.parse(readFileSync(indexFile, 'utf8')) as { id: string; words: string[] }[];
-  let best: { id: string; score: number } | undefined;
+  const looks = JSON.parse(readFileSync(indexFile, 'utf8')) as {
+    id: string;
+    words: string[];
+    look?: LookFromPicture;
+  }[];
+  let best: { id: string; score: number; look?: LookFromPicture | undefined } | undefined;
   for (const look of looks) {
     const score = look.words.filter((w) => words.has(w)).length;
-    if (score > 0 && (!best || score > best.score)) best = { id: look.id, score };
+    if (score > 0 && (!best || score > best.score)) best = { id: look.id, score, look: look.look };
   }
   if (!best) return undefined;
   const art = {
@@ -505,6 +574,11 @@ export function readyWorldLook(
   const picture = join(dir, best.id, 'picture.jpg');
   const sky = join(dir, best.id, 'sky.jpg');
   return existsSync(art.backdrop) && existsSync(art.ground)
-    ? { ...art, ...(existsSync(sky) && { sky }), ...(existsSync(picture) && { picture }) }
+    ? {
+        ...art,
+        ...(existsSync(sky) && { sky }),
+        ...(existsSync(picture) && { picture }),
+        ...(best.look && { look: best.look }),
+      }
     : undefined;
 }

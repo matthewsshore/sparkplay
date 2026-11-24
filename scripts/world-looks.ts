@@ -6,7 +6,8 @@
  * (picture, backdrop and ground JPEGs) with `assets/looks/index.json` (each look's words), which
  * the builder uses for a game in that place (`readyWorldLook`). Things come from the model packs.
  * About $0.19 a world; `--sky` only adds the sky panorama (from the picture already there, about
- * $0.06). Needs the OpenAI key (`OPENAI_API_KEY`, or a network secret for api.openai.com).
+ * $0.06); `--look` only writes each world's look (its kind of light and colors from the picture's
+ * pixels, free). Needs the OpenAI key (`OPENAI_API_KEY`, or a network secret for api.openai.com).
  */
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +17,11 @@ import sharp from 'sharp';
 const root = join(import.meta.dirname, '..');
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, sky: { type: 'boolean', default: false } },
+  options: {
+    only: { type: 'string' },
+    sky: { type: 'boolean', default: false },
+    look: { type: 'boolean', default: false },
+  },
 });
 
 interface Place {
@@ -32,10 +37,11 @@ const { PLACES, WORLD_PLACES } = (await import(join(root, 'packages/pixel/dist/i
   PLACES: readonly Place[];
   WORLD_PLACES: readonly { id: string; ground: string }[];
 };
-const { drawWorldArt, SKY_PROMPT } = (await import(
+const { drawWorldArt, SKY_PROMPT, pictureColors } = (await import(
   join(root, 'packages/coder-agent/dist/world-look.js')
 )) as {
   SKY_PROMPT: string;
+  pictureColors: (picture: Buffer) => Promise<{ sky: string; ground: string }>;
   drawWorldArt: (o: {
     picture: Buffer;
     outDir: string;
@@ -56,14 +62,38 @@ const { openaiImage } = (await import(join(root, 'packages/model/dist/model.js')
 const out = join(root, 'assets', 'looks');
 const indexFile = join(out, 'index.json');
 const index = existsSync(indexFile)
-  ? (JSON.parse(readFileSync(indexFile, 'utf8')) as { id: string; words: string[] }[])
+  ? (JSON.parse(readFileSync(indexFile, 'utf8')) as {
+      id: string;
+      words: string[];
+      look?: { light: string; colors: { sky: string; grass: string }; glowing: string[] };
+    }[])
   : [];
+/** The kind of light of each ready place (the rest are day). */
+const LIGHT: Record<string, string> = {
+  space: 'space',
+  'space-station': 'space',
+  reef: 'underwater',
+};
 const only = values.only?.split(',');
 const words = (text: string) => [...new Set(text.toLowerCase().match(/[a-z]+/g) ?? [])];
 const STOP = new Set(['a', 'an', 'the', 'in', 'on', 'of', 'with', 'up', 'big', 'sunny', 'little']);
 
 for (const place of PLACES.filter((p) => !only || only.includes(p.id))) {
   const dir = join(out, place.id);
+  if (values.look) {
+    const colors = await pictureColors(readFileSync(join(dir, 'picture.jpg')));
+    const entry = index.find((e) => e.id === place.id);
+    if (entry) {
+      entry.look = {
+        light: LIGHT[place.id] ?? 'day',
+        colors: { sky: colors.sky, grass: colors.ground },
+        glowing: [],
+      };
+      writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
+    }
+    console.log(`${place.id}: look ${entry?.look?.light ?? '-'}`);
+    continue;
+  }
   if (values.sky) {
     // Only the sky panorama, from the picture already there.
     const from = readFileSync(join(dir, 'picture.jpg'));

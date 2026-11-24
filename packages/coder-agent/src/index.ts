@@ -105,6 +105,9 @@ export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures
 export { makeCharacter, type MadeCharacter } from './characters.js';
 export {
   drawWorldArt,
+  lookFromPicture,
+  withLook,
+  type LookFromPicture,
   DIORAMA_PROMPT,
   makeLand,
   shrinkLand,

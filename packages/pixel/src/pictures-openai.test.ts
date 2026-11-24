@@ -1,3 +1,4 @@
+import { HOUSE_STYLE } from '@sparkplay/spec';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   characterPictures,
   characterPrompt,
+  ownWorldPrompt,
   ownWorldPictures,
   checkChange,
   checkPicture,
@@ -176,5 +178,14 @@ describe('OpenAI pictures', () => {
     expect(calls[0]!.from).toEqual([Buffer.from('HERO').toString('base64')]);
     // The views differ within a round.
     expect(calls[0]!.prompt).not.toBe(calls[1]!.prompt);
+  });
+});
+
+describe('the house style', () => {
+  it('is in every picture the kid starts from, so every world looks like one game', () => {
+    expect(characterPrompt('a robot')).toContain(HOUSE_STYLE);
+    expect(ownWorldPrompt({ description: 'a candy island', round: 1, count: 3 }, '')).toContain(
+      HOUSE_STYLE,
+    );
   });
 });
