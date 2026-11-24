@@ -172,6 +172,13 @@ export function colorsOf(data: Uint8Array, size: number): WorldColors {
 /** What the far backdrop is drawn as, from the picture. */
 export const BACKDROP_PROMPT =
   'The same world in the same art style, as a wide background painting for a 3D game: only the sky and the distant scenery, no characters, no creatures, nothing in the foreground, no path, an empty lower edge, no text.';
+/**
+ * What the sky around a walk-around game is drawn as, from the picture: a wide panorama of the
+ * sky and the far distance only (the game's own land is in front of it), its left and right
+ * edges matching so it wraps all the way round.
+ */
+export const SKY_PROMPT =
+  'The sky of this same world as a wide 360 degree panorama for a 3D game, in the same art style and colors (for a world under water, the water above and around instead of a sky). Only what this picture shows in its own sky and far distance: its clouds, its weather and light, and the far-away scenery on its horizon, small and far off; add nothing the picture does not have. The lower third is soft haze in the colors of the picture where the land meets the distance, or a soft sea of clouds if the land in the picture floats in the sky. Nothing close up: no ground, no path, no buildings or trees in front, no characters, no text. The left and right edges match so it wraps around seamlessly.';
 /** What the ground texture is drawn as, from the picture. */
 export const GROUND_PROMPT =
   'A seamless tileable texture of the ground material in this picture, seen straight from above, flat even lighting, no objects, no characters, no shadows, no text, the pattern repeats perfectly at the edges.';
@@ -186,6 +193,8 @@ type Draw = typeof openaiImage;
 export interface WorldArt {
   backdrop: string;
   ground: string;
+  /** The sky all around a walk-around game (a wide panorama); the backdrop where it's missing. */
+  sky?: string;
   /**
    * The picture the look was drawn from (the kid's picked picture, or a ready world's): kept
    * beside the game, not shipped in it, for the picture-match judge (`picture-match.ts`).
@@ -249,7 +258,7 @@ export async function drawWorldArt(options: {
 }): Promise<WorldArt> {
   mkdirSync(options.outDir, { recursive: true });
   const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
-  const [backdrop, ground] = await Promise.all([
+  const [backdrop, ground, sky] = await Promise.all([
     options.draw(BACKDROP_PROMPT, { from }),
     options.draw(
       options.ground ? `${GROUND_PROMPT} The ground is ${options.ground}.` : GROUND_PROMPT,
@@ -257,13 +266,17 @@ export async function drawWorldArt(options: {
         from,
       },
     ),
+    options.draw(SKY_PROMPT, { from, size: '1536x1024' }),
   ]);
   // Shrunk to JPEGs a game can load quickly: the backdrop 1024 px wide, the ground 512 px.
   const sharp = (await import('sharp')).default;
   const files = {
     backdrop: join(options.outDir, 'backdrop.jpg'),
     ground: join(options.outDir, 'ground.jpg'),
+    sky: join(options.outDir, 'sky.jpg'),
   };
+  // The sky 1536 px wide (it goes all the way round).
+  await sharp(Buffer.from(sky.data, 'base64')).resize(1536).jpeg({ quality: 82 }).toFile(files.sky);
   await sharp(Buffer.from(backdrop.data, 'base64'))
     .resize(1024)
     .jpeg({ quality: 82 })
@@ -442,13 +455,19 @@ export function attachWorldLook(
   mkdirSync(out, { recursive: true });
   copyFileSync(art.backdrop, join(out, 'backdrop.jpg'));
   copyFileSync(art.ground, join(out, 'ground.jpg'));
+  // Walk-around games are surrounded by the sky panorama when there is one.
+  const walk = walksAround(manifest);
+  const sky = walk && art.sky && existsSync(art.sky);
+  if (sky) copyFileSync(art.sky!, join(out, 'sky.jpg'));
   if (art.picture && existsSync(art.picture)) {
     mkdirSync(join(gameDir, 'look'), { recursive: true });
     copyFileSync(art.picture, join(gameDir, 'look', `picture${extname(art.picture)}`));
   }
-  const pack: Record<string, string> = { [LOOK_BACKDROP]: 'look/backdrop.jpg' };
+  const pack: Record<string, string> = {
+    [LOOK_BACKDROP]: sky ? 'look/sky.jpg' : 'look/backdrop.jpg',
+  };
   if (manifest.assets[LOOK_FLOOR]) pack[LOOK_FLOOR] = 'look/ground.jpg';
-  if (walksAround(manifest)) return pack;
+  if (walk) return pack;
   for (const [slot, def] of Object.entries(manifest.assets))
     if (def.kind === 'terrain' && !picked[slot]?.startsWith(`models/${MADE_PACK}/`))
       pack[slot] = 'look/ground.jpg';
@@ -482,7 +501,8 @@ export function readyWorldLook(
     ground: join(dir, best.id, 'ground.jpg'),
   };
   const picture = join(dir, best.id, 'picture.jpg');
+  const sky = join(dir, best.id, 'sky.jpg');
   return existsSync(art.backdrop) && existsSync(art.ground)
-    ? { ...art, ...(existsSync(picture) && { picture }) }
+    ? { ...art, ...(existsSync(sky) && { sky }), ...(existsSync(picture) && { picture }) }
     : undefined;
 }

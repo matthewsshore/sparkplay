@@ -44,7 +44,14 @@ import {
   type Framing,
 } from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
-import { backgroundPictures, bottomColor, paintingRepeat, picturesToLoad } from './pictures.js';
+import {
+  backgroundPictures,
+  bottomColor,
+  paintingRepeat,
+  panoramaRepeats,
+  picturesToLoad,
+  topColor,
+} from './pictures.js';
 import { gridPoint, groundFit, groundHeight } from '../runtime/ground-shape.js';
 import type { Ground } from '@sparkplay/spec';
 
@@ -103,6 +110,8 @@ export const MODEL_BOOST: Readonly<Record<string, number>> = {
  * didn't ask for "top-down", and a view from high above made the level look like a box.)
  */
 const CHASE_ANGLE = THREE.MathUtils.degToRad(38);
+/** How far up a sky panorama its horizon is (the prompt keeps the lower third haze). */
+const SKY_HORIZON = 0.38;
 /** How far behind the hero the camera sits, as a share of the stage camera's distance. */
 const CHASE_DISTANCE = 0.78;
 /** How far ahead of the hero the camera looks, as a share of the screen height. */
@@ -351,6 +360,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     options.sketch ? 2.5 : look.skyLight,
   );
   scene.add(sky);
+  /** The sky light, by a name the scene's sky picture doesn't hide. */
+  const skyFill = sky;
   const sun = new THREE.DirectionalLight(look.sun, options.sketch ? 0 : look.sunLight);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -963,6 +974,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   let frameShare = 1;
   let framing: Framing = { scale: 1, centerX: width / 2, centerY: height / 2 };
   /** The far painting of a side-on game (a child of the camera), when its scene has one. */
+  /** The sky panorama ring of a walk-around game, if it has one. */
+  let skyRing: { mesh: THREE.Mesh; tall: number } | undefined;
   let painting: (THREE.Mesh & { userData: { parallax: number; across: number } }) | undefined;
   const PAINTING_DISTANCE = 300;
   const addPainting = (picture: THREE.Texture, parallax: number) => {
@@ -985,8 +998,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     camera.add(mesh);
     painting = mesh;
   };
-  /** The color along the bottom of a loaded picture, or undefined if it can't be read. */
-  const pictureBottom = (picture: THREE.Texture): string | undefined => {
+  /** The color along the top or bottom of a loaded picture, or undefined if it can't be read. */
+  const pictureEdge = (picture: THREE.Texture, edge: 'top' | 'bottom'): string | undefined => {
     if (typeof document === 'undefined') return undefined;
     try {
       const size = 32;
@@ -996,11 +1009,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const context = canvas.getContext('2d');
       if (!context) return undefined;
       context.drawImage(picture.image as CanvasImageSource, 0, 0, size, size);
-      return bottomColor(context.getImageData(0, 0, size, size).data, size, size);
+      const data = context.getImageData(0, 0, size, size).data;
+      return (edge === 'top' ? topColor : bottomColor)(data, size, size);
     } catch {
       return undefined;
     }
   };
+  const pictureBottom = (picture: THREE.Texture): string | undefined =>
+    pictureEdge(picture, 'bottom');
   const addPanorama = (
     sw: number,
     sh: number,
@@ -1015,14 +1031,24 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const tall = radius * 0.9;
       const map = picture.clone();
       map.wrapS = THREE.MirroredRepeatWrapping;
-      map.repeat.set(3, 1);
+      const image = picture.image as { width?: number; height?: number } | undefined;
+      const aspect = image?.width && image.height ? image.width / image.height : 1;
+      // The ring is twice the picture's height: the picture fills its top half and its bottom
+      // row stretches down the lower half, so looking down past the land never finds an edge.
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.repeat.set(panoramaRepeats(aspect, radius, tall), 2);
+      map.offset.set(0, -1);
       map.needsUpdate = true;
       const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, tall, 48, 1, true),
+        new THREE.CylinderGeometry(radius, radius, tall * 2, 48, 1, true),
         new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false }),
       );
-      mesh.position.set((sw * UNIT) / 2, tall / 2 - tall * 0.12, (sh * UNIT) / 2);
+      // The picture's bottom at the floor until the camera places it (see SKY_HORIZON).
+      mesh.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
       backdrop.add(mesh);
+      // Its horizon follows the camera's eye height (set each frame), so the far scenery and
+      // the sky stay in view as the hero climbs.
+      skyRing = { mesh, tall };
     };
     if (!withLand) {
       ring();
@@ -1114,6 +1140,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           })
         : 1;
     backdrop.clear();
+    skyRing = undefined;
     if (painting) {
       camera.remove(painting);
       painting = undefined;
@@ -1190,6 +1217,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       if (shown.sky) {
         const sky = pictures.get(shown.sky)!;
         const haze = tinted(pictureBottom(sky) ?? horizon);
+        // The light takes the world's colors: the sky's from the top of its picture, the
+        // bounce from the ground's picture (half way, so models keep their own colors).
+        const skyLight = pictureEdge(sky, 'top');
+        if (skyLight) skyFill.color.lerp(new THREE.Color(skyLight), 0.5);
+        const groundLight = floorPicture && pictureEdge(floorPicture, 'bottom');
+        if (groundLight) skyFill.groundColor.lerp(new THREE.Color(groundLight), 0.5);
         scene.background = new THREE.Color(haze);
         scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
         addPanorama(sw, sh, sky, floorPicture, skyColor, !ownLand);
@@ -1330,11 +1363,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // On a shaped ground the camera rises and falls with the hero.
       const hy = hero ? liftOf(hero) * UNIT : 0;
       const back = distance * CHASE_DISTANCE;
+      // A lower camera (looking across the land to the sky) was tried for made worlds: it hid
+      // the land's shape behind near things and matched the picture less (2026-11-24).
       const ahead = height * UNIT * CHASE_LOOK_AHEAD;
       camera.position.set(hx, hy + back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
       // Near the far edge, look at the edge rather than past it, so the field fills the screen
-      // instead of empty sky.
-      camera.lookAt(hx, hy, Math.max(hz - ahead, ahead * 0.25));
+      // instead of empty sky; on a land model the sky beyond is part of the world.
+      const shape = world.scene.ground;
+      const onLand = shape !== undefined && models.has(shape.slot);
+      camera.lookAt(hx, hy, onLand ? hz - ahead : Math.max(hz - ahead, ahead * 0.25));
+      // The sky picture's horizon at the camera's eye height (the ring's middle is the picture's
+      // bottom edge).
+      if (skyRing) skyRing.mesh.position.y = camera.position.y - SKY_HORIZON * skyRing.tall;
       sun.position.set(hx - 6, hy + 20, hz + 8);
       sun.target.position.set(hx, hy, hz);
       if (hero && heroRing) {

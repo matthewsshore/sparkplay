@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   backgroundPictures,
   bottomColor,
+  panoramaRepeats,
+  topColor,
   paintingRepeat,
   PAINTING_PARALLAX,
   picturesToLoad,
@@ -64,5 +66,22 @@ describe("pictures in 3D games (a world's look drawn from the kid's picture)", (
       for (let x = 0; x < width; x++)
         data.set(y === height - 1 ? [200, 220, 250, 255] : [40, 90, 200, 255], (y * width + x) * 4);
     expect(bottomColor(data, width, height)).toBe('#c8dcfa');
+  });
+
+  it("takes the sky's light from the top of the sky picture", () => {
+    const width = 4;
+    const height = 10;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++)
+        data.set(y === 0 ? [40, 90, 200, 255] : [200, 220, 250, 255], (y * width + x) * 4);
+    expect(topColor(data, width, height)).toBe('#285ac8');
+  });
+
+  it('wraps a sky panorama an even number of times, each copy keeping its shape', () => {
+    // A 3:2 picture round a ring 10 units out and 9 tall: 2*pi*10 / 13.5 = 4.65 -> 4.
+    expect(panoramaRepeats(1.5, 10, 9)).toBe(4);
+    expect(panoramaRepeats(1, 10, 9) % 2).toBe(0);
+    expect(panoramaRepeats(20, 10, 9)).toBe(2);
   });
 });

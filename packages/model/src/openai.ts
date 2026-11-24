@@ -196,17 +196,20 @@ export async function openaiImage(
     model?: string;
     from?: { data: string; mimeType: string }[];
     quality?: 'low' | 'medium' | 'high';
+    /** The picture's shape: square (default), wide (a sky panorama) or tall. */
+    size?: '1024x1024' | '1536x1024' | '1024x1536';
   } = {},
 ): Promise<OpenAIPicture> {
   const model = options.model ?? OPENAI_IMAGE_MODEL;
   const quality = options.quality ?? 'medium';
+  const size = options.size ?? '1024x1024';
   const from = options.from ?? [];
   let init: RequestInit;
   if (from.length > 0) {
     const form = new FormData();
     form.set('model', model);
     form.set('prompt', prompt);
-    form.set('size', '1024x1024');
+    form.set('size', size);
     form.set('quality', quality);
     from.forEach((p, i) =>
       form.append(
@@ -220,7 +223,7 @@ export async function openaiImage(
     init = {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model, prompt, size: '1024x1024', quality, n: 1 }),
+      body: JSON.stringify({ model, prompt, size, quality, n: 1 }),
     };
   }
   const answer = await send<ImageAnswer>(

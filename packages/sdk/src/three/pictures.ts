@@ -86,3 +86,21 @@ export function bottomColor(data: ArrayLike<number>, width: number, height: numb
       .padStart(2, '0');
   return `#${hex(sum[0]!)}${hex(sum[1]!)}${hex(sum[2]!)}`;
 }
+
+/** The color along the top of a picture (RGBA pixels): the sky's own light. */
+export function topColor(data: ArrayLike<number>, width: number, height: number): string {
+  const rows = Math.max(1, Math.round(height / 10));
+  const flipped = new Uint8ClampedArray(width * rows * 4);
+  for (let y = 0; y < rows; y++)
+    for (let i = 0; i < width * 4; i++) flipped[y * width * 4 + i] = data[y * width * 4 + i]!;
+  return bottomColor(flipped, width, rows);
+}
+
+/**
+ * How many times a sky panorama repeats round a ring so each copy keeps the picture's shape:
+ * always an even number, so mirrored copies meet without a seam where the ring closes.
+ */
+export function panoramaRepeats(pictureAspect: number, radius: number, tall: number): number {
+  const fits = (2 * Math.PI * radius) / Math.max(1e-6, tall * pictureAspect);
+  return Math.max(2, 2 * Math.round(fits / 2));
+}

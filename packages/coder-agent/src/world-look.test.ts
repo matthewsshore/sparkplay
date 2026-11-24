@@ -10,6 +10,7 @@ import {
   attachWorldLook,
   drawWorldArt,
   GROUND_PROMPT,
+  SKY_PROMPT,
   readyWorldLook,
   colorsOf,
   LOOK_BACKDROP,
@@ -188,6 +189,12 @@ describe("a world's look from the kid's picture", () => {
       [LOOK_BACKDROP]: 'look/backdrop.jpg',
       [LOOK_FLOOR]: 'look/ground.jpg',
     });
+    // With a sky panorama, that is what surrounds the walk-around game.
+    writeFileSync(join(dir, 's.jpg'), 'S');
+    expect(
+      attachWorldLook(dressed, join(dir, 'game2'), { ...art, sky: join(dir, 's.jpg') }, {}),
+    ).toMatchObject({ [LOOK_BACKDROP]: 'look/sky.jpg' });
+    expect(readFileSync(join(dir, 'game2/public/look/sky.jpg'), 'utf8')).toBe('S');
     // 2D games are left alone.
     const flat = { ...base, display: { ...base.display, view: '2d' as const } };
     expect(withWorldLook(flat)).toBe(flat);
@@ -201,8 +208,10 @@ describe("a world's look from the kid's picture", () => {
       .png()
       .toBuffer();
     const prompts: string[] = [];
-    const draw: typeof openaiImage = (prompt) => {
+    const sizes: string[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
       prompts.push(prompt);
+      sizes.push(options?.size ?? '1024x1024');
       return Promise.resolve({
         data: tiny.toString('base64'),
         mimeType: 'image/png',
@@ -212,6 +221,10 @@ describe("a world's look from the kid's picture", () => {
     const art = await drawWorldArt({ picture: tiny, outDir: temp(), draw, ground: 'fresh snow' });
     expect(prompts).toContain(`${GROUND_PROMPT} The ground is fresh snow.`);
     expect(existsSync(art.backdrop) && existsSync(art.ground)).toBe(true);
+    // The sky panorama is drawn wide, for walk-around games to be surrounded by.
+    expect(prompts).toContain(SKY_PROMPT);
+    expect(sizes).toContain('1536x1024');
+    expect(existsSync(art.sky!)).toBe(true);
   });
 
   it("a ready world's look is picked from the plan's setting words", () => {

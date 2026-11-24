@@ -53,7 +53,7 @@ export interface Made {
   /** A world's look, read from the picked picture (what to collect, its key things). */
   look?: { collect: string; ground?: string; things: { name: string; description: string }[] };
   /** A world's art drawn from the picture (and its land model), and its things made as models. */
-  art?: { backdrop: string; ground: string; land?: string };
+  art?: { backdrop: string; ground: string; sky?: string; land?: string };
   things?: { name: string; file?: string }[];
   error?: string;
 }
@@ -160,7 +160,7 @@ export interface Drawing {
     ground?: string;
     outDir: string;
   }) => Promise<{
-    art: { backdrop: string; ground: string; land?: string };
+    art: { backdrop: string; ground: string; sky?: string; land?: string };
     things: { name: string; file?: string }[];
   }>;
 }
@@ -317,7 +317,7 @@ export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
  */
 export async function madeFor(gameId: string): Promise<{
   models: MadeModel[];
-  look?: { backdrop: string; ground: string; picture?: string; land?: string };
+  look?: { backdrop: string; ground: string; sky?: string; picture?: string; land?: string };
 }> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
   const models: MadeModel[] = [];
@@ -351,6 +351,7 @@ export async function madeFor(gameId: string): Promise<{
         look: {
           backdrop: art.backdrop,
           ground: art.ground,
+          ...(art.sky && existsSync(art.sky) && { sky: art.sky }),
           ...(art.land && existsSync(art.land) && { land: art.land }),
           ...(picture && existsSync(picture) && { picture }),
         },
