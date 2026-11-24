@@ -105,7 +105,9 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **Collectibles.** When the player touches an entity with a `collectible` behavior, it is
   removed, its `points` (default 1) are added to the score, and it counts toward `collect`.
 - **Hazards.** Touching a `hazard` costs a life (`lose-life`) or ends the game (`lose-game`).
-  After losing a life the player can't be hurt for 1.5 seconds.
+  After losing a life the player is pushed away from what hurt it (back along the floor in
+  walk-around games, a bounce in side-on games) and can't be hurt for 2 seconds. QA checks that
+  a hero who runs from a danger after a hit gets away: leave room around dangers.
 - **Lives** last the whole game. Losing the last one loses the game.
 - **`timeLimit`** is per scene. Running out loses the game.
 - **Win rules** are checked every step for the current scene (`scene.win`, else `rules.win`):

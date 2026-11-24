@@ -10,8 +10,18 @@ export type GameStatus = 'playing' | 'won' | 'lost' | 'peek-over';
 export type PeekEndReason = 'time' | 'level-done';
 export type LoseReason = 'out-of-lives' | 'time-up' | 'hazard' | 'script';
 
-/** How long the player can't be hurt again after losing a life, in game seconds. */
-export const HIT_INVULNERABLE_SECONDS = 1.5;
+/**
+ * How long the player can't be hurt again after losing a life, in game seconds: time for a
+ * young kid to see what happened and move away.
+ */
+export const HIT_INVULNERABLE_SECONDS = 2;
+
+/** How long the push away from whatever hurt the player lasts, in game seconds. */
+export const KNOCKBACK_SECONDS = 0.25;
+/** How far the push carries the player past the thing that hurt it, in world pixels. */
+export const KNOCKBACK_CLEARANCE = 48;
+/** How fast a hurt player bounces up in side-on games (pixels per second). */
+export const KNOCKBACK_BOUNCE = 380;
 
 /** What the player has done in the current scene (score and lives last the whole game). */
 export interface SceneProgress {
