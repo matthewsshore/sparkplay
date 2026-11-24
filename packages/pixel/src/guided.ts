@@ -405,7 +405,14 @@ export type GuidedAnswer =
       /** Still picking (friends and dangers take several taps, then "That's it"). */
       open?: boolean;
     }
-  | { text: string };
+  | {
+      text: string;
+      /**
+       * A world the kid made ("Make my own" place), as read from the picture they picked: what
+       * to collect there and its key things (2026-11-24, the world's look).
+       */
+      look?: { collect: string; things: string[] };
+    };
 export type GuidedAnswers = Partial<Record<GuidedStepId, GuidedAnswer>>;
 
 /** A step as the kid sees it now: the question and the cards that fit the answers so far. */
@@ -465,9 +472,10 @@ const GOALS: readonly GoalCard[] = [
   },
 ];
 
-/** What a collect goal picks up: the place's own thing, else stars. */
-function collectTarget(place: PlaceCard | undefined): string {
-  return place?.collect ?? 'star';
+/** What a collect goal picks up: the place's own thing (a made world's, as read), else stars. */
+function collectTarget(place: PlaceCard | undefined, answer: GuidedAnswer | undefined): string {
+  const made = answer && 'text' in answer ? answer.look?.collect : undefined;
+  return place?.collect ?? (made || 'star');
 }
 
 function plural(name: string): string {
@@ -666,9 +674,11 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
  * How the pet and fun things reach the builder: one note each, replaced when the kid changes the
  * answer. The pet follows the hero; fun things become the game's helpers.
  */
-const WORLD_NOTES: Record<'pet' | 'fun', string> = {
+const WORLD_NOTES: Record<'pet' | 'fun' | 'things', string> = {
   pet: 'Pet that follows the hero:',
   fun: 'Fun things:',
+  // A made world's key things (made as models for it): the level should have them.
+  things: 'Things in this world (put them in the level as scenery):',
 };
 const isWorldNote = (text: string) => Object.values(WORLD_NOTES).some((p) => text.startsWith(p));
 
@@ -829,7 +839,7 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
     const counts = little ? COUNTS.little : COUNTS.other;
     const count =
       goalAnswer?.count && goalAnswer.count > 0 ? goalAnswer.count : counts[counts.length - 1]!;
-    const target = collectTarget(place);
+    const target = collectTarget(place, answers.place);
     win = { type: 'collect', target, count };
     draft.flavor.collectibles = kid([{ name: target }]);
   } else if (goal?.win === 'reach-goal') {
@@ -890,9 +900,25 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
             .join(', ');
     if (words) draft.notes.push(kid(`${WORLD_NOTES[id]} ${words}`));
   }
+  const madeLook = answers.place && 'text' in answers.place ? answers.place.look : undefined;
+  if (madeLook?.things.length)
+    draft.notes.push(kid(`${WORLD_NOTES.things} ${madeLook.things.join(', ')}`));
   draft.flavor.difficulty = assumed(little ? 'easy' : 'medium');
   // A name until the Game Director picks a better one: "Fox's Forest Adventure".
   if (hero && place) draft.flavor.title = assumed(guidedTitle(hero.label, place.id));
 
   return { draft, needsPixel: [...new Set(needsPixel)] };
+}
+
+/**
+ * The answers with a made world's look (what to collect, its key things) on the kid's words for
+ * the place. Unchanged if the place wasn't answered in words.
+ */
+export function withPlaceLook(
+  answers: GuidedAnswers,
+  look: { collect: string; things: string[] },
+): GuidedAnswers {
+  const place = answers.place;
+  if (!place || !('text' in place)) return answers;
+  return { ...answers, place: { ...place, look } };
 }

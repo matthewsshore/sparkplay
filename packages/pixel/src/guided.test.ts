@@ -11,6 +11,7 @@ import {
   surprise,
   toggle,
   withGuided,
+  withPlaceLook,
   type GuidedAnswers,
 } from './guided.js';
 import { checkReadiness } from './readiness.js';
@@ -275,5 +276,29 @@ describe('guided cards', () => {
     );
     expect(changed).toContain('Pet that follows the hero: a dog');
     expect(changed).not.toContain('Pet that follows the hero: a bunny');
+  });
+
+  it("a made world's look: its own thing to collect, and its things in the plan", () => {
+    const answers: GuidedAnswers = withPlaceLook(
+      {
+        kind: { pick: ['jump'] },
+        goal: { pick: ['collect-star'], count: 10 },
+        hero: { pick: ['fox'] },
+        extras: { pick: ['none'] },
+        place: { text: 'a candy island' },
+      },
+      { collect: 'gumdrop', things: ['lollipop tree', 'candy castle'] },
+    );
+    const draft = withGuided({ specVersion: 1, core: {}, flavor: {}, notes: [] }, answers, 9);
+    expect(draft.core.win).toMatchObject({
+      value: { type: 'collect', target: 'gumdrop', count: 10 },
+    });
+    expect(draft.notes.map((n) => n.value)).toContain(
+      'Things in this world (put them in the level as scenery): lollipop tree, candy castle',
+    );
+    // A ready place's words aren't changed by a look.
+    expect(withPlaceLook({ place: { pick: ['forest'] } }, { collect: 'x', things: [] })).toEqual({
+      place: { pick: ['forest'] },
+    });
   });
 });

@@ -50,6 +50,11 @@ export interface Made {
   chosen?: string;
   /** The hero's 3D model, once made. */
   model?: string;
+  /** A world's look, read from the picked picture (what to collect, its key things). */
+  look?: { collect: string; things: { name: string; description: string }[] };
+  /** A world's art drawn from the picture, and its things made as models. */
+  art?: { backdrop: string; ground: string };
+  things?: { name: string; file?: string }[];
   error?: string;
 }
 
@@ -109,7 +114,8 @@ function clear(gameId: string, kind: MadeKind) {
   const dir = dirOf(gameId);
   if (!existsSync(dir)) return;
   for (const f of readdirSync(dir))
-    if (f.startsWith(`${kind}.`) || f.startsWith(`${kind}-`)) rmSync(join(dir, f));
+    if (f.startsWith(`${kind}.`) || f.startsWith(`${kind}-`))
+      rmSync(join(dir, f), { recursive: true, force: true });
 }
 
 /** "Make my own" tapped: ask the kid about it. */
@@ -140,6 +146,20 @@ export interface Drawing {
   draw: (input: DrawInput) => Promise<WorldPicture[]>;
   /** Makes the hero's 3D model from the picked picture, or undefined to use a library model. */
   makeModel?: (input: { picture: string; outDir: string }) => Promise<string>;
+  /** Reads a world's look from its picked picture (undefined: the plan keeps the kid's words). */
+  readLook?: (input: {
+    picture: string;
+    words: string;
+  }) => Promise<{ collect: string; things: { name: string; description: string }[] }>;
+  /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
+  makeLook?: (input: {
+    picture: string;
+    things: { name: string; description: string }[];
+    outDir: string;
+  }) => Promise<{
+    art: { backdrop: string; ground: string };
+    things: { name: string; file?: string }[];
+  }>;
 }
 
 /** The kid's words passed Pixel's check: draw the first round. */
@@ -206,7 +226,8 @@ export function chooseMade(
   const made = readMade(gameId, kind);
   const picture = made?.rounds.flatMap((r) => r.pictures).find((p) => p.id === pictureId);
   if (!made || !picture) return "That picture isn't here any more. Pick another!";
-  if (kind === 'world' || !drawing.makeModel) {
+  if (kind === 'world') return 'Pick a world with chooseWorld.';
+  if (!drawing.makeModel) {
     save(gameId, kind, { ...made, chosen: pictureId, status: 'ready' });
     return;
   }
@@ -216,6 +237,48 @@ export function chooseMade(
     const model = await make({ picture: pictureFile(gameId, picture), outDir: dirOf(gameId) });
     save(gameId, kind, { ...readMade(gameId, kind)!, status: 'ready', model });
   });
+}
+
+/**
+ * The kid picked a picture of their world: its look is read at once (what to collect and its key
+ * things, for the plan), then its art is drawn and its things made in the background. Returns the
+ * look for the plan, or an error for the kid.
+ */
+export async function chooseWorld(
+  gameId: string,
+  pictureId: string,
+  drawing: Drawing,
+): Promise<{ look?: { collect: string; things: string[] }; error?: string }> {
+  const made = readMade(gameId, 'world');
+  const picture = made?.rounds.flatMap((r) => r.pictures).find((p) => p.id === pictureId);
+  if (!made || !picture) return { error: "That picture isn't here any more. Pick another!" };
+  const file = pictureFile(gameId, picture);
+  let look: Made['look'];
+  if (drawing.readLook) {
+    try {
+      look = await drawing.readLook({ picture: file, words: made.description ?? '' });
+    } catch (error) {
+      // Without the reading the plan keeps the kid's words; the game still gets built.
+      console.error(`[made] ${gameId}: reading the world's look failed:`, error);
+    }
+  }
+  const make = drawing.makeLook;
+  save(gameId, 'world', {
+    ...made,
+    chosen: pictureId,
+    status: make ? 'making' : 'ready',
+    ...(look && { look }),
+  });
+  if (make)
+    runJob(gameId, 'world', async () => {
+      const { art, things } = await make({
+        picture: file,
+        things: look?.things ?? [],
+        outDir: join(dirOf(gameId), 'world-look'),
+      });
+      save(gameId, 'world', { ...readMade(gameId, 'world')!, status: 'ready', art, things });
+    });
+  return look ? { look: { collect: look.collect, things: look.things.map((t) => t.name) } } : {};
 }
 
 /** A picture's file on disk. */
@@ -240,11 +303,38 @@ export function heroForWorld(
  * it's still being made). A hero that failed to make is left out (the build uses a library model).
  */
 export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
-  await madeJob(gameId, 'hero');
+  return (await madeFor(gameId)).models;
+}
+
+/**
+ * What a game's build gets from "Make my own" (waiting for anything still being made): the kid's
+ * hero as the player, the world's made things (matched to the level's slots by their names), and
+ * the world's art. Anything that failed to make is left out (the build uses the usual look).
+ */
+export async function madeFor(
+  gameId: string,
+): Promise<{ models: MadeModel[]; look?: { backdrop: string; ground: string } }> {
+  await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
+  const models: MadeModel[] = [];
   const hero = readMade(gameId, 'hero');
-  if (hero?.status !== 'ready' || !hero.model || !existsSync(hero.model)) return [];
-  const words = (hero.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
-  return [{ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true }];
+  if (hero?.status === 'ready' && hero.model && existsSync(hero.model)) {
+    const words = (hero.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
+    models.push({ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true });
+  }
+  const world = readMade(gameId, 'world');
+  for (const [i, thing] of (world?.things ?? []).entries())
+    if (thing.file && existsSync(thing.file))
+      models.push({
+        id: `made-thing-${i + 1}`,
+        file: thing.file,
+        kinds: ['terrain', 'hazard', 'enemy', 'collectible'],
+        words: thing.name.toLowerCase().match(/[a-z]+/g) ?? [],
+      });
+  const art = world?.status === 'ready' ? world.art : undefined;
+  return {
+    models,
+    ...(art && existsSync(art.backdrop) && existsSync(art.ground) && { look: art }),
+  };
 }
 
 /** The real drawing (OpenAI pictures, Tripo models) or the free dev one, from the environment. */
@@ -279,6 +369,48 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         options,
       );
     },
+    ...(real && {
+      async readLook({ picture, words }: { picture: string; words: string }) {
+        const ca = await coderAgent();
+        const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words);
+        return { collect: look.collect, things: look.things };
+      },
+      async makeLook({
+        picture,
+        things,
+        outDir,
+      }: {
+        picture: string;
+        things: { name: string; description: string }[];
+        outDir: string;
+      }) {
+        const ca = await coderAgent();
+        const model = await import('@sparkplay/model');
+        const image = readFileSync(picture);
+        const [art, made] = await Promise.all([
+          ca.drawWorldArt({ picture: image, outDir, draw: model.openaiImage }),
+          // Things are made only with the 3D maker on; otherwise the packs' models are used.
+          tripo
+            ? ca.makeWorldThings({
+                things,
+                picture: image,
+                outDir: join(outDir, 'things'),
+                library: { dir: LIBRARY_DIR },
+                draw: model.openaiImage,
+                makeModel: async ({ picture: p, id, outDir: dir }) =>
+                  (await ca.makeCharacter({ picture: p, id, outDir: dir, rig: false })).file,
+              })
+            : Promise.resolve([]),
+        ]);
+        console.log(
+          `[made] drew a world's look; things: ${made.map((t) => `${t.name} (${t.from})`).join(', ')}`,
+        );
+        return {
+          art,
+          things: made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }) })),
+        };
+      },
+    }),
     ...(tripo && {
       async makeModel({ picture, outDir }: { picture: string; outDir: string }) {
         const made = await (
@@ -289,6 +421,17 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
       },
     }),
   };
+}
+
+/** Things worlds have made, shared by every world (see `WorldLibrary`). */
+export const LIBRARY_DIR = process.env.SPARKPLAY_LIBRARY_DIR ?? join(APP_DIR, '.data', 'library');
+
+/** The model that reads a world's picture: Claude when a Claude key is set, else OpenAI's. */
+async function lookReader(env: Record<string, string | undefined>) {
+  const model = await import('@sparkplay/model');
+  return env.SPARKPLAY_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY
+    ? new model.AnthropicModelClient()
+    : new model.OpenAIModelClient('gpt-6.1-terra');
 }
 
 /** Free pictures for development and tests: the hero cards' and ready worlds' pictures. */

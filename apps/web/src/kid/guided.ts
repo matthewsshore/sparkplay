@@ -13,6 +13,7 @@ import {
   surprise,
   toggle,
   withGuided,
+  withPlaceLook,
   type GuidedAnswers,
   type GuidedStepId,
   type PixelState,
@@ -178,4 +179,29 @@ export async function answerGuided(
   };
   await saveDesign(db, kid, game, conversation.id, before, after);
   return {};
+}
+
+/**
+ * A made world's look (read from the picture the kid picked) on the plan: what to collect there,
+ * and its key things for the level.
+ */
+export async function setPlaceLook(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  look: { collect: string; things: string[] },
+): Promise<void> {
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+  if (!conversation) return;
+  const before = conversation.state as PixelState;
+  const answers = withPlaceLook(before.guided ?? {}, look);
+  const after: PixelState = {
+    ...before,
+    guided: answers,
+    draft: withGuided(before.draft, answers, before.age),
+  };
+  await saveDesign(db, kid, game, conversation.id, before, after);
 }

@@ -79,6 +79,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               root,
               id,
               ...(job.made && { made: job.made }),
+              ...(job.look && { look: job.look }),
             })
           : await coder.buildGameFromSpec({
               spec: job.spec,
@@ -89,6 +90,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               root,
               id,
               ...(job.made && { made: job.made }),
+              ...(job.look && { look: job.look }),
               onAttempt: (log) => {
                 // After each attempt: a failing QA run means the next attempt fixes it.
                 if (log.qa && !log.qa.pass)

@@ -6,7 +6,7 @@
  *
  * The job runner (`runner.ts`) stores what a builder produces as a version of the game.
  */
-import type { MadeModel } from '@sparkplay/coder-agent';
+import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 
 export type BuildKind = 'sneak-peek' | 'launch' | 'edit';
@@ -38,6 +38,8 @@ export interface BuildJob {
   base?: GameSource;
   /** Models made for this game from the kid's ideas: the hero, a friend or a danger. */
   made?: MadeModel[];
+  /** The world's look drawn from the kid's picture (backdrop and ground pictures). */
+  look?: WorldArt;
   /** A work folder the builder may use; the runner removes it afterwards. */
   workDir: string;
   onProgress: (progress: BuildProgress) => void;

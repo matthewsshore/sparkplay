@@ -77,6 +77,8 @@ export {
   surprise,
   toggle,
   withGuided,
+  withPlaceLook,
+  MAKE_OWN,
   type GuidedAnswer,
   type GuidedAnswers,
   type GuidedCard,

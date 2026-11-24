@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -76,7 +76,7 @@ describe('"Make my own"', () => {
     ]);
   });
 
-  it("a world: drawn with the kid's made hero in it, picked, and no 3D step", async () => {
+  it("a world: drawn with the kid's hero in it, its look read when picked, then drawn and made", async () => {
     const drawing = fakeDrawing({ model: true });
     const hero = made.heroForWorld(GAME, 'a little fox');
     // The hero made in the test above wins over the plan's words, picture and all.
@@ -92,16 +92,60 @@ describe('"Make my own"', () => {
       description: 'a candy castle on a cloud',
       hero,
     });
-    expect(made.chooseMade(GAME, 'world', 'world-1-2', drawing)).toBeUndefined();
-    expect(made.readMade(GAME, 'world')).toMatchObject({ status: 'ready', chosen: 'world-1-2' });
-    expect(made.chosenPicture(made.readMade(GAME, 'world'))!.url).toBe(
-      `/made/${GAME}/world-1-2.png`,
-    );
+    // Picking reads the look at once (for the plan), then draws the art and makes the things.
+    const read: string[] = [];
+    const looked: Drawing = {
+      ...drawing,
+      readLook: ({ picture, words }) => {
+        read.push(`${picture.split('/').pop()}|${words}`);
+        return Promise.resolve({
+          collect: 'gumdrop',
+          things: [{ name: 'lollipop tree', description: 'swirly' }],
+        });
+      },
+      makeLook: ({ things, outDir }) => {
+        mkdirSync(outDir, { recursive: true });
+        const file = (name: string) => {
+          const f = join(outDir, name);
+          writeFileSync(f, name);
+          return f;
+        };
+        return Promise.resolve({
+          art: { backdrop: file('backdrop.jpg'), ground: file('ground.jpg') },
+          things: things.map((t) => ({ name: t.name, file: file('tree.glb') })),
+        });
+      },
+    };
+    expect((await made.chooseWorld(GAME, 'nope', looked)).error).toMatch(/isn't here/);
+    const chosen = await made.chooseWorld(GAME, 'world-1-2', looked);
+    expect(chosen).toEqual({ look: { collect: 'gumdrop', things: ['lollipop tree'] } });
+    expect(read).toEqual(['world-1-2.png|a candy castle on a cloud']);
+    // Making the look runs in the background (here it's instant).
+    expect(made.readMade(GAME, 'world')).toMatchObject({ chosen: 'world-1-2' });
+    // The build waits for the look, and gets the hero, the made thing and the art.
+    const forBuild = await made.madeFor(GAME);
+    expect(forBuild.models.map((m) => m.id)).toEqual(['made-hero', 'made-thing-1']);
+    expect(forBuild.models[1]).toMatchObject({ words: ['lollipop', 'tree'] });
+    expect(forBuild.models[1]!.kinds).toContain('terrain');
+    expect(forBuild.look).toEqual({
+      backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
+      ground: join(made.MADE_DIR, GAME, 'world-look', 'ground.jpg'),
+    });
     // Starting the world again leaves the hero alone.
     made.cancelMade(GAME, 'world');
     expect(made.readMade(GAME, 'world')).toBeUndefined();
     expect(made.readMade(GAME, 'hero')).toBeDefined();
     expect(existsSync(join(made.MADE_DIR, GAME, 'hero.glb'))).toBe(true);
+  });
+
+  it('a world without the readers (dev) is picked as it is, and the build gets no look', async () => {
+    const drawing = fakeDrawing();
+    made.startMaking(GAME, 'world');
+    made.describe(GAME, 'world', 'a jelly sea', drawing);
+    await made.madeJob(GAME, 'world');
+    expect(await made.chooseWorld(GAME, 'world-1-1', drawing)).toEqual({});
+    expect(made.readMade(GAME, 'world')).toMatchObject({ status: 'ready', chosen: 'world-1-1' });
+    expect((await made.madeFor(GAME)).look).toBeUndefined();
   });
 
   it('without a 3D maker the hero is ready at once and the build uses a library model', async () => {

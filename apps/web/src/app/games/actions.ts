@@ -7,12 +7,13 @@ import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { askForMoreLaunches } from '@/kid/allowances';
 import { getDirector, runDirector } from '@/kid/director';
-import { answerGuided, guidedActionFrom } from '@/kid/guided';
+import { answerGuided, guidedActionFrom, setPlaceLook } from '@/kid/guided';
 import { chat, createGame, getDesign, launchGame, startSneakPeek } from '@/kid/games';
 import {
   cancelMade,
   changeMade,
   chooseMade,
+  chooseWorld,
   describe,
   heroForWorld,
   madeDrawing,
@@ -137,8 +138,19 @@ export async function madeAction(form: FormData) {
         game.id,
         changeMade(game.id, kind, text(form, 'text'), drawing, await heroOf()) ?? undefined,
       );
-    case 'choose':
-      return back(game.id, chooseMade(game.id, kind, text(form, 'picture'), drawing) ?? undefined);
+    case 'choose': {
+      if (kind === 'hero')
+        return back(
+          game.id,
+          chooseMade(game.id, kind, text(form, 'picture'), drawing) ?? undefined,
+        );
+      // A world: its look is read now (what to collect, its things) and put on the plan; its art
+      // is drawn and its things made while the kid carries on.
+      const chosen = await chooseWorld(game.id, text(form, 'picture'), drawing);
+      if (chosen.error) return back(game.id, chosen.error);
+      if (chosen.look) await setPlaceLook(db, kid, game, chosen.look);
+      return back(game.id);
+    }
   }
   back(game.id, "Let's try that again!");
 }

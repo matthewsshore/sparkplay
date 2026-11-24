@@ -10,7 +10,7 @@ import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
 import { BuildRunner } from './runner';
 import { MISSING_KEY } from '@/missing-key';
-import { madeModelsFor } from '@/kid/made';
+import { madeFor } from '@/kid/made';
 import { singleton } from '@/singleton';
 import { localBundleStore, type BundleStore } from './store';
 
@@ -69,7 +69,7 @@ export function getBuildRunner(): Promise<BuildRunner> {
       builder: createBuilder(choice),
       store: getBundleStore(),
       concurrency: buildConcurrency(),
-      madeModels: madeModelsFor,
+      made: madeFor,
     });
     await runner.recover();
     return runner;
