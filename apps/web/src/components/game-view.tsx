@@ -5,7 +5,7 @@
  * - planning (2): chat with Pixel, the game plan card, tap-to-answer choices;
  * - ready (3): the plan, and "Looks good!" (the Game Director reads it);
  * - the Director's questions as tap cards, then the game card with "Build my game!";
- * - building (4): the checklist;
+ * - building (4): the robot crew show (`build-show.tsx`) and the checklist;
  * - sneak peek (5): only older games have one; play it, then launch;
  * - out of launches (9): ask a grown-up.
  */
@@ -19,6 +19,7 @@ import {
   sneakPeekAction,
 } from '@/app/games/actions';
 import { BuildProgress } from './build-progress';
+import { BuildShow } from './build-show';
 import { defaultSteps } from './build-steps';
 import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
@@ -27,7 +28,6 @@ import { JourneyView, type JourneyScreen } from './journey-view';
 import { MadeView, type MadeScreen } from './made-view';
 import type { MadeKind } from '@/kid/made';
 import { CardPicture } from './card-picture';
-import { HeroBuddy } from './hero-buddy';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { PendingButton } from './pending-button';
@@ -69,7 +69,7 @@ export interface GameViewProps {
   made?: { what: MadeKind; screen: MadeScreen };
   /** The picture of the world the kid made, shown on the plan. */
   worldPicture?: string;
-  /** The hero's picture card (games made with the cards), to play with while it builds. */
+  /** The hero's picture card (games made with the cards). */
   hero?: { picture: string; label: string };
   /** The Game Director, once it has read the ready plan: its question, or its idea. */
   director?: { question?: { question: string; choices: string[] }; concept?: string };
@@ -513,20 +513,16 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
   const what = build.kind === 'launch' ? 'your game' : 'your sneak peek';
   return (
     <KidShell width="narrow">
-      <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-14 lg:pt-20">
-        {props.hero ? (
-          <HeroBuddy picture={props.hero.picture} label={props.hero.label} />
-        ) : (
-          <PixelCharacter mood="building" size={150} />
-        )}
+      <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-10 lg:pt-14">
         <div className="flex items-center gap-3 text-center">
-          {/* Pixel at work, in its hard hat, beside the kid's hero. */}
-          {props.hero && <PixelCharacter mood="building" size={56} />}
+          {/* Pixel at work, in its hard hat. */}
+          <PixelCharacter mood="building" size={56} />
           <div>
             <h1 className="font-display text-[26px] font-bold">Pixel is building {what}</h1>
             <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
           </div>
         </div>
+        <BuildShow />
         <div className="w-full">
           <BuildProgress buildId={build.id} kind={build.kind} steps={defaultSteps(props.words)} />
         </div>
