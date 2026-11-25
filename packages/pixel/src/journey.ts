@@ -84,8 +84,14 @@ export function journeyStatus(draft: GameSpecDraft, guided: GuidedAnswers = {}):
         return { id, done: picks(guided.kind).length > 0 || kidSaid(core.movement) };
       case 'style':
         return { id, done: picks(guided.style).length > 0 || kidSaid(flavor.artStyle) };
-      case 'goal':
-        return { id, done: picks(guided.goal).length > 0 || kidSaid(core.win) };
+      case 'goal': {
+        // Collecting asks how many next; the other goals are answered with the tap.
+        const goal = guided.goal;
+        const tapped =
+          picks(goal).length > 0 &&
+          !(goal && 'pick' in goal && goal.pick[0]!.startsWith('collect-') && !goal.count);
+        return { id, done: tapped || kidSaid(core.win) };
+      }
       case 'hero':
       case 'place': {
         const answer = guided[id];

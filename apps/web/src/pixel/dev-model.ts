@@ -10,8 +10,8 @@
  *
  * It also redirects a few obviously violent words, to show the safety path.
  */
-import type { TextModel } from '@sparkplay/pixel';
-import { cameraFor } from '@sparkplay/spec';
+import { JOURNEY_QUESTIONS, nextJourneyStep, type TextModel } from '@sparkplay/pixel';
+import { applyPatch, cameraFor, type GameSpecDraft, type PatchOp } from '@sparkplay/spec';
 
 const kid = (value: unknown) => ({ value, source: 'kid', locked: false });
 const assumed = (value: unknown) => ({ value, source: 'assumed', locked: false });
@@ -71,15 +71,27 @@ function guess(text: string, pattern: RegExp, fallback: string): string {
   return value.length >= 2 && value.length <= 30 ? value : fallback;
 }
 
-/** What the plan check says to ask next, as a short question for the kid. */
-function nextQuestion(message: string): string {
-  const note = lastTag(message, 'game_plan_check');
-  if (note.startsWith('READY')) return "I think I have what I need! Let's see the plan!";
-  const ask = /own words: (.+)$/m.exec(note)?.[1];
-  if (ask) return ask;
-  if (/draw it/.test(note)) return "I'll draw it for you to pick!";
-  if (/ready one/.test(note)) return 'Let me show you, is this right?';
-  return 'What else?';
+/**
+ * What to ask next once this answer's changes are in: the journey's next step (pictures of a
+ * hero or world the kid named are drawn for them to pick).
+ */
+function nextQuestion(message: string, patch: readonly object[] = []): string {
+  if (lastTag(message, 'game_plan_check').startsWith('READY'))
+    return "I think I have what I need! Let's see the plan!";
+  let draft: GameSpecDraft;
+  try {
+    draft = applyPatch(
+      JSON.parse(lastTag(message, 'spec_draft') || '{}') as GameSpecDraft,
+      patch as PatchOp[],
+    );
+  } catch {
+    return 'What else?';
+  }
+  const next = nextJourneyStep(draft);
+  if (!next) return "I think I have what I need! Let's see the plan!";
+  if (next.named)
+    return next.card ? 'Let me show you, is this right?' : "I'll draw it for you to pick!";
+  return JOURNEY_QUESTIONS[next.id];
 }
 
 function answer(o: object): { text: string } {
@@ -157,17 +169,18 @@ export function devPixelModel(): TextModel {
                 value: guessed ? kid(movement) : assumed(movement),
               },
             ];
+        const patch = [
+          { op: 'add', path: '/core/hero', value: { role: kid(role) } },
+          { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
+          { op: 'add', path: '/flavor/setting', value: kid(placeFor(said)) },
+          ...moves,
+          { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
+          { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
+        ];
         return Promise.resolve(
           answer({
-            reply: `Ooh, I love it! ${nextQuestion(last)}`,
-            patch: [
-              { op: 'add', path: '/core/hero', value: { role: kid(role) } },
-              { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
-              { op: 'add', path: '/flavor/setting', value: kid(placeFor(said)) },
-              ...moves,
-              { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
-              { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
-            ],
+            reply: `Ooh, I love it! ${nextQuestion(last, patch)}`,
+            patch,
             safety: 'ok',
           }),
         );
@@ -229,31 +242,32 @@ export function devPixelModel(): TextModel {
           kind && draft.core.movement?.source !== 'kid'
             ? [{ op: 'replace', path: '/core/movement', value: kid(kind) }]
             : [];
+        const patch = [
+          {
+            op: 'replace',
+            path: '/core/goal/value',
+            value: `collect ${plural(item)} and dodge ${plural(hazard)}`,
+          },
+          {
+            op: 'add',
+            path: '/core/win',
+            value: kid({ type: 'collect', target: item, count: 20 }),
+          },
+          {
+            op: 'add',
+            path: '/core/lose',
+            value: assumed({ type: 'lives', lives: 3, loseLifeOn: [hazard] }),
+          },
+          { op: 'add', path: '/flavor/collectibles', value: kid([{ name: item, points: 1 }]) },
+          { op: 'add', path: '/flavor/hazards', value: dodged([{ name: hazard }]) },
+          { op: 'add', path: '/flavor/title', value: assumed(title) },
+          { op: 'add', path: '/flavor/difficulty', value: assumed('easy') },
+          ...kindPatch,
+        ];
         return Promise.resolve(
           answer({
-            reply: `Got it! You collect ${plural(item)} and dodge ${plural(hazard)}. ${nextQuestion(last)}`,
-            patch: [
-              {
-                op: 'replace',
-                path: '/core/goal/value',
-                value: `collect ${plural(item)} and dodge ${plural(hazard)}`,
-              },
-              {
-                op: 'add',
-                path: '/core/win',
-                value: kid({ type: 'collect', target: item, count: 20 }),
-              },
-              {
-                op: 'add',
-                path: '/core/lose',
-                value: assumed({ type: 'lives', lives: 3, loseLifeOn: [hazard] }),
-              },
-              { op: 'add', path: '/flavor/collectibles', value: kid([{ name: item, points: 1 }]) },
-              { op: 'add', path: '/flavor/hazards', value: dodged([{ name: hazard }]) },
-              { op: 'add', path: '/flavor/title', value: assumed(title) },
-              { op: 'add', path: '/flavor/difficulty', value: assumed('easy') },
-              ...kindPatch,
-            ],
+            reply: `Got it! You collect ${plural(item)} and dodge ${plural(hazard)}. ${nextQuestion(last, patch)}`,
+            patch,
             safety: 'ok',
           }),
         );
@@ -267,8 +281,7 @@ export function devPixelModel(): TextModel {
       if (kind) patch.push({ op: 'replace', path: '/core/movement', value: kid(kind) });
       return Promise.resolve(
         answer({
-          // The plan check was read before this answer, so after a change it may be out of date.
-          reply: patch.length > 0 ? 'Great idea!' : `Great idea! ${nextQuestion(last)}`,
+          reply: `Great idea! ${nextQuestion(last, patch)}`,
           patch,
           safety: 'ok',
         }),

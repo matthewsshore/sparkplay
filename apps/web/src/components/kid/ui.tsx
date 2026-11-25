@@ -147,21 +147,24 @@ export function TopBar({
 
 /** Pixel's face: a blue rounded square with a sparkle. */
 export function PixelAvatar({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const box = {
-    sm: 'size-9 rounded-[10px]',
-    md: 'size-11 rounded-xl',
-    lg: 'size-24 rounded-[22px]',
-  }[size];
-  const icon = { sm: 'size-5', md: 'size-6', lg: 'size-12' }[size];
+  const box = { sm: 'size-9', md: 'size-11', lg: 'size-24' }[size];
+  // Pixel's face: the blue robot's helmet with its screen, glowing eyes and smile.
   return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center bg-sky text-deep ${box}`}
-    >
-      <svg viewBox="0 0 24 24" className={icon} fill="currentColor">
-        <path d="M12 2c.6 4.6 2.4 7 7 8-4.6 1-6.4 3.4-7 8-.6-4.6-2.4-7-7-8 4.6-1 6.4-3.4 7-8z" />
-      </svg>
-    </span>
+    <svg aria-hidden="true" viewBox="0 0 100 84" className={`shrink-0 ${box}`}>
+      <circle cx="8" cy="40" r="8" fill="#2a5bc4" />
+      <circle cx="92" cy="40" r="8" fill="#2a5bc4" />
+      <rect x="8" y="4" width="84" height="72" rx="30" fill="#4f8dff" />
+      <rect x="18" y="16" width="64" height="48" rx="18" fill="#0b1020" />
+      <ellipse cx="36" cy="38" rx="7" ry="8" fill="#7ff6ff" />
+      <ellipse cx="64" cy="38" rx="7" ry="8" fill="#7ff6ff" />
+      <path
+        d="M43 51 Q50 57 57 51"
+        stroke="#7ff6ff"
+        strokeWidth="3"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 

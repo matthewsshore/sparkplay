@@ -108,7 +108,7 @@ export async function answerGuided(
   switch (action.kind) {
     case 'tap': {
       const fits = guidedStep(action.step, age, answers).cards.some((c) => c.id === action.card);
-      if (!fits || !stepsFor(age, answers).includes(action.step))
+      if (!fits || !stepsFor().includes(action.step))
         return { error: "That card isn't here any more. Pick another!" };
       answers = toggle(answers, action.step, action.card);
       break;
@@ -122,7 +122,7 @@ export async function answerGuided(
       break;
     }
     case 'surprise':
-      if (!stepsFor(age, answers).includes(action.step)) return { error: 'Try another step!' };
+      if (!stepsFor().includes(action.step)) return { error: 'Try another step!' };
       answers = {
         ...answers,
         [action.step]: surprise(action.step, age, answers, options.random ?? Math.random),
@@ -178,6 +178,7 @@ export async function answerGuided(
     ...before,
     guided: answers,
     draft: withGuided(before.draft, answers, age),
+    tappedAfterTurn: before.turns,
   };
   await saveDesign(db, kid, game, conversation.id, before, after);
   return {};

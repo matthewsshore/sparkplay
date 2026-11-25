@@ -132,17 +132,10 @@ export const KINDS: readonly KindCard[] = [
     picture: 'icon:explore',
     movement: 'top-down',
     controls: 'drag',
-    cameras: WALK,
+    // Seen from behind the hero (the talk-first journey doesn't ask); a kid can still walk by
+    // tapping where to go, so "Tap where to go" is part of exploring now.
+    cameras: ['behind'],
     doing: 'explore',
-  },
-  {
-    id: 'tap',
-    label: 'Tap where to go',
-    picture: 'icon:tap',
-    movement: 'tap-to-move',
-    controls: 'tap',
-    cameras: WALK,
-    doing: 'tap to move around',
   },
 ];
 
@@ -434,10 +427,10 @@ export interface GuidedStepView {
 
 const QUESTION: Record<GuidedStepId, string> = {
   kind: 'What kind of game do you want to make?',
-  hero: 'Who is the hero?',
-  place: 'Where does it happen?',
+  hero: 'Who are you?',
+  place: 'What world are you in?',
   goal: 'How do you win?',
-  extras: 'Any friends or dangers? Pick up to three!',
+  extras: 'Anything to watch out for? Pick up to three!',
   view: 'How do you want to see your game?',
   style: 'What should it look like?',
   pet: 'Who follows you around?',
@@ -509,28 +502,18 @@ function extraCards(answers: GuidedAnswers, age: number, byPlace = true): ExtraC
 }
 
 /**
- * The steps this kid answers, in order (2026-11-23 journey): kind of game, how it's seen, how you
- * win, the hero, friends and dangers, then the place and the pet that follows you (from 8, also
- * the fun things). How it's seen is asked at every age, but
- * only when more than one camera fits (jumping games are seen side-on). Ages 5-7 skip friends and
- * dangers and the fun things (Pixel picks them).
+ * The steps a kid answers, in order: the talk-first journey's (`journey.ts`), the same at every
+ * age (Matt, 2026-11-25): kind of game, the look (before the hero, so the hero's pictures are
+ * drawn in it), how you win, who you are, the world, then friends and dangers. Where it's seen
+ * from, the pet and the fun things aren't asked any more.
  */
-export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId[] {
-  const kind = card(KINDS, first(answers.kind));
-  const steps: GuidedStepId[] = ['kind'];
-  if (!kind || kind.cameras.length > 1) steps.push('view');
-  // The look before the hero, so the hero's pictures are drawn in it.
-  steps.push('style', 'goal', 'hero');
-  if (ageBand(age) !== 'little') steps.push('extras');
-  steps.push('place', 'pet');
-  if (ageBand(age) !== 'little') steps.push('fun');
-  return steps;
+export function stepsFor(): GuidedStepId[] {
+  return ['kind', 'style', 'goal', 'hero', 'place', 'extras'];
 }
 
 /** One step as the kid sees it, with the cards that fit the answers so far. */
 export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers): GuidedStepView {
   const kind = first(answers.kind);
-  const little = ageBand(age) === 'little';
   switch (id) {
     case 'kind':
       return { id, question: QUESTION.kind, cards: KINDS.map(strip), pickUpTo: 1 };
@@ -556,7 +539,7 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
         question: QUESTION.goal,
         cards: GOALS.map(strip),
         pickUpTo: 1,
-        counts: little ? COUNTS.little : COUNTS.other,
+        counts: COUNTS.other,
       };
     case 'extras':
       return {
@@ -660,7 +643,7 @@ export function toggle(answers: GuidedAnswers, id: GuidedStepId, cardId: string)
  * collect goal with how many.
  */
 export function nextStep(age: number, answers: GuidedAnswers): GuidedStepId | null {
-  for (const id of stepsFor(age, answers)) {
+  for (const id of stepsFor()) {
     const answer = answers[id];
     if (!answer) return id;
     if ('text' in answer) continue;
@@ -719,7 +702,7 @@ export function withGuided(
   const flavor: Record<string, unknown> = { ...draft.flavor };
   const fromCore = guided.core as Record<string, unknown>;
   const fromFlavor = guided.flavor as Record<string, unknown>;
-  const asked = stepsFor(age, answers);
+  const asked = stepsFor();
   // Dangers the kid named in their own words ("grumpy clouds") are theirs: the cards' defaults
   // never replace them.
   const kidDangers =
@@ -761,7 +744,7 @@ export function withGuided(
     core,
     flavor,
     notes,
-  } as GameSpecDraft);
+  });
 }
 
 /** The picture the kid picked for their own hero or world: that step is now answered. */
@@ -810,7 +793,7 @@ export interface GuidedResult {
  */
 export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   const little = ageBand(age) === 'little';
-  const asked = new Set(stepsFor(age, answers));
+  const asked = new Set(stepsFor());
   const needsPixel: GuidedStepId[] = [];
   const kid = <T>(value: T): Field<T> => ({ value, source: 'kid', locked: false });
   const assumed = <T>(value: T): Field<T> => ({ value, source: 'assumed', locked: false });

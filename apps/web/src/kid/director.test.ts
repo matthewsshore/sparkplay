@@ -150,9 +150,9 @@ describe('the Game Director in the app', () => {
     for (const age of [6, 9, 12])
       for (let i = 0; i < 60; i++) {
         let answers: GuidedAnswers = {};
-        for (const step of stepsFor(age))
+        for (const step of stepsFor())
           answers = { ...answers, [step]: surprise(step, age, answers, random) };
-        for (const step of stepsFor(age, answers))
+        for (const step of stepsFor())
           if (!answers[step])
             answers = { ...answers, [step]: surprise(step, age, answers, random) };
         const { draft } = guidedDraft(answers, age);

@@ -130,12 +130,8 @@ describe('what the kid is never asked', () => {
     expect(theirs.flavor.camera?.value).toBe('above');
   });
 
-  it("the cards' default dangers never replace the dangers the kid named", () => {
-    // A 6-year-old isn't asked about friends and dangers, so the cards pick gentle ones, unless
-    // the kid already said theirs in words.
+  it('a goal tapped on a card keeps the dangers the kid named', () => {
     const kept = withGuided(robot(), { goal: { pick: ['collect-star'], count: 5 } }, 6);
     expect(kept.flavor.enemies?.value).toEqual([{ name: 'grumpy cloud', behavior: 'chase' }]);
-    const picked = withGuided(empty(), { goal: { pick: ['collect-star'], count: 5 } }, 6);
-    expect(picked.flavor.enemies?.source).toBe('assumed');
   });
 });

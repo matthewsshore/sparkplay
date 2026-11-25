@@ -42,7 +42,7 @@ describe('guided cards', () => {
     }
   });
 
-  it('an 8-10 year old taps six cards (five for a side-on game) and gets a plan that is ready', () => {
+  it('a kid taps six cards and gets a plan that is ready', () => {
     let answers: GuidedAnswers = {
       kind: { pick: ['jump'] },
       hero: { pick: ['fox'] },
@@ -51,18 +51,9 @@ describe('guided cards', () => {
     };
     answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
     answers = { ...answers, style: { pick: ['toy'] } };
-    // The order: kind, (how it's seen), what it looks like, how you win, hero, friends and
-    // dangers, place.
-    expect(stepsFor(9, answers)).toEqual([
-      'kind',
-      'style',
-      'goal',
-      'hero',
-      'extras',
-      'place',
-      'pet',
-      'fun',
-    ]);
+    // The order, the same at every age: kind, what it looks like, how you win, who you are, the
+    // world, then friends and dangers.
+    expect(stepsFor()).toEqual(['kind', 'style', 'goal', 'hero', 'place', 'extras']);
     const { draft, needsPixel } = guidedDraft(answers, 9);
     expect(needsPixel).toEqual([]);
     expect(checkReadiness(draft, [], answers)).toMatchObject({ ready: true });
@@ -84,27 +75,22 @@ describe('guided cards', () => {
     });
   });
 
-  it('5-7 year olds answer four steps; friends and dangers are picked for them, gently', () => {
+  it('the youngest get the same steps and counts, with only gentle dangers to pick', () => {
     const answers: GuidedAnswers = {
       kind: { pick: ['run'] },
       hero: { pick: ['bunny'] },
       place: { pick: ['meadow'] },
       goal: { pick: ['collect-star'], count: 5 },
       style: { pick: ['cartoon'] },
+      extras: { pick: ['bees'] },
     };
-    expect(stepsFor(6, answers)).toEqual(['kind', 'style', 'goal', 'hero', 'place', 'pet']);
-    expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
+    expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10, 20]);
     const { draft } = guidedDraft(answers, 6);
     expect(checkReadiness(draft, [], answers).ready).toBe(true);
     // "Collect stars" becomes the meadow's own thing.
     expect(draft.core.win).toMatchObject({
       value: { type: 'collect', target: 'carrot', count: 5 },
     });
-    expect(draft.core.lose).toMatchObject({
-      value: { type: 'lives', lives: 5 },
-      source: 'assumed',
-    });
-    expect(draft.flavor.enemies).toMatchObject({ value: [{ name: 'bee' }], source: 'assumed' });
     expect(guidedStep('extras', 6, answers).cards.map((c) => c.id)).not.toContain('zombies');
   });
 
@@ -115,13 +101,12 @@ describe('guided cards', () => {
     expect(
       guidedStep('hero', 9, { kind: { pick: ['jump'] } }).cards.map((c) => c.id),
     ).not.toContain('spaceship');
-    // Walking around asks how it's seen, at every age, right after the kind of game.
-    expect(stepsFor(9, { kind: { pick: ['explore'] } }).slice(0, 2)).toEqual(['kind', 'view']);
-    expect(stepsFor(6, { kind: { pick: ['explore'] } })).toContain('view');
-    expect(stepsFor(6, { kind: { pick: ['jump'] } })).not.toContain('view');
-    expect(guidedStep('view', 9, { kind: { pick: ['explore'] } }).cards.map((c) => c.id)).toEqual([
-      'behind',
-      'above',
+    // Four kinds of game: exploring covers tapping where to go.
+    expect(guidedStep('kind', 9, {}).cards.map((c) => c.id)).toEqual([
+      'jump',
+      'run',
+      'fly',
+      'explore',
     ]);
     // How you win comes before the place: one collect card, and the place swaps in its own thing.
     expect(guidedStep('goal', 9, {}).cards.map((c) => c.id)).toEqual([
@@ -189,7 +174,7 @@ describe('guided cards', () => {
         const random = seeded(seed);
         let answers: GuidedAnswers = {};
         for (let i = 0; i < 10; i++) {
-          const next = stepsFor(age, answers).find((s) => !answers[s]);
+          const next = stepsFor().find((s) => !answers[s]);
           if (!next) break;
           answers = { ...answers, [next]: surprise(next, age, answers, random) };
         }
@@ -221,8 +206,6 @@ describe('guided cards', () => {
       hero: { pick: ['fox'] },
       place: { pick: ['space-station'] },
     };
-    expect(nextStep(9, a)).toBe('view');
-    a = { ...a, view: { pick: ['above'] } };
     // What it looks like: picture cards for each art style.
     expect(nextStep(9, a)).toBe('style');
     expect(guidedStep('style', 9, a).cards.map((c) => c.id)).toEqual([
@@ -240,18 +223,11 @@ describe('guided cards', () => {
     a = toggle(a, 'extras', 'aliens');
     expect(nextStep(9, a)).toBe('extras');
     a = { ...a, extras: { pick: ['aliens'] } };
-    // Then the pet and fun things; fun things take up to two taps, then "That's it".
-    expect(nextStep(9, a)).toBe('pet');
-    a = { ...a, pet: { pick: ['bunny'] } };
-    a = toggle(toggle(a, 'fun', 'catch'), 'fun', 'race');
-    expect(nextStep(9, a)).toBe('fun');
-    expect(toggle(a, 'fun', 'find')).toBe(a);
-    a = { ...a, fun: { pick: ['catch', 'race'] } };
     expect(nextStep(9, a)).toBeNull();
     // Changing to a jumping game rules out the space station.
     expect(nextStep(9, { ...a, kind: { pick: ['jump'] } })).toBe('place');
     // Words count as an answer.
-    expect(nextStep(6, { kind: { text: 'bouncing' } })).toBe('view');
+    expect(nextStep(6, { kind: { text: 'bouncing' } })).toBe('style');
   });
 
   it("the plan takes the cards' fields and keeps what Pixel made of the kid's words", () => {

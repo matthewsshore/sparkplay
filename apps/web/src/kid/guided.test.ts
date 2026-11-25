@@ -47,7 +47,7 @@ async function play(kid: Kid, gameId: string, actions: GuidedAction[], model = n
 }
 
 describe('making a game with picture cards', () => {
-  it('a 6-year-old taps five cards and the plan is ready, with no model call', async () => {
+  it('a 6-year-old taps through the steps and the plan is ready, with no model call', async () => {
     const kid = await newKid(6);
     const game = await createGame(db, kid, { guided: true });
     expect((await getDesign(db, game))!.state.guided).toEqual({});
@@ -58,6 +58,9 @@ describe('making a game with picture cards', () => {
       { kind: 'tap', step: 'place', card: 'forest' },
       { kind: 'tap', step: 'goal', card: 'collect-star' },
       { kind: 'count', count: 10 },
+      // Friends and dangers, for every age now.
+      { kind: 'tap', step: 'extras', card: 'none' },
+      { kind: 'done' },
     ]);
     expect(design.readiness.ready).toBe(true);
     expect(design.spec?.core.goal.value).toBe(
@@ -77,11 +80,11 @@ describe('making a game with picture cards', () => {
       { kind: 'tap', step: 'extras', card: 'aliens' },
       { kind: 'tap', step: 'extras', card: 'hearts' },
       { kind: 'done' },
-      { kind: 'tap', step: 'view', card: 'above' },
     ]);
     expect(design.state.guided?.extras).toEqual({ pick: ['aliens', 'hearts'] });
     expect(design.readiness.ready).toBe(true);
-    expect(design.spec?.flavor.camera?.value).toBe('above');
+    // Exploring is seen from behind the hero, without asking.
+    expect(design.spec?.flavor.camera?.value).toBe('behind');
     expect(design.spec?.core.hero.role.value).toBe('a little fox');
   });
 

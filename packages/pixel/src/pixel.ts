@@ -60,6 +60,8 @@ export interface PixelState {
   turns: number;
   /** The kid's picture-card answers, for a game made with the guided steps (`guided.ts`). */
   guided?: GuidedAnswers;
+  /** The turn the kid last answered with a tap (Pixel's reply before it is old news). */
+  tappedAfterTurn?: number;
 }
 
 export interface TurnResult {
