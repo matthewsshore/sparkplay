@@ -352,6 +352,8 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
 - [ ] Owner: in GitHub settings, require the `check` job to pass before merging to main (branch protection).
+- [x] Internal hosting setup for the owners (`deploy/`, guide in `docs/hosting.md`): one DigitalOcean server running the whole app behind Cloudflare Tunnel and Access. Written and syntax-checked, not yet run on a real server.
+- [ ] Owner: create the server and follow `docs/hosting.md`; fix anything the first real run of `deploy/setup.sh` turns up.
 
 ### Needs the owner (accounts, providers, people)
 

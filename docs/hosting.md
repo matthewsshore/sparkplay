@@ -1,0 +1,88 @@
+# Internal hosting: one server for the owners
+
+A private copy of Sparkplay that only Matt and Tyler can reach, so both can see the admin pages and play the games. It is not the launch setup: at launch the web app moves to Vercel with a hosted database, object storage for games and a separate build machine (`PLANNING.md`, Hosting).
+
+**What it is:** one DigitalOcean server running the whole app as it runs locally (database, built games and pictures on its disk; builds and QA on the same machine), reached only through Cloudflare Tunnel, with Cloudflare Access letting in only the owners' emails.
+
+**Why not Vercel yet:** builds take 4-14 minutes inside the web server (longer than Vercel allows), the app saves its database and games to local folders (Vercel keeps no files between requests), QA needs Chromium and a network-cut-off sandbox, and Vercel's free Hobby plan is for non-commercial use.
+
+**Cost:** about $24 a month (2 CPUs, 4 GB) or $48 (4 CPUs, 8 GB), plus AI use. Cloudflare Tunnel and Access are free for a few users. Check current prices when signing up.
+
+The files are in `deploy/`: `setup.sh` (one-time setup), `update.sh` (pull main and restart), `sparkplay.service` (keeps the app running) and `sparkplay.env.example` (the settings, copied to `/etc/sparkplay.env` on the server).
+
+## 1. Create the server
+
+In DigitalOcean: **Create → Droplets**, a US region (New York or San Francisco), **Ubuntu 24.04**, Basic, 2 CPUs / 4 GB (or 4 CPUs / 8 GB for two builds at once), and add your SSH key. Optional: turn on weekly backups (about 20% of the server's price). Note its IP address.
+
+## 2. Get the code onto it
+
+Log in and make the app's user and a read-only key for GitHub:
+
+```bash
+ssh root@<server-ip>
+```
+
+```bash
+adduser --disabled-password --gecos "" sparkplay
+```
+
+```bash
+sudo -u sparkplay bash -c 'ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 && ssh-keyscan github.com >> ~/.ssh/known_hosts && cat ~/.ssh/id_ed25519.pub'
+```
+
+Copy the line it prints. On GitHub, open the repo's **Settings → Deploy keys → Add deploy key**, paste it, name it "internal server" and leave **Allow write access** off. Then clone:
+
+```bash
+sudo -u sparkplay git clone git@github.com:matthewsshore/sparkplay.git /home/sparkplay/sparkplay
+```
+
+## 3. Run the setup
+
+```bash
+bash /home/sparkplay/sparkplay/deploy/setup.sh
+```
+
+It takes about 10 minutes. It installs Node 24, pnpm and Chromium for QA, adds 4 GB of swap, lets the build sandbox cut off the network, turns on a firewall that allows only SSH, builds everything, starts the app on `127.0.0.1:3000` (not reachable from outside) and installs `cloudflared`.
+
+Then fill in the settings and restart:
+
+```bash
+nano /etc/sparkplay.env
+```
+
+```bash
+systemctl restart sparkplay
+```
+
+Set at least `SPARKPLAY_ADMIN_EMAILS` (both owners' emails) and `SPARKPLAY_ANTHROPIC_API_KEY`. Without a key, remove the two `=real` lines to use the free fake builder and scripted Pixel. Check it answers:
+
+```bash
+curl -I http://127.0.0.1:3000
+```
+
+## 4. Connect the tunnel
+
+In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**, name it `sparkplay`. It shows an install command with a token; run only the `cloudflared service install <token>` part on the server (cloudflared is already installed).
+
+Under **Public hostname**, add `sparkplay.<your-domain>` with service **HTTP** and URL `localhost:3000`.
+
+## 5. Let only the owners in
+
+**Zero Trust → Access → Applications → Add an application → Self-hosted.** Domain: `sparkplay.<your-domain>`. Add a policy: action **Allow**, include **Emails**: both owners' emails. The default login method (a one-time code by email) is enough.
+
+Do this before sharing the link: the app's sign-in is still the dev stub (`SPARKPLAY_DEV_AUTH=1`: any email, no password), so Access is the only lock.
+
+Open `https://sparkplay.<your-domain>`, enter the code Cloudflare emails you, then sign in to the app with an email in `SPARKPLAY_ADMIN_EMAILS` to see `/admin`.
+
+## Day to day
+
+- **Update to the latest main** (stops builds in progress, so pick a quiet moment):
+
+  ```bash
+  bash /home/sparkplay/sparkplay/deploy/update.sh
+  ```
+
+- **Logs:** `tail -f /home/sparkplay/sparkplay/apps/web/.data/logs/web.log` (rotated weekly). Service status: `systemctl status sparkplay`.
+- **Data** lives in `/home/sparkplay/sparkplay/apps/web/.data/` (database, games, world pictures). It starts empty; local dev data is not copied. Back it up by copying that folder, or with DigitalOcean backups.
+- **Change a setting:** edit `/etc/sparkplay.env`, then `systemctl restart sparkplay`.
+- **Bigger server:** resize the droplet in DigitalOcean (data stays), then set `SPARKPLAY_BUILD_CONCURRENCY=2`.

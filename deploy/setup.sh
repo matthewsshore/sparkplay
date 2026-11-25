@@ -47,11 +47,23 @@ chown root:root "$ENV_FILE" && chmod 600 "$ENV_FILE"
 
 echo "== Install, browser for QA, build"
 as_app "pnpm install --frozen-lockfile"
-(cd "$REPO/packages/qa" && npx --yes playwright install-deps chromium)
+"$REPO/packages/qa/node_modules/.bin/playwright" install-deps chromium
 as_app "cd packages/qa && pnpm exec playwright install chromium"
 as_app "pnpm build"
 as_app "node scripts/voice-model.ts --if-missing"
 as_app "mkdir -p apps/web/.data/logs"
+
+echo "== Log rotation (weekly, 4 kept)"
+cat > /etc/logrotate.d/sparkplay <<LOG
+$REPO/apps/web/.data/logs/web.log {
+  weekly
+  rotate 4
+  compress
+  missingok
+  notifempty
+  copytruncate
+}
+LOG
 
 echo "== Service"
 cp "$REPO/deploy/sparkplay.service" /etc/systemd/system/sparkplay.service
