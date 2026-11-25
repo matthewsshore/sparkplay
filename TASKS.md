@@ -406,7 +406,9 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
 - [ ] Owner: in GitHub settings, require the `check` job to pass before merging to main (branch protection).
 - [x] Internal hosting for the owners (`deploy/`, guide in `docs/hosting.md`): one DigitalOcean server running the whole app behind Cloudflare Tunnel and Access, live at https://sparkplay.shorely.tech since 2026-11-25. The server runs `claude/serene-bohr-0xqsis` for now.
-- [ ] Owner: once this branch is merged into main, run `deploy/update.sh` on the server so it follows main. Delete the DigitalOcean API token used to create the server (or let it expire).
+- [x] Server switched to main (2026-11-25); it now follows main.
+- [ ] Owner: delete the DigitalOcean API token used to create the server (DigitalOcean → API → Tokens), or let it expire.
+- Standing reminder (not a one-off task): **after every merge to main, update the internal server**: `ssh root@146.190.170.106`, then `bash /home/sparkplay/sparkplay/deploy/update.sh` (stops builds in progress; pick a quiet moment). If the merge needs new settings or keys, add them to `/etc/sparkplay.env` and `systemctl restart sparkplay` (`docs/hosting.md`).
 
 ### Needs the owner (accounts, providers, people)
 

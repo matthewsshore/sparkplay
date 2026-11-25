@@ -125,3 +125,4 @@ docs/
 - Prefer small, reviewable changes. Explain what you changed and how you tested it at the end of each task.
 - Ask before adding a new dependency, changing a schema in a breaking way, or deviating from `PLANNING.md`.
 - If a task is bigger than expected, split it in `TASKS.md` and do the first part.
+- After a merge to main (or when finishing work that will be merged), remind the owner to update the internal server with `deploy/update.sh`, and name any new settings or keys it needs in `/etc/sparkplay.env` (`docs/hosting.md`).
