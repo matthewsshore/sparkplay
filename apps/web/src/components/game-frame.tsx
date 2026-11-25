@@ -4,6 +4,7 @@
  * The bundle route adds the same sandbox as a header. In production, bundles move to a
  * separate game domain on top of this.
  */
+import { FrameKeys } from './frame-keys';
 import { GameActivity } from './game-activity';
 
 /**
@@ -56,6 +57,7 @@ export function GameFrame({
         referrerPolicy="no-referrer"
         className="size-full"
       />
+      <FrameKeys frameId={frameId} />
       {gameId && context && (
         <GameActivity frameId={frameId} gameId={gameId} context={context} bundleKey={bundleKey} />
       )}

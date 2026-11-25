@@ -33,8 +33,9 @@ const COLOR_WORDS = new Set([
 ]);
 
 /** Slot kinds that can have a model. */
-const MODEL_KINDS = ['hero', 'enemy', 'collectible', 'hazard', 'terrain'] as const;
-type ModelKind = (typeof MODEL_KINDS)[number];
+/** Every kind of slot a model can fill (a made piece fits wherever its name does). */
+export const MODEL_KINDS = ['hero', 'enemy', 'collectible', 'hazard', 'terrain'] as const;
+export type ModelKind = (typeof MODEL_KINDS)[number];
 
 export interface ModelEntry {
   id: string;

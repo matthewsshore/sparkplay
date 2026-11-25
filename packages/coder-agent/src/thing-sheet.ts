@@ -13,7 +13,10 @@ export const SHEET_ROWS = 3;
 export const SHEET_SIZE = SHEET_COLUMNS * SHEET_ROWS;
 
 /** The sheet's prompt: the things in reading order, each alone in its cell. */
-export function sheetPrompt(things: readonly (WorldThing & { piece?: boolean })[]): string {
+export function sheetPrompt(
+  things: readonly (WorldThing & { piece?: boolean })[],
+  style: string = HOUSE_STYLE,
+): string {
   const list = things
     .map(
       (t, i) =>
@@ -26,7 +29,7 @@ export function sheetPrompt(things: readonly (WorldThing & { piece?: boolean })[
       : '';
   return `A model sheet of the objects of the world in this picture: ${things.length} objects laid out in a ${SHEET_COLUMNS} by ${SHEET_ROWS} grid, one object per cell, in this order (left to right, then the next row):
 ${list}
-All drawn together as one matching set: exactly the art style, materials, colors and light of the picture, the same level of detail for every object, shown at their sizes compared with each other (a small flower small, a house large). Each object whole, standing upright, seen from the front and a little above, centered in its cell with empty space all around it, nothing touching or crossing into another cell. Plain flat light grey background everywhere, no ground, no shadows on the background, no characters except those listed, no labels, no numbers, no text, no grid lines.${empty} ${HOUSE_STYLE}`;
+All drawn together as one matching set: exactly the art style, materials, colors and light of the picture, the same level of detail for every object, shown at their sizes compared with each other (a small flower small, a house large). Each object whole, standing upright, seen from the front and a little above, centered in its cell with empty space all around it, nothing touching or crossing into another cell. Plain flat light grey background everywhere, no ground, no shadows on the background, no characters except those listed, no labels, no numbers, no text, no grid lines.${empty} ${style}`;
 }
 
 /** Cuts a sheet into its things' pictures (PNG), each trimmed to the thing and set on a square. */

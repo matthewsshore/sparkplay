@@ -222,7 +222,11 @@ export function createGame(options: GameOptions): SparkGame {
       tilt: resolved.manifest.controls === 'tilt',
       ...(tiltRequest && { requestTiltPermission: tiltRequest }),
       ...(mapPointer && { mapPointer }),
+      focus: () => window.focus(),
     });
+    // The keyboard from the start, where the browser allows it (a game in the app's frame is also
+    // given it by the page).
+    window.focus();
   };
   const sketch = peek?.sketch ?? false;
   // Each drawing layer is its own file, loaded on demand: 2D games never download Three.js

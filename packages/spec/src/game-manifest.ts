@@ -469,10 +469,53 @@ export const GroundSchema = z
     }),
     /** The steepest slope the hero walks up, in degrees (default 40). Steeper ground blocks. */
     maxSlope: z.number().min(5).max(80).optional(),
+    /**
+     * Where the land sits in a bigger scene (world pixels): its model and `heights` cover this
+     * rectangle instead of the whole scene. With `around`, the world goes on past it.
+     */
+    area: z
+      .strictObject({
+        x: z.number().min(0),
+        y: z.number().min(0),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      })
+      .optional(),
+    /**
+     * Gentle ground all around the land (an expansive world): heights at evenly spaced points
+     * covering the whole scene, like `heights`, drawn in the floor's picture. Inside `area` the
+     * land wins wherever it has land.
+     */
+    around: z
+      .strictObject({
+        columns: z.int().min(2).max(128),
+        rows: z.int().min(2).max(128),
+        data: z.array(z.number().min(0).max(4000)).max(16384),
+        /**
+         * Scenery scattered over this ground, drawn only (nothing bumps into it): each `terrain`
+         * slot's model about every `spacing` world pixels, `size` pixels tall, the same places
+         * every time. Never on the land, at the world's edge or at the hero's start.
+         */
+        scatter: z
+          .array(
+            z.strictObject({
+              slot: IdSchema,
+              spacing: z.number().min(150).max(6000),
+              size: z.number().min(10).max(600),
+            }),
+          )
+          .max(24)
+          .optional(),
+      })
+      .optional(),
   })
   .refine((g) => g.heights.data.length === g.heights.columns * g.heights.rows, {
     message: 'ground heights need columns x rows values',
     path: ['heights', 'data'],
+  })
+  .refine((g) => !g.around || g.around.data.length === g.around.columns * g.around.rows, {
+    message: 'ground around needs columns x rows values',
+    path: ['around', 'data'],
   });
 export type Ground = z.infer<typeof GroundSchema>;
 
@@ -1156,3 +1199,55 @@ export function formatManifestIssue(issue: ManifestIssue): string {
  */
 export const HOUSE_STYLE =
   'Art style: a cozy 3D game for kids, like a polished animated film: smooth rounded shapes with soft bevels, slightly chunky toy-like proportions, clean soft materials, warm bright saturated colors, gentle soft light.';
+
+/**
+ * The art styles a kid can pick for their game ("What should it look like?", Matt, 2026-11-25):
+ * each is the sentence every picture and model for that game asks for, so one game's art stays
+ * one family. `cartoon` is the house style. All stay friendly for young children.
+ */
+export const ART_STYLES = [
+  { id: 'cartoon', label: 'Cartoon', prompt: HOUSE_STYLE },
+  {
+    id: 'realistic',
+    label: 'Real life',
+    prompt:
+      'Art style: a realistic 3D game for kids, like a nature film: true-to-life shapes, materials and textures, natural colors and soft daylight, detailed but clean; friendly and never scary (no blood, no gore, gentle expressions).',
+  },
+  {
+    id: 'toy',
+    label: 'Toys and clay',
+    prompt:
+      'Art style: a 3D game for kids made of toys: everything looks like soft modeling clay and painted plastic toys, rounded handmade shapes, visible clay texture, bright cheerful colors, soft studio light.',
+  },
+  {
+    id: 'storybook',
+    label: 'Storybook',
+    prompt:
+      'Art style: a 3D game for kids that looks like a painted picture book: soft hand-painted textures with gentle brush strokes, storybook shapes, warm pastel colors, soft dreamy light.',
+  },
+  {
+    id: 'blocky',
+    label: 'Blocks',
+    prompt:
+      'Art style: a 3D game for kids built from blocks: everything made of chunky cubes and simple boxy shapes, flat bright colors, crisp edges, a few simple patterns, bright even light; an original look, no famous game.',
+  },
+] as const;
+export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
+
+/**
+ * The style sentence for a game's art style: a picked style's own sentence, the kid's own words
+ * for one (kept short, and kept friendly), or the house style.
+ */
+export function styleText(artStyle: string | undefined): string {
+  const words = (artStyle ?? '').trim();
+  if (!words) return HOUSE_STYLE;
+  const picked = ART_STYLES.find(
+    (s) => s.id === words.toLowerCase() || s.label.toLowerCase() === words.toLowerCase(),
+  );
+  if (picked) return picked.prompt;
+  const own = words
+    .replace(/[^\w ,.'-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 80);
+  return `Art style: ${own}, as a 3D game for kids: clean shapes, clear colors, friendly and never scary.`;
+}

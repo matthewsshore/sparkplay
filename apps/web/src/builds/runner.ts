@@ -48,7 +48,10 @@ export class BuildRunner {
        * Models made for a game from the kid's ideas ("Make my own"), asked for when its build
        * starts (it may wait for one still being made).
        */
-      made?: (gameId: string) => Promise<{ models: MadeModel[]; look?: WorldArt }>;
+      made?: (
+        gameId: string,
+        spec: Build['spec'],
+      ) => Promise<{ models: MadeModel[]; look?: WorldArt }>;
     },
   ) {}
 
@@ -143,7 +146,9 @@ export class BuildRunner {
     };
     try {
       const base = await baseFor(db, store, build.gameId, build.kind);
-      const { models: made, look } = (await this.options.made?.(build.gameId)) ?? { models: [] };
+      const { models: made, look } = (await this.options.made?.(build.gameId, build.spec)) ?? {
+        models: [],
+      };
       if (made.length || look)
         log(`${tag} with ${made.length} made model(s)${look ? " and the world's look" : ''}`);
       if (build.kind === 'edit' && !base)

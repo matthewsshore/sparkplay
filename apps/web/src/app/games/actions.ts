@@ -15,6 +15,7 @@ import {
   chooseMade,
   chooseWorld,
   piecesOf,
+  startPieces,
   describe,
   heroForWorld,
   madeDrawing,
@@ -103,8 +104,12 @@ export async function madeAction(form: FormData) {
   if (game.status !== 'draft') return back(game.id, 'This game is already built.');
   const kind: MadeKind = text(form, 'kind') === 'world' ? 'world' : 'hero';
   const step = kind === 'hero' ? 'hero' : 'place';
-  const drawing = madeDrawing();
   const db = await getDb();
+  // Every picture and model is drawn in the game's art style.
+  const drawing = madeDrawing(
+    process.env,
+    (await getDesign(db, game))?.state.draft.flavor.artStyle?.value,
+  );
   // A world's pictures show the kid's hero (their made one, or their words for it).
   const heroOf = async () => {
     const answer = (await getDesign(db, game))?.state.draft.core.hero?.role?.value;
@@ -176,6 +181,10 @@ export async function directorAction(form: FormData) {
     await getDirector(),
     answer || undefined,
   );
+  // The plan is ready (or nearly): start making its pieces nobody has a model for, so they're
+  // done by the launch.
+  const draft = (await getDesign(await getDb(), game))?.state.draft;
+  if (draft) startPieces(game.id, draft, madeDrawing(process.env, draft.flavor.artStyle?.value));
   back(game.id, result.error);
 }
 

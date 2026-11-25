@@ -77,6 +77,7 @@ export {
   surprise,
   toggle,
   withGuided,
+  petOf,
   withPlaceLook,
   MAKE_OWN,
   type GuidedAnswer,

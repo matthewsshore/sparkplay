@@ -153,12 +153,16 @@ export function openaiPictureProvider(options: OpenAIPictureOptions): PicturePro
  * facing the camera, on a plain background, so it can become an animated 3D model (measured
  * 2026-11-24: asking for an original design also kept famous looks away).
  */
-export function characterPrompt(description: string, change?: string): string {
+export function characterPrompt(
+  description: string,
+  change?: string,
+  style: string = HOUSE_STYLE,
+): string {
   return [
     `A full-body 3D game character for a kids' game: ${description.trim()}.`,
     change ? `Change from the last picture: ${change}.` : '',
     'An original design, not resembling any famous character, brand or real person.',
-    `${HOUSE_STYLE} A friendly face.`,
+    `${style} A friendly face.`,
     'Standing upright facing the camera, arms a little away from the body, the whole character in',
     'view, plain light grey background, no text, no letters.',
   ]
@@ -173,6 +177,8 @@ export interface CharacterPictureRequest {
   count: number;
   /** A change the kid asked for (it starts from the last round's first picture). */
   change?: string;
+  /** The game's art style sentence (`styleText`); the house style by default. */
+  style?: string;
 }
 
 /**
@@ -193,7 +199,7 @@ export async function characterPictures(
     change && request.round > 1 && existsSync(previous)
       ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
       : [];
-  const prompt = characterPrompt(request.description, change);
+  const prompt = characterPrompt(request.description, change, request.style);
   const pictures: WorldPicture[] = [];
   for (let i = 0; i < request.count; i++) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -222,13 +228,15 @@ export interface OwnWorldPictureRequest {
   change?: string;
   /** The kid's hero: their words, and the picture of their made hero if they made one (PNG). */
   hero?: { description: string; picture?: Buffer };
+  /** The game's art style sentence (`styleText`); the house style by default. */
+  style?: string;
 }
 
 /** What a picture of the kid's own world is asked for: a game screenshot with their hero in it. */
 export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): string {
   const hero = request.hero;
   return [
-    `A screenshot of a 3D video game for kids. ${HOUSE_STYLE}`,
+    `A screenshot of a 3D video game for kids. ${request.style ?? HOUSE_STYLE}`,
     `The place: ${request.description.trim()}.`,
     hero
       ? `The hero is ${hero.description.trim()}${hero.picture ? ', looking just like the character in the reference picture' : ''}, standing in the place.`

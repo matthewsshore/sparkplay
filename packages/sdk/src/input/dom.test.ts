@@ -36,6 +36,20 @@ function setup(tilt = false, requestTiltPermission?: () => Promise<unknown>) {
 }
 
 describe('attachDomInput', () => {
+  it('takes the keyboard on every touch or click (a game in a frame gets no keys otherwise)', () => {
+    const canvas = fakeCanvas();
+    let focused = 0;
+    attachDomInput(canvas, new EventTarget(), new InputMapper(), {
+      width: 720,
+      height: 1280,
+      tilt: false,
+      focus: () => focused++,
+    });
+    fire(canvas, 'pointerdown', { pointerId: 1, clientX: 10, clientY: 10 });
+    fire(canvas, 'pointerdown', { pointerId: 2, clientX: 20, clientY: 20 });
+    expect(focused).toBe(2);
+  });
+
   it('maps keys and stops arrow keys from scrolling the page', () => {
     const { win, mapper } = setup();
     const down = fire(win, 'keydown', { code: 'ArrowLeft' });

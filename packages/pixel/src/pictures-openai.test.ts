@@ -1,4 +1,4 @@
-import { HOUSE_STYLE } from '@sparkplay/spec';
+import { ART_STYLES, HOUSE_STYLE, styleText } from '@sparkplay/spec';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -187,5 +187,27 @@ describe('the house style', () => {
     expect(ownWorldPrompt({ description: 'a candy island', round: 1, count: 3 }, '')).toContain(
       HOUSE_STYLE,
     );
+  });
+
+  it("gives way to the game's own art style when the kid picks one", () => {
+    const toy = styleText('toy');
+    expect(characterPrompt('a robot', undefined, toy)).toContain(toy);
+    expect(characterPrompt('a robot', undefined, toy)).not.toContain(HOUSE_STYLE);
+    expect(
+      ownWorldPrompt({ description: 'a candy island', round: 1, count: 3, style: toy }, ''),
+    ).toContain(toy);
+  });
+});
+
+describe('art styles', () => {
+  it("are each one sentence for all of a game's art, or the kid's words kept friendly", () => {
+    expect(styleText(undefined)).toBe(HOUSE_STYLE);
+    expect(styleText('cartoon')).toBe(HOUSE_STYLE);
+    expect(styleText('Real life')).toContain('realistic');
+    expect(new Set(ART_STYLES.map((s) => s.prompt)).size).toBe(ART_STYLES.length);
+    const own = styleText('like a <shiny> crayon drawing!!');
+    expect(own).toContain('like a shiny crayon drawing');
+    expect(own).toContain('friendly and never scary');
+    expect(own).not.toContain('<');
   });
 });

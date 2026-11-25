@@ -10,7 +10,7 @@ import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
 import { BuildRunner } from './runner';
 import { MISSING_KEY } from '@/missing-key';
-import { madeFor } from '@/kid/made';
+import { madeDrawing, madeFor, startPieces } from '@/kid/made';
 import { singleton } from '@/singleton';
 import { localBundleStore, type BundleStore } from './store';
 
@@ -82,7 +82,12 @@ export function getBuildRunner(): Promise<BuildRunner> {
       builder: createBuilder(choice),
       store: getBundleStore(),
       concurrency: buildConcurrency(),
-      made: madeFor,
+      // The game's pieces nobody has a model for are made first (a shark), then the build gets
+      // everything made for it.
+      made: (gameId, spec) => {
+        startPieces(gameId, spec, madeDrawing(process.env, spec.flavor.artStyle?.value));
+        return madeFor(gameId);
+      },
     });
     await runner.recover();
     return runner;

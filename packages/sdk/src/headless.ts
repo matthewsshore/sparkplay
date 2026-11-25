@@ -135,10 +135,14 @@ export {
   needsGroundPhysics,
 } from './runtime/ground.js';
 export {
+  aroundPoint,
   gridPoint,
   groundFit,
   groundHeight,
+  landArea,
+  landHeight,
   topOfGround,
+  type Area,
   type ModelBounds,
   type SceneSize,
 } from './runtime/ground-shape.js';

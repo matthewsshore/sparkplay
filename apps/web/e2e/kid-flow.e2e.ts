@@ -90,9 +90,15 @@ describe('kid flow', () => {
     // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
     await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
-    // The 2026-11-23 order: kind of game, how you win, hero, then the place (flying is seen
-    // side-on, so how it's seen isn't asked).
+    // The order: kind of game, what it looks like, how you win, hero, then the place (flying is
+    // seen side-on, so how it's seen isn't asked).
     await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
+    await page.waitForSelector('text=What should it look like?');
+    // Each style shows the same little scene drawn in it.
+    expect(
+      await page.locator('[data-testid=guided] img[src="/cards/style--toy.jpg"]').count(),
+    ).toBe(1);
+    await page.click('[data-testid=guided] button:has-text("Toys and clay")');
     await page.click('[data-testid=guided] button:has-text("Collect stars")');
     await page.waitForSelector('text=How many stars?');
     await page.click('[data-testid=counts] button:has-text("10")');
@@ -174,6 +180,7 @@ describe('on a computer', () => {
     await page.click('button:has-text("Ivy")');
     await page.click('button:has-text("Create a game")');
     await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
+    await page.click('[data-testid=guided] button:has-text("Cartoon")');
     await page.click('[data-testid=guided] button:has-text("Collect stars")');
     await page.click('[data-testid=counts] button:has-text("10")');
     // "Make my own": tell Pixel about the hero, then pick one of the pictures it draws.
@@ -247,6 +254,14 @@ describe('on a computer', () => {
       await page.waitForSelector('iframe[sandbox="allow-scripts"]')
     ).contentFrame();
     expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
+    // The keys go to the game without clicking it first, and come back to it after a click
+    // elsewhere on the page (the adult test: only the mouse worked).
+    const focused = () => page.evaluate(() => document.activeElement?.tagName);
+    await page.waitForFunction(() => document.activeElement?.tagName === 'IFRAME');
+    await page.mouse.click(2, 2);
+    expect(await focused()).not.toBe('IFRAME');
+    await page.keyboard.press('ArrowUp');
+    expect(await focused()).toBe('IFRAME');
     expect(errors).toEqual([]);
     await context.close();
   });

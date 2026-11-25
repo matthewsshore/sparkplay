@@ -319,7 +319,10 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   ground where they are, and the player's height is `z` in its state. The `slot` (a `terrain`
   slot) draws the land: its model fitted to the scene, or the heights as a smooth hillside.
   Usually the platform adds the ground from a model of the kid's world; keep spawns where
-  there is land. Example: `games/reference/hill-3d`.
+  there is land. An expansive world (the platform builds these too) puts the land in an `area`
+  of a much bigger scene and adds gentle ground `around` it (its own heights grid over the
+  whole scene) with `scatter`ed scenery (`{ "slot", "spacing", "size" }`: drawn only, never on
+  the land); the hero walks off the land into it. Example: `games/reference/hill-3d`.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and
