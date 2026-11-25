@@ -155,3 +155,27 @@ describe('making a game with picture cards', () => {
     });
   });
 });
+
+describe('the words limit', () => {
+  it('takes a long idea up to 300 characters, and kindly turns down more', async () => {
+    const kid = await newKid(9);
+    const game = await createGame(db, kid, { guided: true });
+    const step = { kind: 'text' as const, step: 'extras' as const };
+    const long = await answerGuided(
+      db,
+      kid,
+      game,
+      { ...step, text: 'x'.repeat(301) },
+      pixelSays('ok'),
+    );
+    expect(long.error).toMatch(/fewer words/);
+    const ok = await answerGuided(
+      db,
+      kid,
+      game,
+      { ...step, text: `grumpy clouds ${'and more clouds '.repeat(17)}`.slice(0, 300) },
+      pixelSays('ok'),
+    );
+    expect(ok.error).toBeUndefined();
+  });
+});

@@ -18,8 +18,14 @@ import {
 
 export const MAX_PICTURE_ROUNDS = 5;
 export const PICTURES_PER_ROUND = 3;
+/**
+ * The longest a kid's own words can be, said or typed, on any "Make my own" box (Matt,
+ * 2026-11-25: 120 stopped kids mid-idea; a limit stays, for the safety checks, the pictures'
+ * quality and pasted text).
+ */
+export const KID_WORDS_MAX = 300;
 /** The longest change a kid can ask for in words (they also have buttons). */
-export const PICTURE_CHANGE_MAX = 120;
+export const PICTURE_CHANGE_MAX = KID_WORDS_MAX;
 
 export interface WorldPicture {
   id: string;

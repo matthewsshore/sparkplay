@@ -37,10 +37,11 @@ export function cleanTranscript(text: string): string {
 }
 
 /** Adds spoken words to what's already typed (a kid can type a bit, then talk). */
-export function joinText(typed: string, spoken: string): string {
+/** The kid's spoken words added to what they typed, cut at the box's limit (`max`). */
+export function joinText(typed: string, spoken: string, max: number = MAX_TEXT): string {
   const before = typed.trim();
-  if (!before) return spoken.slice(0, MAX_TEXT);
-  return `${before} ${spoken}`.slice(0, MAX_TEXT);
+  if (!before) return spoken.slice(0, max);
+  return `${before} ${spoken}`.slice(0, max);
 }
 
 /** Overall download progress (0-100) from per-file progress events. */

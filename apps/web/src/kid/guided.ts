@@ -6,6 +6,7 @@
 import { and, eq } from 'drizzle-orm';
 import {
   guidedStep,
+  KID_WORDS_MAX,
   nextJourneyStep,
   pixelTurn,
   removePersonalInfo,
@@ -49,7 +50,7 @@ const SAYS: Record<GuidedStepId, string> = {
   fun: 'The fun things I can do:',
 };
 
-export const GUIDED_TEXT_MAX = 120;
+export const GUIDED_TEXT_MAX = KID_WORDS_MAX;
 
 /** True for a message the kid sent as "something else" on a card step. */
 export function isGuidedWords(message: string): boolean {

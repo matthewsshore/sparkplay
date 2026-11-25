@@ -6,7 +6,12 @@
  * each step.
  */
 import Link from 'next/link';
-import type { GuidedCard, GuidedStepId, GuidedStepView } from '@sparkplay/pixel';
+import {
+  KID_WORDS_MAX,
+  type GuidedCard,
+  type GuidedStepId,
+  type GuidedStepView,
+} from '@sparkplay/pixel';
 import { chatAction, guidedAction, madeAction } from '@/app/games/actions';
 import { CardPicture } from './card-picture';
 import { ErrorNote } from './form';
@@ -16,6 +21,7 @@ import { PixelCharacter, type PixelMood } from './pixel-character';
 import { AutoSpeak, TalkToggle } from './pixel-voice';
 import { ReadAloud } from './read-aloud';
 import { VoiceButton } from './voice-button';
+import { WordsBox } from './words-box';
 
 export interface JourneyScreen {
   /** What Pixel says: its reply to the kid's words, or the step's question. */
@@ -78,7 +84,7 @@ function MakeMyOwn({
   return (
     <form
       action={drawn ? madeAction : guidedAction}
-      className="flex items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-sky bg-surface p-2 pr-2.5"
+      className="flex items-end gap-2.5 rounded-2xl border-[1.5px] border-dashed border-sky bg-surface p-2 pr-2.5"
       data-testid="make-my-own"
     >
       {drawn ? (
@@ -94,15 +100,12 @@ function MakeMyOwn({
       <label htmlFor="own-words" className="sr-only">
         Make my own
       </label>
-      <input
+      <WordsBox
         id="own-words"
-        name="text"
-        required
-        maxLength={120}
-        autoComplete="off"
+        max={KID_WORDS_MAX}
         defaultValue={named ?? ''}
         placeholder="Make my own · dream up anything!"
-        className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-dim focus:outline-none"
+        className="font-semibold placeholder:font-normal"
       />
       <VoiceButton inputId="own-words" gameId={gameId} />
       <button
