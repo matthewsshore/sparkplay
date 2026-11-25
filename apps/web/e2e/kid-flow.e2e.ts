@@ -247,6 +247,14 @@ describe('on a computer', () => {
       await page.waitForSelector('iframe[sandbox="allow-scripts"]')
     ).contentFrame();
     expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
+    // The keys go to the game without clicking it first, and come back to it after a click
+    // elsewhere on the page (the adult test: only the mouse worked).
+    const focused = () => page.evaluate(() => document.activeElement?.tagName);
+    await page.waitForFunction(() => document.activeElement?.tagName === 'IFRAME');
+    await page.mouse.click(2, 2);
+    expect(await focused()).not.toBe('IFRAME');
+    await page.keyboard.press('ArrowUp');
+    expect(await focused()).toBe('IFRAME');
     expect(errors).toEqual([]);
     await context.close();
   });

@@ -38,6 +38,12 @@ export interface DomInputOptions {
    * than the world's view (3D side-on framing). Buttons are hit-tested before it.
    */
   mapPointer?: (p: { x: number; y: number }) => { x: number; y: number };
+  /**
+   * Gives the game the keyboard. Called on every touch or click: the pointer's default action is
+   * stopped (no page scroll or zoom), which also stops the browser moving the keyboard to a game
+   * inside a frame (the app's game page), so the keys would never arrive.
+   */
+  focus?: () => void;
 }
 
 type AnyEvent = Event & Record<string, unknown>;
@@ -90,6 +96,7 @@ export function attachDomInput(
   const buttonTouches = new Set<number>();
   on(canvas, 'pointerdown', (e) => {
     e.preventDefault();
+    options.focus?.();
     if (options.tilt && options.requestTiltPermission && !askedTilt) {
       askedTilt = true;
       options.requestTiltPermission().catch(() => {
