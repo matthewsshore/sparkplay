@@ -84,8 +84,13 @@ export function getBuildRunner(): Promise<BuildRunner> {
       concurrency: buildConcurrency(),
       // The game's pieces nobody has a model for are made first (a shark), then the build gets
       // everything made for it.
-      made: (gameId, spec) => {
-        startPieces(gameId, spec, madeDrawing(process.env, spec.flavor.artStyle?.value));
+      made: (gameId, spec, design) => {
+        startPieces(
+          gameId,
+          spec,
+          madeDrawing(process.env, spec.flavor.artStyle?.value),
+          design ?? undefined,
+        );
         return madeFor(gameId);
       },
     });

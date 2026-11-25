@@ -318,6 +318,20 @@ describe("a plan's pieces for the world's style", () => {
         })
         .map((p) => p.name),
     ).toEqual(['bee', 'gem', 'speed star', 'owl']);
+    // A danger the kid typed may only be in the Game Director's design (the full run's grumpy
+    // snowmen): its pieces come from there too, with the design's words to draw from.
+    const fromDesign = made.piecesOf(
+      { flavor: {}, notes: [] },
+      {
+        things: [
+          { id: 'grumpy-snowman', role: 'enemy', description: 'a grumpy snowman that waddles' },
+          { id: 'snow-ground', role: 'terrain', description: 'snow' },
+        ],
+      },
+    );
+    expect(fromDesign).toEqual([
+      { name: 'grumpy snowman', description: 'a grumpy snowman that waddles' },
+    ]);
     expect(made.piecesOf({ flavor: {} })).toEqual([]);
   });
 });

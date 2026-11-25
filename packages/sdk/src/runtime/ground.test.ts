@@ -258,6 +258,12 @@ describe('endless ground: made from a seed wherever the hero goes', () => {
       const hero = world.player!;
       return [Math.round(hero.x), Math.round(hero.y), Math.round(hero.z ?? 0)];
     };
+    // Standing still far out in the world, the hero stays exactly where it is (it drifted a
+    // fraction of a pixel, and a game's "hasn't moved" check failed in the full run).
+    const still = new World(game, { seed: 1 });
+    for (let i = 0; i < 30; i++) still.step();
+    expect(still.player!.x).toBe(200_000);
+    expect(still.player!.y).toBe(200_000);
     const [x, , z] = run();
     // Far past the 9 chunks it started with: new ground was made as it went.
     expect(x).toBeLessThan(200_000 - 4000);

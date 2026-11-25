@@ -35,7 +35,7 @@ import {
 } from '@sparkplay/sdk/headless';
 import { bakeGround, landTriangles } from './ground-bake.js';
 import { walksAround } from './themes.js';
-import { loadLibrary, type ModelLibrary } from './models.js';
+import { loadLibrary, wordsOf, type ModelLibrary } from './models.js';
 import { packsFit } from './world-look.js';
 
 /** The model packs, read once (empty where there are none, as in some tests). */
@@ -337,6 +337,46 @@ function isDecoration(manifest: GameManifest, entity: string): boolean {
   return kind === 'terrain' && (template?.behaviors.length ?? 0) === 0;
 }
 
+/**
+ * The coder's own ground on a land game: terrain that only blocks or is drawn (a pond, a rock, a
+ * house, walls). The land model is the ground, its water and its scenery, so these leave the
+ * layout: drawn without a model they were plain boxes and flat panels (2026-11-25 judges).
+ */
+function isOwnGround(manifest: GameManifest, entity: string): boolean {
+  const template = manifest.entities[entity];
+  const kind = template?.asset !== undefined ? manifest.assets[template.asset]?.kind : undefined;
+  return kind === 'terrain' && (template?.behaviors ?? []).every((b) => b.type === 'solid');
+}
+
+/** Words for water and ground the land itself shows: never scattered as a thing. */
+const LAND_WORDS = new Set([
+  'water',
+  'pond',
+  'pool',
+  'lake',
+  'river',
+  'stream',
+  'sea',
+  'ocean',
+  'oasis',
+  'puddle',
+  'ground',
+  'floor',
+  'grass',
+  'sand',
+  'path',
+  'road',
+  'wall',
+  'fence-wall',
+  'edge',
+  'border',
+  'platform',
+  'block',
+  'tile',
+  'hill',
+  'cliff',
+]);
+
 /** A companion that goes with the hero (a pet): no behaviors, not terrain. */
 function isCompanion(manifest: GameManifest, entity: string): boolean {
   const template = manifest.entities[entity];
@@ -458,7 +498,7 @@ function sceneOnLand(
   const spawns: Spawn[] = [];
   const companions: string[] = [];
   for (const spawn of scene.spawns) {
-    if (isDecoration(manifest, spawn.entity)) continue;
+    if (isOwnGround(manifest, spawn.entity)) continue;
     if (spawn.entity === manifest.player) {
       spawns.push({
         place: 'at',
@@ -620,7 +660,8 @@ export function withGround(
   const library = expansive ? packModels() : undefined;
   const decorations = library
     ? Object.keys(manifest.entities)
-        .filter((id) => isDecoration(manifest, id))
+        .filter((id) => isOwnGround(manifest, id))
+        .filter((id) => !wordsOf(id).some((w) => LAND_WORDS.has(w)))
         .filter((id) => packsFit(library, manifest.entities[id]!.asset ?? id))
         .map((id) => ({ id, size: 'small' as const, outsideOnly: true, light: true }))
     : [];

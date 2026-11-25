@@ -17,6 +17,7 @@ import {
   endlessHeight,
   gridPoint,
   groundHeight,
+  landArea,
   landHeight,
   type SceneSize,
 } from './ground-shape.js';
@@ -79,6 +80,8 @@ export class GroundWalker {
       );
     const R = rapier;
     const k = 1 / PIXELS_PER_UNIT;
+    const area = landArea(ground, size);
+    this.origin = { x: area.x, y: area.y };
     this.world = new R.World({ x: 0, y: 0, z: 0 });
     this.world.timestep = stepSeconds;
     // The land: two triangles per grid cell that has land at all four corners.
@@ -88,9 +91,9 @@ export class GroundWalker {
       for (let c = 0; c < columns; c++) {
         const p = gridPoint(ground, size, c, r);
         const i = (r * columns + c) * 3;
-        vertices[i] = p.x * k;
+        vertices[i] = (p.x - this.origin.x) * k;
         vertices[i + 1] = Math.max(0, data[r * columns + c]!) * k;
-        vertices[i + 2] = p.y * k;
+        vertices[i + 2] = (p.y - this.origin.y) * k;
       }
     const indices: number[] = [];
     for (let r = 0; r < rows - 1; r++)
@@ -112,9 +115,9 @@ export class GroundWalker {
         for (let c = 0; c < around.columns; c++) {
           const p = aroundPoint(around, size, c, r);
           const i = (r * around.columns + c) * 3;
-          points[i] = p.x * k;
+          points[i] = (p.x - this.origin.x) * k;
           points[i + 1] = around.data[r * around.columns + c]! * k;
-          points[i + 2] = p.y * k;
+          points[i + 2] = (p.y - this.origin.y) * k;
         }
       const cells: number[] = [];
       for (let r = 0; r < around.rows - 1; r++)
@@ -144,9 +147,9 @@ export class GroundWalker {
     this.heightNow = start;
     this.body = this.world.createRigidBody(
       R.RigidBodyDesc.kinematicPositionBased().setTranslation(
-        walker.x * k,
+        (walker.x - this.origin.x) * k,
         start * k + this.feet + 0.02,
-        walker.y * k,
+        (walker.y - this.origin.y) * k,
       ),
     );
     this.collider = this.world.createCollider(R.ColliderDesc.capsule(half, radius), this.body);
@@ -159,6 +162,13 @@ export class GroundWalker {
     this.controller.setSlideEnabled(true);
     this.world.step();
   }
+
+  /**
+   * Physics measures from the land's corner, not the world's: in an endless world the land sits
+   * 200,000 pixels out, where the engine's numbers lose precision (a hero standing still drifted a
+   * fraction of a pixel and QA's exact checks failed).
+   */
+  private readonly origin: { x: number; y: number };
 
   /** Endless ground's chunks with a collider, by "column,row". */
   private readonly chunks = new Map<string, RapierModule.Collider>();
@@ -190,9 +200,9 @@ export class GroundWalker {
           const px = col * CHUNK + (c * CHUNK) / (n - 1);
           const py = row * CHUNK + (r * CHUNK) / (n - 1);
           const i = (r * n + c) * 3;
-          vertices[i] = px * k;
+          vertices[i] = (px - this.origin.x) * k;
           vertices[i + 1] = endlessHeight(this.ground, this.size, px, py) * k;
-          vertices[i + 2] = py * k;
+          vertices[i + 2] = (py - this.origin.y) * k;
         }
       const indices: number[] = [];
       for (let r = 0; r < n - 1; r++)
@@ -231,9 +241,19 @@ export class GroundWalker {
     // Endless ground keeps up with the hero (before it moves, so it never walks off made ground).
     if (this.ground.endless) this.keepChunksAround(from.x, from.y);
     const at = this.body.translation();
-    if (Math.abs(at.x - from.x * k) > 1e-3 || Math.abs(at.z - from.y * k) > 1e-3) {
+    const o = this.origin;
+    // Standing still on the ground stays exactly where it is (the engine's rounding would nudge
+    // it a hair, and a game checking "the hero hasn't moved" would see it move).
+    const still = to.x === from.x && to.y === from.y;
+    const synced =
+      Math.abs(at.x - (from.x - o.x) * k) <= 1e-3 && Math.abs(at.z - (from.y - o.y) * k) <= 1e-3;
+    if (still && synced && this.grounded) return { x: from.x, y: from.y, z: this.heightNow };
+    if (Math.abs(at.x - (from.x - o.x) * k) > 1e-3 || Math.abs(at.z - (from.y - o.y) * k) > 1e-3) {
       const h = groundHeight(this.ground, this.size, from.x, from.y) ?? this.heightNow;
-      this.body.setTranslation({ x: from.x * k, y: h * k + this.feet + 0.02, z: from.y * k }, true);
+      this.body.setTranslation(
+        { x: (from.x - o.x) * k, y: h * k + this.feet + 0.02, z: (from.y - o.y) * k },
+        true,
+      );
       this.world.step();
     }
     const here = this.body.translation();
@@ -248,15 +268,15 @@ export class GroundWalker {
     this.grounded = this.controller.computedGrounded();
     let next = { x: here.x + moved.x, y: here.y + moved.y, z: here.z + moved.z };
     // No land there (the island's edge, a pond): stay put on the floor plane.
-    if (groundHeight(this.ground, this.size, next.x / k, next.z / k) === null)
+    if (groundHeight(this.ground, this.size, next.x / k + o.x, next.z / k + o.y) === null)
       next = { x: here.x, y: here.y + Math.min(0, moved.y), z: here.z };
     // Never sink below the land (a step the controller didn't resolve).
-    const land = groundHeight(this.ground, this.size, next.x / k, next.z / k);
+    const land = groundHeight(this.ground, this.size, next.x / k + o.x, next.z / k + o.y);
     if (land !== null) next.y = Math.max(next.y, land * k + this.feet);
     this.body.setNextKinematicTranslation(next);
     this.world.step();
     this.heightNow = (next.y - this.feet) / k;
-    return { x: next.x / k, y: next.z / k, z: this.heightNow };
+    return { x: next.x / k + o.x, y: next.z / k + o.y, z: this.heightNow };
   }
 
   /** Frees Rapier's memory for this walker. */
