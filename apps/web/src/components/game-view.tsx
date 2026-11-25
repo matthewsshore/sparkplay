@@ -32,6 +32,7 @@ import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { PendingButton } from './pending-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
+import { PixelCharacter } from './pixel-character';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
 import { AutoSpeak, TalkToggle } from './pixel-voice';
@@ -516,15 +517,15 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
         {props.hero ? (
           <HeroBuddy picture={props.hero.picture} label={props.hero.label} />
         ) : (
-          <span className="flex size-[168px] items-center justify-center rounded-[38px] border border-line bg-surface">
-            <span className="animate-pulse">
-              <PixelAvatar size="lg" />
-            </span>
-          </span>
+          <PixelCharacter mood="building" size={150} />
         )}
-        <div className="text-center">
-          <h1 className="font-display text-[26px] font-bold">Building {what}</h1>
-          <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
+        <div className="flex items-center gap-3 text-center">
+          {/* Pixel at work, in its hard hat, beside the kid's hero. */}
+          {props.hero && <PixelCharacter mood="building" size={56} />}
+          <div>
+            <h1 className="font-display text-[26px] font-bold">Pixel is building {what}</h1>
+            <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
+          </div>
         </div>
         <div className="w-full">
           <BuildProgress buildId={build.id} kind={build.kind} steps={defaultSteps(props.words)} />

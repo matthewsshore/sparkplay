@@ -121,7 +121,7 @@ describe('GameView', () => {
       words: { hero: 'dragon', extras: 'storm clouds' },
     });
     expect(html).toContain('data-testid="build-progress"');
-    expect(html).toContain('Building your sneak peek');
+    expect(html).toContain('Pixel is building your sneak peek');
     expect(html).toContain('Drawing the dragon');
     expect(html).not.toContain('name="message"');
   });
