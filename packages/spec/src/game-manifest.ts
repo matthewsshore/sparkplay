@@ -29,6 +29,12 @@ export const MANIFEST_VERSION = 1;
 
 /** Largest world size in pixels (a scrolling level can be bigger than the screen). */
 export const WORLD_MAX = 20_000;
+/**
+ * How big a scene with endless ground can be (`ground.endless`): far too big to walk across (about
+ * half an hour to any edge), so to a kid the world never ends. Only ground made from a recipe can
+ * be this big; every other scene stays within WORLD_MAX.
+ */
+export const ENDLESS_SIZE = 400_000;
 /** Largest screen size in pixels; matches the SDK's `createGame` limit. */
 export const DISPLAY_MAX = 4096;
 
@@ -60,7 +66,7 @@ const speed = () => z.number().min(0).max(5000);
 const gravity = () => z.number().min(0).max(5000);
 /** Seconds of game time (SDK clock). */
 const seconds = () => z.number().positive().max(600);
-const coord = () => z.number().min(0).max(WORLD_MAX);
+const coord = () => z.number().min(0).max(ENDLESS_SIZE);
 
 export const SizeSchema = z.strictObject({
   width: z.number().min(1).max(DISPLAY_MAX),
@@ -68,8 +74,8 @@ export const SizeSchema = z.strictObject({
 });
 
 export const WorldSizeSchema = z.strictObject({
-  width: z.number().min(1).max(WORLD_MAX),
-  height: z.number().min(1).max(WORLD_MAX),
+  width: z.number().min(1).max(ENDLESS_SIZE),
+  height: z.number().min(1).max(ENDLESS_SIZE),
 });
 
 /** A rectangle in world pixels; `x`, `y` is the top-left corner. */
@@ -219,6 +225,18 @@ const SpawnerSchema = z.strictObject({
   max: z.int().min(1).max(100).optional(),
   /** Where copies appear (random, seeded). Defaults to the spawner's position. */
   area: AreaSchema.optional(),
+  /**
+   * Copies appear around the player instead: between `min` and `max` pixels away, mostly the
+   * way it's heading, only where there is ground; copies left far behind are cleared. Keeps
+   * something to find ahead in a big world.
+   */
+  around: z
+    .strictObject({
+      min: z.number().min(0).max(4000),
+      max: z.number().min(50).max(6000),
+    })
+    .refine((a) => a.max > a.min, { message: 'around.max must be more than around.min' })
+    .optional(),
   /** Starting velocity of each copy. */
   velocity: VelocitySchema.optional(),
 });
@@ -449,6 +467,24 @@ export const JUMPING_MOVEMENTS = ['platformer', 'auto-runner'] as const;
  * edges the hero walks on, instead of a flat floor with walls. Usually made by the platform from
  * a model of the land (a diorama of the kid's world picture), not written by hand.
  */
+/** Scenery scattered over ground around a land: drawn only, the same places every time. */
+const ScatterSchema = z
+  .array(
+    z.strictObject({
+      slot: IdSchema,
+      spacing: z.number().min(150).max(8000),
+      size: z.number().min(10).max(600),
+      /**
+       * Only in this region of endless ground (regions are big patches the seed picks, each with
+       * its own tint and its own things); in every region without it.
+       */
+      region: z.int().min(0).max(3).optional(),
+      /** This many together at each place (a landmark: a little group of houses), default 1. */
+      cluster: z.int().min(1).max(8).optional(),
+    }),
+  )
+  .max(24);
+
 export const GroundSchema = z
   .strictObject({
     /**
@@ -496,16 +532,18 @@ export const GroundSchema = z
          * slot's model about every `spacing` world pixels, `size` pixels tall, the same places
          * every time. Never on the land, at the world's edge or at the hero's start.
          */
-        scatter: z
-          .array(
-            z.strictObject({
-              slot: IdSchema,
-              spacing: z.number().min(150).max(6000),
-              size: z.number().min(10).max(600),
-            }),
-          )
-          .max(24)
-          .optional(),
+        scatter: ScatterSchema.optional(),
+      })
+      .optional(),
+    /**
+     * Endless ground around the land (a world with no end): gentle hills made from `seed` wherever
+     * the hero goes, rising to meet the land's rim, with `scatter`ed scenery; nothing stored, so
+     * the scene can be up to ENDLESS_SIZE. Takes the place of `around`.
+     */
+    endless: z
+      .strictObject({
+        seed: z.int().min(0).max(2_147_483_647),
+        scatter: ScatterSchema.optional(),
       })
       .optional(),
   })
@@ -1065,6 +1103,12 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
       );
     }
 
+    if ((world.width > WORLD_MAX || world.height > WORLD_MAX) && !scene.ground?.endless) {
+      add(
+        [...base, 'size'],
+        `Scene ${JSON.stringify(scene.id)} (${world.width} x ${world.height}) is bigger than ${WORLD_MAX} x ${WORLD_MAX}; only a scene with endless ground ("ground": { "endless": ... }) can be.`,
+      );
+    }
     if (!scene.camera && (world.width > display.width || world.height > display.height)) {
       add(
         [...base, 'size'],

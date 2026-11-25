@@ -21,7 +21,7 @@ is in `packages/spec/README.md` and `packages/spec/schema/game-manifest.schema.j
 | `patrol`      | enemies, hazards         | Back and forth                      | `distance` (required), `axis` (`x`), `speed` (100)                          |
 | `chase`       | enemies                  | Heads for the player                | `speed` (120), `range` (always)                                             |
 | `shoot`       | enemies                  | Fires projectiles                   | `projectile`, `every` (required), `speed` (300), `aim` (`player`)           |
-| `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `velocity`                |
+| `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `around`, `velocity`      |
 | `waves`       | invisible entity         | Sends groups in waves               | `entity`, `waves` (required), `pause` (3), `area`, `repeat`                 |
 
 The player has exactly one movement behavior (`flying`, `platformer`, `top-down`,
@@ -125,7 +125,10 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **`spawner`**: put it on an invisible entity (no `asset`) placed in the scene. Every `every`
   seconds it creates a copy of `entity` at a random (seeded) point in `area`, or at its own
   position without one, with starting `velocity`. It keeps at most `max` (default 10) of its
-  copies alive; collected or removed copies are replaced.
+  copies alive; collected or removed copies are replaced. With `around: { "min": 200, "max":
+500 }` copies appear near the player instead (that many pixels away, mostly the way it's
+  heading, only on ground) and copies left far behind are cleared: something to find always
+  ahead in a big walk-around world. Example: `games/reference/hill-3d`.
 - Entities (never the player) that drift more than 200 pixels outside the scene are removed.
 
 - **`chase`**: flies straight at the player at `speed` (default 120), only while the player is
@@ -319,10 +322,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   ground where they are, and the player's height is `z` in its state. The `slot` (a `terrain`
   slot) draws the land: its model fitted to the scene, or the heights as a smooth hillside.
   Usually the platform adds the ground from a model of the kid's world; keep spawns where
-  there is land. An expansive world (the platform builds these too) puts the land in an `area`
-  of a much bigger scene and adds gentle ground `around` it (its own heights grid over the
-  whole scene) with `scatter`ed scenery (`{ "slot", "spacing", "size" }`: drawn only, never on
-  the land); the hero walks off the land into it. Example: `games/reference/hill-3d`.
+  there is land. An expansive world (the platform builds these too) puts the land in an `area` of a much bigger
+  scene and adds ground around it: `around` (its own heights grid over the whole scene) or
+  `endless` (`{ "seed" }`: gentle hills made from the seed wherever the hero goes, so the scene
+  can be up to 400,000 pixels across), each with `scatter`ed scenery (`{ "slot", "spacing",
+"size" }`: drawn only, never on the land; on endless ground `region` keeps a kind to one of its big patches and `cluster` groups a landmark); the hero walks off the land into it. Example: `games/reference/hill-3d`.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and

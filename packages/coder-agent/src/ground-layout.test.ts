@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { groundHeight } from '@sparkplay/sdk/headless';
-import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
+import { ENDLESS_SIZE, GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import {
   EXPANSE,
   expanse,
+  endlessWorld,
   LAND_SLOT,
   SCENERY_SIZES,
   SCENERY_TRIANGLES,
@@ -199,9 +200,54 @@ describe('a game laid out on its land', () => {
     const justOff = groundHeight(g, land.size, area.x + 800, area.y + 1150);
     expect(justOff).toBeGreaterThan(40);
     expect(groundHeight(g, land.size, 50, 50)!).toBeGreaterThan(600);
+    // More candies keep appearing ahead of the hero (it starts at the hero).
+    expect(laid.entities['more-candy']?.behaviors[0]).toMatchObject({
+      type: 'spawner',
+      entity: 'candy',
+      around: { min: 350, max: 900 },
+    });
+    expect(at('more-candy')).toHaveLength(1);
     // Every thing placed stands on ground.
     for (const s of scene.spawns)
       if (s.place === 'at') expect(groundHeight(g, land.size, s.x, s.y)).not.toBeNull();
+  });
+
+  it('an endless world: the land in the middle of ground with no end, the game laid out near it', () => {
+    const small = island();
+    const land: PreparedLand = { file: small.file, ...endlessWorld(small.ground, small.size) };
+    expect(land.size).toEqual({ width: ENDLESS_SIZE, height: ENDLESS_SIZE });
+    const laid = withGround(game(), land, [{ name: 'rock', size: 'large', outsideOnly: true }]);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+    const scene = laid.scenes[0]!;
+    const g = scene.ground!;
+    // Nothing stored for the ground around: a seed, and the scenery scattered over it.
+    expect(g.around).toBeUndefined();
+    expect(g.endless?.seed).toBeTypeOf('number');
+    // A big thing is a landmark: a little group of them far apart.
+    expect(g.endless?.scatter).toContainEqual(
+      expect.objectContaining({ slot: 'rock', cluster: 3, spacing: 5200 }),
+    );
+    // The packs' kinds take turns across the regions, so the world changes as the hero walks.
+    const regions = withGround(game(), land, [
+      { name: 'bush', size: 'small', outsideOnly: true, light: true },
+      { name: 'cactus', size: 'small', outsideOnly: true, light: true },
+    ]).scenes[0]!.ground!.endless!.scatter!;
+    expect(regions.find((f) => f.slot === 'bush')?.region).toBe(0);
+    expect(regions.find((f) => f.slot === 'cactus')?.region).toBe(1);
+    // The same land always gets the same hills.
+    expect(endlessWorld(small.ground, small.size).ground.endless).toEqual({
+      seed: g.endless!.seed,
+    });
+    // The game is laid out near the land, on ground, and more keeps appearing ahead.
+    const area = g.area!;
+    for (const s of scene.spawns)
+      if (s.place === 'at') {
+        expect(groundHeight(g, land.size, s.x, s.y)).not.toBeNull();
+        expect(Math.abs(s.x - (area.x + area.width / 2))).toBeLessThan(8000);
+      }
+    expect(laid.entities['more-candy']).toBeDefined();
+    // The game file stays small: no grid of heights for the endless ground.
+    expect(JSON.stringify(laid).length).toBeLessThan(40_000);
   });
 
   it('leaves other games and tile-map scenes alone', () => {

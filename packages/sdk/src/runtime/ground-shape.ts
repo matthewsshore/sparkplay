@@ -97,14 +97,108 @@ export function landHeight(
  * an island, a pond, or outside the scene).
  */
 export function groundHeight(
-  ground: Pick<Ground, 'heights' | 'area' | 'around'>,
+  ground: Pick<Ground, 'heights' | 'area' | 'around' | 'endless'>,
   size: SceneSize,
   x: number,
   y: number,
 ): number | null {
   const land = landHeight(ground, size, x, y);
-  if (land !== null || !ground.around) return land;
+  if (land !== null) return land;
+  if (ground.endless) {
+    if (x < 0 || y < 0 || x > size.width || y > size.height) return null;
+    return endlessHeight(ground as Ground, size, x, y);
+  }
+  if (!ground.around) return null;
   return sample(ground.around, { x: 0, y: 0, width: size.width, height: size.height }, x, y);
+}
+
+/** Smooth value noise in [0, 1] for a seed (the same every time). */
+export function hillNoise(u: number, v: number, seed = 0): number {
+  const value = (x: number, y: number) => {
+    const h = Math.sin(x * 127.1 + y * 311.7 + seed * 0.000123) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const x = Math.floor(u);
+  const y = Math.floor(v);
+  const fx = u - x;
+  const fy = v - y;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = value(x, y) * (1 - sx) + value(x + 1, y) * sx;
+  const bottom = value(x, y + 1) * (1 - sx) + value(x + 1, y + 1) * sx;
+  return top * (1 - sy) + bottom * sy;
+}
+
+/** Rolling hills at (x, y): two scales of smooth noise, at most about 150 px high. */
+export function rollingHills(x: number, y: number, seed = 0): number {
+  return 90 * hillNoise(x / 2200, y / 2200, seed) + 60 * hillNoise(x / 900, y / 900, seed + 1);
+}
+
+/** A land's rim (its points with land beside no land), worked out once per ground. */
+const rims = new WeakMap<object, { x: number; y: number; h: number }[]>();
+export function landRim(
+  ground: Pick<Ground, 'heights' | 'area'>,
+  size: SceneSize,
+): { x: number; y: number; h: number }[] {
+  const known = rims.get(ground.heights);
+  if (known) return known;
+  const { columns, rows, data } = ground.heights;
+  const rim: { x: number; y: number; h: number }[] = [];
+  const at = (c: number, r: number) =>
+    c < 0 || r < 0 || c >= columns || r >= rows ? -1 : data[r * columns + c]!;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < columns; c++) {
+      const h = at(c, r);
+      if (h < 0) continue;
+      if (at(c + 1, r) < 0 || at(c - 1, r) < 0 || at(c, r + 1) < 0 || at(c, r - 1) < 0)
+        rim.push({ ...gridPoint(ground, size, c, r), h });
+    }
+  rims.set(ground.heights, rim);
+  return rim;
+}
+
+/**
+ * The height of ground rising to meet a land's rim at (x, y): the nearest rim point's height,
+ * falling away over a distance that keeps the slope walkable (about 25 degrees at most).
+ */
+export function apronHeight(
+  ground: Pick<Ground, 'heights' | 'area'>,
+  size: SceneSize,
+  x: number,
+  y: number,
+): number {
+  const area = landArea(ground, size);
+  // Far from the land, no apron (and no need to look at the rim).
+  const dx = Math.max(area.x - x, 0, x - (area.x + area.width));
+  const dy = Math.max(area.y - y, 0, y - (area.y + area.height));
+  if (Math.hypot(dx, dy) > 10_000) return 0;
+  const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  let apron = 0;
+  for (const q of landRim(ground, size)) {
+    const reach = Math.max(700, q.h * 2.2);
+    const d = Math.hypot(x - q.x, y - q.y);
+    if (d < reach) apron = Math.max(apron, q.h * (1 - smooth(d / reach)));
+  }
+  return apron;
+}
+
+/** How many regions endless ground has (big patches, each with its own tint and things). */
+export const REGIONS = 3;
+
+/**
+ * Which region of endless ground (x, y) is in: a very slow noise from the seed, so regions are
+ * patches thousands of pixels across, the same every time.
+ */
+export function regionAt(x: number, y: number, seed = 0): number {
+  const n =
+    hillNoise(x / 9000, y / 9000, seed + 7) * 0.7 + hillNoise(x / 4000, y / 4000, seed + 9) * 0.3;
+  return Math.max(0, Math.min(REGIONS - 1, Math.floor(n * REGIONS * 1.15 - 0.075 * REGIONS)));
+}
+
+/** Endless ground at (x, y): rolling hills from the ground's seed, rising to meet the land. */
+export function endlessHeight(ground: Ground, size: SceneSize, x: number, y: number): number {
+  const seed = ground.endless?.seed ?? 0;
+  return Math.max(rollingHills(x, y, seed), apronHeight(ground, size, x, y));
 }
 
 /** A model's bounds (its own units): x across, y up, z toward the viewer. */
@@ -134,7 +228,8 @@ export function groundFit(
 }
 
 /** The highest land in the ground (0 if it has none), e.g. for framing. */
-export function topOfGround(ground: Pick<Ground, 'heights' | 'around'>): number {
+export function topOfGround(ground: Pick<Ground, 'heights' | 'around' | 'endless'>): number {
   const land = ground.heights.data.reduce((top, h) => Math.max(top, h), 0);
+  if (ground.endless) return Math.max(land, 150);
   return (ground.around?.data ?? []).reduce((top, h) => Math.max(top, h), land);
 }

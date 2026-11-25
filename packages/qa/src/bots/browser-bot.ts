@@ -67,11 +67,14 @@ export function runBot(o: BotOptions): BotRun {
       state = spark.step(2);
       continue;
     }
+    // Runs in the page, so the limit is written out: ENDLESS_SIZE * 1.25, as in
+    // `impossiblePosition` (position.test.ts checks they match).
+    const limit = 500_000;
     if (
       !Number.isFinite(p.x) ||
       !Number.isFinite(p.y) ||
-      Math.abs(p.x) > 1e5 ||
-      Math.abs(p.y) > 1e5
+      Math.abs(p.x) > limit ||
+      Math.abs(p.y) > limit
     ) {
       badPosition = `(${String(p.x)}, ${String(p.y)}) at step ${state.step}`;
       break;

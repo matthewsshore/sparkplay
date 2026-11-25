@@ -602,12 +602,12 @@
                         "x": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "y": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "width": {
                           "type": "number",
@@ -625,6 +625,26 @@
                         "y",
                         "width",
                         "height"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "around": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 4000
+                        },
+                        "max": {
+                          "type": "number",
+                          "minimum": 50,
+                          "maximum": 6000
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max"
                       ],
                       "additionalProperties": false
                     },
@@ -703,12 +723,12 @@
                         "x": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "y": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "width": {
                           "type": "number",
@@ -1017,12 +1037,12 @@
               "width": {
                 "type": "number",
                 "minimum": 1,
-                "maximum": 20000
+                "maximum": 400000
               },
               "height": {
                 "type": "number",
                 "minimum": 1,
-                "maximum": 20000
+                "maximum": 400000
               }
             },
             "required": [
@@ -1094,12 +1114,12 @@
                     "x": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 20000
+                      "maximum": 400000
                     },
                     "y": {
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 20000
+                      "maximum": 400000
                     }
                   },
                   "required": [
@@ -1133,12 +1153,12 @@
                         "x": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "y": {
                           "type": "number",
                           "minimum": 0,
-                          "maximum": 20000
+                          "maximum": 400000
                         },
                         "width": {
                           "type": "number",
@@ -1523,12 +1543,22 @@
                         "spacing": {
                           "type": "number",
                           "minimum": 150,
-                          "maximum": 6000
+                          "maximum": 8000
                         },
                         "size": {
                           "type": "number",
                           "minimum": 10,
                           "maximum": 600
+                        },
+                        "region": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "cluster": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
                         }
                       },
                       "required": [
@@ -1544,6 +1574,60 @@
                   "columns",
                   "rows",
                   "data"
+                ],
+                "additionalProperties": false
+              },
+              "endless": {
+                "type": "object",
+                "properties": {
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "scatter": {
+                    "maxItems": 24,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        },
+                        "spacing": {
+                          "type": "number",
+                          "minimum": 150,
+                          "maximum": 8000
+                        },
+                        "size": {
+                          "type": "number",
+                          "minimum": 10,
+                          "maximum": 600
+                        },
+                        "region": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "cluster": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
+                        }
+                      },
+                      "required": [
+                        "slot",
+                        "spacing",
+                        "size"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "seed"
                 ],
                 "additionalProperties": false
               }

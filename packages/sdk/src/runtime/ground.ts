@@ -14,6 +14,7 @@ import type * as RapierModule from '@dimforge/rapier3d-deterministic-compat';
 import type { Ground } from '@sparkplay/spec';
 import {
   aroundPoint,
+  endlessHeight,
   gridPoint,
   groundHeight,
   landHeight,
@@ -45,6 +46,10 @@ export function needsGroundPhysics(manifest: { scenes: readonly { ground?: unkno
 
 /** World pixels per physics unit (Rapier works best with sizes around 1). */
 const PIXELS_PER_UNIT = 40;
+/** Endless ground is made in square chunks this many world pixels across... */
+const CHUNK = 1600;
+/** ...with this many height points along each side (one every 100 px). */
+const CHUNK_POINTS = 17;
 /** How fast the hero falls when the ground drops away, in world pixels per second. */
 const FALL_SPEED = 600;
 /** The default steepest slope the hero walks up (degrees). */
@@ -129,6 +134,8 @@ export class GroundWalker {
       if (cells.length > 0)
         this.world.createCollider(R.ColliderDesc.trimesh(points, new Uint32Array(cells)));
     }
+    // Endless ground: only the chunks around the hero, made as it walks (see `keepChunksAround`).
+    if (ground.endless) this.keepChunksAround(walker.x, walker.y);
     // The hero: a capsule about as wide as its box.
     const radius = (Math.min(walker.width, walker.height) / 2) * 0.8 * k;
     const half = radius * 0.5;
@@ -153,6 +160,59 @@ export class GroundWalker {
     this.world.step();
   }
 
+  /** Endless ground's chunks with a collider, by "column,row". */
+  private readonly chunks = new Map<string, RapierModule.Collider>();
+
+  /**
+   * Endless ground (`ground.endless`) as colliders in the 3 x 3 chunks around (x, y): new ones
+   * made, far ones dropped. The same moves make the same chunks, so replays match.
+   */
+  private keepChunksAround(x: number, y: number): void {
+    const R = rapier!;
+    const k = 1 / PIXELS_PER_UNIT;
+    const cx = Math.floor(x / CHUNK);
+    const cy = Math.floor(y / CHUNK);
+    const wanted = new Set<string>();
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) wanted.add(`${cx + dx},${cy + dy}`);
+    for (const [key, collider] of this.chunks)
+      if (!wanted.has(key)) {
+        this.world.removeCollider(collider, false);
+        this.chunks.delete(key);
+      }
+    for (const key of wanted) {
+      if (this.chunks.has(key)) continue;
+      const [col, row] = key.split(',').map(Number) as [number, number];
+      const n = CHUNK_POINTS;
+      const vertices = new Float32Array(n * n * 3);
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++) {
+          const px = col * CHUNK + (c * CHUNK) / (n - 1);
+          const py = row * CHUNK + (r * CHUNK) / (n - 1);
+          const i = (r * n + c) * 3;
+          vertices[i] = px * k;
+          vertices[i + 1] = endlessHeight(this.ground, this.size, px, py) * k;
+          vertices[i + 2] = py * k;
+        }
+      const indices: number[] = [];
+      for (let r = 0; r < n - 1; r++)
+        for (let c = 0; c < n - 1; c++) {
+          const mx = col * CHUNK + ((c + 0.5) * CHUNK) / (n - 1);
+          const my = row * CHUNK + ((r + 0.5) * CHUNK) / (n - 1);
+          // Outside the scene, or where the land is, no endless ground.
+          if (mx < 0 || my < 0 || mx > this.size.width || my > this.size.height) continue;
+          if (landHeight(this.ground, this.size, mx, my) !== null) continue;
+          const a = r * n + c;
+          indices.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+        }
+      if (indices.length === 0) continue;
+      this.chunks.set(
+        key,
+        this.world.createCollider(R.ColliderDesc.trimesh(vertices, new Uint32Array(indices))),
+      );
+    }
+  }
+
   /** The walker's height above 0 (its feet), world pixels. */
   get height(): number {
     return this.heightNow;
@@ -168,6 +228,8 @@ export class GroundWalker {
     to: { x: number; y: number },
   ): { x: number; y: number; z: number } {
     const k = 1 / PIXELS_PER_UNIT;
+    // Endless ground keeps up with the hero (before it moves, so it never walks off made ground).
+    if (this.ground.endless) this.keepChunksAround(from.x, from.y);
     const at = this.body.translation();
     if (Math.abs(at.x - from.x * k) > 1e-3 || Math.abs(at.z - from.y * k) > 1e-3) {
       const h = groundHeight(this.ground, this.size, from.x, from.y) ?? this.heightNow;

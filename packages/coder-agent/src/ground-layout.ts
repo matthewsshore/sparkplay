@@ -17,10 +17,17 @@
  * checks see the game as kids get it. Scenes with a tile map or generated levels keep their
  * own layout (a maze or a course needs its own floor).
  */
-import type { GameManifest, Ground, Scene, Spawn } from '@sparkplay/spec';
+import {
+  ENDLESS_SIZE,
+  type GameManifest,
+  type Ground,
+  type Scene,
+  type Spawn,
+} from '@sparkplay/spec';
 import {
   aroundPoint,
   DEFAULT_MAX_SLOPE,
+  REGIONS,
   gridPoint,
   landArea,
   landHeight,
@@ -62,6 +69,8 @@ export const EXPANSE = 4;
 export const AROUND_COLUMNS = 64;
 /** The game's pieces spread this far past the land's edge (world pixels): a big play area. */
 export const PLAY_REACH = 2400;
+/** On endless ground the game is laid out no further than this from the land (world pixels). */
+const ENDLESS_LAYOUT_REACH = 6000;
 /** Nothing is placed this close to the world's edge, where its border hills climb. */
 const BORDER_CLEAR = 1300;
 
@@ -77,7 +86,8 @@ export interface PreparedLand {
 /** Reads a land model: a scene of its footprint's shape and the ground on it. */
 export async function prepareLand(
   file: string,
-  options: { expansive?: boolean } = {},
+  /** The world around the land: endless ground (default), a big bounded one, or the land alone. */
+  options: { world?: 'endless' | 'expanse' | 'land' } = {},
 ): Promise<PreparedLand> {
   const { vertices } = await landTriangles(file);
   let minX = Infinity;
@@ -96,7 +106,37 @@ export async function prepareLand(
     height: Math.round(Math.min(LAND_WIDTH * 1.5, Math.max(LAND_WIDTH / 2, LAND_WIDTH * depth))),
   };
   const ground = await bakeGround(file, size, LAND_SLOT, LAND_COLUMNS);
-  return { file, ...(options.expansive === false ? { size, ground } : expanse(ground, size)) };
+  const world = options.world ?? 'endless';
+  return {
+    file,
+    ...(world === 'land'
+      ? { size, ground }
+      : world === 'expanse'
+        ? expanse(ground, size)
+        : endlessWorld(ground, size)),
+  };
+}
+
+/**
+ * An endless world around a land (Matt: "almost never ending"): the land in the middle of a scene
+ * ENDLESS_SIZE across (about half an hour's walk to any edge) on endless ground, gentle hills
+ * made from a seed wherever the hero goes (`ground.endless`; nothing stored). The seed comes from
+ * the land, so the same land always gets the same hills.
+ */
+export function endlessWorld(
+  land: Ground,
+  landSize: SceneSize,
+): { size: SceneSize; ground: Ground } {
+  const size = { width: ENDLESS_SIZE, height: ENDLESS_SIZE };
+  const area = {
+    x: Math.round((size.width - landSize.width) / 2),
+    y: Math.round((size.height - landSize.height) / 2),
+    width: landSize.width,
+    height: landSize.height,
+  };
+  let seed = 7;
+  for (const h of land.heights.data) seed = (seed * 31 + Math.round(h)) % 2_147_483_647;
+  return { size, ground: { ...land, area, endless: { seed: Math.abs(seed) } } };
 }
 
 /**
@@ -184,9 +224,24 @@ function hillNoise(u: number, v: number): number {
  * of the land, away from the world's climbing border, where the land itself has none.
  */
 function aroundPlaces(land: PreparedLand, reach = PLAY_REACH): Point[] {
+  const area = landArea(land.ground, land.size);
+  if (land.ground.endless) {
+    // Endless ground has no grid: places every 200 px out to the reach (never beyond a few
+    // screens: the world goes on, but the game is laid out near the land).
+    const out = Math.min(reach, ENDLESS_LAYOUT_REACH);
+    const places: Point[] = [];
+    for (let y = area.y - out; y <= area.y + area.height + out; y += 200)
+      for (let x = area.x - out; x <= area.x + area.width + out; x += 200) {
+        const dx = Math.max(area.x - x, 0, x - (area.x + area.width));
+        const dy = Math.max(area.y - y, 0, y - (area.y + area.height));
+        if (Math.hypot(dx, dy) > out) continue;
+        if (landHeight(land.ground, land.size, x, y) !== null) continue;
+        places.push({ x, y });
+      }
+    return places;
+  }
   const around = land.ground.around;
   if (!around) return [];
-  const area = landArea(land.ground, land.size);
   const places: Point[] = [];
   for (let r = 0; r < around.rows; r++)
     for (let c = 0; c < around.columns; c++) {
@@ -326,6 +381,10 @@ export const EXPANSE_COPIES = 4;
 export const SCATTER_SPACING = { small: 700, medium: 1100, large: 2600 } as const;
 /** Made models are heavier than pack models: spread further apart. */
 const MADE_SPACING = 1.6;
+/** On endless ground big things are landmarks: a group of this many... */
+const LANDMARK_GROUP = 3;
+/** ...about this far apart (world pixels). */
+const LANDMARK_SPACING = 5200;
 /** Scenery stays this far from the start (world pixels). */
 const SCENERY_CLEAR = 200;
 
@@ -494,6 +553,43 @@ function sceneOnLand(
   };
 }
 
+/** How far ahead of the hero more of the thing to collect appears (world pixels). */
+export const AHEAD = { min: 350, max: 900 } as const;
+
+/**
+ * A spawner that keeps the game's thing to collect (its win's, else its first collectible)
+ * appearing ahead of the hero, or undefined if the game has nothing to collect.
+ */
+function aheadSpawner(
+  manifest: GameManifest,
+): { id: string; collect: string; entity: GameManifest['entities'][string] } | undefined {
+  const win = manifest.rules.win;
+  const collect =
+    win.type === 'collect'
+      ? win.entity
+      : Object.keys(manifest.entities).find((id) =>
+          manifest.entities[id]!.behaviors.some((b) => b.type === 'collectible'),
+        );
+  if (!collect || !manifest.entities[collect]) return undefined;
+  const id = `more-${collect}`.slice(0, 40);
+  if (id in manifest.entities) return undefined;
+  return {
+    id,
+    collect,
+    entity: {
+      behaviors: [
+        {
+          type: 'spawner',
+          entity: collect,
+          every: 3,
+          max: 4,
+          around: { min: AHEAD.min, max: AHEAD.max },
+        },
+      ],
+    },
+  };
+}
+
 /**
  * The game on its world's land (3D walk-around games), dressed with the world's things
  * (`scenery`: their names and sizes, each a decoration slot the build gives its made model); other games,
@@ -506,6 +602,7 @@ export function withGround(
 ): GameManifest {
   if (!land || manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
   const taken = new Set<string>([LAND_SLOT]);
+  const expansive = Boolean(land.ground.around ?? land.ground.endless);
   const ids = scenery.flatMap((thing) => {
     const {
       name,
@@ -520,7 +617,7 @@ export function withGround(
   // scattered over the ground around the land, so it isn't bare.
   // Only those the model packs have a model for: a stand-in shape scattered everywhere looks
   // broken.
-  const library = land.ground.around ? packModels() : undefined;
+  const library = expansive ? packModels() : undefined;
   const decorations = library
     ? Object.keys(manifest.entities)
         .filter((id) => isDecoration(manifest, id))
@@ -529,28 +626,49 @@ export function withGround(
     : [];
   // In an expansive world, what goes on the ground around the land is a scattered field the
   // view draws (as many as the world needs, not one entity each).
-  const scattered = land.ground.around ? [...ids.filter((k) => k.outsideOnly), ...decorations] : [];
-  const onLand = ids.filter((k) => !land.ground.around || !k.outsideOnly);
-  const around = land.ground.around && {
-    ...land.ground.around,
-    scatter: scattered.slice(0, 24).map((k) => ({
-      slot: manifest.entities[k.id]?.asset ?? k.id,
-      spacing: Math.round(SCATTER_SPACING[k.size] * (k.light ? 1 : MADE_SPACING)),
-      size: manifest.entities[k.id]?.size?.height ?? SCENERY_SIZES[k.size].pixels,
-    })),
-  };
-  const ground = around ? { ...land.ground, around } : land.ground;
+  const scattered = expansive ? [...ids.filter((k) => k.outsideOnly), ...decorations] : [];
+  const onLand = ids.filter((k) => !expansive || !k.outsideOnly);
+  // On endless ground the world changes as the hero walks: the packs' kinds take turns across
+  // its regions (a patch of cacti, then of rocks), closer together as each covers only part of
+  // the world; big kinds are landmarks, a little group of them far apart; the world's made things
+  // are everywhere.
+  let turn = 0;
+  const fields = scattered.slice(0, 24).map((k) => {
+    const slot = manifest.entities[k.id]?.asset ?? k.id;
+    const size = manifest.entities[k.id]?.size?.height ?? SCENERY_SIZES[k.size].pixels;
+    const base = Math.round(SCATTER_SPACING[k.size] * (k.light ? 1 : MADE_SPACING));
+    if (!land.ground.endless) return { slot, spacing: base, size };
+    if (k.size === 'large')
+      return { slot, spacing: LANDMARK_SPACING, size, cluster: LANDMARK_GROUP };
+    if (!k.light) return { slot, spacing: base, size };
+    return { slot, spacing: Math.round(base * 0.7), size, region: turn++ % REGIONS };
+  });
+  const ground: Ground = land.ground.endless
+    ? { ...land.ground, endless: { ...land.ground.endless, scatter: fields } }
+    : land.ground.around
+      ? { ...land.ground, around: { ...land.ground.around, scatter: fields } }
+      : land.ground;
+  // In an expansive world the thing to collect keeps appearing ahead of the hero, so there's
+  // always something to go toward however far it wanders.
+  const ahead = expansive ? aheadSpawner(manifest) : undefined;
   let changed = false;
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
     changed = true;
-    return { ...sceneOnLand(manifest, scene, land, onLand), ground };
+    const laid = { ...sceneOnLand(manifest, scene, land, onLand), ground };
+    if (!ahead || !laid.spawns.some((s) => s.entity === ahead.collect)) return laid;
+    const hero = laid.spawns.find((s) => s.entity === manifest.player);
+    const at = hero && hero.place === 'at' ? { x: hero.x, y: hero.y } : { x: 0, y: 0 };
+    return {
+      ...laid,
+      spawns: [...laid.spawns, { place: 'at' as const, entity: ahead.id, ...at }],
+    };
   });
   if (!changed) return manifest;
   const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
   const placed = ids.filter(({ id }) => used.has(id));
   // A scattered kind of the world's needs its slot (the build gives it its model).
-  const scatterSlots = ids.filter((k) => k.outsideOnly && land.ground.around).map((k) => k.id);
+  const scatterSlots = ids.filter((k) => k.outsideOnly && expansive).map((k) => k.id);
   return {
     ...manifest,
     assets: {
@@ -565,6 +683,7 @@ export function withGround(
     },
     entities: {
       ...manifest.entities,
+      ...(ahead && { [ahead.id]: ahead.entity }),
       ...Object.fromEntries(
         placed.map(({ id, size }) => {
           const pixels = SCENERY_SIZES[size].pixels;

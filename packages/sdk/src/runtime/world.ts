@@ -30,6 +30,7 @@ import {
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
 import { GroundWalker } from './ground.js';
+import { groundHeight } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
 import {
@@ -904,6 +905,32 @@ export class World {
     return new Set([...this.effects.keys()].filter((e) => this.effectActive(e)));
   }
 
+  /**
+   * A spot `around.min` to `around.max` pixels from the player, mostly the way it's heading (or
+   * anywhere round it when it stands still), inside the scene and on ground; null if a few tries
+   * find none.
+   */
+  private aheadOf(
+    player: { x: number; y: number; vx: number; vy: number },
+    around: { min: number; max: number },
+  ): { x: number; y: number } | null {
+    const moving = Math.hypot(player.vx, player.vy) > 1;
+    const heading = moving ? Math.atan2(player.vy, player.vx) : 0;
+    for (let i = 0; i < 8; i++) {
+      const spread = moving ? Math.PI * 0.6 : Math.PI;
+      const angle = heading + this.rng.range(-spread, spread);
+      const d = this.rng.range(around.min, around.max);
+      const x = player.x + Math.cos(angle) * d;
+      const y = player.y + Math.sin(angle) * d;
+      const size = this.sceneSize;
+      if (x < 0 || y < 0 || x > size.width || y > size.height) continue;
+      const ground = this.scene.ground;
+      if (ground && groundHeight(ground, size, x, y) === null) continue;
+      return { x, y };
+    }
+    return null;
+  }
+
   /** Spawners make a copy every `every` seconds while fewer than `max` of theirs are alive. */
   private runSpawners(): void {
     // Copy: spawning adds entities while we loop.
@@ -914,10 +941,27 @@ export class World {
       state.nextStep = this.stepCount + secondsToSteps(spawner.every);
       const alive = new Set(this.entities.map((other) => other.id));
       state.made = state.made.filter((id) => alive.has(id));
+      const around = spawner.around;
+      const player = this.player;
+      if (around && player) {
+        // Copies left far behind make room for new ones ahead.
+        for (const id of state.made) {
+          const copy = this.entities.find((o) => o.id === id);
+          if (copy && Math.hypot(copy.x - player.x, copy.y - player.y) > around.max * 2.5)
+            this.despawn(copy.id);
+        }
+        const kept = new Set(this.entities.map((other) => other.id));
+        state.made = state.made.filter((id) => kept.has(id));
+      }
       if (state.made.length >= (spawner.max ?? SPAWNER_DEFAULT_MAX)) continue;
       const area = spawner.area;
-      const x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
-      const y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      let x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
+      let y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      if (around && player) {
+        const at = this.aheadOf(player, around);
+        if (!at) continue;
+        ({ x, y } = at);
+      }
       const copy = this.spawn(spawner.entity, x, y);
       copy.vx = spawner.velocity?.x ?? 0;
       copy.vy = spawner.velocity?.y ?? 0;

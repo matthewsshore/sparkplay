@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
-import { groundFit, groundHeight, topOfGround } from './ground-shape.js';
+import { groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
 import { GroundWalker, loadGroundPhysics, needsGroundPhysics } from './ground.js';
 import { World } from './world.js';
 
@@ -202,5 +202,85 @@ describe('an expansive world: the land in the middle, ground all around', () => 
     const hero = walk(world, 'left', 360);
     expect(hero.x).toBeLessThan(400);
     expect(hero.z).toBeLessThan(10);
+  });
+});
+
+describe('endless ground: made from a seed wherever the hero goes', () => {
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
+
+  /** A 400 x 400 island in the middle of a world 400,000 pixels across, endless ground around. */
+  function endless(): { ground: Ground; size: { width: number; height: number } } {
+    const land: number[] = [];
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 5; c++) land.push(r === 0 || c === 0 || r === 4 || c === 4 ? -1 : 40);
+    return {
+      size: { width: 400_000, height: 400_000 },
+      ground: {
+        slot: 'land',
+        heights: { columns: 5, rows: 5, data: land },
+        area: { x: 199_800, y: 199_800, width: 400, height: 400 },
+        endless: { seed: 7 },
+      },
+    };
+  }
+
+  it('has ground everywhere in the world, the same every time, rising to meet the land', () => {
+    const { ground: g, size } = endless();
+    expect(groundHeight(g, size, 200_000, 200_000)).toBe(40);
+    const far = groundHeight(g, size, 10_000, 390_000)!;
+    expect(far).toBeGreaterThanOrEqual(0);
+    expect(far).toBeLessThan(160);
+    expect(groundHeight(g, size, 10_000, 390_000)).toBe(far);
+    // Just off the island's rim the ground is near the island's height (walkable off it).
+    expect(groundHeight(g, size, 199_810, 200_000)!).toBeGreaterThan(30);
+    expect(groundHeight(g, size, -5, 100)).toBeNull();
+  });
+
+  it('lets the hero walk off the island and on and on, and replays exactly', () => {
+    const { ground: g, size } = endless();
+    const base = manifest();
+    const game = GameManifestSchema.parse({
+      ...base,
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          size,
+          ground: g,
+          spawns: [{ place: 'at', entity: 'hero', x: 200_000, y: 200_000 }],
+        },
+      ],
+    });
+    const run = () => {
+      const world = new World(game, { seed: 3 });
+      walk(world, 'left', 60 * 30);
+      const hero = world.player!;
+      return [Math.round(hero.x), Math.round(hero.y), Math.round(hero.z ?? 0)];
+    };
+    const [x, , z] = run();
+    // Far past the 9 chunks it started with: new ground was made as it went.
+    expect(x).toBeLessThan(200_000 - 4000);
+    expect(z).toBeLessThan(200);
+    expect(run()).toEqual(run());
+  });
+});
+
+describe('regions of endless ground', () => {
+  it('are big patches the seed picks, the same every time, and every region turns up', () => {
+    const seen = new Set<number>();
+    let changes = 0;
+    let last = regionAt(0, 0, 7);
+    for (let x = 0; x < 200_000; x += 500) {
+      const r = regionAt(x, 50_000, 7);
+      seen.add(r);
+      if (r !== last) changes++;
+      last = r;
+      expect(regionAt(x, 50_000, 7)).toBe(r);
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+    // Patches thousands of pixels across: across 200,000 pixels it changes far less than every step.
+    expect(changes).toBeLessThan(80);
+    expect(changes).toBeGreaterThan(5);
   });
 });

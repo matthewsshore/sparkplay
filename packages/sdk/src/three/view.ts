@@ -63,11 +63,14 @@ import {
 } from './pictures.js';
 import {
   aroundPoint,
+  endlessHeight,
   gridPoint,
   groundFit,
   groundHeight,
   landArea,
   landHeight,
+  regionAt,
+  type SceneSize,
 } from '../runtime/ground-shape.js';
 import type { Ground } from '@sparkplay/spec';
 
@@ -266,6 +269,25 @@ interface LoadedModel {
   skinned: boolean;
 }
 
+/**
+ * How each region of endless ground tints its floor picture: the picture as drawn, a little
+ * warmer and lighter, a little cooler and darker (so crossing the world, the ground changes).
+ */
+const REGION_TINTS: readonly (readonly [number, number, number])[] = [
+  [1, 1, 1],
+  [1.06, 1.02, 0.9],
+  [0.88, 0.93, 0.98],
+];
+
+/** Endless ground is drawn in chunks this many world pixels across... */
+const ENDLESS_CHUNK = 1600;
+/** ...with this many points along each side... */
+const ENDLESS_POINTS = 17;
+/** ...this many chunks out from the hero's (a 7 x 7 square)... */
+const ENDLESS_REACH = 3;
+/** ...so the world can be seen about this far across (the sky ring's size). */
+const ENDLESS_VIEW = ENDLESS_CHUNK * (ENDLESS_REACH * 2 + 1);
+
 /** Scattered scenery stays this far from the world's edge (its border hills climb there). */
 const SCATTER_BORDER = 1300;
 /** ...and from the hero's start (world pixels). */
@@ -282,17 +304,27 @@ export function scatterPlaces(
   spacing: number,
   kind: number,
   size: { width: number; height: number },
+  /** Only the places in this part of the world (endless ground draws it chunk by chunk). */
+  within: { x: number; y: number; width: number; height: number } = {
+    x: 0,
+    y: 0,
+    ...size,
+  },
 ): { x: number; y: number; turn: number; grow: number }[] {
   const hash = (a: number, b: number, c: number) => {
     const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + kind * 19.19) * 43758.5453;
     return h - Math.floor(h);
   };
   const places: { x: number; y: number; turn: number; grow: number }[] = [];
-  for (let gy = 0; gy * spacing < size.height; gy++)
-    for (let gx = 0; gx * spacing < size.width; gx++) {
+  const fromX = Math.max(0, Math.floor(within.x / spacing));
+  const fromY = Math.max(0, Math.floor(within.y / spacing));
+  for (let gy = fromY; gy * spacing < Math.min(size.height, within.y + within.height); gy++)
+    for (let gx = fromX; gx * spacing < Math.min(size.width, within.x + within.width); gx++) {
       const x = (gx + 0.15 + hash(gx, gy, 1) * 0.7) * spacing;
       const y = (gy + 0.15 + hash(gx, gy, 2) * 0.7) * spacing;
       if (x > size.width || y > size.height) continue;
+      if (x < within.x || y < within.y) continue;
+      if (x >= within.x + within.width || y >= within.y + within.height) continue;
       places.push({ x, y, turn: hash(gx, gy, 3) * Math.PI * 2, grow: 0.8 + hash(gx, gy, 4) * 0.4 });
     }
   return places;
@@ -414,7 +446,10 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const biggest = Math.max(
     width,
     height,
-    ...manifest.scenes.map((sc) => Math.max(sc.size?.width ?? 0, sc.size?.height ?? 0)),
+    ...manifest.scenes.map((sc) =>
+      // Endless ground is only ever seen as far as the chunks around the hero.
+      sc.ground?.endless ? ENDLESS_VIEW : Math.max(sc.size?.width ?? 0, sc.size?.height ?? 0),
+    ),
   );
   const camera = new THREE.PerspectiveCamera(
     FOV,
@@ -1233,6 +1268,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         floor,
       );
     }
+    if (shape.endless) {
+      endless = { shape, size, floor };
+      const start = session.world.player;
+      keepEndlessAround(start?.x ?? area.x + area.width / 2, start?.y ?? area.y + area.height / 2);
+    }
     const around = shape.around;
     if (around) {
       hillside(
@@ -1253,18 +1293,40 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const scatter = (
     shape: Ground,
     size: { width: number; height: number },
-    field: { slot: string; spacing: number; size: number },
+    field: NonNullable<NonNullable<Ground['endless']>['scatter']>[number],
     index: number,
+    within?: { x: number; y: number; width: number; height: number },
+    into: THREE.Object3D = backdrop,
   ): void => {
     const model = models.get(field.slot);
     if (!model) return;
     const start = session.world.player;
-    const places = scatterPlaces(field.spacing, index, size).filter(
-      (p) =>
-        landHeight(shape, size, p.x, p.y) === null &&
-        Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
-        (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+    const seed = shape.endless?.seed ?? 0;
+    const sites = scatterPlaces(field.spacing, index, size, within).filter(
+      (p) => field.region === undefined || regionAt(p.x, p.y, seed) === field.region,
     );
+    // A landmark: a little group at each place, spread round it.
+    const group = field.cluster ?? 1;
+    const spread = field.size * 1.6;
+    const places = sites
+      .flatMap((p) =>
+        Array.from({ length: group }, (_, n) =>
+          n === 0
+            ? p
+            : {
+                ...p,
+                x: p.x + Math.cos(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                y: p.y + Math.sin(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                turn: p.turn + n,
+              },
+        ),
+      )
+      .filter(
+        (p) =>
+          landHeight(shape, size, p.x, p.y) === null &&
+          Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
+          (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+      );
     // The model's meshes, each with its place in the model.
     model.root.updateMatrixWorld(true);
     const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
@@ -1297,7 +1359,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         instanced.computeBoundingSphere();
         instanced.castShadow = false;
         instanced.receiveShadow = true;
-        backdrop.add(instanced);
+        into.add(instanced);
       }
   };
   /** Heights on a grid drawn as a smooth hillside, without cells that `covered` says are land. */
@@ -1306,15 +1368,20 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     point: (column: number, row: number) => { x: number; y: number },
     covered: (x: number, y: number) => boolean,
     floor: THREE.Texture | null | undefined,
+    into: THREE.Object3D = backdrop,
+    /** A colour each point of the ground is tinted (endless ground's regions). */
+    tint?: (x: number, y: number) => readonly [number, number, number],
   ): void => {
     const { columns, rows, data } = grid;
     const positions: number[] = [];
     const uvs: number[] = [];
+    const colors: number[] = [];
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < columns; c++) {
         const p = point(c, r);
         positions.push(p.x * UNIT, Math.max(0, data[r * columns + c]!) * UNIT, p.y * UNIT);
         uvs.push(p.x / PICTURE_REPEAT, 1 - p.y / PICTURE_REPEAT);
+        if (tint) colors.push(...tint(p.x, p.y));
       }
     const indices: number[] = [];
     for (let r = 0; r < rows - 1; r++)
@@ -1329,6 +1396,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    if (tint) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     const map = floor?.clone();
@@ -1341,10 +1409,74 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, ...(map && { map }) }),
+      new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.95,
+        vertexColors: Boolean(tint),
+        ...(map && { map }),
+      }),
     );
     mesh.receiveShadow = true;
-    backdrop.add(mesh);
+    into.add(mesh);
+  };
+  /**
+   * Endless ground (`ground.endless`), drawn chunk by chunk around the camera: hills and their
+   * scattered scenery made as the hero walks, dropped behind it.
+   */
+  let endless:
+    { shape: Ground; size: SceneSize; floor: THREE.Texture | null | undefined } | undefined;
+  const endlessChunks = new Map<string, THREE.Group>();
+  const keepEndlessAround = (x: number, y: number): void => {
+    if (!endless) return;
+    const { shape, size, floor } = endless;
+    const cx = Math.floor(x / ENDLESS_CHUNK);
+    const cy = Math.floor(y / ENDLESS_CHUNK);
+    const wanted = new Set<string>();
+    for (let dy = -ENDLESS_REACH; dy <= ENDLESS_REACH; dy++)
+      for (let dx = -ENDLESS_REACH; dx <= ENDLESS_REACH; dx++) wanted.add(`${cx + dx},${cy + dy}`);
+    for (const [key, group] of endlessChunks)
+      if (!wanted.has(key)) {
+        backdrop.remove(group);
+        group.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          // Scattered models share their geometry with the loaded model: only the hills' own.
+          if (mesh.isMesh && !(child as THREE.InstancedMesh).isInstancedMesh)
+            mesh.geometry.dispose();
+        });
+        endlessChunks.delete(key);
+      }
+    for (const key of wanted) {
+      if (endlessChunks.has(key)) continue;
+      const [col, row] = key.split(',').map(Number) as [number, number];
+      const group = new THREE.Group();
+      const n = ENDLESS_POINTS;
+      const origin = { x: col * ENDLESS_CHUNK, y: row * ENDLESS_CHUNK };
+      const point = (c: number, r: number) => ({
+        x: origin.x + (c * ENDLESS_CHUNK) / (n - 1),
+        y: origin.y + (r * ENDLESS_CHUNK) / (n - 1),
+      });
+      const data: number[] = [];
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++) {
+          const p = point(c, r);
+          const inside = p.x >= 0 && p.y >= 0 && p.x <= size.width && p.y <= size.height;
+          data.push(inside ? endlessHeight(shape, size, p.x, p.y) : -1);
+        }
+      const seed = shape.endless?.seed ?? 0;
+      hillside(
+        { columns: n, rows: n, data },
+        point,
+        (px, py) => landHeight(shape, size, px, py) !== null,
+        floor,
+        group,
+        (px, py) => REGION_TINTS[regionAt(px, py, seed)] ?? REGION_TINTS[0]!,
+      );
+      const within = { ...origin, width: ENDLESS_CHUNK, height: ENDLESS_CHUNK };
+      for (const [i, field] of (shape.endless?.scatter ?? []).entries())
+        scatter(shape, size, field, i, within, group);
+      backdrop.add(group);
+      endlessChunks.set(key, group);
+    }
   };
   const showBackground = () => {
     frameShare =
@@ -1444,7 +1576,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         if (groundLight) skyFill.groundColor.lerp(new THREE.Color(groundLight), 0.5);
         scene.background = new THREE.Color(haze);
         scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
-        addPanorama(sw, sh, sky, floorPicture, skyColor, !ownLand);
+        // Endless ground: a sky ring the size of what can be seen, kept around the hero.
+        const view = shape?.endless ? ENDLESS_VIEW : undefined;
+        addPanorama(view ?? sw, view ?? sh, sky, floorPicture, skyColor, !ownLand);
       } else if (!ownLand) addHorizon(sw, sh, style, skyColor);
       return;
     }
@@ -1593,6 +1727,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // The sky picture's horizon at the camera's eye height (the ring's middle is the picture's
       // bottom edge).
       if (skyRing) skyRing.mesh.position.y = camera.position.y - SKY_HORIZON * skyRing.tall;
+      // Endless ground: the chunks around the hero, and the sky ring kept around it.
+      if (endless && hero) {
+        keepEndlessAround(hero.x, hero.y);
+        if (skyRing) skyRing.mesh.position.set(hx, skyRing.mesh.position.y, hz);
+      }
       placeSun(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
