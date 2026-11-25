@@ -14,6 +14,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'assets-source/**',
+      // One-off scripts that make the robot crew show's video (assets/show/*/README.md).
+      'assets/show/**',
       // On-device voice files copied in by pnpm voice:model.
       'apps/web/public/voice/**',
       // QA work folders and test copies of games.

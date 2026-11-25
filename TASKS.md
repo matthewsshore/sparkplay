@@ -417,6 +417,15 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 - Hosting: Vercel project, Postgres provider, object storage + CDN for game bundles, the separate game domain
 - Orchestrator (Temporal or Inngest), image and sound generation providers, Stripe + RevenueCat
 
+**While the game builds** (Matt, 2026-11-25: keep kids busy for the 4-14 minute build and teach them about AI; in this order)
+
+- [x] The robot crew show, concept (Episode 1, "How AI builds your game", 3:47): the crew (Pixel, the Builder, the Tester, the Artist) build an example game (a purple cloud dragon in the candy hills) and explain AI: learning from examples, code as exact steps, guessing the next word, mistakes and testing, made-up pictures, keeping personal details private, the ideas are yours. Still pictures from OpenAI's image model (one character sheet, then 12 scenes drawn from it), OpenAI voices, burned-in captions, two "Your turn!" moments, music from `assets/sounds`; one fixed video for every game. Plays on the build screen with a tap (`build-show.tsx`, `apps/web/public/show/`); the game takes over when it's ready. Remake it from `assets/show/episode-1/` (about $1-2). Replaces the hero buddy.
+- [ ] Name your game and make its title card while it builds: type, say or pick one of Pixel's ideas, pick the lettering; colors come from the game's art (sample: the "Sparkplay Build Wait" artifact). Shown when the game starts and on "Your game is ready".
+- [ ] Real photo or made by AI? (all ages; pictures picked for kids; one clue per picture, read aloud for 5-8).
+- [ ] Tell the robot what to draw (prompting): pick words until the robot's drawing matches; plain code, free.
+- [ ] Log the show in the kid-test report: played, how far watched, skipped.
+- [ ] The real show: a 3D player that plays scene scripts in our engine, with the crew made by Ludo (check its moves beyond idle, walk, run and jump), the kid's own hero and pieces, taps that wait for the kid, lines for 5-8 and 9-12; build scenes follow real build events and AI lessons fill the wait; more episodes for later builds.
+
 ## Business agents (`AGENTS.md`)
 
 Product and engineering work above comes first. Each agent lives in `agents/<agent-name>/` (`prompt.md`, `tools.json`, `schedule`) with a dry-run mode; test in dry-run first.

@@ -126,6 +126,16 @@ describe('GameView', () => {
     expect(html).not.toContain('name="message"');
   });
 
+  it('building: the robot crew show plays with a tap, with its own poster', () => {
+    const html = render({ ready: true, activeBuild: { id: 'b1', kind: 'launch' } });
+    expect(html).toContain('data-testid="build-show"');
+    expect(html).toMatch(/<video[^>]*src="\/show\/episode-1.mp4"/);
+    expect(html).toContain('poster="/show/episode-1.jpg"');
+    expect(html).toContain('controls');
+    // Never autoplays: browsers block sound until a tap, and a kid chooses to watch.
+    expect(html).not.toContain('autoplay');
+  });
+
   it('sneak peek: the game sandboxed, launch, change something, play again', () => {
     const html = render({ game: { ...game, status: 'sneak-peek' }, sneakPeekKey: 'g1/b1' });
     expect(html).toMatch(/<iframe[^>]*src="\/bundles\/g1\/b1\/index.html"/);
