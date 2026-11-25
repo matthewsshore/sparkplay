@@ -4,7 +4,7 @@
  * castle"), up to five rounds. Changing a picture takes seconds; changing a built world takes
  * minutes. The chosen picture then sets the target for the world.
  *
- * Pictures come from a `PictureProvider`: an image model (Gemini or OpenAI, once one is chosen)
+ * Pictures come from a `PictureProvider`: an image model (OpenAI's, being tested)
  * drawing from `picturePrompt`, or the dev provider, which pictures the world built from the
  * answers with the world player, so the whole journey works without an image key.
  */
@@ -50,7 +50,7 @@ export interface PictureRequest {
 }
 
 export interface PictureProvider {
-  /** "dev", "gemini", "openai". */
+  /** "dev" or "openai". */
   name: string;
   draw(request: PictureRequest): Promise<WorldPicture[]>;
 }

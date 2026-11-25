@@ -8,5 +8,6 @@
   "ding": "sounds/sfx/chime.m4a",
   "boing": "sounds/sfx/stomp.m4a",
   "ouch": "sounds/sfx/ouch.m4a",
-  "forest-tune": "sounds/music/adventure.m4a"
+  "forest-tune": "sounds/music/adventure.m4a",
+  "trees": "pictures/meadow-backdrop.jpg"
 }

@@ -77,6 +77,8 @@ export {
   surprise,
   toggle,
   withGuided,
+  withPlaceLook,
+  MAKE_OWN,
   type GuidedAnswer,
   type GuidedAnswers,
   type GuidedCard,
@@ -86,4 +88,4 @@ export {
 } from './guided.js';
 export * from './world-cards.js';
 export * from './pictures.js';
-export * from './pictures-gemini.js';
+export * from './pictures-openai.js';

@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateWorld, worldThings, type World } from '@sparkplay/spec';
 import {
+  GENERATED_MODELS_DIR,
   loadLibrary,
   wordsOf,
   type ModelEntry,
@@ -99,16 +100,7 @@ export function resolveThing(
   return best && { model: best.ref, real: best.real };
 }
 
-/** Generated models (Tripo, shrunk): one GLB per thing, named after it. */
-export const GENERATED_MODELS_DIR = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  'assets',
-  'generated',
-  'models',
-);
+export { GENERATED_MODELS_DIR };
 
 /** The generated model's file name for a thing: its own name, without plurals, or its last word. */
 export function generatedModel(thing: string, dir = GENERATED_MODELS_DIR): string | undefined {

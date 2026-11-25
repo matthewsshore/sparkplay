@@ -39,6 +39,7 @@ export class GameSession {
 
   /** Starts the game over from the first scene with `seed`. */
   restart(seed: number): void {
+    this.current.dispose();
     this.current = new World(this.manifest, this.options(seed));
     this.restarts++;
   }

@@ -1,0 +1,53 @@
+{
+  "times": [
+    {
+      "what": "app up",
+      "s": 3
+    },
+    {
+      "what": "creating a game",
+      "s": 4
+    },
+    {
+      "what": "hero words sent",
+      "s": 4
+    },
+    {
+      "what": "hero pictures",
+      "s": 36
+    },
+    {
+      "what": "hero picked (3D character starts)",
+      "s": 37
+    },
+    {
+      "what": "world pictures",
+      "s": 83
+    },
+    {
+      "what": "plan ready",
+      "s": 87
+    },
+    {
+      "what": "director designed it",
+      "s": 129
+    },
+    {
+      "what": "build started",
+      "s": 129
+    },
+    {
+      "what": "game live",
+      "s": 695
+    },
+    {
+      "what": "playing",
+      "s": 709
+    },
+    {
+      "what": "explored",
+      "s": 812
+    }
+  ],
+  "errors": []
+}

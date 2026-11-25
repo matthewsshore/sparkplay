@@ -20,7 +20,7 @@ interface Page {
   waitForFunction(fn: () => boolean, arg: null, options: { timeout: number }): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   evaluate<A, R>(fn: (arg: A) => R, arg: A): Promise<R>;
-  screenshot(options: { path: string }): Promise<unknown>;
+  screenshot(options: { path: string; type?: 'png' | 'jpeg'; quality?: number }): Promise<unknown>;
 }
 interface Browser {
   newPage(options: { viewport: { width: number; height: number } }): Promise<Page>;
@@ -61,7 +61,18 @@ export function pictureViews(count: number, seed: number): number[][] {
  */
 export async function pictureWorld(
   world: World,
-  options: { workDir: string; outDir: string; prefix: string; count: number; seed?: number },
+  options: {
+    workDir: string;
+    outDir: string;
+    prefix: string;
+    count: number;
+    seed?: number;
+    /** Picture size in pixels (default 960 x 640). */
+    width?: number;
+    height?: number;
+    /** Save JPEGs (small, for cards) instead of PNGs. */
+    jpeg?: boolean;
+  },
 ): Promise<string[]> {
   const dir = join(options.workDir, 'world');
   buildWorld(world, dir);
@@ -92,7 +103,9 @@ export async function pictureWorld(
   const port = (server.address() as { port: number }).port;
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
+    const page = await browser.newPage({
+      viewport: { width: options.width ?? 960, height: options.height ?? 640 },
+    });
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForFunction(() => '__world' in window, null, { timeout: 60_000 });
     await page.waitForTimeout(1200);
@@ -108,8 +121,13 @@ export async function pictureWorld(
         view,
       );
       await page.waitForTimeout(500);
-      const file = join(options.outDir, `${options.prefix}-${i + 1}.png`);
-      await page.screenshot({ path: file });
+      const file = join(
+        options.outDir,
+        `${options.prefix}-${i + 1}.${options.jpeg ? 'jpg' : 'png'}`,
+      );
+      await page.screenshot(
+        options.jpeg ? { path: file, type: 'jpeg', quality: 80 } : { path: file },
+      );
       files.push(file);
     }
     return files;

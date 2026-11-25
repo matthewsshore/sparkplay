@@ -18,10 +18,12 @@ import {
   looksEntry,
   looksMarkdown,
   looksRuns,
+  matchFrames,
   savePicture,
   type LooksRun,
 } from './looks-bench.js';
 import { repoRoot } from './manual.js';
+import { gamePicture, judgePictureMatch } from './picture-match.js';
 import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 
 const { values } = parseArgs({
@@ -85,17 +87,32 @@ if (stopped) {
   if (results.length === 0) process.exit(2);
 }
 mkdirSync(dir, { recursive: true });
+// Games set in a world with a picture (a ready world) are also judged against that picture.
+const judge = modelClient(values.model);
+const match = async (r: IdeaResult) => {
+  const picture = r.launch?.gameDir && gamePicture(r.launch.gameDir);
+  const frames = matchFrames(r.launch?.cover);
+  if (!picture || frames.length === 0) return {};
+  try {
+    const m = await judgePictureMatch(judge, picture, frames);
+    return { match: m.overall, matchWhy: m.why };
+  } catch {
+    return {};
+  }
+};
 const run: LooksRun = {
   date,
   ...(values.director && { variant: 'with the Game Director' }),
-  entries: results.map((r) => {
-    const entry = looksEntry(
-      ideas.find((i) => i.id === r.id)!,
-      r,
-    );
-    const image = savePicture(r.launch?.cover, dir, r.id);
-    return { ...entry, ...(image && { image }) };
-  }),
+  entries: await Promise.all(
+    results.map(async (r) => {
+      const entry = looksEntry(
+        ideas.find((i) => i.id === r.id)!,
+        r,
+      );
+      const image = savePicture(r.launch?.cover, dir, r.id);
+      return { ...entry, ...(image && { image }), ...(await match(r)) };
+    }),
+  ),
 };
 writeFileSync(join(dir, 'results.json'), `${JSON.stringify(run, null, 2)}\n`);
 writeFileSync(join(repoRoot, 'benchmark/LOOKS.md'), looksMarkdown(run, folder, previous));

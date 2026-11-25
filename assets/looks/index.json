@@ -1,0 +1,123 @@
+[
+  {
+    "id": "reef",
+    "words": ["reef", "under", "sea", "coral"],
+    "look": {
+      "light": "underwater",
+      "colors": {
+        "grass": "#b48b84"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "town",
+    "words": ["town"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#a69c65"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "forest",
+    "words": ["forest"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#7e7d43"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "jungle",
+    "words": ["jungle", "green"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#87823e"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "castle",
+    "words": ["castle"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#919250"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "snow",
+    "words": ["snow", "snowy", "land"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#b1b4d3"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "beach",
+    "words": ["beach"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#c2a86d"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "meadow",
+    "words": ["meadow", "flower"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#a1994a"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "space",
+    "words": ["space", "outer", "planets"],
+    "look": {
+      "light": "space",
+      "colors": {
+        "grass": "#857bac"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "sky",
+    "words": ["sky", "clouds", "high"],
+    "look": {
+      "light": "day",
+      "colors": {
+        "grass": "#a7a787"
+      },
+      "glowing": []
+    }
+  },
+  {
+    "id": "space-station",
+    "words": ["space", "station"],
+    "look": {
+      "light": "space",
+      "colors": {
+        "grass": "#8988a6"
+      },
+      "glowing": []
+    }
+  }
+]

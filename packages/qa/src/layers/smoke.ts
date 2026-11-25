@@ -7,15 +7,40 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import type { QaFailure } from '../report.js';
-import { PHONE, testBuild } from '../browser-session.js';
+import { PHONE, phoneFor, testBuild } from '../browser-session.js';
 import { serveDir } from '../serve.js';
 import type { Layer, QaContext } from './layer.js';
+import { MAX_FRAME_MS } from '@sparkplay/sdk/headless';
 
 export { PHONE };
 /** Below this, the frame rate is reported (software rendering in CI is slow, so it's lenient). */
 export const MIN_FPS = 8;
 /** The fixed-step loop should keep ~60 steps per real second; below this the game is too slow. */
 export const MIN_STEPS_PER_SECOND = 45;
+/**
+ * How many steps a second the game code must manage on its own (timed with `__spark.step`, no
+ * drawing): twice real time, so it leaves room to draw.
+ */
+export const MIN_GAME_STEPS_PER_SECOND = 120;
+
+/**
+ * Why a game falls behind 60 steps a second, if it does. The loop never runs more than
+ * `MAX_FRAME_MS` of game time a frame (so a slow device slows the game rather than skipping), so
+ * under about 4 fps drawing alone holds the steps back: QA's software renderer draws a world's
+ * land that slowly. Then the game code is timed on its own, and only slow game code fails.
+ */
+export function whySlow(speed: {
+  stepsPerSecond: number;
+  fps: number;
+  /** Steps a second the game code manages with no drawing (timed only when needed). */
+  gameStepsPerSecond?: number;
+}): 'fine' | 'drawing' | 'game' {
+  if (speed.stepsPerSecond >= MIN_STEPS_PER_SECOND) return 'fine';
+  const drawingBound = speed.fps * (MAX_FRAME_MS / 1000) * 60 < MIN_STEPS_PER_SECOND / 0.9;
+  if (drawingBound && (speed.gameStepsPerSecond ?? 0) >= MIN_GAME_STEPS_PER_SECOND)
+    return 'drawing';
+  return 'game';
+}
 const PLAY_MS = 4000;
 const SEED = 4242;
 
@@ -106,7 +131,7 @@ export async function smokeTest(context: QaContext, browser?: Browser): Promise<
   const shots = join(context.workDir, 'screenshots');
   mkdirSync(shots, { recursive: true });
   const shot = join(shots, 'smoke.png');
-  const page = await b.newPage({ viewport: PHONE, hasTouch: true, isMobile: true });
+  const page = await b.newPage({ viewport: phoneFor(context), hasTouch: true, isMobile: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
   page.on('console', (m) => {
@@ -158,7 +183,17 @@ export async function smokeTest(context: QaContext, browser?: Browser): Promise<
     await page.screenshot({ path: shot });
 
     const ended = await page.evaluate(() => window.__spark.getState().status !== 'playing');
-    if (!ended && speed.stepsPerSecond < MIN_STEPS_PER_SECOND) {
+    // Behind 60 steps a second: time the game code alone, to tell slow code from slow drawing.
+    const gameStepsPerSecond =
+      !ended && speed.stepsPerSecond < MIN_STEPS_PER_SECOND
+        ? await page.evaluate(() => {
+            const t0 = performance.now();
+            window.__spark.step(120);
+            return 120 / Math.max(0.001, (performance.now() - t0) / 1000);
+          })
+        : undefined;
+    const why = whySlow({ ...speed, ...(gameStepsPerSecond && { gameStepsPerSecond }) });
+    if (!ended && why === 'game') {
       failures.push(
         fail(
           'major',
@@ -170,7 +205,12 @@ export async function smokeTest(context: QaContext, browser?: Browser): Promise<
     }
     if (speed.fps < MIN_FPS) {
       failures.push(
-        fail('minor', `Low frame rate: ${speed.fps.toFixed(0)} fps.`, 'rendering', [shot]),
+        fail(
+          'minor',
+          `Low frame rate: ${speed.fps.toFixed(0)} fps.${why === 'drawing' ? ' Drawing is what holds it back: the game code itself keeps up.' : ''}`,
+          'rendering',
+          [shot],
+        ),
       );
     }
 

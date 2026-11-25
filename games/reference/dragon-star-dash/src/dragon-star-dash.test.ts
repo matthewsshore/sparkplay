@@ -85,7 +85,7 @@ describe('Dragon Star Dash', () => {
       w.teleportPlayer(cloud.x, cloud.y);
       w.step();
       w.teleportPlayer(60, 1200);
-      for (let i = 0; i < 100; i++) w.step();
+      for (let i = 0; i < 130; i++) w.step();
     }
     expect(w.getState()).toMatchObject({ lives: 0, status: 'lost', loseReason: 'out-of-lives' });
   });

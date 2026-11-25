@@ -1,0 +1,45 @@
+// Diorama spike, step 2: Tripo image_to_model on the diorama picture, full detail, no rig.
+import { readFileSync, writeFileSync } from 'node:fs';
+const API = 'https://api.tripo3d.ai/v2/openapi';
+const auth = { Authorization: 'Bearer proxy-injected' };
+const [png, out] = process.argv.slice(2);
+const t = Date.now();
+const form = new FormData();
+form.append('file', new Blob([new Uint8Array(readFileSync(png))], { type: 'image/png' }), 'd.png');
+const up = await (
+  await fetch(`${API}/upload`, { method: 'POST', headers: auth, body: form })
+).json();
+const token = up.data.image_token;
+const task = await (
+  await fetch(`${API}/task`, {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: 'image_to_model',
+      file: { type: 'png', file_token: token },
+      texture: true,
+      pbr: false,
+      texture_quality: 'detailed',
+    }),
+  })
+).json();
+if (task.code !== 0) throw new Error(JSON.stringify(task));
+const id = task.data.task_id;
+let d;
+for (;;) {
+  await new Promise((r) => setTimeout(r, 4000));
+  d = (await (await fetch(`${API}/task/${id}`, { headers: auth })).json()).data;
+  if (['success', 'failed', 'cancelled', 'banned', 'expired'].includes(d.status)) break;
+}
+if (d.status !== 'success') throw new Error(d.status);
+const url =
+  d.output.pbr_model ?? d.output.model ?? d.result?.pbr_model?.url ?? d.result?.model?.url;
+for (let i = 0; ; i++) {
+  try {
+    writeFileSync(out, Buffer.from(await (await fetch(url)).arrayBuffer()));
+    break;
+  } catch (e) {
+    if (i > 3) throw e;
+  }
+}
+console.log(out, Math.round((Date.now() - t) / 1000), 's', d.consumed_credit ?? '');

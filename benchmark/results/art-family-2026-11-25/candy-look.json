@@ -1,0 +1,100 @@
+{
+  "sky": "bright blue sky with puffy clouds and a rainbow",
+  "ground": "green grass on pink frosted cake cliffs",
+  "mood": "sweet and bright",
+  "light": "day",
+  "glowing": ["cake house door", "arch doorway", "golden star", "blue crystal"],
+  "collect": "candy",
+  "things": [
+    {
+      "name": "lollipop tree",
+      "description": "A giant swirly rainbow lollipop on a striped candy-cane stick.",
+      "size": "medium"
+    },
+    {
+      "name": "cake house",
+      "description": "A round cake house with pink frosting, a cherry on top and a glowing round door.",
+      "size": "large"
+    },
+    {
+      "name": "floating cake island",
+      "description": "A small pink frosted cake island floating in the sky with tiny houses and a tree on top.",
+      "size": "large"
+    },
+    {
+      "name": "candy bridge",
+      "description": "An arched biscuit bridge with pink gumball railings over the chocolate river.",
+      "size": "large"
+    },
+    {
+      "name": "gumball",
+      "description": "A big shiny round candy ball in pink, yellow or blue sitting in the grass.",
+      "size": "small"
+    },
+    {
+      "name": "candy arch",
+      "description": "A pink and white striped arch doorway with a warm glowing light inside.",
+      "size": "large"
+    },
+    {
+      "name": "jelly fountain",
+      "description": "A blue jelly fountain topped with a shiny green dome, spilling a waterfall.",
+      "size": "medium"
+    },
+    {
+      "name": "cake platform",
+      "description": "A round pink frosted cake with a glowing blue button pad on top.",
+      "size": "medium"
+    },
+    {
+      "name": "blue crystal",
+      "description": "A cluster of shiny pale blue crystals glowing softly.",
+      "size": "small"
+    },
+    {
+      "name": "star pedestal",
+      "description": "A round stand holding a big shiny golden star.",
+      "size": "small"
+    },
+    {
+      "name": "chocolate drop",
+      "description": "A round chocolate truffle poking out of the chocolate river.",
+      "size": "small"
+    },
+    {
+      "name": "wooden fence",
+      "description": "A short brown wooden fence lining the winding path.",
+      "size": "medium"
+    },
+    {
+      "name": "green bush",
+      "description": "A round puffy green bush shaped like soft clouds.",
+      "size": "medium"
+    },
+    {
+      "name": "daisy flower",
+      "description": "A small white daisy with a yellow center in the grass.",
+      "size": "small"
+    },
+    {
+      "name": "stepping stone",
+      "description": "A flat round cream-colored stone set in the grass.",
+      "size": "small"
+    },
+    {
+      "name": "dome house",
+      "description": "A small purple dome house with a glowing round window on a floating island.",
+      "size": "large"
+    },
+    {
+      "name": "candy cane",
+      "description": "A red and white striped candy cane standing in the ground.",
+      "size": "medium"
+    },
+    {
+      "name": "cupcake",
+      "description": "A giant cupcake with pink frosting and sprinkles.",
+      "size": "medium"
+    }
+  ]
+}

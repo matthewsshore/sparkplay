@@ -25,6 +25,7 @@ export function GameFrame({
   fill = false,
   gameId,
   context,
+  wide = false,
 }: {
   bundleKey: string;
   title: string;
@@ -33,6 +34,8 @@ export function GameFrame({
   /** Record how play goes (runs, errors) for this game. */
   gameId?: string;
   context?: 'sneak-peek' | 'game';
+  /** A landscape game (3D walk-around games): framed wide instead of tall. */
+  wide?: boolean;
 }) {
   const frameId = `game-${bundleKey.replace(/[^a-z0-9]/gi, '-')}`;
   return (
@@ -40,7 +43,7 @@ export function GameFrame({
       className={
         fill
           ? 'flex-1 bg-black'
-          : 'aspect-[3/4] w-full overflow-hidden rounded-card border border-line bg-black'
+          : `${wide ? 'aspect-video' : 'aspect-[3/4]'} w-full overflow-hidden rounded-card border border-line bg-black`
       }
     >
       <iframe

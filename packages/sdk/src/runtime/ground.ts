@@ -1,0 +1,168 @@
+/**
+ * Walking on a shaped ground (`scene.ground`) with Rapier, the physics engine (its
+ * cross-platform deterministic build, so a replay from a seed and an input log matches on any
+ * machine). The land's heights become a triangle mesh; the hero is a capsule moved by Rapier's
+ * character controller, which climbs gentle slopes and small steps, stops at slopes steeper
+ * than the ground's `maxSlope`, and stays on the ground going downhill. Where there is no land
+ * (a negative height: the edge of an island, a pond) the hero can't go.
+ *
+ * Rapier's WebAssembly loads asynchronously: `loadGroundPhysics()` must finish before a world
+ * with a shaped ground moves its player. `createGame` waits for it; Node code (QA bots, tests)
+ * awaits it first.
+ */
+import type * as RapierModule from '@dimforge/rapier3d-deterministic-compat';
+import type { Ground } from '@sparkplay/spec';
+import { gridPoint, groundHeight, type SceneSize } from './ground-shape.js';
+
+type Rapier = typeof RapierModule;
+
+let rapier: Rapier | undefined;
+let loading: Promise<void> | undefined;
+
+/** Loads Rapier (once). Safe to call many times. */
+export function loadGroundPhysics(): Promise<void> {
+  loading ??= import('@dimforge/rapier3d-deterministic-compat').then(async (module) => {
+    await module.init();
+    rapier = module;
+  });
+  return loading;
+}
+
+export function groundPhysicsLoaded(): boolean {
+  return rapier !== undefined;
+}
+
+/** True if any scene of the manifest has a shaped ground. */
+export function needsGroundPhysics(manifest: { scenes: readonly { ground?: unknown }[] }): boolean {
+  return manifest.scenes.some((s) => s.ground !== undefined);
+}
+
+/** World pixels per physics unit (Rapier works best with sizes around 1). */
+const PIXELS_PER_UNIT = 40;
+/** How fast the hero falls when the ground drops away, in world pixels per second. */
+const FALL_SPEED = 600;
+/** The default steepest slope the hero walks up (degrees). */
+export const DEFAULT_MAX_SLOPE = 40;
+
+/** Moves one walker (the hero) over a shaped ground. One per world and scene. */
+export class GroundWalker {
+  private readonly world: RapierModule.World;
+  private readonly body: RapierModule.RigidBody;
+  private readonly collider: RapierModule.Collider;
+  private readonly controller: RapierModule.KinematicCharacterController;
+  /** From the capsule's center down to its feet (physics units). */
+  private readonly feet: number;
+  private heightNow = 0;
+  /** Standing on the land after the last move (then only snapping keeps it there). */
+  private grounded = true;
+
+  constructor(
+    private readonly ground: Ground,
+    private readonly size: SceneSize,
+    walker: { x: number; y: number; width: number; height: number },
+    stepSeconds: number,
+  ) {
+    if (!rapier)
+      throw new Error(
+        'This game has a shaped ground: call loadGroundPhysics() and wait for it before playing.',
+      );
+    const R = rapier;
+    const k = 1 / PIXELS_PER_UNIT;
+    this.world = new R.World({ x: 0, y: 0, z: 0 });
+    this.world.timestep = stepSeconds;
+    // The land: two triangles per grid cell that has land at all four corners.
+    const { columns, rows, data } = ground.heights;
+    const vertices = new Float32Array(columns * rows * 3);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < columns; c++) {
+        const p = gridPoint(ground, size, c, r);
+        const i = (r * columns + c) * 3;
+        vertices[i] = p.x * k;
+        vertices[i + 1] = Math.max(0, data[r * columns + c]!) * k;
+        vertices[i + 2] = p.y * k;
+      }
+    const indices: number[] = [];
+    for (let r = 0; r < rows - 1; r++)
+      for (let c = 0; c < columns - 1; c++) {
+        const a = r * columns + c;
+        const b = a + 1;
+        const d = a + columns;
+        const e = d + 1;
+        if ([a, b, d, e].some((v) => data[v]! < 0)) continue;
+        indices.push(a, d, b, b, d, e);
+      }
+    if (indices.length > 0)
+      this.world.createCollider(R.ColliderDesc.trimesh(vertices, new Uint32Array(indices)));
+    // The hero: a capsule about as wide as its box.
+    const radius = (Math.min(walker.width, walker.height) / 2) * 0.8 * k;
+    const half = radius * 0.5;
+    this.feet = half + radius;
+    const start = groundHeight(ground, size, walker.x, walker.y) ?? 0;
+    this.heightNow = start;
+    this.body = this.world.createRigidBody(
+      R.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        walker.x * k,
+        start * k + this.feet + 0.02,
+        walker.y * k,
+      ),
+    );
+    this.collider = this.world.createCollider(R.ColliderDesc.capsule(half, radius), this.body);
+    this.controller = this.world.createCharacterController(0.01);
+    const slope = ((ground.maxSlope ?? DEFAULT_MAX_SLOPE) * Math.PI) / 180;
+    this.controller.setMaxSlopeClimbAngle(slope);
+    this.controller.setMinSlopeSlideAngle(slope);
+    this.controller.enableAutostep(radius * 0.6, radius * 0.4, false);
+    this.controller.enableSnapToGround(radius);
+    this.controller.setSlideEnabled(true);
+    this.world.step();
+  }
+
+  /** The walker's height above 0 (its feet), world pixels. */
+  get height(): number {
+    return this.heightNow;
+  }
+
+  /**
+   * Moves the walker from `from` toward `to` (world pixels, on the floor plane) over the
+   * ground; returns where it got to and its height. If something else moved the walker (a
+   * script), it is put back on the ground at `from` first.
+   */
+  move(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ): { x: number; y: number; z: number } {
+    const k = 1 / PIXELS_PER_UNIT;
+    const at = this.body.translation();
+    if (Math.abs(at.x - from.x * k) > 1e-3 || Math.abs(at.z - from.y * k) > 1e-3) {
+      const h = groundHeight(this.ground, this.size, from.x, from.y) ?? this.heightNow;
+      this.body.setTranslation({ x: from.x * k, y: h * k + this.feet + 0.02, z: from.y * k }, true);
+      this.world.step();
+    }
+    const here = this.body.translation();
+    // Falling pushes into slopes and stops climbing: only fall when not on the ground.
+    const fall = this.grounded ? 0 : FALL_SPEED * this.world.timestep * k;
+    this.controller.computeColliderMovement(this.collider, {
+      x: (to.x - from.x) * k,
+      y: -fall,
+      z: (to.y - from.y) * k,
+    });
+    const moved = this.controller.computedMovement();
+    this.grounded = this.controller.computedGrounded();
+    let next = { x: here.x + moved.x, y: here.y + moved.y, z: here.z + moved.z };
+    // No land there (the island's edge, a pond): stay put on the floor plane.
+    if (groundHeight(this.ground, this.size, next.x / k, next.z / k) === null)
+      next = { x: here.x, y: here.y + Math.min(0, moved.y), z: here.z };
+    // Never sink below the land (a step the controller didn't resolve).
+    const land = groundHeight(this.ground, this.size, next.x / k, next.z / k);
+    if (land !== null) next.y = Math.max(next.y, land * k + this.feet);
+    this.body.setNextKinematicTranslation(next);
+    this.world.step();
+    this.heightNow = (next.y - this.feet) / k;
+    return { x: next.x / k, y: next.z / k, z: this.heightNow };
+  }
+
+  /** Frees Rapier's memory for this walker. */
+  dispose(): void {
+    this.world.free();
+  }
+}

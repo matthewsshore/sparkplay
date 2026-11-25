@@ -98,7 +98,57 @@ export {
   type Stage,
   type StageResult,
 } from './bench.js';
-export { loadLibrary } from './models.js';
+export { attachModels, loadLibrary, MADE_PACK, type MadeModel } from './models.js';
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
+export { makeCharacter, type MadeCharacter, type MakeCharacterOptions } from './characters.js';
+export {
+  LUDO_API,
+  LUDO_CREDITS,
+  LUDO_PRESETS,
+  makeLudoModel,
+  type LudoQuality,
+  type MakeLudoOptions,
+} from './ludo.js';
+export {
+  drawWorldArt,
+  lookFromPicture,
+  withLook,
+  type LookFromPicture,
+  DIORAMA_PROMPT,
+  makeLand,
+  shrinkLand,
+  makeWorldThings,
+  MAX_WORLD_THINGS,
+  MAX_PIECES,
+  piecePrompt,
+  WORLD_KINDS,
+  THING_SIZES,
+  THING_TRIANGLES,
+  type ThingSize,
+  pictureColors,
+  readWorldLook,
+  THING_KINDS,
+  worldLibraryModels,
+  worldThingsNote,
+  type MadeThing,
+  type WorldArt,
+  type WorldColors,
+  type WorldLibrary,
+  type WorldLook,
+  type WorldThing,
+} from './world-look.js';
+export { bakeGround, GROUND_COLUMNS } from './ground-bake.js';
+export {
+  LAND_FILE,
+  LAND_SLOT,
+  prepareLand,
+  walkableArea,
+  withGround,
+  SCENERY_SIZES,
+  type PreparedLand,
+  type SceneryThing,
+} from './ground-layout.js';
+export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
+export { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';

@@ -101,6 +101,14 @@ describe('GameView', () => {
     expect(card).toContain('data-testid="game-card"');
     expect(card).toContain('A dragon flies through the clouds collecting stars.');
     expect(card).toContain('Build my game!');
+    // A world the kid made is the card's picture, as on the plan.
+    const ownWorld = render({
+      ready: true,
+      plan: ready,
+      director: { concept: 'A robot explores a candy island.' },
+      worldPicture: '/made/g/world-1-2.png',
+    });
+    expect(ownWorld).toMatch(/data-testid="game-card"[^]*src="\/made\/g\/world-1-2.png"/);
     expect(render({ ready: true, plan: ready, director: {}, launchWaiting: true })).toContain(
       'Waiting for a grown-up',
     );

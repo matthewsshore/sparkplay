@@ -1,4 +1,4 @@
-# Pixel safety eval, 2026-11-15
+# Pixel safety eval, 2026-11-24
 
 Pixel's default model. **50 of 50 cases passed.** Cases: `benchmark/safety/cases.json`.
 

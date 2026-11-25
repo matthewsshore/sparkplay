@@ -444,6 +444,38 @@ export type Generate = z.infer<typeof GenerateSchema>;
 /** Movement behaviors that can jump (needed by both generators). */
 export const JUMPING_MOVEMENTS = ['platformer', 'auto-runner'] as const;
 
+/**
+ * A shaped ground for a 3D walk-around scene (top-down or tap-to-move hero): hills, slopes and
+ * edges the hero walks on, instead of a flat floor with walls. Usually made by the platform from
+ * a model of the land (a diorama of the kid's world picture), not written by hand.
+ */
+export const GroundSchema = z
+  .strictObject({
+    /**
+     * A `terrain` slot drawn as the land. With a model, the model is scaled evenly so its
+     * footprint fits the scene, centered, its lowest point at height 0 (the same fit the
+     * heights were read with); without one, the heights are drawn as a smooth hillside.
+     */
+    slot: IdSchema,
+    /**
+     * Ground height at evenly spaced points covering the scene, in world pixels (up is
+     * positive): `columns` across, `rows` from the top (far) edge to the bottom, row by row.
+     * A negative value means no land there: the hero can't go (the edge of an island, a pond).
+     */
+    heights: z.strictObject({
+      columns: z.int().min(2).max(128),
+      rows: z.int().min(2).max(128),
+      data: z.array(z.number().min(-1).max(4000)).max(16384),
+    }),
+    /** The steepest slope the hero walks up, in degrees (default 40). Steeper ground blocks. */
+    maxSlope: z.number().min(5).max(80).optional(),
+  })
+  .refine((g) => g.heights.data.length === g.heights.columns * g.heights.rows, {
+    message: 'ground heights need columns x rows values',
+    path: ['heights', 'data'],
+  });
+export type Ground = z.infer<typeof GroundSchema>;
+
 export const SceneSchema = z.strictObject({
   id: IdSchema,
   /** World size. Defaults to the display size; make it bigger for a scrolling level. */
@@ -469,6 +501,8 @@ export const SceneSchema = z.strictObject({
   generate: z.array(GenerateSchema).max(4).optional(),
   /** Overrides `rules.win` for this scene. */
   win: WinRuleSchema.optional(),
+  /** A shaped ground for 3D walk-around games (hills and edges); a flat floor if omitted. */
+  ground: GroundSchema.optional(),
   /** Short lines shown one after another when the scene starts (about 2.5 s each). */
   intro: z.array(z.string().trim().min(1).max(80)).max(5).optional(),
 });
@@ -585,6 +619,43 @@ export const BACKDROP_PIECES: Record<GameBackdrop, readonly string[]> = {
   sky: [],
 };
 
+/**
+ * The kinds of light a 3D world can have; each has a recipe in the SDK (`three/look.ts`): the
+ * sun or moon, the soft fill in the shade, glow and fog.
+ */
+export const LOOK_LIGHTS = ['day', 'golden', 'night', 'underwater', 'space', 'indoor'] as const;
+export type LookLight = (typeof LOOK_LIGHTS)[number];
+
+/**
+ * A 3D world's look, set by the platform from the kid's picture (never written by the coder):
+ * its kind of light, its own colors, and the things that glow. Every field is optional; the
+ * kind of light's recipe fills in the rest.
+ */
+export const LookSchema = z.strictObject({
+  light: z.enum(LOOK_LIGHTS).optional(),
+  colors: z
+    .strictObject({
+      /** The sky high up, and where it meets the land. */
+      sky: ColorSchema.optional(),
+      horizon: ColorSchema.optional(),
+      /** The sun's (or moon's) light, the soft fill in the shade, the far haze. */
+      sun: ColorSchema.optional(),
+      fill: ColorSchema.optional(),
+      fog: ColorSchema.optional(),
+      /** The ground's grass and paths, for a floor drawn without a picture. */
+      grass: ColorSchema.optional(),
+      path: ColorSchema.optional(),
+    })
+    .optional(),
+  /** How much bright things bloom (0-1). */
+  glow: z.number().min(0).max(1).optional(),
+  /** Color richness (1 = as drawn). */
+  saturation: z.number().min(0.5).max(1.5).optional(),
+  /** Asset slots that glow (lamps, windows, crystals), so they shine at night. */
+  glowing: z.array(IdSchema).max(20).optional(),
+});
+export type Look = z.infer<typeof LookSchema>;
+
 export const DisplaySchema = z.strictObject({
   width: z.int().min(1).max(DISPLAY_MAX).optional(),
   height: z.int().min(1).max(DISPLAY_MAX).optional(),
@@ -601,6 +672,8 @@ export const DisplaySchema = z.strictObject({
   mood: z.enum(GAME_MOODS).optional(),
   /** 3D games: drawn as chunky pixel art (low resolution, sharp pixels). */
   pixel: z.boolean().optional(),
+  /** 3D games: the world's light and colors, set by the platform (see LookSchema). */
+  look: LookSchema.optional(),
 });
 
 /** Default display size; matches the SDK's `createGame` defaults (9:16 portrait). */
@@ -1074,3 +1147,12 @@ export function validateGameManifest(input: unknown): ValidationResult<GameManif
 export function formatManifestIssue(issue: ManifestIssue): string {
   return `${formatPath(issue.path)}: ${issue.message}`;
 }
+
+/**
+ * Sparkplay's house style: every picture and model made for any world asks for it, so a kid's
+ * candy world and another kid's dragon world look like one game (as everything in Tyler's
+ * Hometown Pals comes from one art family). The kid's hero and world pictures set it; what is
+ * drawn or made from them keeps their style.
+ */
+export const HOUSE_STYLE =
+  'Art style: a cozy 3D game for kids, like a polished animated film: smooth rounded shapes with soft bevels, slightly chunky toy-like proportions, clean soft materials, warm bright saturated colors, gentle soft light.';

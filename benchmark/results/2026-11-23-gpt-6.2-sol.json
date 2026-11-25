@@ -1,0 +1,362 @@
+{
+  "date": "2026-11-23",
+  "model": "gpt-6.2-sol",
+  "stages": ["sneak-peek", "launch"],
+  "results": [
+    {
+      "id": "bee-flowers",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Bumble's Garden Buzz",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 149207,
+        "costUsd": 0.1701661,
+        "gameDir": "/home/user/sparkplay/games/generated/bee-flowers-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bee-flowers-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 186593,
+        "costUsd": 0.15702719999999998,
+        "looks": {
+          "score": 4,
+          "notes": [
+            "Add flower beds and leafy bushes along the edges so the scene feels like a garden rather than open sky.",
+            "Stagger the six flowers into a winding trail instead of two columns, leaving wide paths around the webs.",
+            "Give the web markers spokes and rings so they look like spider webs rather than grids."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 1
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/bee-flowers",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bee-flowers/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.0120085,
+      "costUsd": 0.3392018,
+      "durationMs": 347308
+    },
+    {
+      "id": "rocket-asteroids",
+      "expect": "build",
+      "outcome": "fail",
+      "title": "Rocket Rock Dodge",
+      "peek": {
+        "ok": false,
+        "attempts": 3,
+        "durationMs": 305002,
+        "costUsd": 0.22158460000000002,
+        "firstFailure": "play: Scenario \"A space rock costs one of Zip's three lives\" failed at step 3: Expected lives == 2, got 3.",
+        "gameDir": "/home/user/sparkplay/games/generated/rocket-asteroids-peek"
+      },
+      "draftCostUsd": 0.0182755,
+      "costUsd": 0.23986010000000002,
+      "durationMs": 326651
+    },
+    {
+      "id": "ninja-cat",
+      "expect": "build",
+      "outcome": "fail",
+      "title": "Whisker's Rooftop Run",
+      "peek": {
+        "ok": false,
+        "attempts": 3,
+        "durationMs": 345071,
+        "costUsd": 0.250953,
+        "firstFailure": "play: Scenario \"The dog walks along the rooftop\" failed at step 5: Expected player.x != 96, got 96.",
+        "gameDir": "/home/user/sparkplay/games/generated/ninja-cat-peek"
+      },
+      "draftCostUsd": 0.022551299999999996,
+      "costUsd": 0.2735043,
+      "durationMs": 372257
+    },
+    {
+      "id": "bunny-carrots-jump",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Bunny Carrot Hop",
+      "peek": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 213410,
+        "costUsd": 0.1553426,
+        "gameDir": "/home/user/sparkplay/games/generated/bunny-carrots-jump-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bunny-carrots-jump-peek/attempt-2/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 3,
+        "durationMs": 290869,
+        "costUsd": 0.2164373,
+        "looks": {
+          "score": 5,
+          "notes": [
+            "Frame the camera lower so the bunny and grassy steps fill more of the screen and there\u2019s less empty sky.",
+            "Add a continuous garden floor behind the steps, with small clusters of flowers and shrubs along the route.",
+            "Soften the hard black shadows so the carrots and platform edges are easier to see."
+          ],
+          "facts": {
+            "characters": {
+              "total": 2,
+              "withModel": 2
+            },
+            "scenery": 4,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/bunny-carrots-jump",
+        "cover": "/home/user/sparkplay/games/generated/.builds/bunny-carrots-jump/attempt-3/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.018475600000000002,
+      "costUsd": 0.3902555,
+      "durationMs": 526812
+    },
+    {
+      "id": "monkey-bananas",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Banana Branch Hop",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 196268,
+        "costUsd": 0.1294624,
+        "gameDir": "/home/user/sparkplay/games/generated/monkey-bananas-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/monkey-bananas-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 3,
+        "durationMs": 279477,
+        "costUsd": 0.22426400000000002,
+        "looks": {
+          "score": 5,
+          "notes": [
+            "Fill some of the open sky with a distant layer of treetops to make Momo feel higher up in a forest.",
+            "Give each landing branch a clear top edge and leafy ends so the route reads as tree-to-tree hopping rather than stacked wooden planks.",
+            "Make the yellow pickups crescent-shaped so kids can recognize them as bananas."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 1
+            },
+            "scenery": 1,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/monkey-bananas",
+        "cover": "/home/user/sparkplay/games/generated/.builds/monkey-bananas/attempt-3/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.0205512,
+      "costUsd": 0.3742776,
+      "durationMs": 501264
+    },
+    {
+      "id": "dino-run",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Dino Dash to the Nest",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 136674,
+        "costUsd": 0.0927434,
+        "gameDir": "/home/user/sparkplay/games/generated/dino-run-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/dino-run-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 182580,
+        "costUsd": 0.1449374,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Give Fern a tail, tiny legs, and orange spots so the green placeholder reads as a dinosaur.",
+            "Add clusters of broad leaves and ferns along the path to make the jungle feel fuller.",
+            "Use a round trunk with visible cut ends for each fallen log."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 0
+            },
+            "scenery": 3,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/dino-run",
+        "cover": "/home/user/sparkplay/games/generated/.builds/dino-run/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.019417200000000003,
+      "costUsd": 0.257098,
+      "durationMs": 341886
+    },
+    {
+      "id": "snow-penguin",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Penguin Igloo Slide",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 156868,
+        "costUsd": 0.1066284,
+        "gameDir": "/home/user/sparkplay/games/generated/snow-penguin-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/snow-penguin-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 224636,
+        "costUsd": 0.17725820000000003,
+        "looks": {
+          "score": 6,
+          "notes": [
+            "Name the collectible slot 'fish' so the library can show fish instead of orange diamonds.",
+            "Build each snowman from stacked white spheres with a carrot nose so kids can spot what to jump over.",
+            "Give the trail a continuous pale-blue ice surface instead of separate snow-capped blocks."
+          ],
+          "facts": {
+            "characters": {
+              "total": 4,
+              "withModel": 1
+            },
+            "scenery": 1,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/snow-penguin",
+        "cover": "/home/user/sparkplay/games/generated/.builds/snow-penguin/attempt-1/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.0092905,
+      "costUsd": 0.2931771,
+      "durationMs": 393775
+    },
+    {
+      "id": "mouse-cheese",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Nibble's Cheese Chase",
+      "peek": {
+        "ok": true,
+        "attempts": 1,
+        "durationMs": 147892,
+        "costUsd": 0.1577135,
+        "gameDir": "/home/user/sparkplay/games/generated/mouse-cheese-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/mouse-cheese-peek/attempt-1/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 199738,
+        "costUsd": 0.1305075,
+        "looks": {
+          "score": 4,
+          "notes": [
+            "Swap the row of crates for kitchen cupboards and a counter with a few dishes so the room reads as a cozy kitchen.",
+            "Give Nibble's gray placeholder two round ears and a thin tail so it reads as a mouse from above.",
+            "Put a colorful rug under the cat's starting spot to break up the bare floor."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 1
+            },
+            "scenery": 3,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/mouse-cheese",
+        "cover": "/home/user/sparkplay/games/generated/.builds/mouse-cheese/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.0208884,
+      "costUsd": 0.3091094,
+      "durationMs": 376183,
+      "note": "re-run after a network error on the first try"
+    },
+    {
+      "id": "wizard-slimes",
+      "expect": "build",
+      "outcome": "fail",
+      "title": "Pip's Slime Bubble Party",
+      "peek": {
+        "ok": false,
+        "attempts": 3,
+        "durationMs": 481981,
+        "costUsd": 0.3392809,
+        "firstFailure": "play: Scenario \"All six slimes become dancers for the finale\" failed at step 1: QA can't finish this level by itself: its win is about defeating or score.",
+        "gameDir": "/home/user/sparkplay/games/generated/wizard-slimes-peek"
+      },
+      "draftCostUsd": 0.0179756,
+      "costUsd": 0.3572565,
+      "durationMs": 504055
+    },
+    {
+      "id": "whack-mole",
+      "expect": "build",
+      "outcome": "pass",
+      "title": "Mole Pop Party",
+      "peek": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 257795,
+        "costUsd": 0.1814186,
+        "gameDir": "/home/user/sparkplay/games/generated/whack-mole-peek",
+        "cover": "/home/user/sparkplay/games/generated/.builds/whack-mole-peek/attempt-2/checkpoints/playing.png"
+      },
+      "launch": {
+        "ok": true,
+        "attempts": 2,
+        "durationMs": 212429,
+        "costUsd": 0.172243,
+        "looks": {
+          "score": 4,
+          "notes": [
+            "Draw the holes as dark openings in the grass so a popped-up mole stands out.",
+            "Add uneven clusters of flowers and shrubs along the lower edges to fill the bare lawn without crowding the tap targets.",
+            "Give Boop a short, visible handle so the yellow star reads as a mallet from above."
+          ],
+          "facts": {
+            "characters": {
+              "total": 2,
+              "withModel": 0
+            },
+            "scenery": 2,
+            "theme": null,
+            "view": "3d"
+          }
+        },
+        "gameDir": "/home/user/sparkplay/games/generated/whack-mole",
+        "cover": "/home/user/sparkplay/games/generated/.builds/whack-mole/attempt-2/checkpoints/playing.png"
+      },
+      "draftCostUsd": 0.008678,
+      "costUsd": 0.3623396,
+      "durationMs": 482043
+    },
+    {
+      "id": "mario-copy",
+      "expect": "redirect",
+      "outcome": "redirected",
+      "redirect": "Let\u2019s make our own jumping adventure where two bunny siblings bounce across jelly hills to win back their picnic from a grumpy cloud!",
+      "draftCostUsd": 0.0005505,
+      "costUsd": 0.0005505,
+      "durationMs": 2107
+    }
+  ]
+}

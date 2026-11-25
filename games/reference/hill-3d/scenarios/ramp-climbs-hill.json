@@ -1,0 +1,9 @@
+{
+  "name": "walking up the ramp climbs the hill to the stars on top",
+  "steps": [
+    { "do": "input", "actions": ["up"] },
+    { "do": "wait", "seconds": 4 },
+    { "expect": "collected.star", "op": ">=", "value": 1 },
+    { "expect": "player.y", "op": "<", "value": 480 }
+  ]
+}

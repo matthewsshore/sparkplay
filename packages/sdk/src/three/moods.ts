@@ -1,8 +1,9 @@
 /**
  * Moods for 3D games (`display.mood`): one look for everything in a game, whatever it's made of
  * (library models, generated characters, placeholder shapes), so it reads as one game. A mood
- * sets the light (sky, ground and sun colors and strength), tints the sky and fog, and draws a
- * soft outline round characters and things. A game without a mood keeps the plain look.
+ * sets the light (sky, ground and sun colors and strength) and tints the sky and fog. Its outline
+ * color is drawn only by views without the film look (pixel art; launches are lit instead). A
+ * game without a mood keeps the plain look.
  */
 import type { GameMood } from '@sparkplay/spec';
 

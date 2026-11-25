@@ -1,8 +1,8 @@
 /** The manual's small example games and the reference games: valid, and winnable with cheats. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { loadManifest, World } from '@sparkplay/sdk/headless';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadGroundPhysics, loadManifest, World } from '@sparkplay/sdk/headless';
 import { winWithCheats } from './cheat-bot.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..', '..');
@@ -22,6 +22,10 @@ describe('manual example games', () => {
 });
 
 describe('reference games (manifests only; scripts are no-ops here)', () => {
+  // hill-3d walks on a shaped ground (Rapier).
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
   const gamesDir = join(repo, 'games', 'reference');
   const games = readdirSync(gamesDir, { withFileTypes: true })
     // Hidden folders are the mutation tests' broken copies, made while this runs.

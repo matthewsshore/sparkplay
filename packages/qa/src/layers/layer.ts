@@ -12,7 +12,7 @@ export interface QaContext {
   /** The validated manifest, once the manifest check passed. */
   manifest?: GameManifest;
   /** Metrics layers fill in. */
-  metrics: { fps: number; bundleKb: number };
+  metrics: { fps: number; bundleKb: number; engineKb?: number };
   /** Seconds each play layer may run (game time); smaller in tests. */
   budgetSeconds: number;
   /** The test build (made once, shared by the browser layers). */

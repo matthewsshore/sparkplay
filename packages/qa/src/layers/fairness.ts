@@ -14,6 +14,7 @@ import { runBot, type BotOptions, type BotRun, type BotStyle } from '../bots/bro
 import { runCheatWin, type CheatPlan, type CheatRun } from '../bots/cheat-page-bot.js';
 import { openGame } from '../browser-session.js';
 import { staticFairness } from '../fairness/static-fairness.js';
+import { escapeCheck } from '../fairness/escape.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -112,6 +113,8 @@ export async function fairness(
   const scriptsFile = join(context.gameDir, 'src', 'scripts.ts');
   const scripts = existsSync(scriptsFile) ? readFileSync(scriptsFile, 'utf8') : undefined;
   const failures = staticFairness(manifest, scripts);
+  // After a danger hurts the hero, running away gets it away (walk-around games with lives).
+  failures.push(...(await escapeCheck(manifest)));
 
   // A game already spawning out of control (play layer) can't be judged for fairness.
   if (context.botRuns?.some((r) => r.maxEntities > MAX_ENTITIES))

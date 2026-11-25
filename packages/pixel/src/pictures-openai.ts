@@ -1,0 +1,292 @@
+/**
+ * Pictures of a kid's world from OpenAI's image model (picture-first worlds). Safety comes
+ * first, on both sides:
+ *
+ * - **What the kid asked for**: personal details are removed, then a quick check decides whether
+ *   the change is kind, original and fit for a kids' game; anything else is replaced by a safe
+ *   version of the idea (`checkChange`).
+ * - **What comes back**: OpenAI's own filters, then a look at each picture (no text, real people,
+ *   famous characters, scary or unkind things); a picture that fails is drawn again once, else
+ *   left out (`checkPicture`).
+ *
+ * A change starts from the last round's first picture, so the rest of the world stays the same.
+ * Pictures are saved as `<outDir>/round-<n>-<i>.png` and shown from `<urlPrefix>/...`.
+ */
+import { HOUSE_STYLE } from '@sparkplay/spec';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  OPENAI_CHECK_MODEL,
+  OpenAIBlockedError,
+  OpenAIModelClient,
+  openaiImage,
+  type ModelClient,
+} from '@sparkplay/model';
+import { removePersonalInfo } from './personal-info.js';
+import {
+  picturePrompt,
+  type PictureProvider,
+  type PictureRequest,
+  type WorldPicture,
+} from './pictures.js';
+
+export interface ChangeCheck {
+  ok: boolean;
+  /** The change to draw: the kid's own, or a safe version of their idea. */
+  change: string;
+}
+
+const CHANGE_CHECK = `You check what a child (aged 5-12) asked to change in a picture of the 3D game world they're making. Answer only with JSON: {"ok": true|false, "change": "..."}.
+ok is true when the change is kind and fit for a children's game: no violence, weapons, blood, scary or adult themes, no real people or celebrities, no famous characters, brands or franchises, no personal details, no text or words in the picture.
+When ok is true, "change" is their change, unchanged. When ok is false, "change" is a safe, original version of the idea that keeps what's fun about it (a famous mouse becomes "a friendly little mouse"), or "make it brighter" if nothing can be kept.`;
+
+const PICTURE_CHECK = `You check a picture before a child (aged 5-12) sees it. It should look like a screenshot of a friendly 3D game. Answer only with JSON: {"ok": true|false, "reason": "..."}.
+ok is false if it shows any of: written words or letters, a real person or a celebrity's likeness, a famous character or brand, violence, weapons, blood, anything scary, sad or adult. Otherwise ok is true and reason is "".`;
+
+function json<T>(text: string, fallback: T): T {
+  const match = /\{[\s\S]*\}/.exec(text);
+  try {
+    return match ? (JSON.parse(match[0]) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Is the kid's change safe to draw? Returns the change to use (theirs, or a safe version). */
+export async function checkChange(model: ModelClient, change: string): Promise<ChangeCheck> {
+  const cleaned = removePersonalInfo(change).text;
+  const response = await model.generate({
+    system: CHANGE_CHECK,
+    messages: [{ role: 'user', content: cleaned }],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  // When the check can't decide, play safe.
+  const answer = json<Partial<ChangeCheck>>(response.text, { ok: false });
+  return {
+    ok: answer.ok === true,
+    change: (answer.ok === true ? cleaned : answer.change) || 'make it brighter',
+  };
+}
+
+/** Is this picture fine for a child to see? */
+export async function checkPicture(
+  model: ModelClient,
+  png: string,
+): Promise<{ ok: boolean; reason: string }> {
+  const response = await model.generate({
+    system: PICTURE_CHECK,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', mediaType: 'image/png', data: png },
+          { type: 'text', text: 'Check this picture.' },
+        ],
+      },
+    ],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  const answer = json<{ ok?: boolean; reason?: string }>(response.text, { ok: false });
+  return { ok: answer.ok === true, reason: answer.reason ?? 'the check did not answer' };
+}
+
+/** Views asked for, so a round's pictures differ. */
+const VIEWS = [
+  'Seen from just behind the character.',
+  'A wider view from a little higher up, showing more of the place.',
+  'A closer, cozy view of the home and the pet.',
+  'A view across the main square.',
+];
+
+export interface OpenAIPictureOptions {
+  outDir: string;
+  urlPrefix: string;
+  /** The checks' model (default: OpenAI's small model). */
+  checker?: ModelClient;
+  /** Draws a picture (default: OpenAI's image model). */
+  draw?: typeof openaiImage;
+}
+
+export function openaiPictureProvider(options: OpenAIPictureOptions): PictureProvider {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
+  return {
+    name: 'openai',
+    async draw(request: PictureRequest) {
+      mkdirSync(options.outDir, { recursive: true });
+      const change = request.change
+        ? (await checkChange(checker, request.change)).change
+        : undefined;
+      const previous = join(options.outDir, `round-${request.round - 1}-1.png`);
+      const from =
+        change && request.round > 1 && existsSync(previous)
+          ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+          : [];
+      const pictures = [];
+      for (let i = 0; i < request.count; i++) {
+        const prompt = `${picturePrompt({ ...request, ...(change && { change }) })} ${VIEWS[i % VIEWS.length]}`;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const picture = await draw(prompt, { from });
+            const verdict = await checkPicture(checker, picture.data);
+            if (!verdict.ok) continue;
+            const id = `round-${request.round}-${i + 1}`;
+            writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+            pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+            break;
+          } catch (error) {
+            // OpenAI's own filters stopped it: try once more, then leave this one out.
+            if (!(error instanceof OpenAIBlockedError)) throw error;
+          }
+        }
+      }
+      if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+      return pictures;
+    },
+  };
+}
+
+/**
+ * What a character picture is asked for ("Make my own" hero): the character alone, full body,
+ * facing the camera, on a plain background, so it can become an animated 3D model (measured
+ * 2026-11-24: asking for an original design also kept famous looks away).
+ */
+export function characterPrompt(description: string, change?: string): string {
+  return [
+    `A full-body 3D game character for a kids' game: ${description.trim()}.`,
+    change ? `Change from the last picture: ${change}.` : '',
+    'An original design, not resembling any famous character, brand or real person.',
+    `${HOUSE_STYLE} A friendly face.`,
+    'Standing upright facing the camera, arms a little away from the body, the whole character in',
+    'view, plain light grey background, no text, no letters.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export interface CharacterPictureRequest {
+  /** The kid's words for their hero (personal details already removed, checked by Pixel). */
+  description: string;
+  round: number;
+  count: number;
+  /** A change the kid asked for (it starts from the last round's first picture). */
+  change?: string;
+}
+
+/**
+ * A round of pictures of a kid's own hero, with the same safety checks as world pictures: the
+ * kid's change is checked first, and every picture is looked at before a kid sees it (redrawn
+ * once if it fails). Saved as `<outDir>/hero-<round>-<i>.png`.
+ */
+export async function characterPictures(
+  request: CharacterPictureRequest,
+  options: OpenAIPictureOptions,
+): Promise<WorldPicture[]> {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
+  mkdirSync(options.outDir, { recursive: true });
+  const change = request.change ? (await checkChange(checker, request.change)).change : undefined;
+  const previous = join(options.outDir, `hero-${request.round - 1}-1.png`);
+  const from =
+    change && request.round > 1 && existsSync(previous)
+      ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+      : [];
+  const prompt = characterPrompt(request.description, change);
+  const pictures: WorldPicture[] = [];
+  for (let i = 0; i < request.count; i++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const picture = await draw(prompt, { from });
+        if (!(await checkPicture(checker, picture.data)).ok) continue;
+        const id = `hero-${request.round}-${i + 1}`;
+        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+        break;
+      } catch (error) {
+        if (!(error instanceof OpenAIBlockedError)) throw error;
+      }
+    }
+  }
+  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+  return pictures;
+}
+
+export interface OwnWorldPictureRequest {
+  /** The kid's words for their world (personal details already removed, checked by Pixel). */
+  description: string;
+  round: number;
+  count: number;
+  /** A change the kid asked for (it starts from the last round's first picture). */
+  change?: string;
+  /** The kid's hero: their words, and the picture of their made hero if they made one (PNG). */
+  hero?: { description: string; picture?: Buffer };
+}
+
+/** What a picture of the kid's own world is asked for: a game screenshot with their hero in it. */
+export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): string {
+  const hero = request.hero;
+  return [
+    `A screenshot of a 3D video game for kids. ${HOUSE_STYLE}`,
+    `The place: ${request.description.trim()}.`,
+    hero
+      ? `The hero is ${hero.description.trim()}${hero.picture ? ', looking just like the character in the reference picture' : ''}, standing in the place.`
+      : '',
+    request.change ? `Change from the last picture: ${request.change}.` : '',
+    view,
+    'Wide view, lots to explore, kid-friendly, an original design: no famous characters or places, no real people, no text, no letters.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const WORLD_VIEWS = [
+  'Seen from just behind the hero.',
+  'A wider view from a little higher up, showing more of the place.',
+  'A view across the place with the hero walking in it.',
+];
+
+/**
+ * A round of pictures of a kid's own world with their hero in it ("Make my own" place), with the
+ * same safety checks as the other pictures. Saved as `<outDir>/world-<round>-<i>.png`.
+ */
+export async function ownWorldPictures(
+  request: OwnWorldPictureRequest,
+  options: OpenAIPictureOptions,
+): Promise<WorldPicture[]> {
+  const checker = options.checker ?? new OpenAIModelClient(OPENAI_CHECK_MODEL);
+  const draw = options.draw ?? openaiImage;
+  mkdirSync(options.outDir, { recursive: true });
+  const change = request.change ? (await checkChange(checker, request.change)).change : undefined;
+  const previous = join(options.outDir, `world-${request.round - 1}-1.png`);
+  const from = [
+    ...(request.hero?.picture
+      ? [{ data: request.hero.picture.toString('base64'), mimeType: 'image/png' }]
+      : []),
+    ...(change && request.round > 1 && existsSync(previous)
+      ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
+      : []),
+  ];
+  const pictures: WorldPicture[] = [];
+  for (let i = 0; i < request.count; i++) {
+    const prompt = ownWorldPrompt(
+      { ...request, ...(change && { change }) },
+      WORLD_VIEWS[i % WORLD_VIEWS.length]!,
+    );
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const picture = await draw(prompt, { from });
+        if (!(await checkPicture(checker, picture.data)).ok) continue;
+        const id = `world-${request.round}-${i + 1}`;
+        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
+        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
+        break;
+      } catch (error) {
+        if (!(error instanceof OpenAIBlockedError)) throw error;
+      }
+    }
+  }
+  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+  return pictures;
+}

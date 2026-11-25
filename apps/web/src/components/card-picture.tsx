@@ -1,4 +1,7 @@
-/** The picture on one of Pixel's cards: a rendered model (`pnpm cards`) or a big emoji. */
+/**
+ * The picture on one of Pixel's cards: a rendered model or a ready world's screenshot (both from
+ * `pnpm cards`), or a big emoji.
+ */
 
 /** Big emoji for cards without a model picture. */
 const EMOJI: Record<string, string> = {
@@ -24,15 +27,10 @@ const EMOJI: Record<string, string> = {
   'icon:camera-behind': '🎥',
   'icon:camera-side': '↔️',
   'icon:camera-above': '🗺️',
-  'place:forest': '🌲',
-  'place:jungle': '🌴',
-  'place:castle': '🏰',
-  'place:snow': '❄️',
-  'place:beach': '🏖️',
-  'place:meadow': '🌼',
-  'place:space': '🪐',
-  'place:sky': '☁️',
-  'place:space-station': '🛰️',
+  'icon:make-own': '🎨',
+  'icon:fun-catch': '🌠',
+  'icon:fun-find': '🧭',
+  'icon:fun-race': '🏁',
 };
 
 export function CardPicture({
@@ -42,6 +40,28 @@ export function CardPicture({
   picture: string;
   size?: 'card' | 'big';
 }) {
+  if (picture.startsWith('/made/')) {
+    // A hero the kid made: the picture they picked.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- drawn pictures
+      <img
+        src={picture}
+        alt=""
+        className={size === 'big' ? 'size-36 object-contain' : 'size-20 object-contain lg:size-24'}
+      />
+    );
+  }
+  if (picture.startsWith('world:')) {
+    // A ready world, as the world player shows it.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small static pictures
+      <img
+        src={`/cards/world--${picture.slice('world:'.length)}.jpg`}
+        alt=""
+        className={`aspect-[3/2] w-full rounded-xl object-cover ${size === 'big' ? 'max-w-72' : ''}`}
+      />
+    );
+  }
   if (picture.startsWith('model:')) {
     const file = picture.slice('model:'.length).replace('/', '--');
     return (

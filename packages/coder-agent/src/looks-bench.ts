@@ -7,7 +7,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Idea, IdeaResult } from './bench.js';
 import { repoRoot } from './manual.js';
 
@@ -33,6 +33,12 @@ export interface LooksEntry {
   costUsd: number;
   /** The picture's file name in the run's folder. */
   image?: string;
+  /**
+   * For a game set in a world with a picture (a ready world): how close it is to that picture
+   * (the picture-match judge's overall score, 0-10) and why.
+   */
+  match?: number;
+  matchWhy?: string;
 }
 
 export interface LooksRun {
@@ -99,6 +105,17 @@ export function savePicture(
   }
 }
 
+/** QA's screenshots of the delivered game (the cover's folder), for the picture-match judge. */
+export function matchFrames(cover: string | undefined): string[] {
+  if (!cover || !existsSync(cover)) return [];
+  const dir = dirname(cover);
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.png'))
+    .sort()
+    .map((f) => join(dir, f))
+    .slice(0, 4);
+}
+
 /** Earlier runs, oldest first (each folder in benchmark/looks with a results.json). */
 export function looksRuns(dir = LOOKS_DIR): LooksRun[] {
   if (!existsSync(dir)) return [];
@@ -130,6 +147,7 @@ export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun
       })
     : null;
   const cost = run.entries.reduce((n, e) => n + e.costUsd, 0);
+  const matched = run.entries.flatMap((e) => (e.match === undefined ? [] : [e.match]));
   const cell = (s: string) => s.replace(/\|/g, '/').replace(/\s+/g, ' ');
   const rows = [...run.entries]
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
@@ -138,12 +156,16 @@ export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun
       const score =
         e.score === null ? (e.outcome === 'pass' ? '?' : e.outcome) : `**${e.score}**/10`;
       const notes = e.notes.length ? e.notes.map(cell).join('<br>') : '';
-      return `| ${pic} | **${cell(e.title ?? e.id)}**<br>${cell(e.idea)} | ${score} | ${e.characters} | ${e.scenery}${e.theme ? ` (${e.theme})` : ''} | ${e.attempts} | $${e.costUsd.toFixed(2)} | ${notes} |`;
+      const match =
+        e.match === undefined
+          ? '-'
+          : `**${e.match}**/10${e.matchWhy ? `<br>${cell(e.matchWhy)}` : ''}`;
+      return `| ${pic} | **${cell(e.title ?? e.id)}**<br>${cell(e.idea)} | ${score} | ${match} | ${e.characters} | ${e.scenery}${e.theme ? ` (${e.theme})` : ''} | ${e.attempts} | $${e.costUsd.toFixed(2)} | ${notes} |`;
     });
   return [
     '# Looks benchmark',
     '',
-    `Run on ${run.date} with \`pnpm bench:looks\`${run.variant ? `, ${run.variant}` : ''}: ${run.entries.length} kid ideas built as 3D launches, best looking first. A score is QA's looks judge (0-10: place, characters, scenery, arrangement, polish) on the game a kid would get, after the build's looks attempt.`,
+    `Run on ${run.date} with \`pnpm bench:looks\`${run.variant ? `, ${run.variant}` : ''}: ${run.entries.length} kid ideas built as 3D launches, best looking first. A score is QA's looks judge (0-10: place, characters, scenery, arrangement, polish) on the game a kid would get, after the build's looks attempt. Picture match is how close a game set in a ready world is to that world's picture (0-10, \`picture-match.ts\`).`,
     '',
     `- Built: ${built.length} of ${run.entries.length}`,
     `- Mean looks score: ${avg === null ? '-' : avg.toFixed(1)}`,
@@ -158,11 +180,16 @@ export function looksMarkdown(run: LooksRun, folder: string, previous?: LooksRun
         const was = same!.entries.find((p) => p.id === e.id)!.score;
         return `  - ${e.title ?? e.id}: ${was ?? '-'} → ${e.score ?? '-'}`;
       }),
+    ...(matched.length
+      ? [
+          `- Picture match (games set in a world with a picture): ${(matched.reduce((a, b) => a + b, 0) / matched.length).toFixed(1)} over ${matched.length}`,
+        ]
+      : []),
     `- At or above the bar (7): ${run.entries.filter((e) => (e.score ?? 0) >= 7).length}`,
     `- Cost: $${cost.toFixed(2)}`,
     '',
-    '| Picture | Game | Looks | Characters with models | Scenery | Tries | Cost | Judge notes |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Picture | Game | Looks | Picture match | Characters with models | Scenery | Tries | Cost | Judge notes |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
   ].join('\n');

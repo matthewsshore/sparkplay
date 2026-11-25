@@ -19,8 +19,19 @@ import type {
   WinCondition,
 } from '@sparkplay/spec';
 import { ageBand } from './prompt.js';
+import { MAX_FUN, WORLD_FUN, WORLD_PETS } from './world-cards.js';
 
-export type GuidedStepId = 'kind' | 'hero' | 'place' | 'goal' | 'extras' | 'view';
+export type GuidedStepId =
+  | 'kind'
+  | 'hero'
+  | 'place'
+  | 'goal'
+  | 'extras'
+  | 'view'
+  // The world's questions kids actually ask for, after the place: a pet that follows you and
+  // fun things (2026-11-24: home and magic door dropped, no kid asked for them).
+  | 'pet'
+  | 'fun';
 
 /** One card a kid can tap. `picture` names what to show: `model:<pack>/<id>`, `place:<id>`, `icon:<id>`. */
 export interface GuidedCard {
@@ -46,6 +57,11 @@ interface HeroCard extends GuidedCard {
 }
 
 interface PlaceCard extends GuidedCard {
+  /**
+   * The ready world this place is (`WORLD_PLACES` in `world-cards.ts`): its picture is that world's
+   * screenshot (`world:<id>`, rendered by `pnpm cards`), and explore games will be built in it.
+   */
+  world: string;
   /** "a sunny forest" (the plan's setting). */
   setting: string;
   /** "in the forest" (for the goal sentence). */
@@ -179,9 +195,28 @@ const WALK_KINDS = ['explore', 'tap'];
 
 export const PLACES: readonly PlaceCard[] = [
   {
+    id: 'reef',
+    label: 'Under the sea',
+    picture: 'world:reef',
+    world: 'reef',
+    setting: 'a coral reef under the sea',
+    in: 'under the sea',
+    collect: 'shell',
+  },
+  {
+    id: 'town',
+    label: 'Sunny town',
+    picture: 'world:town',
+    world: 'town',
+    setting: 'a sunny little town',
+    in: 'in town',
+    collect: 'coin',
+  },
+  {
     id: 'forest',
     label: 'Forest',
-    picture: 'place:forest',
+    picture: 'world:forest',
+    world: 'forest',
     setting: 'a sunny forest',
     in: 'in the forest',
     collect: 'mushroom',
@@ -189,7 +224,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'jungle',
     label: 'Jungle',
-    picture: 'place:jungle',
+    picture: 'world:jungle',
+    world: 'jungle',
     setting: 'a green jungle',
     in: 'in the jungle',
     collect: 'melon',
@@ -197,7 +233,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'castle',
     label: 'Castle',
-    picture: 'place:castle',
+    picture: 'world:castle',
+    world: 'castle',
     setting: 'a big castle',
     in: 'in the castle',
     collect: 'key',
@@ -205,14 +242,16 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'snow',
     label: 'Snowy land',
-    picture: 'place:snow',
+    picture: 'world:snow',
+    world: 'snow',
     setting: 'a snowy land',
     in: 'in the snow',
   },
   {
     id: 'beach',
     label: 'Beach',
-    picture: 'place:beach',
+    picture: 'world:beach',
+    world: 'beach',
     setting: 'a sunny beach',
     in: 'on the beach',
     collect: 'treasure chest',
@@ -220,7 +259,8 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'meadow',
     label: 'Meadow',
-    picture: 'place:meadow',
+    picture: 'world:meadow',
+    world: 'meadow',
     setting: 'a flower meadow',
     in: 'in the meadow',
     collect: 'carrot',
@@ -228,15 +268,19 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'space',
     label: 'Outer space',
-    picture: 'place:space',
+    picture: 'world:space',
+    world: 'space',
     setting: 'outer space with planets',
     in: 'in space',
     collect: 'crystal',
+    // Walk-around games get the space station (the same world), so each kind sees one space card.
+    kinds: SIDE_KINDS,
   },
   {
     id: 'sky',
     label: 'Up in the clouds',
-    picture: 'place:sky',
+    picture: 'world:sky',
+    world: 'sky',
     setting: 'high up in the clouds',
     in: 'in the clouds',
     kinds: SIDE_KINDS,
@@ -244,15 +288,14 @@ export const PLACES: readonly PlaceCard[] = [
   {
     id: 'space-station',
     label: 'Space station',
-    picture: 'place:space-station',
+    picture: 'world:space',
+    world: 'space',
     setting: 'a big space station',
     in: 'on the space station',
     collect: 'supply pod',
     kinds: WALK_KINDS,
   },
 ];
-
-const COLLECT_EVERYWHERE = ['star', 'coin', 'gem'];
 
 export const EXTRAS: readonly ExtraCard[] = [
   { id: 'none', label: 'No dangers, just fun', picture: 'icon:none', type: 'none' },
@@ -362,7 +405,14 @@ export type GuidedAnswer =
       /** Still picking (friends and dangers take several taps, then "That's it"). */
       open?: boolean;
     }
-  | { text: string };
+  | {
+      text: string;
+      /**
+       * A world the kid made ("Make my own" place), as read from the picture they picked: what
+       * to collect there and its key things (2026-11-24, the world's look).
+       */
+      look?: { collect: string; things: string[] };
+    };
 export type GuidedAnswers = Partial<Record<GuidedStepId, GuidedAnswer>>;
 
 /** A step as the kid sees it now: the question and the cards that fit the answers so far. */
@@ -383,6 +433,8 @@ const QUESTION: Record<GuidedStepId, string> = {
   goal: 'How do you win?',
   extras: 'Any friends or dangers? Pick up to three!',
   view: 'How do you want to see your game?',
+  pet: 'Who follows you around?',
+  fun: 'What fun things can you do? Pick up to two!',
 };
 
 const picked = (a: GuidedAnswer | undefined) => (a && 'pick' in a ? a.pick : []);
@@ -393,31 +445,37 @@ const card = <T extends GuidedCard>(list: readonly T[], id: string | undefined) 
   list.find((c) => c.id === id);
 const strip = ({ id, label, picture }: GuidedCard): GuidedCard => ({ id, label, picture });
 
-function goalCards(place: string | undefined): GoalCard[] {
-  const extra = card(PLACES, place)?.collect;
-  const things = [...(extra ? [extra] : []), ...COLLECT_EVERYWHERE];
-  return [
-    ...things.map((t) => ({
-      id: `collect-${t.replace(/ /g, '-')}`,
-      label: `Collect ${plural(t)}`,
-      picture: `icon:collect-${t.replace(/ /g, '-')}`,
-      win: 'collect' as const,
-      target: t,
-    })),
-    {
-      id: 'reach-flag',
-      label: 'Get to the flag',
-      picture: 'model:kenney-platformer-3d/flag',
-      win: 'reach-goal',
-      target: 'flag',
-    },
-    {
-      id: 'survive',
-      label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
-      picture: 'icon:survive',
-      win: 'survive',
-    },
-  ];
+/**
+ * How you win, asked before the place (2026-11-23 journey): "Collect stars" stands for collecting,
+ * and the place picked later swaps in its own thing (mushrooms in the forest, keys in the castle).
+ */
+const GOALS: readonly GoalCard[] = [
+  {
+    id: 'collect-star',
+    label: 'Collect stars',
+    picture: 'icon:collect-star',
+    win: 'collect',
+    target: 'star',
+  },
+  {
+    id: 'reach-flag',
+    label: 'Get to the flag',
+    picture: 'model:kenney-platformer-3d/flag',
+    win: 'reach-goal',
+    target: 'flag',
+  },
+  {
+    id: 'survive',
+    label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
+    picture: 'icon:survive',
+    win: 'survive',
+  },
+];
+
+/** What a collect goal picks up: the place's own thing (a made world's, as read), else stars. */
+function collectTarget(place: PlaceCard | undefined, answer: GuidedAnswer | undefined): string {
+  const made = answer && 'text' in answer ? answer.look?.collect : undefined;
+  return place?.collect ?? (made || 'star');
 }
 
 function plural(name: string): string {
@@ -427,9 +485,13 @@ function plural(name: string): string {
   return `${name}s`;
 }
 
-function extraCards(answers: GuidedAnswers, age: number): ExtraCard[] {
+/**
+ * Friends and dangers that fit. The kid picks them before the place, so the cards they see aren't
+ * limited by it (`byPlace` false); the defaults for kids who aren't asked do follow the place.
+ */
+function extraCards(answers: GuidedAnswers, age: number, byPlace = true): ExtraCard[] {
   const kind = first(answers.kind);
-  const place = first(answers.place);
+  const place = byPlace ? first(answers.place) : undefined;
   const little = ageBand(age) === 'little';
   return EXTRAS.filter(
     (e) =>
@@ -439,14 +501,21 @@ function extraCards(answers: GuidedAnswers, age: number): ExtraCard[] {
   );
 }
 
-/** The steps this kid answers (5-7: the first four). */
+/**
+ * The steps this kid answers, in order (2026-11-23 journey): kind of game, how it's seen, how you
+ * win, the hero, friends and dangers, then the place and the pet that follows you (from 8, also
+ * the fun things). How it's seen is asked at every age, but
+ * only when more than one camera fits (jumping games are seen side-on). Ages 5-7 skip friends and
+ * dangers and the fun things (Pixel picks them).
+ */
 export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId[] {
   const kind = card(KINDS, first(answers.kind));
-  const steps: GuidedStepId[] = ['kind', 'hero', 'place', 'goal'];
-  if (ageBand(age) === 'little') return steps;
-  steps.push('extras');
-  // Only ask how it's seen when more than one camera fits (jumping games are seen side-on).
+  const steps: GuidedStepId[] = ['kind'];
   if (!kind || kind.cameras.length > 1) steps.push('view');
+  steps.push('goal', 'hero');
+  if (ageBand(age) !== 'little') steps.push('extras');
+  steps.push('place', 'pet');
+  if (ageBand(age) !== 'little') steps.push('fun');
   return steps;
 }
 
@@ -461,21 +530,23 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.hero,
-        cards: HEROES.filter((h) => fits(h.kinds, kind)).map(strip),
+        // "Make my own" last: the kid says or types their hero and picks a picture of it.
+        cards: [...HEROES.filter((h) => fits(h.kinds, kind)).map(strip), MAKE_OWN],
         pickUpTo: 1,
       };
     case 'place':
       return {
         id,
         question: QUESTION.place,
-        cards: PLACES.filter((p) => fits(p.kinds, kind)).map(strip),
+        // "Make my own" last: the kid says or types their world and picks a picture of it.
+        cards: [...PLACES.filter((p) => fits(p.kinds, kind)).map(strip), MAKE_OWN],
         pickUpTo: 1,
       };
     case 'goal':
       return {
         id,
         question: QUESTION.goal,
-        cards: goalCards(first(answers.place)).map(strip),
+        cards: GOALS.map(strip),
         pickUpTo: 1,
         counts: little ? COUNTS.little : COUNTS.other,
       };
@@ -483,9 +554,13 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       return {
         id,
         question: QUESTION.extras,
-        cards: extraCards(answers, age).map(strip),
+        cards: extraCards(answers, age, false).map(strip),
         pickUpTo: MAX_EXTRAS,
       };
+    case 'pet':
+      return { id, question: QUESTION.pet, cards: WORLD_PETS.map(strip), pickUpTo: 1 };
+    case 'fun':
+      return { id, question: QUESTION.fun, cards: WORLD_FUN.map(strip), pickUpTo: MAX_FUN };
     case 'view': {
       const cameras = card(KINDS, kind)?.cameras ?? WALK;
       return {
@@ -497,6 +572,12 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
     }
   }
 }
+
+/**
+ * The "Make my own" card on the hero and place steps: the app asks the kid about their idea and
+ * draws pictures of it instead of taking it as an answer (kid-test critical path, steps 3-4).
+ */
+export const MAKE_OWN: GuidedCard = { id: 'own', label: 'Make my own', picture: 'icon:make-own' };
 
 const CAMERA_LABEL: Record<GameCamera, string> = {
   behind: 'Behind the hero',
@@ -517,12 +598,18 @@ export function surprise(
   const view = guidedStep(id, age, answers);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length) % list.length]!;
   if (id === 'extras') {
-    const cards = extraCards(answers, age);
+    const cards = extraCards(answers, age, false);
     const danger = pick(cards.filter((c) => c.type === 'hazard' || c.type === 'enemy'));
     const helper = pick(cards.filter((c) => c.type === 'helper'));
     return { pick: [danger.id, helper.id], surprise: true };
   }
-  const chosen = pick(view.cards);
+  if (id === 'fun') {
+    const a = pick(view.cards).id;
+    const b = pick(view.cards).id;
+    return { pick: a === b ? [a] : [a, b], surprise: true };
+  }
+  // A surprise is always a ready card, never "Make my own".
+  const chosen = pick(view.cards.filter((c) => c.id !== MAKE_OWN.id));
   return {
     pick: [chosen.id],
     surprise: true,
@@ -533,6 +620,13 @@ export function surprise(
 /** The answers with a card tapped, or untapped (friends and dangers allow several). */
 export function toggle(answers: GuidedAnswers, id: GuidedStepId, cardId: string): GuidedAnswers {
   const now = picked(answers[id]);
+  if (id === 'fun') {
+    if (now.includes(cardId))
+      return { ...answers, fun: { pick: now.filter((c) => c !== cardId), open: true } };
+    return now.length >= MAX_FUN
+      ? answers
+      : { ...answers, fun: { pick: [...now, cardId], open: true } };
+  }
   if (id !== 'extras') return { ...answers, [id]: { pick: [cardId] } };
   if (now.includes(cardId))
     return { ...answers, extras: { pick: now.filter((c) => c !== cardId), open: true } };
@@ -571,7 +665,22 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
   goal: { core: ['win', 'goal'], flavor: ['collectibles'] },
   extras: { core: ['lose'], flavor: ['hazards', 'enemies', 'powerUps'] },
   view: { core: [], flavor: ['camera'] },
+  // The world's own answers go to the builder as notes for now (see WORLD_NOTES).
+  pet: { core: [], flavor: [] },
+  fun: { core: [], flavor: [] },
 };
+
+/**
+ * How the pet and fun things reach the builder: one note each, replaced when the kid changes the
+ * answer. The pet follows the hero; fun things become the game's helpers.
+ */
+const WORLD_NOTES: Record<'pet' | 'fun' | 'things', string> = {
+  pet: 'Pet that follows the hero:',
+  fun: 'Fun things:',
+  // A made world's key things (made as models for it): the level should have them.
+  things: 'Things in this world (put them in the level as scenery):',
+};
+const isWorldNote = (text: string) => Object.values(WORLD_NOTES).some((p) => text.startsWith(p));
 
 /**
  * The plan with the cards' answers in it. Fields of steps answered with cards (or picked for a
@@ -616,10 +725,9 @@ export function withGuided(
     (!title || (title.source === 'assumed' && MADE_UP_TITLE.test(title.value)))
   )
     flavor.title = guided.flavor.title;
-  const notes = [
-    ...draft.notes,
-    ...guided.notes.filter((n) => !draft.notes.some((d) => d.value === n.value)),
-  ];
+  // The world's notes always come from the latest answers.
+  const kept = draft.notes.filter((n) => !isWorldNote(n.value));
+  const notes = [...kept, ...guided.notes.filter((n) => !kept.some((d) => d.value === n.value))];
   return {
     ...draft,
     core,
@@ -629,6 +737,8 @@ export function withGuided(
 }
 
 const TITLE_PLACE: Record<string, string> = {
+  reef: 'Reef',
+  town: 'Town',
   forest: 'Forest',
   jungle: 'Jungle',
   castle: 'Castle',
@@ -722,15 +832,16 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   }
 
   // Goal: how you win.
-  const goal = goalCards(place?.id).find((g) => g.id === first(answers.goal));
+  const goal = GOALS.find((g) => g.id === first(answers.goal));
   const goalAnswer = answers.goal && 'pick' in answers.goal ? answers.goal : undefined;
   let win: WinCondition | undefined;
   if (goal?.win === 'collect') {
     const counts = little ? COUNTS.little : COUNTS.other;
     const count =
       goalAnswer?.count && goalAnswer.count > 0 ? goalAnswer.count : counts[counts.length - 1]!;
-    win = { type: 'collect', target: goal.target!, count };
-    draft.flavor.collectibles = kid([{ name: goal.target! }]);
+    const target = collectTarget(place, answers.place);
+    win = { type: 'collect', target, count };
+    draft.flavor.collectibles = kid([{ name: target }]);
   } else if (goal?.win === 'reach-goal') {
     win = { type: 'reach-goal', target: goal.target! };
   } else if (goal?.win === 'survive') {
@@ -775,9 +886,39 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   } else if (text(answers.goal)) {
     draft.core.goal = kid(text(answers.goal)!);
   }
+  // The pet and fun things (a tap, or the kid's words).
+  const worldCards = { pet: WORLD_PETS, fun: WORLD_FUN };
+  for (const id of ['pet', 'fun'] as const) {
+    const answer = answers[id];
+    if (!answer) continue;
+    const words =
+      'text' in answer
+        ? text(answer)
+        : picked(answer)
+            .map((c) => worldCards[id].find((w) => w.id === c)?.label.toLowerCase())
+            .filter(Boolean)
+            .join(', ');
+    if (words) draft.notes.push(kid(`${WORLD_NOTES[id]} ${words}`));
+  }
+  const madeLook = answers.place && 'text' in answers.place ? answers.place.look : undefined;
+  if (madeLook?.things.length)
+    draft.notes.push(kid(`${WORLD_NOTES.things} ${madeLook.things.join(', ')}`));
   draft.flavor.difficulty = assumed(little ? 'easy' : 'medium');
   // A name until the Game Director picks a better one: "Fox's Forest Adventure".
   if (hero && place) draft.flavor.title = assumed(guidedTitle(hero.label, place.id));
 
   return { draft, needsPixel: [...new Set(needsPixel)] };
+}
+
+/**
+ * The answers with a made world's look (what to collect, its key things) on the kid's words for
+ * the place. Unchanged if the place wasn't answered in words.
+ */
+export function withPlaceLook(
+  answers: GuidedAnswers,
+  look: { collect: string; things: string[] },
+): GuidedAnswers {
+  const place = answers.place;
+  if (!place || !('text' in place)) return answers;
+  return { ...answers, place: { ...place, look } };
 }

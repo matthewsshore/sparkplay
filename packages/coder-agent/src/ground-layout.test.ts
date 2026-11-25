@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import { groundHeight } from '@sparkplay/sdk/headless';
+import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
+import {
+  LAND_SLOT,
+  SCENERY_SIZES,
+  SCENERY_TRIANGLES,
+  walkableArea,
+  withGround,
+  type PreparedLand,
+} from './ground-layout.js';
+
+/** A round island 1600 x 1200 (a point every 50 px): flat at 100, with a steep tower on it. */
+function island(): PreparedLand {
+  const size = { width: 1600, height: 1200 };
+  const columns = 33;
+  const rows = 25;
+  const data: number[] = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < columns; c++) {
+      const x = (c * size.width) / (columns - 1);
+      const y = (r * size.height) / (rows - 1);
+      const inside = Math.hypot((x - 800) / 700, (y - 600) / 500) <= 1;
+      const tower = Math.hypot(x - 800, y - 300) < 60;
+      data.push(!inside ? -1 : tower ? 600 : 100);
+    }
+  const ground: Ground = { slot: LAND_SLOT, heights: { columns, rows, data } };
+  return { file: 'land.glb', size, ground };
+}
+
+/** A walk-around 3D game written for a 720 x 1280 portrait screen. */
+function game(): GameManifest {
+  return GameManifestSchema.parse({
+    manifestVersion: 1,
+    title: 'Candy Walk',
+    display: { view: '3d' },
+    assets: {
+      robot: { kind: 'hero' },
+      unicorn: { kind: 'hero' },
+      candy: { kind: 'collectible' },
+      bee: { kind: 'enemy' },
+      tree: { kind: 'terrain' },
+    },
+    entities: {
+      robot: { asset: 'robot', behaviors: [{ type: 'top-down' }] },
+      unicorn: { asset: 'unicorn', behaviors: [] },
+      candy: { asset: 'candy', behaviors: [{ type: 'collectible' }] },
+      bee: { asset: 'bee', behaviors: [{ type: 'hazard', effect: 'lose-life' }] },
+      tree: { asset: 'tree', behaviors: [] },
+    },
+    player: 'robot',
+    rules: { win: { type: 'collect', entity: 'candy', count: 5 }, lives: 3 },
+    scenes: [
+      {
+        id: 'island',
+        spawns: [
+          { place: 'at', entity: 'robot', x: 360, y: 1180 },
+          { place: 'at', entity: 'unicorn', x: 360, y: 1240 },
+          { place: 'at', entity: 'candy', x: 100, y: 200 },
+          { place: 'at', entity: 'candy', x: 620, y: 200 },
+          { place: 'scatter', entity: 'candy', count: 3 },
+          { place: 'at', entity: 'bee', x: 360, y: 1100 },
+          { place: 'at', entity: 'tree', x: 50, y: 50 },
+        ],
+      },
+    ],
+    hooks: [],
+  });
+}
+
+describe('a game laid out on its land', () => {
+  it('finds the land the hero can walk (not up the steep tower)', () => {
+    const land = island();
+    const { points, inner } = walkableArea(land.ground, land.size);
+    expect(points.length).toBeGreaterThan(200);
+    expect(inner.length).toBeLessThan(points.length);
+    expect(points.every((p) => Math.hypot(p.x - 800, p.y - 300) >= 60)).toBe(true);
+  });
+
+  it('starts the hero at the front middle, moves everything onto the land, drops decorations', () => {
+    const land = island();
+    const laid = withGround(game(), land);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+    const scene = laid.scenes[0]!;
+    expect(scene.size).toEqual(land.size);
+    expect(scene.ground).toBe(land.ground);
+    expect(scene.camera).toEqual({ follow: 'robot' });
+    expect(laid.assets[LAND_SLOT]).toEqual({ kind: 'terrain' });
+    const at = (entity: string) =>
+      scene.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.entity === entity && s.place === 'at',
+      );
+    const [robot] = at('robot');
+    // The front (bottom) of the island, toward the middle.
+    expect(Math.abs(robot!.x - 800)).toBeLessThan(300);
+    expect(robot!.y).toBeGreaterThan(900);
+    // Every candy (the scattered ones too) is on the land; nothing is left to chance.
+    expect(scene.spawns.every((s) => s.place === 'at')).toBe(true);
+    expect(at('candy')).toHaveLength(5);
+    for (const s of at('candy').concat(at('bee'), at('unicorn')))
+      expect(groundHeight(land.ground, land.size, s.x, s.y)).toBe(100);
+    // The bee is kept away from the start; the pet stays next to the hero.
+    const [bee] = at('bee');
+    expect(Math.hypot(bee!.x - robot!.x, bee!.y - robot!.y)).toBeGreaterThanOrEqual(260);
+    const [pet] = at('unicorn');
+    expect(Math.hypot(pet!.x - robot!.x, pet!.y - robot!.y)).toBeLessThan(150);
+    // The decoration is left out: the land model shows the scenery.
+    expect(at('tree')).toHaveLength(0);
+  });
+
+  it("dresses the land with the world's own things, a few of each, behind the start", () => {
+    const land = island();
+    const laid = withGround(game(), land, [
+      { name: 'lollipop tree', size: 'medium' },
+      { name: 'Gumdrop Bush', size: 'small' },
+      { name: 'cupcake castle', size: 'large' },
+      'tree',
+      '!!',
+    ]);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+    // A name the game already uses ("tree") gets its own slot; one with no letters is skipped.
+    // Each kind drawn at its size: landmarks big, little things small.
+    expect(laid.entities['lollipop-tree']).toEqual({
+      asset: 'lollipop-tree',
+      size: { width: 100, height: 100 },
+      behaviors: [],
+    });
+    // A landmark is left to the land model (it shows the picture's landmarks already).
+    expect(laid.entities['cupcake-castle']).toBeUndefined();
+    expect(laid.entities['gumdrop-bush']?.size).toEqual({ width: 40, height: 40 });
+    expect(laid.assets['gumdrop-bush']).toEqual({ kind: 'terrain' });
+    expect(laid.entities['tree-2']).toBeDefined();
+    const scene = laid.scenes[0]!;
+    const at = (entity: string) =>
+      scene.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.entity === entity && s.place === 'at',
+      );
+    const [robot] = at('robot');
+    const scenery = ['lollipop-tree', 'gumdrop-bush', 'tree-2'].flatMap(at);
+    expect(scenery.length).toBeGreaterThan(3);
+    // A couple of each: trees and little things.
+    expect(at('lollipop-tree')).toHaveLength(2);
+    expect(at('gumdrop-bush')).toHaveLength(2);
+    for (const s of scenery) {
+      expect(s.y).toBeLessThan(robot!.y);
+      expect(Math.hypot(s.x - robot!.x, s.y - robot!.y)).toBeGreaterThanOrEqual(200);
+      expect(groundHeight(land.ground, land.size, s.x, s.y)).toBe(100);
+    }
+  });
+
+  it('keeps all the scenery within its triangle budget', () => {
+    const land = island();
+    const kinds = Array.from({ length: 30 }, (_, i) => ({
+      name: `rock ${String.fromCharCode(97 + i)}`,
+      size: 'medium' as const,
+    }));
+    const laid = withGround(game(), land, kinds);
+    const placed = laid.scenes[0]!.spawns.filter((s) => s.entity.startsWith('rock-'));
+    expect(placed.length * SCENERY_SIZES.medium.triangles).toBeLessThanOrEqual(SCENERY_TRIANGLES);
+    expect(placed.length).toBeGreaterThan(5);
+  });
+
+  it('leaves other games and tile-map scenes alone', () => {
+    const land = island();
+    const flat = { ...game(), display: { view: '2d' as const } };
+    expect(withGround(flat, land)).toBe(flat);
+    expect(withGround(game(), undefined)).toEqual(game());
+  });
+});

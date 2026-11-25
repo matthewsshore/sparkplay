@@ -1,0 +1,191 @@
+import { HOUSE_STYLE } from '@sparkplay/spec';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { FakeModelClient, OpenAIBlockedError, type openaiImage } from '@sparkplay/model';
+import { describe, expect, it } from 'vitest';
+import {
+  characterPictures,
+  characterPrompt,
+  ownWorldPrompt,
+  ownWorldPictures,
+  checkChange,
+  checkPicture,
+  openaiPictureProvider,
+} from './pictures-openai.js';
+import { worldFromAnswers } from './world-cards.js';
+
+const world = worldFromAnswers({ world: { pick: ['reef'] }, you: { pick: ['mermaid'] } });
+const picture = (data: string) => ({
+  data: Buffer.from(data).toString('base64'),
+  mimeType: 'image/png',
+  usage: { inputTokens: 0, outputTokens: 1290, cacheReadTokens: 0, cacheWriteTokens: 0 },
+});
+
+describe("a kid's change", () => {
+  it('keeps a safe change', async () => {
+    const model = new FakeModelClient(() => '{"ok": true, "change": "make it purple"}');
+    expect(await checkChange(model, 'make it purple')).toEqual({
+      ok: true,
+      change: 'make it purple',
+    });
+  });
+
+  it('turns an unsafe change into a safe version of the idea', async () => {
+    const model = new FakeModelClient(() => '{"ok": false, "change": "a friendly little mouse"}');
+    expect(await checkChange(model, 'add a famous cartoon mouse')).toEqual({
+      ok: false,
+      change: 'a friendly little mouse',
+    });
+  });
+
+  it('removes personal details before anything sees them, and plays safe when unsure', async () => {
+    const model = new FakeModelClient(() => 'not json');
+    expect(await checkChange(model, 'call me at 555-123-4567')).toEqual({
+      ok: false,
+      change: 'make it brighter',
+    });
+    expect(JSON.stringify(model.requests[0]!.messages)).not.toContain('555-123-4567');
+  });
+});
+
+describe('OpenAI pictures', () => {
+  it('only shows pictures that pass the check', async () => {
+    expect(
+      (await checkPicture(new FakeModelClient(() => '{"ok": false, "reason": "text"}'), 'PNG')).ok,
+    ).toBe(false);
+    expect((await checkPicture(new FakeModelClient(() => 'hmm'), 'PNG')).ok).toBe(false);
+    expect(
+      (await checkPicture(new FakeModelClient(() => '{"ok": true, "reason": ""}'), 'PNG')).ok,
+    ).toBe(true);
+  });
+
+  it('draws a round, redraws a picture that fails the check once, and saves what passes', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    let drawn = 0;
+    const draw: typeof openaiImage = () => Promise.resolve(picture(`p${++drawn}`));
+    // The second picture drawn fails the check; its redraw passes.
+    const checker = new FakeModelClient((_r, call) =>
+      call === 1 ? '{"ok": false, "reason": "scary"}' : '{"ok": true}',
+    );
+    const provider = openaiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
+    const pictures = await provider.draw({ world, look: 'stylized', round: 1, count: 2 });
+    expect(pictures).toEqual([
+      { id: 'round-1-1', url: '/p/round-1-1.png' },
+      { id: 'round-1-2', url: '/p/round-1-2.png' },
+    ]);
+    expect(readFileSync(join(out, 'round-1-2.png'), 'utf8')).toBe('p3');
+  });
+
+  it("starts a change from the last round's picture, with the change checked first", async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    writeFileSync(join(out, 'round-1-1.png'), 'OLD');
+    const prompts: string[] = [];
+    const froms: unknown[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      prompts.push(prompt);
+      froms.push(options?.from);
+      return Promise.resolve(picture('new'));
+    };
+    const checker = new FakeModelClient((r) =>
+      r.system.includes('asked to change')
+        ? '{"ok": false, "change": "a friendly mouse"}'
+        : '{"ok": true}',
+    );
+    const provider = openaiPictureProvider({ outDir: out, urlPrefix: '/p', checker, draw });
+    await provider.draw({ world, look: 'toy', round: 2, count: 1, change: 'add a famous mouse' });
+    expect(prompts[0]).toContain('Change from the last picture: a friendly mouse');
+    expect(prompts[0]).not.toContain('famous mouse');
+    expect(froms[0]).toEqual([
+      { data: Buffer.from('OLD').toString('base64'), mimeType: 'image/png' },
+    ]);
+  });
+
+  it("gives up kindly when nothing passes, and retries when OpenAI's filters stop a picture", async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const never = openaiPictureProvider({
+      outDir: out,
+      urlPrefix: '/p',
+      checker: new FakeModelClient(() => '{"ok": false}'),
+      draw: () => Promise.resolve(picture('x')),
+    });
+    await expect(never.draw({ world, look: 'stylized', round: 1, count: 2 })).rejects.toThrow(
+      'Try again',
+    );
+    let n = 0;
+    const blockedOnce = openaiPictureProvider({
+      outDir: out,
+      urlPrefix: '/p',
+      checker: new FakeModelClient(() => '{"ok": true}'),
+      draw: () =>
+        n++ === 0
+          ? Promise.reject(new OpenAIBlockedError('SAFETY'))
+          : Promise.resolve(picture('y')),
+    });
+    expect(await blockedOnce.draw({ world, look: 'stylized', round: 1, count: 1 })).toHaveLength(1);
+  });
+
+  it("draws the kid's own hero alone, checked, and a change starts from the last picture", async () => {
+    expect(characterPrompt('a mermaid with purple hair')).toMatch(
+      /full-body.*a mermaid with purple hair.*not resembling any famous character.*plain light grey background/s,
+    );
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const calls: { prompt: string; from: number }[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      calls.push({ prompt, from: options?.from?.length ?? 0 });
+      return Promise.resolve(picture(`p${calls.length}`));
+    };
+    const checker = new FakeModelClient((r) =>
+      r.system.includes('asked to change') ? '{"ok": true, "change": "x"}' : '{"ok": true}',
+    );
+    const first = await characterPictures(
+      { description: 'a mermaid with purple hair', round: 1, count: 2 },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(first).toEqual([
+      { id: 'hero-1-1', url: '/made/hero-1-1.png' },
+      { id: 'hero-1-2', url: '/made/hero-1-2.png' },
+    ]);
+    await characterPictures(
+      { description: 'a mermaid with purple hair', round: 2, count: 1, change: 'a gold crown' },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(calls.at(-1)).toMatchObject({ from: 1 });
+    expect(calls.at(-1)!.prompt).toContain('Change from the last picture: a gold crown');
+  });
+
+  it("draws the kid's own world with their made hero in it, from the hero's picture", async () => {
+    const out = mkdtempSync(join(tmpdir(), 'openai-'));
+    const calls: { prompt: string; from: string[] }[] = [];
+    const draw: typeof openaiImage = (prompt, options) => {
+      calls.push({ prompt, from: (options?.from ?? []).map((f) => f.data) });
+      return Promise.resolve(picture(`w${calls.length}`));
+    };
+    const checker = new FakeModelClient(() => '{"ok": true}');
+    const pictures = await ownWorldPictures(
+      {
+        description: 'a candy castle on a cloud',
+        round: 1,
+        count: 2,
+        hero: { description: 'a mermaid with purple hair', picture: Buffer.from('HERO') },
+      },
+      { outDir: out, urlPrefix: '/made', checker, draw },
+    );
+    expect(pictures.map((p) => p.id)).toEqual(['world-1-1', 'world-1-2']);
+    expect(calls[0]!.prompt).toMatch(
+      /The place: a candy castle on a cloud\..*a mermaid with purple hair, looking just like the character in the reference picture/,
+    );
+    expect(calls[0]!.from).toEqual([Buffer.from('HERO').toString('base64')]);
+    // The views differ within a round.
+    expect(calls[0]!.prompt).not.toBe(calls[1]!.prompt);
+  });
+});
+
+describe('the house style', () => {
+  it('is in every picture the kid starts from, so every world looks like one game', () => {
+    expect(characterPrompt('a robot')).toContain(HOUSE_STYLE);
+    expect(ownWorldPrompt({ description: 'a candy island', round: 1, count: 3 }, '')).toContain(
+      HOUSE_STYLE,
+    );
+  });
+});

@@ -6,7 +6,7 @@
  * same models. Slots with no good match keep their placeholder shape. Sneak peeks never get
  * models.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameDesign, GameManifest, GameMood, GameSpec } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
@@ -40,6 +40,8 @@ export interface ModelEntry {
   id: string;
   kinds: ModelKind[];
   words: string[];
+  /** Made for another world: matched only to a slot that names all its words. */
+  whole?: boolean;
 }
 
 export interface ModelCatalog {
@@ -52,6 +54,69 @@ export interface ModelCatalog {
 export interface ModelLibrary {
   /** Packs in search order. */
   packs: { id: string; catalog: ModelCatalog }[];
+}
+
+/**
+ * A model made for one game from the kid's own idea (picture → Tripo → shrink): a GLB file and
+ * the kinds and words it answers to. The player's made hero always takes the player's slot;
+ * other made models (a friend or a danger) are matched by their words before the library.
+ */
+/** Generated models (Tripo, shrunk): one GLB per thing, named after it. */
+export const GENERATED_MODELS_DIR = join(repoRoot, 'assets', 'generated', 'models');
+
+/**
+ * The generated models (`assets/generated/models`, made with `pnpm tripo` and `pnpm shrink`) as
+ * made models, so a game gets the unicorn or dragon Pixel's cards show. Named after the thing,
+ * so they match like the kid's own things: only a slot that names the thing itself.
+ */
+export function generatedModels(dir: string = GENERATED_MODELS_DIR): MadeModel[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.glb'))
+    .sort()
+    .map((f) => {
+      const name = f.slice(0, -'.glb'.length);
+      return {
+        id: `generated-${name}`,
+        file: join(dir, f),
+        kinds: [...MODEL_KINDS],
+        words: wordsOf(name),
+      };
+    });
+}
+
+/**
+ * Whether a made model (named from free words: a world's "candy cane arch") is the thing a slot
+ * draws: the slot names the thing itself (the model's last word is a name's last word) or
+ * shares two of its words (or, for one made for another world, names all of them). One shared
+ * word isn't enough: in a candy world every slot says
+ * "candy", and the candies must not all become arches.
+ */
+export function madeModelFits(
+  model: readonly string[],
+  words: ReadonlySet<string>,
+  heads: ReadonlySet<string>,
+  whole = false,
+): boolean {
+  if (whole) return model.length > 0 && model.every((w) => words.has(w));
+  const head = model.at(-1);
+  if (head !== undefined && heads.has(head)) return true;
+  return model.length >= 2 && model.filter((w) => words.has(w)).length >= 2;
+}
+
+export interface MadeModel {
+  id: string;
+  /** The GLB on disk. */
+  file: string;
+  kinds: ModelKind[];
+  words: string[];
+  /** The kid's hero: drawn for the player whatever its slot is called. */
+  player?: boolean;
+  /**
+   * Made for another world (the shared library): matched only to a slot that names all its
+   * words, so one world's "candy castle" isn't a spooky game's castle.
+   */
+  whole?: boolean;
 }
 
 /** A picked model: `pack/model`. */
@@ -207,6 +272,7 @@ export function pickModels(
     for (const { ref, pack, model } of all) {
       if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
         continue;
+      if (pack === MADE_PACK && !madeModelFits(model.words, words, heads, model.whole)) continue;
       const matches =
         model.words.filter((w) => words.has(w)).length +
         model.words.filter((w) => heads.has(w)).length;
@@ -269,6 +335,34 @@ export function withDesignLook(
   if (look.view === '3d' && !walks && look.backdrop) display.backdrop = look.backdrop;
   if (look.view === '3d') display.mood = look.mood;
   return { ...manifest, display };
+}
+
+/** A landscape screen for 3D walk-around games (PLANNING.md, 2026-11-24). */
+export const LANDSCAPE = { width: 1280, height: 720 } as const;
+
+/**
+ * 3D walk-around games are landscape: a world you look across reads best wide (Matt,
+ * 2026-11-24). The level keeps its size and layout (each scene keeps the size it was written
+ * for), and the camera follows the hero where the level no longer fits the screen. Other games
+ * keep their shape.
+ */
+export function withLandscape(manifest: GameManifest): GameManifest {
+  if (manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
+  const was = {
+    width: manifest.display.width ?? 720,
+    height: manifest.display.height ?? 1280,
+  };
+  if (was.width >= was.height) return manifest;
+  const scenes = manifest.scenes.map((scene) => {
+    const size = scene.size ?? was;
+    const bigger = size.width > LANDSCAPE.width || size.height > LANDSCAPE.height;
+    return {
+      ...scene,
+      size,
+      ...(bigger && !scene.camera && { camera: { follow: manifest.player } }),
+    };
+  });
+  return { ...manifest, display: { ...manifest.display, ...LANDSCAPE }, scenes };
 }
 
 /** Words for each mood, checked in this order; a game with none of them is `bright`. */
@@ -381,16 +475,59 @@ export function pickMood(manifest: GameManifest, spec: GameSpec | undefined): Ga
  * `public/models/<pack>/...` and returns the asset pack entries (slot id -> relative URL).
  * Each pack keeps its own folder, so packs whose textures share a file name never collide.
  */
+/** The pack id made models are copied under (`public/models/made/<id>.glb`). */
+export const MADE_PACK = 'made';
+
 export function attachModels(
   manifest: GameManifest,
   gameDir: string,
   dir: string = MODEL_PACKS_DIR,
+  kidMade: readonly MadeModel[] = [],
+  generatedDir: string = GENERATED_MODELS_DIR,
 ): Record<string, string> {
-  if (!existsSync(join(dir, 'index.json'))) return {};
-  const library = loadLibrary(dir);
+  // The kid's own models first (they win ties), then the generated ones Pixel's cards show.
+  const made = [...kidMade, ...generatedModels(generatedDir)];
+  if (!existsSync(join(dir, 'index.json')) && made.length === 0) return {};
+  const packs0 = existsSync(join(dir, 'index.json')) ? loadLibrary(dir).packs : [];
+  // Made models are searched first, so on a tie the kid's own model wins.
+  const library: ModelLibrary = {
+    packs: [
+      ...(made.length
+        ? [
+            {
+              id: MADE_PACK,
+              catalog: {
+                name: 'Made for this game',
+                shared: [],
+                models: made
+                  .filter((m) => !m.player)
+                  .map(({ id, kinds, words, whole }) => ({
+                    id,
+                    kinds,
+                    words,
+                    ...(whole && { whole }),
+                  })),
+              },
+            },
+          ]
+        : []),
+      ...packs0,
+    ],
+  };
   const picks = pickModels(manifest, library);
+  // The kid's made hero is the player, whatever the slot is called.
+  const hero = made.find((m) => m.player);
+  const playerSlot = manifest.entities[manifest.player]?.asset;
+  if (hero && playerSlot) picks[playerSlot] = `${MADE_PACK}/${hero.id}`;
   const out = join(gameDir, 'public', 'models');
   const copy = (pack: string, rel: string) => {
+    if (pack === MADE_PACK) {
+      const model = made.find((m) => `models/${m.id}.glb` === rel)!;
+      const to = join(out, MADE_PACK, `${model.id}.glb`);
+      mkdirSync(dirname(to), { recursive: true });
+      copyFileSync(model.file, to);
+      return;
+    }
     // `models/x` lands in `public/models/<pack>/x`; other files (the license) beside them.
     const to = join(out, pack, rel.replace(/^models\//, ''));
     mkdirSync(dirname(to), { recursive: true });
