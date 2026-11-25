@@ -112,12 +112,14 @@ export function journeyStatus(draft: GameSpecDraft, guided: GuidedAnswers = {}):
         const card = matchCard(id, said);
         return { id, done: false, named: said, ...(card && { card }) };
       }
-      case 'extras':
-        // Friends and dangers: picked, named by the kid ("grumpy clouds"), or "no dangers".
-        return {
-          id,
-          done: picks(guided.extras).length > 0 || dangers > 0 || kidSaid(core.lose),
-        };
+      case 'extras': {
+        // Friends and dangers: picked (several taps, then "That's it"), named by the kid ("grumpy
+        // clouds"), or "no dangers". Cards still being picked fill the plan too, so the cards
+        // decide once there are some.
+        const extras = guided.extras;
+        if (extras && 'pick' in extras) return { id, done: !extras.open && extras.pick.length > 0 };
+        return { id, done: dangers > 0 || kidSaid(core.lose) };
+      }
     }
   });
 }

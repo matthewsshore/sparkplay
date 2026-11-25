@@ -98,8 +98,15 @@ describe('the talk-first journey', () => {
     expect(answered(robot())).toBe(true);
     expect(answered(empty(), { extras: { pick: ['none'] } })).toBe(true);
     expect(answered({ ...empty(), core: { lose: kid({ type: 'none' as const }) } })).toBe(true);
-    // Still picking (several taps, then "That's it") isn't an answer yet.
-    expect(answered(empty(), { extras: { pick: ['bees'], open: true } })).toBe(false);
+    // Still picking (several taps, then "That's it") isn't an answer yet, even though the cards
+    // already put the bees in the plan.
+    const picking = { extras: { pick: ['bees'], open: true } };
+    expect(answered(withGuided(empty(), picking, 9), picking)).toBe(false);
+    expect(
+      answered(withGuided(empty(), { extras: { pick: ['bees'] } }, 9), {
+        extras: { pick: ['bees'] },
+      }),
+    ).toBe(true);
   });
 });
 

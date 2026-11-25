@@ -50,7 +50,8 @@ describe('guided cards', () => {
       goal: { pick: ['collect-star'], count: 10 },
     };
     answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
-    answers = { ...answers, style: { pick: ['toy'] } };
+    // "That's it" closes friends and dangers.
+    answers = { ...answers, extras: { pick: ['bees', 'hearts'] }, style: { pick: ['toy'] } };
     // The order, the same at every age: kind, what it looks like, how you win, who you are, the
     // world, then friends and dangers.
     expect(stepsFor()).toEqual(['kind', 'style', 'goal', 'hero', 'place', 'extras']);
