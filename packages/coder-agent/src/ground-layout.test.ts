@@ -199,6 +199,13 @@ describe('a game laid out on its land', () => {
     const justOff = groundHeight(g, land.size, area.x + 800, area.y + 1150);
     expect(justOff).toBeGreaterThan(40);
     expect(groundHeight(g, land.size, 50, 50)!).toBeGreaterThan(600);
+    // More candies keep appearing ahead of the hero (it starts at the hero).
+    expect(laid.entities['more-candy']?.behaviors[0]).toMatchObject({
+      type: 'spawner',
+      entity: 'candy',
+      around: { min: 350, max: 900 },
+    });
+    expect(at('more-candy')).toHaveLength(1);
     // Every thing placed stands on ground.
     for (const s of scene.spawns)
       if (s.place === 'at') expect(groundHeight(g, land.size, s.x, s.y)).not.toBeNull();

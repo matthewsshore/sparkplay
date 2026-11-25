@@ -21,7 +21,7 @@ is in `packages/spec/README.md` and `packages/spec/schema/game-manifest.schema.j
 | `patrol`      | enemies, hazards         | Back and forth                      | `distance` (required), `axis` (`x`), `speed` (100)                          |
 | `chase`       | enemies                  | Heads for the player                | `speed` (120), `range` (always)                                             |
 | `shoot`       | enemies                  | Fires projectiles                   | `projectile`, `every` (required), `speed` (300), `aim` (`player`)           |
-| `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `velocity`                |
+| `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `around`, `velocity`      |
 | `waves`       | invisible entity         | Sends groups in waves               | `entity`, `waves` (required), `pause` (3), `area`, `repeat`                 |
 
 The player has exactly one movement behavior (`flying`, `platformer`, `top-down`,
@@ -125,7 +125,10 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **`spawner`**: put it on an invisible entity (no `asset`) placed in the scene. Every `every`
   seconds it creates a copy of `entity` at a random (seeded) point in `area`, or at its own
   position without one, with starting `velocity`. It keeps at most `max` (default 10) of its
-  copies alive; collected or removed copies are replaced.
+  copies alive; collected or removed copies are replaced. With `around: { "min": 200, "max":
+500 }` copies appear near the player instead (that many pixels away, mostly the way it's
+  heading, only on ground) and copies left far behind are cleared: something to find always
+  ahead in a big walk-around world. Example: `games/reference/hill-3d`.
 - Entities (never the player) that drift more than 200 pixels outside the scene are removed.
 
 - **`chase`**: flies straight at the player at `speed` (default 120), only while the player is

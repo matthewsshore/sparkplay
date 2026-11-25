@@ -494,6 +494,43 @@ function sceneOnLand(
   };
 }
 
+/** How far ahead of the hero more of the thing to collect appears (world pixels). */
+export const AHEAD = { min: 350, max: 900 } as const;
+
+/**
+ * A spawner that keeps the game's thing to collect (its win's, else its first collectible)
+ * appearing ahead of the hero, or undefined if the game has nothing to collect.
+ */
+function aheadSpawner(
+  manifest: GameManifest,
+): { id: string; collect: string; entity: GameManifest['entities'][string] } | undefined {
+  const win = manifest.rules.win;
+  const collect =
+    win.type === 'collect'
+      ? win.entity
+      : Object.keys(manifest.entities).find((id) =>
+          manifest.entities[id]!.behaviors.some((b) => b.type === 'collectible'),
+        );
+  if (!collect || !manifest.entities[collect]) return undefined;
+  const id = `more-${collect}`.slice(0, 40);
+  if (id in manifest.entities) return undefined;
+  return {
+    id,
+    collect,
+    entity: {
+      behaviors: [
+        {
+          type: 'spawner',
+          entity: collect,
+          every: 3,
+          max: 4,
+          around: { min: AHEAD.min, max: AHEAD.max },
+        },
+      ],
+    },
+  };
+}
+
 /**
  * The game on its world's land (3D walk-around games), dressed with the world's things
  * (`scenery`: their names and sizes, each a decoration slot the build gives its made model); other games,
@@ -540,11 +577,21 @@ export function withGround(
     })),
   };
   const ground = around ? { ...land.ground, around } : land.ground;
+  // In an expansive world the thing to collect keeps appearing ahead of the hero, so there's
+  // always something to go toward however far it wanders.
+  const ahead = land.ground.around ? aheadSpawner(manifest) : undefined;
   let changed = false;
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
     changed = true;
-    return { ...sceneOnLand(manifest, scene, land, onLand), ground };
+    const laid = { ...sceneOnLand(manifest, scene, land, onLand), ground };
+    if (!ahead || !laid.spawns.some((s) => s.entity === ahead.collect)) return laid;
+    const hero = laid.spawns.find((s) => s.entity === manifest.player);
+    const at = hero && hero.place === 'at' ? { x: hero.x, y: hero.y } : { x: 0, y: 0 };
+    return {
+      ...laid,
+      spawns: [...laid.spawns, { place: 'at' as const, entity: ahead.id, ...at }],
+    };
   });
   if (!changed) return manifest;
   const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
@@ -565,6 +612,7 @@ export function withGround(
     },
     entities: {
       ...manifest.entities,
+      ...(ahead && { [ahead.id]: ahead.entity }),
       ...Object.fromEntries(
         placed.map(({ id, size }) => {
           const pixels = SCENERY_SIZES[size].pixels;

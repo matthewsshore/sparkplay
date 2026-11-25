@@ -219,6 +219,18 @@ const SpawnerSchema = z.strictObject({
   max: z.int().min(1).max(100).optional(),
   /** Where copies appear (random, seeded). Defaults to the spawner's position. */
   area: AreaSchema.optional(),
+  /**
+   * Copies appear around the player instead: between `min` and `max` pixels away, mostly the
+   * way it's heading, only where there is ground; copies left far behind are cleared. Keeps
+   * something to find ahead in a big world.
+   */
+  around: z
+    .strictObject({
+      min: z.number().min(0).max(4000),
+      max: z.number().min(50).max(6000),
+    })
+    .refine((a) => a.max > a.min, { message: 'around.max must be more than around.min' })
+    .optional(),
   /** Starting velocity of each copy. */
   velocity: VelocitySchema.optional(),
 });

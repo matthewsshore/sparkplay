@@ -628,6 +628,26 @@
                       ],
                       "additionalProperties": false
                     },
+                    "around": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 4000
+                        },
+                        "max": {
+                          "type": "number",
+                          "minimum": 50,
+                          "maximum": 6000
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max"
+                      ],
+                      "additionalProperties": false
+                    },
                     "velocity": {
                       "type": "object",
                       "properties": {
