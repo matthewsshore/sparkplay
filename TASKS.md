@@ -401,6 +401,16 @@ Started before the rest of stage 3 (Matt, 2026-11-23: "make Tyler's game for any
 
 - [ ] Dollar budget per family with rolling windows, parent top-ups, admin cost alerts, kill switch; a cost cap per build before then.
 
+### Talk-first journey (V2, agreed with Matt, 2026-11-25)
+
+How a game starts, for every age (no differences by age, no "Surprise me"). Pixel asks one open question ("Tell me a little bit about the game you want to play!"), fills in what the kid said, then asks only what's missing, in order: kind of game, look, how you win, who you are, world, and friends and dangers only if none were mentioned. Each question shows a gallery (clips for kind and win; pictures for the rest) with a "Make my own" bar (magic wand) under it. **Who you are and the world are always picked from a picture**: the gallery opened on a ready one the kid named, or three pictures drawn from their words (the world with their hero in it, both in their look). Mock-up: the "Make a Game Journey" page (V2 tab).
+
+- [ ] 1. What "has everything" means: readiness asks for kind, look (`flavor.artStyle`), how you win, who you are and world (hero and world count only from a ready card or a picked picture); friends and dangers last and only if unmentioned. Camera, controls and how you lose come from the answers in code (explore: behind the hero; jump, run, fly: from the side). Code picks the next missing step (shared with the guided cards). Fix: `withGuided` fills default dangers when friends and dangers wasn't asked, overwriting dangers the kid said in chat. Pixel's prompt: read the first message whole, ask only the next missing thing in the kid's words, never the camera, no own tap choices; one greeting for every age. Tests; `pnpm pixel:safety`; `pnpm pixel:sim` counts questions per kid.
+- [ ] 2. The chat page is the journey: Pixel's message, the gallery for the missing step (clips, models or pictures; pick one or up to three), the "Make my own" bar; taps answer through the guided answers (no model call). Remove "Surprise me", "Something else?", the camera, pet and fun-things steps; "Tap where to go" merges into Explore; "Who are you?" wording; "how many" only for collecting. Pixel as the SVG concept with moods.
+- [ ] 3. Pictures from the kid's words: when the hero or world they named isn't a ready one, start the picture round with their words once the look is known (and for the world, once the hero is picked); a ready one opens its gallery on it to confirm.
+- [ ] 4. Looks: Cartoon (the bright classic platform-game look, new card picture), Toys and clay, Blocks (`ART_STYLES`); decide the house style. Clips: a script that records a short clip of each kind of game and each way to win from today's 3D games into the web app.
+- [ ] 5. Pixel builds it: the build screen with Pixel and progress lines from the build's real steps; then the real Pixel character (drawn by Tyler or the image model, made into an animated 3D model).
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
