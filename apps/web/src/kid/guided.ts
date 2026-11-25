@@ -7,7 +7,6 @@ import { and, eq } from 'drizzle-orm';
 import {
   guidedStep,
   nextJourneyStep,
-  nextStep,
   pixelTurn,
   removePersonalInfo,
   stepsFor,
