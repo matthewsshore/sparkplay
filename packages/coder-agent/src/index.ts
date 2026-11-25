@@ -98,7 +98,14 @@ export {
   type Stage,
   type StageResult,
 } from './bench.js';
-export { attachModels, loadLibrary, MADE_PACK, type MadeModel } from './models.js';
+export {
+  attachModels,
+  loadLibrary,
+  MADE_PACK,
+  MODEL_KINDS,
+  type MadeModel,
+  type ModelKind,
+} from './models.js';
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
@@ -117,6 +124,7 @@ export {
   withLook,
   type LookFromPicture,
   DIORAMA_PROMPT,
+  dioramaPrompt,
   makeLand,
   shrinkLand,
   makeWorldThings,

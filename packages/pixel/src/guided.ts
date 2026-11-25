@@ -18,6 +18,7 @@ import type {
   MovementStyle,
   WinCondition,
 } from '@sparkplay/spec';
+import { ART_STYLES } from '@sparkplay/spec';
 import { ageBand } from './prompt.js';
 import { MAX_FUN, WORLD_FUN, WORLD_PETS } from './world-cards.js';
 
@@ -28,6 +29,8 @@ export type GuidedStepId =
   | 'goal'
   | 'extras'
   | 'view'
+  // What it looks like: cartoon, real life, toys, storybook or blocks (Matt, 2026-11-25).
+  | 'style'
   // The world's questions kids actually ask for, after the place: a pet that follows you and
   // fun things (2026-11-24: home and magic door dropped, no kid asked for them).
   | 'pet'
@@ -433,6 +436,7 @@ const QUESTION: Record<GuidedStepId, string> = {
   goal: 'How do you win?',
   extras: 'Any friends or dangers? Pick up to three!',
   view: 'How do you want to see your game?',
+  style: 'What should it look like?',
   pet: 'Who follows you around?',
   fun: 'What fun things can you do? Pick up to two!',
 };
@@ -512,7 +516,8 @@ export function stepsFor(age: number, answers: GuidedAnswers = {}): GuidedStepId
   const kind = card(KINDS, first(answers.kind));
   const steps: GuidedStepId[] = ['kind'];
   if (!kind || kind.cameras.length > 1) steps.push('view');
-  steps.push('goal', 'hero');
+  // The look before the hero, so the hero's pictures are drawn in it.
+  steps.push('style', 'goal', 'hero');
   if (ageBand(age) !== 'little') steps.push('extras');
   steps.push('place', 'pet');
   if (ageBand(age) !== 'little') steps.push('fun');
@@ -559,6 +564,13 @@ export function guidedStep(id: GuidedStepId, age: number, answers: GuidedAnswers
       };
     case 'pet':
       return { id, question: QUESTION.pet, cards: WORLD_PETS.map(strip), pickUpTo: 1 };
+    case 'style':
+      return {
+        id,
+        question: QUESTION.style,
+        cards: ART_STYLES.map((s) => ({ id: s.id, label: s.label, picture: `style:${s.id}` })),
+        pickUpTo: 1,
+      };
     case 'fun':
       return { id, question: QUESTION.fun, cards: WORLD_FUN.map(strip), pickUpTo: MAX_FUN };
     case 'view': {
@@ -665,6 +677,7 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
   goal: { core: ['win', 'goal'], flavor: ['collectibles'] },
   extras: { core: ['lose'], flavor: ['hazards', 'enemies', 'powerUps'] },
   view: { core: [], flavor: ['camera'] },
+  style: { core: [], flavor: ['artStyle'] },
   // The world's own answers go to the builder as notes for now (see WORLD_NOTES).
   pet: { core: [], flavor: [] },
   fun: { core: [], flavor: [] },
@@ -681,6 +694,12 @@ const WORLD_NOTES: Record<'pet' | 'fun' | 'things', string> = {
   things: 'Things in this world (put them in the level as scenery):',
 };
 const isWorldNote = (text: string) => Object.values(WORLD_NOTES).some((p) => text.startsWith(p));
+
+/** The pet the plan's notes name ("a little fox"), if the kid picked one. */
+export function petOf(notes: readonly { value: string }[]): string | undefined {
+  const note = notes.find((n) => n.value.startsWith(WORLD_NOTES.pet));
+  return note?.value.slice(WORLD_NOTES.pet.length).trim() || undefined;
+}
 
 /**
  * The plan with the cards' answers in it. Fields of steps answered with cards (or picked for a
@@ -811,6 +830,12 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
     const usual = kind.cameras[0]!;
     draft.flavor.camera = kind.cameras.length === 1 ? kid(usual) : assumed(usual);
   }
+
+  // What it looks like: the picked style (every picture and model asks for it), or the kid's
+  // own words for one.
+  const style = ART_STYLES.find((s) => s.id === first(answers.style));
+  const styleWords = style?.id ?? text(answers.style);
+  if (styleWords) draft.flavor.artStyle = kid(styleWords);
 
   // Friends and dangers (assumed for the youngest: one gentle danger and hearts).
   let extras = picked(answers.extras)

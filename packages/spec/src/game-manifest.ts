@@ -1156,3 +1156,55 @@ export function formatManifestIssue(issue: ManifestIssue): string {
  */
 export const HOUSE_STYLE =
   'Art style: a cozy 3D game for kids, like a polished animated film: smooth rounded shapes with soft bevels, slightly chunky toy-like proportions, clean soft materials, warm bright saturated colors, gentle soft light.';
+
+/**
+ * The art styles a kid can pick for their game ("What should it look like?", Matt, 2026-11-25):
+ * each is the sentence every picture and model for that game asks for, so one game's art stays
+ * one family. `cartoon` is the house style. All stay friendly for young children.
+ */
+export const ART_STYLES = [
+  { id: 'cartoon', label: 'Cartoon', prompt: HOUSE_STYLE },
+  {
+    id: 'realistic',
+    label: 'Real life',
+    prompt:
+      'Art style: a realistic 3D game for kids, like a nature film: true-to-life shapes, materials and textures, natural colors and soft daylight, detailed but clean; friendly and never scary (no blood, no gore, gentle expressions).',
+  },
+  {
+    id: 'toy',
+    label: 'Toys and clay',
+    prompt:
+      'Art style: a 3D game for kids made of toys: everything looks like soft modeling clay and painted plastic toys, rounded handmade shapes, visible clay texture, bright cheerful colors, soft studio light.',
+  },
+  {
+    id: 'storybook',
+    label: 'Storybook',
+    prompt:
+      'Art style: a 3D game for kids that looks like a painted picture book: soft hand-painted textures with gentle brush strokes, storybook shapes, warm pastel colors, soft dreamy light.',
+  },
+  {
+    id: 'blocky',
+    label: 'Blocks',
+    prompt:
+      'Art style: a 3D game for kids built from blocks: everything made of chunky cubes and simple boxy shapes, flat bright colors, crisp edges, a few simple patterns, bright even light; an original look, no famous game.',
+  },
+] as const;
+export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
+
+/**
+ * The style sentence for a game's art style: a picked style's own sentence, the kid's own words
+ * for one (kept short, and kept friendly), or the house style.
+ */
+export function styleText(artStyle: string | undefined): string {
+  const words = (artStyle ?? '').trim();
+  if (!words) return HOUSE_STYLE;
+  const picked = ART_STYLES.find(
+    (s) => s.id === words.toLowerCase() || s.label.toLowerCase() === words.toLowerCase(),
+  );
+  if (picked) return picked.prompt;
+  const own = words
+    .replace(/[^\w ,.'-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 80);
+  return `Art style: ${own}, as a 3D game for kids: clean shapes, clear colors, friendly and never scary.`;
+}

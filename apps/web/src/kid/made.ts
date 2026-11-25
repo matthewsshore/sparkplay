@@ -30,7 +30,8 @@ import {
 import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
-import type { WorldPicture } from '@sparkplay/pixel';
+import { petOf, type WorldPicture } from '@sparkplay/pixel';
+import { styleText } from '@sparkplay/spec';
 import { APP_DIR } from '@/db/client';
 import { singleton } from '@/singleton';
 
@@ -196,6 +197,13 @@ export interface Drawing {
     light?: string;
     glowing?: string[];
   }>;
+  /** Makes the game's pieces as models (undefined: no 3D maker; the packs' models are used). */
+  makePieces?: (input: {
+    pieces: GamePiece[];
+    /** The kid's world picture to match, if they made one. */
+    picture?: string;
+    outDir: string;
+  }) => Promise<MadeThingFile[]>;
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
     picture: string;
@@ -350,11 +358,89 @@ export function piecesOf(draft: {
   flavor: {
     hazards?: { value: readonly { name: string }[] } | undefined;
     enemies?: { value: readonly { name: string }[] } | undefined;
+    collectibles?: { value: readonly { name: string }[] } | undefined;
+    powerUps?: { value: readonly { name: string }[] } | undefined;
   };
+  notes?: readonly { value: string }[];
 }): GamePiece[] {
-  return [...(draft.flavor.hazards?.value ?? []), ...(draft.flavor.enemies?.value ?? [])].map(
-    (d) => ({ name: d.name.toLowerCase(), description: 'a danger in the game' }),
-  );
+  const named = (list: readonly { name: string }[] | undefined, description: string) =>
+    (list ?? []).map((d) => ({ name: plainName(d.name), description }));
+  const pet = draft.notes && petOf(draft.notes);
+  const pieces = [
+    ...named(draft.flavor.hazards?.value, 'a danger in the game'),
+    ...named(draft.flavor.enemies?.value, 'a danger in the game'),
+    ...named(draft.flavor.collectibles?.value, 'something to collect'),
+    ...named(draft.flavor.powerUps?.value, 'a power-up'),
+    ...(pet ? [{ name: plainName(pet), description: 'a pet that follows the hero' }] : []),
+  ];
+  return pieces.filter((p, i) => p.name && pieces.findIndex((o) => o.name === p.name) === i);
+}
+
+/** A piece's name as a model knows it: lower case, without "a", "an" or "the" in front. */
+function plainName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/^(a|an|the)\s+/, '')
+    .trim();
+}
+
+/** The game's pieces made for it (`startPieces`): what was asked for and what came of it. */
+export interface PiecesState {
+  things: MadeThingFile[];
+}
+
+const piecesFile = (gameId: string) => join(dirOf(gameId), 'pieces.json');
+
+export function readPieces(gameId: string): PiecesState | undefined {
+  const file = piecesFile(gameId);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PiecesState) : undefined;
+}
+
+const piecesKey = (gameId: string) => `${gameId}:pieces`;
+
+/**
+ * Makes the plan's pieces nobody has a model for yet (a shark the kid typed as a danger: the
+ * adult test's stayed a stand-in shape), in the background: matched against the shared library
+ * and the model packs first, else drawn (to match the kid's world picture when there is one)
+ * and made with the 3D maker. Started when the plan is ready and again when a build starts (it
+ * picks up what's new); builds wait for it. Without a 3D maker (or real pictures) it does nothing.
+ */
+export function startPieces(
+  gameId: string,
+  draft: Parameters<typeof piecesOf>[0],
+  drawing: Drawing,
+): void {
+  const make = drawing.makePieces;
+  if (!make) return;
+  const running = jobs();
+  const key = piecesKey(gameId);
+  const before = running.get(key) ?? Promise.resolve();
+  const job = before.then(async () => {
+    const tried = new Set((readPieces(gameId)?.things ?? []).map((t) => t.name));
+    const pieces = piecesOf(draft).filter((p) => !tried.has(p.name));
+    if (pieces.length === 0) return;
+    const world = readMade(gameId, 'world');
+    const chosen = chosenPicture(world);
+    const picture = chosen && pictureFile(gameId, chosen);
+    const made = await make({
+      pieces,
+      ...(picture && existsSync(picture) && { picture }),
+      outDir: join(dirOf(gameId), 'pieces'),
+    });
+    console.log(
+      `[made] the game's pieces: ${made.map((t) => `${t.name} (${t.file ? 'made' : 'packs'})`).join(', ')}`,
+    );
+    mkdirSync(dirOf(gameId), { recursive: true });
+    const things = [...(readPieces(gameId)?.things ?? []), ...made];
+    writeFileSync(piecesFile(gameId), `${JSON.stringify({ things }, null, 2)}\n`);
+  });
+  const quiet = job.catch((error: unknown) => {
+    console.error(`[made] ${gameId} pieces:`, error);
+  });
+  running.set(key, quiet);
+  void quiet.then(() => {
+    if (running.get(key) === quiet) running.delete(key);
+  });
 }
 
 /** A picture's file on disk. */
@@ -395,7 +481,11 @@ export async function madeFor(gameId: string): Promise<{
     scenery?: CoderAgentModule.SceneryThing[];
   };
 }> {
-  await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
+  await Promise.all([
+    madeJob(gameId, 'hero'),
+    madeJob(gameId, 'world'),
+    jobs().get(piecesKey(gameId)),
+  ]);
   const models: MadeModel[] = [];
   const hero = readMade(gameId, 'hero');
   if (hero?.status === 'ready' && hero.model && existsSync(hero.model)) {
@@ -412,6 +502,16 @@ export async function madeFor(gameId: string): Promise<{
         file: thing.file,
         kinds: [...THING_KINDS],
         words: thing.name.toLowerCase().match(/[a-z]+/g) ?? [],
+      });
+  // The game's own pieces (a shark, a pet), wherever a slot names them.
+  const { MODEL_KINDS } = await coderAgent();
+  for (const [i, piece] of (readPieces(gameId)?.things ?? []).entries())
+    if (piece.file && existsSync(piece.file))
+      models.push({
+        id: `made-piece-${i + 1}`,
+        file: piece.file,
+        kinds: [...MODEL_KINDS],
+        words: piece.name.toLowerCase().match(/[a-z]+/g) ?? [],
       });
   // Then everything earlier worlds made (the shared library), wherever a slot names it.
   const own = new Set(models.map((m) => m.file));
@@ -468,9 +568,15 @@ async function makeWith(maker: Maker, options: CoderAgentModule.MakeCharacterOpt
 }
 
 /** The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment. */
-export function madeDrawing(env: Record<string, string | undefined> = process.env): Drawing {
+export function madeDrawing(
+  env: Record<string, string | undefined> = process.env,
+  /** The game's art style (the plan's `artStyle`: a style card or the kid's words). */
+  artStyle?: string,
+): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
   const maker = chosenMaker(env);
+  // Every picture and model for the game asks for its style, so its art is one family.
+  const style = styleText(artStyle);
   return {
     async draw(input) {
       if (!real) return devPictures(input);
@@ -482,12 +588,13 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
           ? new model.AnthropicModelClient()
           : new model.OpenAIModelClient('gpt-6.1-terra');
       const options = { outDir: input.outDir, urlPrefix: input.urlPrefix, checker };
-      if (input.kind === 'hero') return pixel.characterPictures(input, options);
+      if (input.kind === 'hero') return pixel.characterPictures({ ...input, style }, options);
       return pixel.ownWorldPictures(
         {
           description: input.description,
           round: input.round,
           count: input.count,
+          style,
           ...(input.change && { change: input.change }),
           ...(input.hero && {
             hero: {
@@ -545,6 +652,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
           maker
             ? ca.makeWorldThings({
                 things,
+                style,
                 // One art family (when on): the world's kinds and the game's pieces in its style.
                 ...(ONE_FAMILY && {
                   pieces: pieces ?? [],
@@ -576,6 +684,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
             ? ca
                 .makeLand({
                   picture: image,
+                  style,
                   outDir: join(outDir, 'land'),
                   draw: model.openaiImage,
                   makeModel: async ({ picture: p, id, outDir: dir }) => {
@@ -628,6 +737,35 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         return made.file;
       },
     }),
+    // The game's pieces: drawn (to match the world picture when there is one) and made.
+    ...(real &&
+      maker && {
+        async makePieces({
+          pieces,
+          picture,
+          outDir,
+        }: {
+          pieces: GamePiece[];
+          picture?: string;
+          outDir: string;
+        }) {
+          const ca = await coderAgent();
+          const model = await import('@sparkplay/model');
+          const made = await ca.makeWorldThings({
+            things: [],
+            pieces,
+            style,
+            ...(picture && { picture: readFileSync(picture) }),
+            outDir,
+            library: { dir: LIBRARY_DIR },
+            draw: model.openaiImage,
+            log: (line) => console.log(`[made] ${line}`),
+            makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
+              (await makeWith(maker, { picture: p, id, outDir: dir, rig: false, triangles })).file,
+          });
+          return made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }), piece: true }));
+        },
+      }),
   };
 }
 

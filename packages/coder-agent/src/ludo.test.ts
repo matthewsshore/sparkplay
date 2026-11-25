@@ -5,7 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { LUDO_API, makeLudoModel } from './ludo.js';
 
 /** A fake Ludo: jobs finish on their second check; downloads can fail a few times first. */
-function fakeLudo(options: { failDownloads?: number; failJob?: string; dropPolls?: number } = {}) {
+function fakeLudo(
+  options: {
+    failDownloads?: number;
+    failJob?: string;
+    failTimes?: number;
+    dropPolls?: number;
+  } = {},
+) {
+  let failsLeft = options.failTimes ?? Infinity;
   const calls: {
     url: string;
     body: Record<string, unknown> | undefined;
@@ -41,7 +49,8 @@ function fakeLudo(options: { failDownloads?: number; failJob?: string; dropPolls
     checks.set(id, n);
     if (n < 2) return json({ id, status: 'running' });
     const kind = kinds.get(id)!;
-    if (options.failJob === kind) return json({ id, status: 'failed', error: { message: 'no' } });
+    if (options.failJob === kind && failsLeft-- > 0)
+      return json({ id, status: 'failed', error: { message: 'no' } });
     return json({
       id,
       status: 'succeeded',
@@ -161,6 +170,26 @@ describe('making a model with Ludo', () => {
     ).rejects.toThrow('took too long');
     // Far more than the 40 tries that used to be the limit.
     expect(polls).toBeGreaterThan(40);
+  });
+
+  it('tries a failed job once more, as a new job', async () => {
+    const ludo = fakeLudo({ failJob: 'model', failTimes: 1 });
+    const made = await makeLudoModel({
+      picture: Buffer.from('png'),
+      id: 'shark',
+      outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
+      rig: false,
+      fetch: ludo.fetch,
+      pollMs: 0,
+      combine: (_, file) => {
+        writeFileSync(file, 'glb');
+        return Promise.resolve();
+      },
+    });
+    expect(made.file).toMatch(/shark\.glb$/);
+    const ids = ludo.calls.filter((c) => c.body).map((c) => c.body?.request_id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 
   it('says which job failed', async () => {

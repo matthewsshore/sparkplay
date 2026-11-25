@@ -49,6 +49,9 @@ interface Job {
   error?: { message?: string };
 }
 
+/** Ludo ran a job and it failed or was cancelled (worth one more try, as a new job). */
+class LudoJobFailed extends Error {}
+
 /** A job's id from what it asks for (Ludo returns the existing job for an id it has seen). */
 export function requestId(path: string, body: Record<string, unknown>): string {
   return createHash('sha256').update(path).update(JSON.stringify(body)).digest('hex').slice(0, 32);
@@ -68,13 +71,30 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
   const animations = rigged ? (options.animations ?? ANIMATIONS) : [];
   const quality = options.quality ?? (rigged ? 'hero' : 'prop');
 
+  /**
+   * A job, tried again once when Ludo's own server fails it ("AI server timeout. Please try
+   * again.", 2026-11-25), as a new job: the same id would hand back the failed one.
+   */
   const job = async (path: string, body: Record<string, unknown>): Promise<Job['result']> => {
+    try {
+      return await jobOnce(path, body, requestId(path, body));
+    } catch (error) {
+      if (!(error instanceof LudoJobFailed)) throw error;
+      log(`${path} failed (${error.message}); trying once more`);
+      return jobOnce(path, body, `${requestId(path, body).slice(0, 30)}-2`);
+    }
+  };
+  const jobOnce = async (
+    path: string,
+    body: Record<string, unknown>,
+    id: string,
+  ): Promise<Job['result']> => {
     const response = await fetchFn(`${LUDO_API}${path}`, {
       method: 'POST',
       headers,
       // The same request (picture and options) gets the same id, so Ludo hands back the job it
       // already has instead of charging for a new one: a retry, or a restart, picks it up.
-      body: JSON.stringify({ ...body, request_id: requestId(path, body) }),
+      body: JSON.stringify({ ...body, request_id: id }),
     });
     const submitted = (await response.json().catch(() => ({}))) as Partial<Job> & {
       message?: string;
@@ -101,7 +121,9 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
       }
       if (state.status === 'succeeded') return state.result ?? {};
       if (state.status === 'failed' || state.status === 'canceled')
-        throw new Error(`Ludo ${path} ${state.status}: ${state.error?.message ?? ''}`.trim());
+        throw new LudoJobFailed(
+          `Ludo ${path} ${state.status}: ${state.error?.message ?? ''}`.trim(),
+        );
       const gap = options.pollMs ?? 3000;
       if (Date.now() - asked < gap) await sleep(gap);
     }

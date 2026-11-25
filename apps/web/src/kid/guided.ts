@@ -42,6 +42,7 @@ const SAYS: Record<GuidedStepId, string> = {
   goal: 'You win by',
   extras: 'Friends and dangers in my game:',
   view: 'I want to see my game',
+  style: 'I want my game to look like',
   pet: 'The pet that follows me around is',
   fun: 'The fun things I can do:',
 };
@@ -54,7 +55,7 @@ export function isGuidedWords(message: string): boolean {
 }
 
 const isStep = (s: string): s is GuidedStepId =>
-  ['kind', 'hero', 'place', 'goal', 'extras', 'view', 'pet', 'fun'].includes(s);
+  ['kind', 'hero', 'place', 'goal', 'extras', 'view', 'style', 'pet', 'fun'].includes(s);
 
 /** Reads a guided action from a form, or undefined if it isn't one. */
 export function guidedActionFrom(form: { get(name: string): unknown }): GuidedAction | undefined {

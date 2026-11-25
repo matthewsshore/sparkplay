@@ -52,11 +52,39 @@ async function check(name: string, url: string, headers: Record<string, string>)
   }
   return undefined;
 }
+/**
+ * Claude: one tiny real request (a fraction of a cent). Listing models is free and works with no
+ * credit left, so it missed an empty account (the adult test ran out of credit twice).
+ */
+async function claudeCredit(key: string) {
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-5-5',
+        max_tokens: 1,
+        messages: [{ role: 'user', content: 'Hi' }],
+      }),
+    });
+    if (response.ok) return response;
+    const text = await response.text();
+    console.log(
+      /credit balance/i.test(text)
+        ? '✗ Claude: the account is out of credit. Add credit at console.anthropic.com (Plans & Billing).'
+        : `✗ Claude: the key was refused (${response.status}). Check it in ${KEYS_FILE}.`,
+    );
+  } catch (error) {
+    console.log(`✗ Claude: couldn't reach it (${(error as Error).message}).`);
+  }
+  return undefined;
+}
 const [claude, openai, ludo] = await Promise.all([
-  check('Claude', 'https://api.anthropic.com/v1/models', {
-    'x-api-key': keys.SPARKPLAY_ANTHROPIC_API_KEY!,
-    'anthropic-version': '2023-06-01',
-  }),
+  claudeCredit(keys.SPARKPLAY_ANTHROPIC_API_KEY!),
   check('OpenAI', 'https://api.openai.com/v1/models', {
     authorization: `Bearer ${keys.OPENAI_API_KEY!}`,
   }),

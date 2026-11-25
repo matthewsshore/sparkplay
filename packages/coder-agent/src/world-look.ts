@@ -233,16 +233,23 @@ export const GROUND_PROMPT =
   'A seamless tileable texture of the ground material in this picture, seen straight from above, flat even lighting, no objects, no characters, no shadows, no text, the pattern repeats perfectly at the edges.';
 
 /** What one of the world's things is drawn as, from the picture, before it becomes a model. */
-export function thingPrompt(thing: WorldThing): string {
-  return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text. ${HOUSE_STYLE}`;
+export function thingPrompt(thing: WorldThing, style: string = HOUSE_STYLE): string {
+  return `Only the ${thing.name} from this picture (${thing.description}), alone, in the same art style, the whole object in view, standing upright, plain light grey background, no characters, no ground, no text. ${style}`;
 }
 
 /**
  * A piece of the game (a danger, the thing to collect, a friend) drawn for this world: the kid
  * named it, the picture may not show it, so it's drawn to belong there, in the picture's style.
  */
-export function piecePrompt(piece: WorldThing): string {
-  return `A ${piece.name} (${piece.description}) made for the world in this picture: in exactly the same art style, colors and materials, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${HOUSE_STYLE}`;
+export function piecePrompt(
+  piece: WorldThing,
+  withPicture = true,
+  style: string = HOUSE_STYLE,
+): string {
+  const fit = withPicture
+    ? 'made for the world in this picture: in exactly the same art style, colors and materials'
+    : "for a children's game";
+  return `A ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${style}`;
 }
 
 /** The game's pieces most kids' plans name at most (dangers, things to collect, friends). */
@@ -299,9 +306,14 @@ export interface WorldArt {
  * wide and joined by gentle slopes so the hero can walk most of it
  * (benchmark/results/walkable-land-2026-11-24: 58% walkable against 26-41%).
  */
-export const DIORAMA_PROMPT =
-  "The same world as in this picture, made into one wide diorama: a single broad piece of land, wider than it is deep, seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors and its landmarks exactly where they belong (its waterfalls, bridges, winding paths, water, houses and special things). Most of the top is open ground to walk around on; where the land has higher levels, gentle ramps, stairs or sloping paths join them so a small character could walk everywhere; only the outer edge drops away. No characters, no people, no animals, no text. " +
-  HOUSE_STYLE;
+export const DIORAMA_TEXT =
+  "The same world as in this picture, made into one wide diorama: a single broad piece of land, wider than it is deep, seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors and its landmarks exactly where they belong (its waterfalls, bridges, winding paths, water, houses and special things). Most of the top is open ground to walk around on; where the land has higher levels, gentle ramps, stairs or sloping paths join them so a small character could walk everywhere; only the outer edge drops away. No characters, no people, no animals, no text. ";
+
+/** The diorama prompt in a game's art style (the house style unless the kid picked one). */
+export function dioramaPrompt(style: string = HOUSE_STYLE): string {
+  return DIORAMA_TEXT + style;
+}
+export const DIORAMA_PROMPT = dioramaPrompt();
 
 /** How detailed a land model is kept for games (it is the whole world, so more than a thing). */
 export const LAND_TRIANGLES = 60_000;
@@ -316,9 +328,11 @@ export async function makeLand(options: {
   outDir: string;
   draw: typeof openaiImage;
   makeModel: (input: { picture: Buffer; id: string; outDir: string }) => Promise<string>;
+  /** The game's art style (`styleText`); the house style by default. */
+  style?: string;
 }): Promise<string> {
   mkdirSync(options.outDir, { recursive: true });
-  const drawn = await options.draw(DIORAMA_PROMPT, {
+  const drawn = await options.draw(dioramaPrompt(options.style), {
     from: [{ data: options.picture.toString('base64'), mimeType: 'image/png' }],
   });
   const diorama = Buffer.from(drawn.data, 'base64');
@@ -468,7 +482,8 @@ export interface MadeThing {
  */
 export async function makeWorldThings(options: {
   things: readonly WorldThing[];
-  picture: Buffer;
+  /** The world's picture the things come from and the pieces are drawn to match (if any). */
+  picture?: Buffer;
   outDir: string;
   library: WorldLibrary;
   draw: Draw;
@@ -485,21 +500,33 @@ export async function makeWorldThings(options: {
   family?: boolean;
   /** Draw the things together on sheets of nine (`thing-sheet.ts`) instead of one by one. */
   sheet?: boolean;
+  /** The game's art style (`styleText`); the house style by default. */
+  style?: string;
   /** How many are drawn and made at once (default 6). */
   atOnce?: number;
   log?: (line: string) => void;
 }): Promise<MadeThing[]> {
   const packs = options.packs ?? loadLibrary();
   mkdirSync(options.outDir, { recursive: true });
-  const from = [{ data: options.picture.toString('base64'), mimeType: 'image/png' }];
+  const from = options.picture
+    ? [{ data: options.picture.toString('base64'), mimeType: 'image/png' }]
+    : [];
   const things = options.things.slice(0, options.limit ?? MAX_WORLD_THINGS);
   const names = new Set(things.map((t) => t.name));
   const pieces = (options.pieces ?? [])
     .filter((p, i, all) => !names.has(p.name) && all.findIndex((o) => o.name === p.name) === i)
     .slice(0, MAX_PIECES);
   const jobs = [
-    ...things.map((thing, i) => ({ thing, id: `thing-${i + 1}`, prompt: thingPrompt(thing) })),
-    ...pieces.map((thing, i) => ({ thing, id: `piece-${i + 1}`, prompt: piecePrompt(thing) })),
+    ...things.map((thing, i) => ({
+      thing,
+      id: `thing-${i + 1}`,
+      prompt: thingPrompt(thing, options.style),
+    })),
+    ...pieces.map((thing, i) => ({
+      thing,
+      id: `piece-${i + 1}`,
+      prompt: piecePrompt(thing, from.length > 0, options.style),
+    })),
   ];
   // Earlier worlds' models first, then the packs (unless the world makes its own family).
   const results: (MadeThing | undefined)[] = jobs.map(({ thing }) => {
@@ -520,7 +547,10 @@ export async function makeWorldThings(options: {
       sheets.map(async (sheet, n) => {
         try {
           const drawn = await options.draw(
-            sheetPrompt(sheet.map((j) => ({ ...j.thing, piece: j.id.startsWith('piece') }))),
+            sheetPrompt(
+              sheet.map((j) => ({ ...j.thing, piece: j.id.startsWith('piece') })),
+              options.style,
+            ),
             { from, quality: 'high' },
           );
           const png = Buffer.from(drawn.data, 'base64');

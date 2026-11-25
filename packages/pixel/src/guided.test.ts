@@ -12,6 +12,7 @@ import {
   toggle,
   withGuided,
   withPlaceLook,
+  petOf,
   type GuidedAnswers,
 } from './guided.js';
 import { checkReadiness } from './readiness.js';
@@ -49,8 +50,19 @@ describe('guided cards', () => {
       goal: { pick: ['collect-star'], count: 10 },
     };
     answers = toggle(toggle(answers, 'extras', 'bees'), 'extras', 'hearts');
-    // The 2026-11-23 order: kind, (how it's seen), how you win, hero, friends and dangers, place.
-    expect(stepsFor(9, answers)).toEqual(['kind', 'goal', 'hero', 'extras', 'place', 'pet', 'fun']);
+    answers = { ...answers, style: { pick: ['toy'] } };
+    // The order: kind, (how it's seen), what it looks like, how you win, hero, friends and
+    // dangers, place.
+    expect(stepsFor(9, answers)).toEqual([
+      'kind',
+      'style',
+      'goal',
+      'hero',
+      'extras',
+      'place',
+      'pet',
+      'fun',
+    ]);
     const { draft, needsPixel } = guidedDraft(answers, 9);
     expect(needsPixel).toEqual([]);
     expect(checkReadiness(draft)).toMatchObject({ ready: true });
@@ -64,6 +76,7 @@ describe('guided cards', () => {
     expect(draft.flavor).toMatchObject({
       camera: { value: 'side', source: 'kid' },
       view: { value: '3d' },
+      artStyle: { value: 'toy', source: 'kid' },
       setting: { value: 'a sunny forest', source: 'kid' },
       title: { value: "Fox's Forest Adventure", source: 'assumed' },
       enemies: { value: [{ name: 'bee', behavior: 'patrol' }] },
@@ -78,7 +91,7 @@ describe('guided cards', () => {
       place: { pick: ['meadow'] },
       goal: { pick: ['collect-star'], count: 5 },
     };
-    expect(stepsFor(6, answers)).toEqual(['kind', 'goal', 'hero', 'place', 'pet']);
+    expect(stepsFor(6, answers)).toEqual(['kind', 'style', 'goal', 'hero', 'place', 'pet']);
     expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
     const { draft } = guidedDraft(answers, 6);
     expect(checkReadiness(draft).ready).toBe(true);
@@ -176,7 +189,7 @@ describe('guided cards', () => {
       for (let seed = 1; seed <= 200; seed++) {
         const random = seeded(seed);
         let answers: GuidedAnswers = {};
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 10; i++) {
           const next = stepsFor(age, answers).find((s) => !answers[s]);
           if (!next) break;
           answers = { ...answers, [next]: surprise(next, age, answers, random) };
@@ -209,6 +222,16 @@ describe('guided cards', () => {
     };
     expect(nextStep(9, a)).toBe('view');
     a = { ...a, view: { pick: ['above'] } };
+    // What it looks like: picture cards for each art style.
+    expect(nextStep(9, a)).toBe('style');
+    expect(guidedStep('style', 9, a).cards.map((c) => c.id)).toEqual([
+      'cartoon',
+      'realistic',
+      'toy',
+      'storybook',
+      'blocky',
+    ]);
+    a = { ...a, style: { pick: ['realistic'] } };
     expect(nextStep(9, a)).toBe('goal');
     a = { ...a, goal: { pick: ['collect-star'] } };
     expect(nextStep(9, a)).toBe('goal');
@@ -276,6 +299,9 @@ describe('guided cards', () => {
     );
     expect(changed).toContain('Pet that follows the hero: a dog');
     expect(changed).not.toContain('Pet that follows the hero: a bunny');
+    // The builder reads the pet back (it's made for the game if no model has it).
+    expect(petOf(first.notes)).toBe('a bunny');
+    expect(petOf(empty.notes)).toBeUndefined();
   });
 
   it("a made world's look: its own thing to collect, and its things in the plan", () => {

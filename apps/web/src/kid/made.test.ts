@@ -241,6 +241,55 @@ describe('the 3D maker setting', () => {
   });
 });
 
+describe("the game's pieces nobody has a model for", () => {
+  it('are made in the background (a shark the kid typed), and the build gets them', async () => {
+    const GAME_ID = 'pieces-game';
+    const asked: string[][] = [];
+    const drawing: Drawing = {
+      draw: () => Promise.resolve([]),
+      makePieces: ({ pieces, outDir }) => {
+        asked.push(pieces.map((p) => p.name));
+        mkdirSync(outDir, { recursive: true });
+        return Promise.resolve(
+          pieces.map((p) => {
+            // The packs have coins; the rest is made.
+            if (p.name === 'gold coin') return { name: p.name, piece: true };
+            const file = join(outDir, `${p.name}.glb`);
+            writeFileSync(file, 'GLB');
+            return { name: p.name, file, piece: true };
+          }),
+        );
+      },
+    };
+    const plan = {
+      flavor: {
+        hazards: { value: [{ name: 'Shark' }] },
+        collectibles: { value: [{ name: 'gold coin' }] },
+      },
+      notes: [{ value: 'Pet that follows the hero: a little fox' }],
+    };
+    made.startPieces(GAME_ID, plan, drawing);
+    const forBuild = await made.madeFor(GAME_ID);
+    expect(asked).toEqual([['shark', 'gold coin', 'little fox']]);
+    const pieces = forBuild.models.filter((m) => m.id.startsWith('made-piece'));
+    expect(pieces.map((m) => m.words)).toEqual([['shark'], ['little', 'fox']]);
+    // Any kind of slot can take a piece (the pet is drawn wherever the plan put it).
+    expect(pieces[0]!.kinds).toContain('enemy');
+    expect(pieces[1]!.kinds).toContain('hero');
+    // Starting again (a build after the plan) makes only what's new.
+    made.startPieces(
+      GAME_ID,
+      { ...plan, flavor: { ...plan.flavor, powerUps: { value: [{ name: 'speed star' }] } } },
+      drawing,
+    );
+    await made.madeFor(GAME_ID);
+    expect(asked[1]).toEqual(['speed star']);
+    // Without a 3D maker nothing is made.
+    made.startPieces('no-maker', plan, { draw: () => Promise.resolve([]) });
+    expect(made.readPieces('no-maker')).toBeUndefined();
+  });
+});
+
 describe("a plan's pieces for the world's style", () => {
   it('takes its dangers', () => {
     expect(
@@ -254,6 +303,19 @@ describe("a plan's pieces for the world's style", () => {
       { name: 'lava', description: 'a danger in the game' },
       { name: 'bee', description: 'a danger in the game' },
     ]);
+    // And everything else the plan names, once each, without "a" in front.
+    expect(
+      made
+        .piecesOf({
+          flavor: {
+            enemies: { value: [{ name: 'bee' }] },
+            collectibles: { value: [{ name: 'Bee' }, { name: 'a gem' }] },
+            powerUps: { value: [{ name: 'speed star' }] },
+          },
+          notes: [{ value: 'Pet that follows the hero: an owl' }],
+        })
+        .map((p) => p.name),
+    ).toEqual(['bee', 'gem', 'speed star', 'owl']);
     expect(made.piecesOf({ flavor: {} })).toEqual([]);
   });
 });

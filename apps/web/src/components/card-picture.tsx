@@ -62,6 +62,17 @@ export function CardPicture({
       />
     );
   }
+  if (picture.startsWith('style:')) {
+    // An art style: the same little scene drawn in it (public/cards/style--<id>.jpg).
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small static pictures
+      <img
+        src={`/cards/style--${picture.slice('style:'.length)}.jpg`}
+        alt=""
+        className={`aspect-square w-full rounded-xl object-cover ${size === 'big' ? 'max-w-56' : ''}`}
+      />
+    );
+  }
   if (picture.startsWith('model:')) {
     const file = picture.slice('model:'.length).replace('/', '--');
     return (
