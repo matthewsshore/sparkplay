@@ -12,6 +12,8 @@ import { getGame } from '@/kid/games';
 export const ACTIVITY_KINDS = [
   'play-start',
   'play-end',
+  // How smoothly a game ran on the kid's device (frames a second, screen, graphics chip).
+  'play-frames',
   'game-error',
   'app-error',
   'voice',

@@ -2,6 +2,7 @@ import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
+import { deviceInfo, FrameMeter } from './frame-meter.js';
 import { keyHint, showKeyHint } from './input/key-hint.js';
 import { showTurnCard } from './input/turn-card.js';
 import { InputMapper } from './input/mapper.js';
@@ -192,9 +193,16 @@ export function createGame(options: GameOptions): SparkGame {
     resolved.width > resolved.height
       ? showTurnCard({ width: resolved.width, height: resolved.height })
       : undefined;
+  // How smoothly it runs on this device, for the host app (a kid test shows every device's).
+  const frames =
+    inFrame &&
+    new FrameMeter((report) =>
+      window.parent.postMessage({ type: 'sparkplay:frames', ...report, ...deviceInfo() }, '*'),
+    );
   const onFrame = (deltaMs: number) => {
     input.gamepads(readGamepads(navigator));
     if (turnCard?.showing()) return;
+    if (frames) frames.frame(deltaMs);
     loop.advance(deltaMs);
   };
   const manifestView = resolved.manifest.display?.view ?? '2d';
