@@ -1,8 +1,8 @@
 'use client';
 /**
  * Listens to the game in its sandboxed frame and records how play goes: each run's start and
- * end (score, level, seconds, win or loss) and any error inside the game, with the seed so it
- * can be replayed. Only messages from this page's own game frame count.
+ * end (score, level, seconds, win or loss), how smoothly it ran on the device (frames a second),
+ * and any error inside the game, with the seed so it can be replayed. Only messages from this page's own game frame count.
  */
 import { useEffect } from 'react';
 import { sendActivity } from '@/activity/client';
@@ -32,6 +32,14 @@ export function GameActivity(props: {
         sendActivity(
           msg.event === 'end' ? 'play-end' : 'play-start',
           { result, reason, score, seconds, level, levels, ...where },
+          gameId,
+        );
+      } else if (msg.type === 'sparkplay:frames') {
+        const { fps, slowest, seconds, screen, ratio, gpu } = msg;
+        sent++;
+        sendActivity(
+          'play-frames',
+          { fps, slowest, seconds, screen, ratio, gpu, ...where },
           gameId,
         );
       } else if (msg.type === 'sparkplay:error') {
