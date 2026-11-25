@@ -223,7 +223,17 @@ describe('a game laid out on its land', () => {
     // Nothing stored for the ground around: a seed, and the scenery scattered over it.
     expect(g.around).toBeUndefined();
     expect(g.endless?.seed).toBeTypeOf('number');
-    expect(g.endless?.scatter).toContainEqual(expect.objectContaining({ slot: 'rock' }));
+    // A big thing is a landmark: a little group of them far apart.
+    expect(g.endless?.scatter).toContainEqual(
+      expect.objectContaining({ slot: 'rock', cluster: 3, spacing: 5200 }),
+    );
+    // The packs' kinds take turns across the regions, so the world changes as the hero walks.
+    const regions = withGround(game(), land, [
+      { name: 'bush', size: 'small', outsideOnly: true, light: true },
+      { name: 'cactus', size: 'small', outsideOnly: true, light: true },
+    ]).scenes[0]!.ground!.endless!.scatter!;
+    expect(regions.find((f) => f.slot === 'bush')?.region).toBe(0);
+    expect(regions.find((f) => f.slot === 'cactus')?.region).toBe(1);
     // The same land always gets the same hills.
     expect(endlessWorld(small.ground, small.size).ground.endless).toEqual({
       seed: g.endless!.seed,

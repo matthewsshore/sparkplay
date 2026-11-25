@@ -182,6 +182,19 @@ export function apronHeight(
   return apron;
 }
 
+/** How many regions endless ground has (big patches, each with its own tint and things). */
+export const REGIONS = 3;
+
+/**
+ * Which region of endless ground (x, y) is in: a very slow noise from the seed, so regions are
+ * patches thousands of pixels across, the same every time.
+ */
+export function regionAt(x: number, y: number, seed = 0): number {
+  const n =
+    hillNoise(x / 9000, y / 9000, seed + 7) * 0.7 + hillNoise(x / 4000, y / 4000, seed + 9) * 0.3;
+  return Math.max(0, Math.min(REGIONS - 1, Math.floor(n * REGIONS * 1.15 - 0.075 * REGIONS)));
+}
+
 /** Endless ground at (x, y): rolling hills from the ground's seed, rising to meet the land. */
 export function endlessHeight(ground: Ground, size: SceneSize, x: number, y: number): number {
   const seed = ground.endless?.seed ?? 0;

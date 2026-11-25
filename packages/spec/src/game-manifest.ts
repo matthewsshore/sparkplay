@@ -472,8 +472,15 @@ const ScatterSchema = z
   .array(
     z.strictObject({
       slot: IdSchema,
-      spacing: z.number().min(150).max(6000),
+      spacing: z.number().min(150).max(8000),
       size: z.number().min(10).max(600),
+      /**
+       * Only in this region of endless ground (regions are big patches the seed picks, each with
+       * its own tint and its own things); in every region without it.
+       */
+      region: z.int().min(0).max(3).optional(),
+      /** This many together at each place (a landmark: a little group of houses), default 1. */
+      cluster: z.int().min(1).max(8).optional(),
     }),
   )
   .max(24);

@@ -326,7 +326,7 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   scene and adds ground around it: `around` (its own heights grid over the whole scene) or
   `endless` (`{ "seed" }`: gentle hills made from the seed wherever the hero goes, so the scene
   can be up to 400,000 pixels across), each with `scatter`ed scenery (`{ "slot", "spacing",
-"size" }`: drawn only, never on the land); the hero walks off the land into it. Example: `games/reference/hill-3d`.
+"size" }`: drawn only, never on the land; on endless ground `region` keeps a kind to one of its big patches and `cluster` groups a landmark); the hero walks off the land into it. Example: `games/reference/hill-3d`.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and

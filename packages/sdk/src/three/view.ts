@@ -69,6 +69,7 @@ import {
   groundHeight,
   landArea,
   landHeight,
+  regionAt,
   type SceneSize,
 } from '../runtime/ground-shape.js';
 import type { Ground } from '@sparkplay/spec';
@@ -267,6 +268,16 @@ interface LoadedModel {
   clips: THREE.AnimationClip[];
   skinned: boolean;
 }
+
+/**
+ * How each region of endless ground tints its floor picture: the picture as drawn, a little
+ * warmer and lighter, a little cooler and darker (so crossing the world, the ground changes).
+ */
+const REGION_TINTS: readonly (readonly [number, number, number])[] = [
+  [1, 1, 1],
+  [1.06, 1.02, 0.9],
+  [0.88, 0.93, 0.98],
+];
 
 /** Endless ground is drawn in chunks this many world pixels across... */
 const ENDLESS_CHUNK = 1600;
@@ -1282,7 +1293,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const scatter = (
     shape: Ground,
     size: { width: number; height: number },
-    field: { slot: string; spacing: number; size: number },
+    field: NonNullable<NonNullable<Ground['endless']>['scatter']>[number],
     index: number,
     within?: { x: number; y: number; width: number; height: number },
     into: THREE.Object3D = backdrop,
@@ -1290,12 +1301,32 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const model = models.get(field.slot);
     if (!model) return;
     const start = session.world.player;
-    const places = scatterPlaces(field.spacing, index, size, within).filter(
-      (p) =>
-        landHeight(shape, size, p.x, p.y) === null &&
-        Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
-        (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+    const seed = shape.endless?.seed ?? 0;
+    const sites = scatterPlaces(field.spacing, index, size, within).filter(
+      (p) => field.region === undefined || regionAt(p.x, p.y, seed) === field.region,
     );
+    // A landmark: a little group at each place, spread round it.
+    const group = field.cluster ?? 1;
+    const spread = field.size * 1.6;
+    const places = sites
+      .flatMap((p) =>
+        Array.from({ length: group }, (_, n) =>
+          n === 0
+            ? p
+            : {
+                ...p,
+                x: p.x + Math.cos(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                y: p.y + Math.sin(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                turn: p.turn + n,
+              },
+        ),
+      )
+      .filter(
+        (p) =>
+          landHeight(shape, size, p.x, p.y) === null &&
+          Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
+          (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+      );
     // The model's meshes, each with its place in the model.
     model.root.updateMatrixWorld(true);
     const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
@@ -1338,15 +1369,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     covered: (x: number, y: number) => boolean,
     floor: THREE.Texture | null | undefined,
     into: THREE.Object3D = backdrop,
+    /** A colour each point of the ground is tinted (endless ground's regions). */
+    tint?: (x: number, y: number) => readonly [number, number, number],
   ): void => {
     const { columns, rows, data } = grid;
     const positions: number[] = [];
     const uvs: number[] = [];
+    const colors: number[] = [];
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < columns; c++) {
         const p = point(c, r);
         positions.push(p.x * UNIT, Math.max(0, data[r * columns + c]!) * UNIT, p.y * UNIT);
         uvs.push(p.x / PICTURE_REPEAT, 1 - p.y / PICTURE_REPEAT);
+        if (tint) colors.push(...tint(p.x, p.y));
       }
     const indices: number[] = [];
     for (let r = 0; r < rows - 1; r++)
@@ -1361,6 +1396,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    if (tint) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     const map = floor?.clone();
@@ -1373,7 +1409,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, ...(map && { map }) }),
+      new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.95,
+        vertexColors: Boolean(tint),
+        ...(map && { map }),
+      }),
     );
     mesh.receiveShadow = true;
     into.add(mesh);
@@ -1421,12 +1462,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           const inside = p.x >= 0 && p.y >= 0 && p.x <= size.width && p.y <= size.height;
           data.push(inside ? endlessHeight(shape, size, p.x, p.y) : -1);
         }
+      const seed = shape.endless?.seed ?? 0;
       hillside(
         { columns: n, rows: n, data },
         point,
         (px, py) => landHeight(shape, size, px, py) !== null,
         floor,
         group,
+        (px, py) => REGION_TINTS[regionAt(px, py, seed)] ?? REGION_TINTS[0]!,
       );
       const within = { ...origin, width: ENDLESS_CHUNK, height: ENDLESS_CHUNK };
       for (const [i, field] of (shape.endless?.scatter ?? []).entries())

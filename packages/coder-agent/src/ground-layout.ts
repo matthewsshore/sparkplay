@@ -27,6 +27,7 @@ import {
 import {
   aroundPoint,
   DEFAULT_MAX_SLOPE,
+  REGIONS,
   gridPoint,
   landArea,
   landHeight,
@@ -380,6 +381,10 @@ export const EXPANSE_COPIES = 4;
 export const SCATTER_SPACING = { small: 700, medium: 1100, large: 2600 } as const;
 /** Made models are heavier than pack models: spread further apart. */
 const MADE_SPACING = 1.6;
+/** On endless ground big things are landmarks: a group of this many... */
+const LANDMARK_GROUP = 3;
+/** ...about this far apart (world pixels). */
+const LANDMARK_SPACING = 5200;
 /** Scenery stays this far from the start (world pixels). */
 const SCENERY_CLEAR = 200;
 
@@ -623,11 +628,21 @@ export function withGround(
   // view draws (as many as the world needs, not one entity each).
   const scattered = expansive ? [...ids.filter((k) => k.outsideOnly), ...decorations] : [];
   const onLand = ids.filter((k) => !expansive || !k.outsideOnly);
-  const fields = scattered.slice(0, 24).map((k) => ({
-    slot: manifest.entities[k.id]?.asset ?? k.id,
-    spacing: Math.round(SCATTER_SPACING[k.size] * (k.light ? 1 : MADE_SPACING)),
-    size: manifest.entities[k.id]?.size?.height ?? SCENERY_SIZES[k.size].pixels,
-  }));
+  // On endless ground the world changes as the hero walks: the packs' kinds take turns across
+  // its regions (a patch of cacti, then of rocks), closer together as each covers only part of
+  // the world; big kinds are landmarks, a little group of them far apart; the world's made things
+  // are everywhere.
+  let turn = 0;
+  const fields = scattered.slice(0, 24).map((k) => {
+    const slot = manifest.entities[k.id]?.asset ?? k.id;
+    const size = manifest.entities[k.id]?.size?.height ?? SCENERY_SIZES[k.size].pixels;
+    const base = Math.round(SCATTER_SPACING[k.size] * (k.light ? 1 : MADE_SPACING));
+    if (!land.ground.endless) return { slot, spacing: base, size };
+    if (k.size === 'large')
+      return { slot, spacing: LANDMARK_SPACING, size, cluster: LANDMARK_GROUP };
+    if (!k.light) return { slot, spacing: base, size };
+    return { slot, spacing: Math.round(base * 0.7), size, region: turn++ % REGIONS };
+  });
   const ground: Ground = land.ground.endless
     ? { ...land.ground, endless: { ...land.ground.endless, scatter: fields } }
     : land.ground.around

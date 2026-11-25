@@ -21,5 +21,9 @@ scenery and the golden orbs keep coming; 3 were collected far out.
 check now allows positions anywhere in the biggest world a game can have (`impossiblePosition`
 in `packages/qa/src/bots/position.ts`); it was 100,000 pixels.
 
+**Regions and landmarks:** a slow seeded noise splits the ground into regions. Each region tints
+the floor a little differently and shows its own share of the world's kinds of thing (one patch
+of bushes and fences, another of crates and trees). Big kinds come as small groups far apart.
+
 **Not checked yet:** the frame rate on a real tablet. Every game played in the app now reports
 it, in `/admin/report`.

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
-import { groundFit, groundHeight, topOfGround } from './ground-shape.js';
+import { groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
 import { GroundWalker, loadGroundPhysics, needsGroundPhysics } from './ground.js';
 import { World } from './world.js';
 
@@ -263,5 +263,24 @@ describe('endless ground: made from a seed wherever the hero goes', () => {
     expect(x).toBeLessThan(200_000 - 4000);
     expect(z).toBeLessThan(200);
     expect(run()).toEqual(run());
+  });
+});
+
+describe('regions of endless ground', () => {
+  it('are big patches the seed picks, the same every time, and every region turns up', () => {
+    const seen = new Set<number>();
+    let changes = 0;
+    let last = regionAt(0, 0, 7);
+    for (let x = 0; x < 200_000; x += 500) {
+      const r = regionAt(x, 50_000, 7);
+      seen.add(r);
+      if (r !== last) changes++;
+      last = r;
+      expect(regionAt(x, 50_000, 7)).toBe(r);
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+    // Patches thousands of pixels across: across 200,000 pixels it changes far less than every step.
+    expect(changes).toBeLessThan(80);
+    expect(changes).toBeGreaterThan(5);
   });
 });
