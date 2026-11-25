@@ -30,7 +30,7 @@ import {
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
 import { GroundWalker } from './ground.js';
-import { groundHeight } from './ground-shape.js';
+import { groundHeight, landArea } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
 import {
@@ -226,6 +226,23 @@ export interface ScriptContext {
   readonly time: number;
   /** Game seconds since the current scene started. */
   readonly sceneTime: number;
+  /**
+   * The current scene's whole size. The builder can make a scene much bigger than the one in
+   * the manifest you wrote (3D walk-around levels become an endless world), so read sizes here
+   * and never write them into scripts as numbers.
+   */
+  readonly scene: { readonly width: number; readonly height: number };
+  /**
+   * Where the level's own layout is: the whole scene, or on shaped ground the land in its middle
+   * (`ground.area`), where the builder puts the things you placed. Use it for the level's
+   * edges and for random spots, never numbers written into the script.
+   */
+  readonly area: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
   /** Seeded random numbers. Use instead of `Math.random`. */
   readonly rng: Rng;
   /** Game-time timers, cleared when the scene changes. Use instead of `setTimeout`. */
@@ -1408,6 +1425,15 @@ export class World {
       },
       get sceneTime() {
         return world.sceneTime;
+      },
+      get scene() {
+        return { ...world.sceneSize };
+      },
+      get area() {
+        const ground = world.scene.ground;
+        return {
+          ...(ground ? landArea(ground, world.sceneSize) : { x: 0, y: 0, ...world.sceneSize }),
+        };
       },
       get rng() {
         return world.rng;

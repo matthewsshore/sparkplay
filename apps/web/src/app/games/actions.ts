@@ -23,6 +23,7 @@ import {
   type MadeKind,
 } from '@/kid/made';
 import { requireGame, requireKid } from '@/kid/server';
+import type { DesignState } from '@/kid/director';
 import { getPixelModel } from '@/pixel/model';
 
 const text = (form: FormData, name: string) => {
@@ -183,8 +184,15 @@ export async function directorAction(form: FormData) {
   );
   // The plan is ready (or nearly): start making its pieces nobody has a model for, so they're
   // done by the launch.
-  const draft = (await getDesign(await getDb(), game))?.state.draft;
-  if (draft) startPieces(game.id, draft, madeDrawing(process.env, draft.flavor.artStyle?.value));
+  const state = (await getDesign(await getDb(), game))?.state as DesignState | undefined;
+  const draft = state?.draft;
+  if (draft)
+    startPieces(
+      game.id,
+      draft,
+      madeDrawing(process.env, draft.flavor.artStyle?.value),
+      state.director?.design,
+    );
   back(game.id, result.error);
 }
 

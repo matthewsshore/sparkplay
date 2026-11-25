@@ -27,6 +27,8 @@ describe("Pixel's list of 3D characters", () => {
 
   it('is in what Pixel knows', () => {
     expect(CAPABILITIES).toContain('penguin');
-    expect(CAPABILITIES).toContain('colored shape');
+    // Anything else is made for the game (the adult test's Pixel steered away from a hedgehog).
+    expect(CAPABILITIES).toContain('made for their game');
+    expect(CAPABILITIES).not.toContain('colored shape');
   });
 });

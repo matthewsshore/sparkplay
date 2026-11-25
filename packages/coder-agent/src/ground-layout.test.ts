@@ -250,6 +250,43 @@ describe('a game laid out on its land', () => {
     expect(JSON.stringify(laid).length).toBeLessThan(40_000);
   });
 
+  it("drops the coder's own ground (a pond, a rock) from a land game: no plain boxes", () => {
+    const base = game();
+    const withOwn = GameManifestSchema.parse({
+      ...base,
+      assets: { ...base.assets, pond: { kind: 'terrain' }, rock: { kind: 'terrain' } },
+      entities: {
+        ...base.entities,
+        pond: { asset: 'pond', size: { width: 240, height: 160 }, behaviors: [{ type: 'solid' }] },
+        rock: { asset: 'rock', behaviors: [{ type: 'solid' }] },
+      },
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          spawns: [
+            ...base.scenes[0]!.spawns,
+            { place: 'at', entity: 'pond', x: 300, y: 600 },
+            { place: 'at', entity: 'rock', x: 400, y: 300 },
+          ],
+        },
+      ],
+    });
+    const small = island();
+    // On the land alone: both leave the layout (the land shows its own water and rocks).
+    const onLand = withGround(withOwn, small).scenes[0]!.spawns.map((s) => s.entity);
+    expect(onLand).not.toContain('pond');
+    expect(onLand).not.toContain('rock');
+    // In an expansive world the rock (the packs have rocks) scatters over the ground around;
+    // the pond never does (water is the land's).
+    const wide = withGround(withOwn, {
+      file: small.file,
+      ...endlessWorld(small.ground, small.size),
+    });
+    const fields = wide.scenes[0]!.ground!.endless!.scatter!.map((f) => f.slot);
+    expect(fields).toContain('rock');
+    expect(fields).not.toContain('pond');
+  });
+
   it('leaves other games and tile-map scenes alone', () => {
     const land = island();
     const flat = { ...game(), display: { view: '2d' as const } };

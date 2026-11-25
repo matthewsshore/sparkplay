@@ -51,6 +51,7 @@ export class BuildRunner {
       made?: (
         gameId: string,
         spec: Build['spec'],
+        design?: Build['design'],
       ) => Promise<{ models: MadeModel[]; look?: WorldArt }>;
     },
   ) {}
@@ -146,7 +147,11 @@ export class BuildRunner {
     };
     try {
       const base = await baseFor(db, store, build.gameId, build.kind);
-      const { models: made, look } = (await this.options.made?.(build.gameId, build.spec)) ?? {
+      const { models: made, look } = (await this.options.made?.(
+        build.gameId,
+        build.spec,
+        build.design,
+      )) ?? {
         models: [],
       };
       if (made.length || look)

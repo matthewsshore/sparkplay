@@ -365,19 +365,28 @@ export async function chooseWorld(
  * The game's pieces in a plan that a world gives its style to: its dangers (hazards and
  * enemies). The thing to collect is the world's own (read from the picture).
  */
-export function piecesOf(draft: {
-  flavor: {
-    hazards?: { value: readonly { name: string }[] } | undefined;
-    enemies?: { value: readonly { name: string }[] } | undefined;
-    collectibles?: { value: readonly { name: string }[] } | undefined;
-    powerUps?: { value: readonly { name: string }[] } | undefined;
-  };
-  notes?: readonly { value: string }[];
-}): GamePiece[] {
+export function piecesOf(
+  draft: {
+    flavor: {
+      hazards?: { value: readonly { name: string }[] } | undefined;
+      enemies?: { value: readonly { name: string }[] } | undefined;
+      collectibles?: { value: readonly { name: string }[] } | undefined;
+      powerUps?: { value: readonly { name: string }[] } | undefined;
+    };
+    notes?: readonly { value: string }[];
+  },
+  design?: { things: readonly { id: string; role: string; description: string }[] },
+): GamePiece[] {
   const named = (list: readonly { name: string }[] | undefined, description: string) =>
     (list ?? []).map((d) => ({ name: plainName(d.name), description }));
   const pet = draft.notes && petOf(draft.notes);
+  // The Game Director's design names every thing in the game (a danger the kid typed may only be
+  // in a note of the plan: the full run's grumpy snowmen), with its own description to draw from.
+  const designed = (design?.things ?? [])
+    .filter((t) => DESIGN_PIECE_ROLES.has(t.role))
+    .map((t) => ({ name: plainName(t.id.replace(/-/g, ' ')), description: t.description }));
   const pieces = [
+    ...designed,
     ...named(draft.flavor.hazards?.value, 'a danger in the game'),
     ...named(draft.flavor.enemies?.value, 'a danger in the game'),
     ...named(draft.flavor.collectibles?.value, 'something to collect'),
@@ -386,6 +395,16 @@ export function piecesOf(draft: {
   ];
   return pieces.filter((p, i) => p.name && pieces.findIndex((o) => o.name === p.name) === i);
 }
+
+/** The design's things that are the game's pieces (not its ground or scenery). */
+const DESIGN_PIECE_ROLES = new Set([
+  'collectible',
+  'enemy',
+  'hazard',
+  'power-up',
+  'goal',
+  'helper',
+]);
 
 /** A piece's name as a model knows it: lower case, without "a", "an" or "the" in front. */
 function plainName(name: string): string {
@@ -420,6 +439,7 @@ export function startPieces(
   gameId: string,
   draft: Parameters<typeof piecesOf>[0],
   drawing: Drawing,
+  design?: Parameters<typeof piecesOf>[1],
 ): void {
   const make = drawing.makePieces;
   if (!make) return;
@@ -428,7 +448,7 @@ export function startPieces(
   const before = running.get(key) ?? Promise.resolve();
   const job = before.then(async () => {
     const tried = new Set((readPieces(gameId)?.things ?? []).map((t) => t.name));
-    const pieces = piecesOf(draft).filter((p) => !tried.has(p.name));
+    const pieces = piecesOf(draft, design).filter((p) => !tried.has(p.name));
     if (pieces.length === 0) return;
     const world = readMade(gameId, 'world');
     const chosen = chosenPicture(world);
