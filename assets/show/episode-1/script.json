@@ -1,0 +1,193 @@
+{
+  "title": "How AI builds your game",
+  "episode": 1,
+  "game": "Purple Cloud Dragon",
+  "cast": {
+    "P": {
+      "name": "Pixel",
+      "color": "#5b8cff",
+      "voice": "nova",
+      "style": "Bright, warm and curious, like a friendly cartoon guide talking to a 9-year-old. Clear, upbeat, not too fast."
+    },
+    "B": {
+      "name": "Builder",
+      "color": "#ff8a2b",
+      "voice": "ash",
+      "style": "Cheerful, chunky and enthusiastic cartoon robot builder talking to a 9-year-old. Friendly and a little goofy, clear and not too fast."
+    },
+    "T": {
+      "name": "Tester",
+      "color": "#7be495",
+      "voice": "fable",
+      "style": "Curious, careful detective-like cartoon robot talking to a 9-year-old. Playful, clear, not too fast."
+    },
+    "A": {
+      "name": "Artist",
+      "color": "#f6a9d8",
+      "voice": "shimmer",
+      "style": "Dreamy, gentle and delighted cartoon artist robot talking to a 9-year-old. Soft, warm, clear."
+    }
+  },
+  "sheet": "A character line-up sheet for a kids' animated show, on a plain soft light-lavender background. Five characters standing in one row, full body, evenly spaced, none overlapping, all facing the viewer and smiling. From left to right: (1) PIXEL: a small flying robot with a rounded-square body in sky blue, a dark rounded screen for a face with big friendly glowing eyes, and a glowing white four-pointed sparkle star on its chest; tiny hover jets instead of legs. (2) BUILDER: a chunky orange robot with a little yellow hard hat, stubby arms with big hands, a tool belt; short legs. (3) TESTER: a round mint-green robot holding a game controller, with one magnifying-glass monocle over one eye. (4) ARTIST: a slim soft-pink robot with a little beret, holding a paintbrush whose tip glows with rainbow paint. (5) THE HERO: a cute purple dragon whose body is made of fluffy lavender-white clouds, small wings, golden horns, big happy eyes. No text, no labels, no letters anywhere.",
+  "scenes": [
+    {
+      "id": "s01",
+      "chapter": "Hello",
+      "picture": "The four robots PIXEL, BUILDER, TESTER and ARTIST fly in and wave at the camera above a huge empty glowing blue blueprint grid floor that stretches to the horizon under a deep blue night sky: an empty world waiting to be built. Wide shot, all four clearly visible in the middle of the picture.",
+      "lines": [
+        [
+          "P",
+          "Hi! I'm Pixel. Right now, your game is being built by a team of AI helpers. That's us!"
+        ],
+        ["B", "I'm the Builder. I write the code."],
+        ["T", "I'm the Tester. I play every game first."],
+        ["A", "And I'm the Artist. I make it look amazing."],
+        ["P", "Want to see how we make your game? Let's go!"]
+      ]
+    },
+    {
+      "id": "s02",
+      "chapter": "The plan",
+      "picture": "IMPORTANT: this picture shows ONLY ONE character, PIXEL, alone. None of the other robots and no dragon character appear in it. PIXEL floats over the glowing blue blueprint grid holding open a big paper plan, like a treasure map, drawn in crayon: pink rounded hills, little yellow stars, three green gumdrops with sneaky faces, and a doodle of the purple cloud dragon. Medium shot, the plan clearly visible.",
+      "lines": [
+        [
+          "P",
+          "First, I turn your ideas into a plan. Let's pretend you asked for a purple cloud dragon in the candy hills."
+        ],
+        [
+          "P",
+          "So the plan has candy hills, twelve stars to collect, and three sneaky gumdrops to dodge."
+        ]
+      ]
+    },
+    {
+      "id": "s03",
+      "chapter": "The plan",
+      "picture": "IMPORTANT: this picture shows ONLY ONE character, PIXEL, alone. None of the other robots and no dragon character appear in it. PIXEL with a giant glowing thought bubble above it. Inside the bubble is a big wall of dozens of small different dragon pictures: drawings, paintings, toy dragons, storybook dragons, dragons of every color. PIXEL looks amazed. Blueprint grid floor below.",
+      "lines": [
+        ["P", "But how do I know what a dragon looks like? Nobody ever told me!"],
+        [
+          "P",
+          "I learned by looking at millions of pictures and stories. Wings, a tail, sometimes fire. Lots and lots of examples."
+        ],
+        ["P", "That's how AI learns: from examples. It's called training."]
+      ]
+    },
+    {
+      "id": "s04",
+      "chapter": "Building",
+      "picture": "IMPORTANT: this picture shows ONLY ONE character, BUILDER, alone. None of the other robots and no dragon character appear in it. BUILDER types happily on a floating glowing keyboard. Glowing ribbons of colorful code symbols swirl out of the keyboard and turn into soft pink candy hills rising up out of the blue blueprint grid. Half the ground is still blueprint grid, half is becoming a candy world. No readable text.",
+      "lines": [
+        [
+          "B",
+          "My turn! I build your world with code. Code is a list of exact steps for the computer to follow."
+        ],
+        ["B", "Computers do exactly what the code says. Every single word matters!"]
+      ]
+    },
+    {
+      "id": "s05",
+      "chapter": "Building",
+      "picture": "BUILDER carries a giant swirly lollipop tree into place on a pink candy hill. Green gumdrops with sneaky little faces sit on the ground, and golden stars rain down gently onto the hills. The candy world is mostly built, with a little blueprint grid left at the edges.",
+      "lines": [
+        [
+          "B",
+          "So how does an AI like me write code? I guess the best next word. Then the next one. Again and again!"
+        ],
+        ["B", "Try it! Twinkle, twinkle, little..."]
+      ],
+      "tap": {
+        "prompt": "Your turn! Which word comes next?",
+        "choices": ["star", "car", "sock"],
+        "note": "Say your answer out loud!"
+      },
+      "after": [
+        [
+          "B",
+          "Star! That's what I'd guess too. I make guesses like that millions of times. Most are good. But not all of them..."
+        ]
+      ]
+    },
+    {
+      "id": "s06",
+      "chapter": "Building",
+      "picture": "Wide shot of the finished candy world: soft pink candy hills, swirly lollipop trees, green gumdrops with sneaky faces, golden stars sitting on top of the hills, cotton-candy sky. BUILDER stands proudly in front with hands on hips. One golden star is stuck halfway inside a pink hill, only partly visible.",
+      "lines": [["B", "Done! Three hundred and twelve lines of code. Now it needs testing."]]
+    },
+    {
+      "id": "s07",
+      "chapter": "Testing",
+      "picture": "TESTER holds a game controller and plays, while the purple cloud dragon hero hops happily across the pink candy hills collecting golden stars that burst into sparkles. Lollipop trees and gumdrops around. Action shot.",
+      "lines": [
+        ["T", "I'm the Tester. I play your game before you do, to look for problems."],
+        ["T", "Hmm. I got every star except one. I just can't reach it. Can you spot the bug?"]
+      ],
+      "tap": {
+        "prompt": "Your turn! Tap the star nobody can reach.",
+        "note": "Point at it on the screen!"
+      },
+      "after": [["T", "You found it! That star is stuck inside a hill."]]
+    },
+    {
+      "id": "s08",
+      "chapter": "Testing",
+      "picture": "Close-up: a golden star stuck halfway inside a soft pink candy hill. The purple cloud dragon looks at it, puzzled, scratching its head. TESTER peers at the star through its magnifying-glass monocle. A big round red exclamation mark badge floats above the star.",
+      "lines": [
+        [
+          "T",
+          "That's a bug: a mistake in the game. AI is clever, but it makes mistakes, just like people do."
+        ],
+        ["T", "That's why we always test. It's like checking your homework!"]
+      ]
+    },
+    {
+      "id": "s09",
+      "chapter": "Testing",
+      "picture": "BUILDER lifts the golden star out of the pink candy hill and places it on top of the hill with a little burst of sparkles. TESTER gives a big thumbs up. A round green check-mark badge floats in the air. The purple cloud dragon cheers.",
+      "lines": [
+        [
+          "B",
+          "Oops! I wrote one wrong word, so the star went IN the hill instead of ON it. Fixed!"
+        ],
+        ["T", "I played four more times. Every star can be reached now!"]
+      ]
+    },
+    {
+      "id": "s10",
+      "chapter": "Looking good",
+      "picture": "ARTIST floats in the sky painting it with its glowing rainbow brush: warm golden sunset light spreads over the candy world, and glowing sparkles appear on every golden star. The world looks magical and beautiful. Wide shot.",
+      "lines": [
+        ["A", "I'm the Artist. I'm adding soft, warm light, in the cartoon style you picked."],
+        ["A", "And sparkles on every star, so they're easy to spot."]
+      ]
+    },
+    {
+      "id": "s11",
+      "chapter": "Looking good",
+      "picture": "ARTIST holds up a golden picture frame with a painting of the purple cloud dragon flying over a rainbow inside it. A big friendly floating question mark sits next to the frame. Candy world softly blurred in the background.",
+      "lines": [
+        [
+          "A",
+          "AI can make pictures of anything. Even things that aren't real, like a dragon made of clouds!"
+        ],
+        ["A", "So remember: a picture can look real and still be made up."]
+      ]
+    },
+    {
+      "id": "s12",
+      "chapter": "The end",
+      "picture": "All four robots PIXEL, BUILDER, TESTER and ARTIST and the purple cloud dragon stand together in a happy row in front of the finished glowing candy world at golden sunset, waving and bowing to the camera. Wide shot, everyone clearly visible in the middle.",
+      "lines": [
+        [
+          "P",
+          "Here's a secret: AI is a helper. The ideas were all yours. The dragon, the candy hills, the stars."
+        ],
+        [
+          "T",
+          "And one more thing: never tell an AI your full name, where you live or your school. Those stay private."
+        ],
+        ["P", "Your game is almost ready. Let's go and see it!"]
+      ]
+    }
+  ]
+}
