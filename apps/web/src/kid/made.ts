@@ -64,7 +64,7 @@ export interface Made {
   look?: {
     collect: string;
     ground?: string;
-    things: { name: string; description: string }[];
+    things: WorldThingWords[];
     light?: string;
     glowing?: string[];
   };
@@ -80,7 +80,17 @@ export interface MadeThingFile {
   name: string;
   file?: string;
   piece?: boolean;
+  /** How big the thing is (from the picture's reading): its size and copies on the land. */
+  size?: ThingSize;
 }
+
+/** One of a world's things as read from its picture. */
+export interface WorldThingWords {
+  name: string;
+  description: string;
+  size?: ThingSize;
+}
+type ThingSize = 'small' | 'medium' | 'large';
 
 /** A piece of the game the world's style is given to: a danger, the thing to collect, a friend. */
 export interface GamePiece {
@@ -181,7 +191,7 @@ export interface Drawing {
   readLook?: (input: { picture: string; words: string }) => Promise<{
     collect: string;
     ground?: string;
-    things: { name: string; description: string }[];
+    things: WorldThingWords[];
     /** The kind of light in the picture and the things that glow (the game's look). */
     light?: string;
     glowing?: string[];
@@ -189,7 +199,7 @@ export interface Drawing {
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
     picture: string;
-    things: { name: string; description: string }[];
+    things: WorldThingWords[];
     /** The game's pieces, made in the world's style when a 3D maker is set. */
     pieces?: GamePiece[];
     /** What the ground is, as read from the picture. */
@@ -382,7 +392,7 @@ export async function madeFor(gameId: string): Promise<{
   look?: Omit<WorldArtFiles, 'look'> & {
     picture?: string;
     look?: LookFromPicture;
-    scenery?: string[];
+    scenery?: CoderAgentModule.SceneryThing[];
   };
 }> {
   await Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world')]);
@@ -424,7 +434,9 @@ export async function madeFor(gameId: string): Promise<{
           // The world's made kinds of thing, spread over its land as scenery.
           ...(ONE_FAMILY &&
             madeThings.some((t) => !t.piece) && {
-              scenery: madeThings.filter((t) => !t.piece).map((t) => t.name),
+              scenery: madeThings
+                .filter((t) => !t.piece)
+                .map((t) => ({ name: t.name, ...(t.size && { size: t.size }) })),
             }),
           ...(picture && existsSync(picture) && { picture }),
         },
@@ -512,7 +524,7 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
         outDir,
       }: {
         picture: string;
-        things: { name: string; description: string }[];
+        things: WorldThingWords[];
         pieces?: GamePiece[];
         ground?: string;
         light?: string;
@@ -538,14 +550,24 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
                   pieces: pieces ?? [],
                   limit: ca.WORLD_KINDS[maker],
                   family: true,
+                  sheet: true,
                 }),
                 log: (line) => console.log(`[made] ${line}`),
                 picture: image,
                 outDir: join(outDir, 'things'),
                 library: { dir: LIBRARY_DIR },
                 draw: model.openaiImage,
-                makeModel: async ({ picture: p, id, outDir: dir }) =>
-                  (await makeWith(maker, { picture: p, id, outDir: dir, rig: false })).file,
+                // Each thing at its budget by size when the world makes its whole family.
+                makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
+                  (
+                    await makeWith(maker, {
+                      picture: p,
+                      id,
+                      outDir: dir,
+                      rig: false,
+                      ...(ONE_FAMILY && { triangles }),
+                    })
+                  ).file,
               })
             : Promise.resolve([]),
           // The world's land as a model (a diorama of the picture): walk-around games are
@@ -592,6 +614,9 @@ export function madeDrawing(env: Record<string, string | undefined> = process.en
             name: t.name,
             ...(t.file && { file: t.file }),
             ...(!things.some((k) => k.name === t.name) && { piece: true }),
+            ...(things.find((k) => k.name === t.name)?.size && {
+              size: things.find((k) => k.name === t.name)!.size,
+            }),
           })),
         };
       },

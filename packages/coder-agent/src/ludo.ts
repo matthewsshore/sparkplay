@@ -10,6 +10,7 @@
  * `LUDO_API_KEY`. Jobs run on Ludo's queue: submit, then long-poll the job until it's done.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MadeCharacter, MakeCharacterOptions } from './characters.js';
@@ -34,13 +35,23 @@ export const LUDO_PRESETS: Readonly<Record<(typeof ANIMATIONS)[number], string>>
 export interface MakeLudoOptions extends MakeCharacterOptions {
   /** Default: `hero` for a rigged character, `prop` for a thing. */
   quality?: LudoQuality;
+  /** How long one job may take (default 20 minutes). */
+  timeoutMs?: number;
 }
+
+/** How long one Ludo job may take: a busy queue took over 15 minutes (2026-11-24). */
+export const LUDO_TIMEOUT_MS = 20 * 60_000;
 
 interface Job {
   id: string;
   status: string;
   result?: Record<string, unknown>;
   error?: { message?: string };
+}
+
+/** A job's id from what it asks for (Ludo returns the existing job for an id it has seen). */
+export function requestId(path: string, body: Record<string, unknown>): string {
+  return createHash('sha256').update(path).update(JSON.stringify(body)).digest('hex').slice(0, 32);
 }
 
 /** Makes a model with Ludo: the same contract as `makeCharacter`. */
@@ -61,16 +72,21 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     const response = await fetchFn(`${LUDO_API}${path}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
+      // The same request (picture and options) gets the same id, so Ludo hands back the job it
+      // already has instead of charging for a new one: a retry, or a restart, picks it up.
+      body: JSON.stringify({ ...body, request_id: requestId(path, body) }),
     });
     const submitted = (await response.json().catch(() => ({}))) as Partial<Job> & {
       message?: string;
     };
     if (!response.ok || !submitted.id)
       throw new Error(`Ludo ${path}: ${response.status} ${submitted.message ?? ''}`.trim());
-    // Up to about 15 minutes, holding each request until the job finishes (up to 50 s).
-    // A dropped connection while waiting is asked again (up to 5 times in a row).
-    for (let i = 0, dropped = 0; i < 40; i++) {
+    // Up to 20 minutes by the clock (a busy queue answers at once rather than holding each
+    // request for 50 s, so polls are spaced out). A dropped connection is asked again (up to 5
+    // times in a row).
+    const deadline = Date.now() + (options.timeoutMs ?? LUDO_TIMEOUT_MS);
+    for (let dropped = 0; Date.now() < deadline;) {
+      const asked = Date.now();
       let state: Partial<Job>;
       try {
         const polled = await fetchFn(`${LUDO_API}/assets/jobs/${submitted.id}?wait=50`, {
@@ -86,7 +102,8 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
       if (state.status === 'succeeded') return state.result ?? {};
       if (state.status === 'failed' || state.status === 'canceled')
         throw new Error(`Ludo ${path} ${state.status}: ${state.error?.message ?? ''}`.trim());
-      if (options.pollMs) await sleep(options.pollMs);
+      const gap = options.pollMs ?? 3000;
+      if (Date.now() - asked < gap) await sleep(gap);
     }
     throw new Error(`Ludo ${path} took too long`);
   };
@@ -117,6 +134,11 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
       image: options.picture.toString('base64'),
       model: quality,
       ...(rigged && { rig: true }),
+      // Made near its budget (Ludo's target can come out a few percent over; at least 1,000).
+      ...(options.triangles && {
+        target_num_faces: Math.max(1000, Math.round(options.triangles * 0.95)),
+        texture_size: 1024,
+      }),
     });
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(url(made, 'model_url'), files.model);
@@ -139,7 +161,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     }
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
-    await (options.combine ?? combineRigged)(files, file);
+    await (options.combine ?? ((f, out) => combineRigged(f, out, options.triangles)))(files, file);
     const credits =
       LUDO_CREDITS[quality] +
       (rigged ? LUDO_CREDITS.rig : 0) +
@@ -157,15 +179,17 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
 async function combineRigged(
   files: { model: string; animations: Record<string, string> },
   out: string,
+  triangles?: number,
 ): Promise<void> {
   const { NodeIO } = await import('@gltf-transform/core');
   const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
   const { copyAnimation, shrink } = await import('./shrink.js');
+  const { budget } = await import('./characters.js');
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(files.model);
   for (const animation of doc.getRoot().listAnimations()) animation.dispose();
   for (const [name, file] of Object.entries(files.animations))
     copyAnimation(doc, await io.read(file), name);
-  await shrink(doc);
+  await shrink(doc, budget(triangles));
   await io.write(out, doc);
 }

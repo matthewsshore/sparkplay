@@ -1,0 +1,105 @@
+{
+  "sky": "bright blue sky with puffy white clouds",
+  "ground": "sandy orange canyon rock",
+  "mood": "sunny and adventurous",
+  "light": "day",
+  "glowing": ["hanging lanterns", "glowing windows", "golden orbs", "blue portal"],
+  "collect": "golden orb",
+  "things": [
+    {
+      "name": "flowering cactus",
+      "description": "A round green cactus with little arms and bright pink flowers on top.",
+      "size": "medium"
+    },
+    {
+      "name": "red rock arch",
+      "description": "A huge curved arch of layered red sandstone standing over the canyon.",
+      "size": "large"
+    },
+    {
+      "name": "rope bridge",
+      "description": "A wooden plank bridge with rope railings tied to chunky posts, crossing the water.",
+      "size": "large"
+    },
+    {
+      "name": "clay dome house",
+      "description": "A cream adobe house with an orange domed roof, round wooden door and warm glowing windows.",
+      "size": "large"
+    },
+    {
+      "name": "palm tree",
+      "description": "A tall leaning palm with a curved trunk and a bushy crown of green fronds.",
+      "size": "medium"
+    },
+    {
+      "name": "wooden lookout tower",
+      "description": "A tall wooden watchtower on stilts with a railing and a red pointed roof.",
+      "size": "large"
+    },
+    {
+      "name": "glowing portal",
+      "description": "A round stone ring with a shining blue center sitting on a small stone platform.",
+      "size": "medium"
+    },
+    {
+      "name": "market stall",
+      "description": "A wooden stall with a striped blue and orange cloth awning and crates underneath.",
+      "size": "medium"
+    },
+    {
+      "name": "hanging lantern",
+      "description": "A small wooden-framed lantern glowing warm yellow on a post.",
+      "size": "small"
+    },
+    {
+      "name": "wooden barrel",
+      "description": "A round brown barrel with metal bands standing by the house.",
+      "size": "small"
+    },
+    {
+      "name": "sandstone boulder",
+      "description": "A big smooth rounded rock in red-orange or soft gray.",
+      "size": "large"
+    },
+    {
+      "name": "desert succulent",
+      "description": "A low spiky green plant with thick leaves spreading out like a star.",
+      "size": "small"
+    },
+    {
+      "name": "small pebble",
+      "description": "A little gray or reddish stone scattered on the sand.",
+      "size": "small"
+    },
+    {
+      "name": "wooden crate",
+      "description": "A stack of simple wooden boxes beside the stall.",
+      "size": "small"
+    },
+    {
+      "name": "stone steps",
+      "description": "Chunky red sandstone stairs leading up between rock ledges.",
+      "size": "medium"
+    },
+    {
+      "name": "tiny cactus",
+      "description": "A small round cactus with a single pink flower on its head.",
+      "size": "small"
+    },
+    {
+      "name": "flower bush",
+      "description": "A little green shrub dotted with pink blossoms near the water.",
+      "size": "small"
+    },
+    {
+      "name": "rock pillar",
+      "description": "A tall flat-topped red mesa pillar rising in the distance.",
+      "size": "large"
+    },
+    {
+      "name": "rope fence",
+      "description": "Short wooden posts joined by thick rope along a ledge.",
+      "size": "medium"
+    }
+  ]
+}

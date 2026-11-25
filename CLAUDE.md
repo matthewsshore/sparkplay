@@ -55,7 +55,7 @@ docs/
 - Web app admin: `/admin` for emails in `SPARKPLAY_ADMIN_EMAILS` (in dev with no list set, any signed-in parent). `/admin/report` is the kid-test report (download as Markdown; kids numbered, names removed); `/admin/agents` is where the owners manage the company agents (approve or decline their requests, make the chief of staff's brief, see each agent's tools and the change log); `pnpm web` keeps the server log in `apps/web/.data/logs/web.log`
 - `pnpm --filter @sparkplay/web db:generate`: write a migration after changing `apps/web/src/db/schema.ts` (a test fails if the schema and migrations differ). Dev data lives in `apps/web/.data/` (PGlite)
 - `pnpm qa --game <path> [--layers static,smoke,...] [--out report.json]`: run the QA agent on one game and print the JSON report (exit 1 on failure; `pnpm -s qa` for clean JSON). Builds the QA package first
-- `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game); `hill-3d` is the example of a shaped ground walked with Rapier
+- `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game); `hill-3d` is the example of a shaped ground walked with Rapier, and the landscape game (QA holds the phone sideways for a game wider than tall)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
 - `pnpm qa:mutation`: break reference games in 36 ways and measure QA's catch rate (writes `docs/qa/mutation-results.md`)
 - `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`). Output in `games/generated/`

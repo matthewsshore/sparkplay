@@ -7,6 +7,18 @@ import { serveDir } from './serve.js';
 
 /** Phone viewport (portrait), with touch so on-screen buttons show where used. */
 export const PHONE = { width: 390, height: 844 };
+/** The same phone turned sideways: how kids hold it for a landscape game. */
+export const PHONE_SIDEWAYS = { width: PHONE.height, height: PHONE.width };
+
+/**
+ * The phone as a kid holds it for this game: sideways for a game wider than tall (3D walk-around
+ * games are landscape and wait behind a "turn your phone sideways" card on a phone held upright).
+ */
+export function phoneFor(context: Pick<QaContext, 'manifest'>): typeof PHONE {
+  const display = context.manifest?.display;
+  const wide = (display?.width ?? 0) > (display?.height ?? 0);
+  return wide ? PHONE_SIDEWAYS : PHONE;
+}
 
 /** Builds the game in test mode (with window.__spark) into the work folder, once. */
 export async function testBuild(context: QaContext): Promise<string> {
@@ -43,7 +55,7 @@ export async function openGame(
   const server = await serveDir(dir);
   const ownBrowser = !browser;
   const b = browser ?? (await chromium.launch());
-  const page = await b.newPage({ viewport: PHONE, hasTouch: true, isMobile: true });
+  const page = await b.newPage({ viewport: phoneFor(context), hasTouch: true, isMobile: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
   page.on('console', (m) => {

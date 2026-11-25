@@ -89,6 +89,9 @@ describe('making a model with Ludo', () => {
       ['run_forward', true],
       ['jump_full', undefined],
     ]);
+    // Each job carries an id from what it asks for: a retry or a restart gets the same job.
+    expect(posts[0]?.body?.request_id).toMatch(/^[0-9a-f]{32}$/);
+    expect(new Set(posts.map((p) => p.body?.request_id)).size).toBe(posts.length);
     // The rigged model is what gets animated.
     expect(posts[1]?.body?.model).toBe(Buffer.from('model').toString('base64'));
     expect(ludo.calls.every((c) => c.url.startsWith('https://files.test/') || c.auth)).toBe(true);
@@ -113,6 +116,7 @@ describe('making a model with Ludo', () => {
       id: 'lollipop-tree',
       outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
       rig: false,
+      triangles: 1000,
       fetch: ludo.fetch,
       pollMs: 0,
       combine: (files, file) => {
@@ -123,9 +127,40 @@ describe('making a model with Ludo', () => {
     });
     const posts = ludo.calls.filter((c) => c.body);
     expect(posts).toHaveLength(1);
-    expect(posts[0]?.body).toEqual({ image: Buffer.from('png').toString('base64'), model: 'prop' });
+    // Made near its budget (a small thing: about 1,000 triangles, Ludo's least).
+    expect(posts[0]?.body).toEqual({
+      image: Buffer.from('png').toString('base64'),
+      model: 'prop',
+      target_num_faces: 1000,
+      texture_size: 1024,
+      request_id: expect.stringMatching(/^[0-9a-f]{32}$/) as string,
+    });
     expect(combined).toEqual({ model: 'model', animations: {} });
     expect(made.credits).toBe(4);
+  });
+
+  it('gives up on a job by the clock, not by how many times it asked', async () => {
+    let polls = 0;
+    const fetch = (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST')
+        return Promise.resolve(new Response(JSON.stringify({ id: 'job-1', status: 'queued' })));
+      polls++;
+      return Promise.resolve(new Response(JSON.stringify({ id: 'job-1', status: 'running' })));
+    };
+    await expect(
+      makeLudoModel({
+        picture: Buffer.from('png'),
+        id: 'x',
+        outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
+        rig: false,
+        fetch,
+        pollMs: 1,
+        timeoutMs: 300,
+        combine: () => Promise.resolve(),
+      }),
+    ).rejects.toThrow('took too long');
+    // Far more than the 40 tries that used to be the limit.
+    expect(polls).toBeGreaterThan(40);
   });
 
   it('says which job failed', async () => {

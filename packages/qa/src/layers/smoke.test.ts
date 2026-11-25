@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import type { QaContext } from './layer.js';
-import { areaOf, groupErrors, pathDifference, smokeTest } from './smoke.js';
+import { areaOf, groupErrors, pathDifference, smokeTest, whySlow } from './smoke.js';
 import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 
 let browser: Browser;
@@ -120,5 +120,18 @@ describe('pathDifference', () => {
     ];
     expect(pathDifference(flat, flat)).toBe(0);
     expect(pathDifference(flat, jump)).toBe(40);
+  });
+});
+
+describe('why a game falls behind', () => {
+  it('blames the drawing only when the game code alone keeps up', () => {
+    expect(whySlow({ stepsPerSecond: 60, fps: 3 })).toBe('fine');
+    // 3 fps: the loop can't run more than 45 steps a second whatever the code does.
+    expect(whySlow({ stepsPerSecond: 44, fps: 3, gameStepsPerSecond: 900 })).toBe('drawing');
+    // ...but slow game code is still slow.
+    expect(whySlow({ stepsPerSecond: 44, fps: 3, gameStepsPerSecond: 50 })).toBe('game');
+    // At a good frame rate, falling behind is the game's fault.
+    expect(whySlow({ stepsPerSecond: 30, fps: 30, gameStepsPerSecond: 900 })).toBe('game');
+    expect(whySlow({ stepsPerSecond: 30, fps: 2 })).toBe('game');
   });
 });

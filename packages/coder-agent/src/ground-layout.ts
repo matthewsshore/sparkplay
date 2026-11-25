@@ -150,10 +150,28 @@ function isCompanion(manifest: GameManifest, entity: string): boolean {
 
 /** How many decorations the world's things add to a scene at most, and of each kind. */
 export const SCENERY_COPIES = 60;
-export const SCENERY_PER_KIND = 4;
-/** Scenery stays this far from the start and from everything else (world pixels). */
+/** A kind of thing spread over the land: its name (the slot) and how big it is. */
+export interface SceneryThing {
+  name: string;
+  size?: 'small' | 'medium' | 'large';
+}
+/**
+ * Each size's drawn size (world pixels; the hero is 64) and copies: a few landmarks, more bushes
+ * and trees, many little things. A kind with no size counts as medium.
+ */
+export const SCENERY_SIZES = {
+  small: { pixels: 40, copies: 2, triangles: 1000 },
+  medium: { pixels: 100, copies: 2, triangles: 2500 },
+  large: { pixels: 190, copies: 1, triangles: 5000 },
+} as const;
+/**
+ * All the scenery on a land, in triangles (each kind's model is made to its size's budget,
+ * `THING_TRIANGLES`): the desert world passed QA's speed check with this, with a margin (70,000 was at the limit, 60 copies far over)
+ * (benchmark/results/art-family-2026-11-25/), and failed with 60 copies.
+ */
+export const SCENERY_TRIANGLES = 55_000;
+/** Scenery stays this far from the start (world pixels). */
 const SCENERY_CLEAR = 200;
-const SCENERY_GAP = 64;
 
 /** A slot id for a world's thing ("lollipop tree" -> "lollipop-tree"), clear of the game's own. */
 function sceneryId(manifest: GameManifest, name: string, taken: Set<string>): string | undefined {
@@ -178,7 +196,7 @@ function sceneOnLand(
   manifest: GameManifest,
   scene: Scene,
   land: PreparedLand,
-  scenery: readonly string[],
+  scenery: readonly { id: string; size: keyof typeof SCENERY_SIZES }[],
 ): Scene {
   const was = scene.size ?? {
     width: manifest.display?.width ?? 720,
@@ -251,17 +269,28 @@ function sceneOnLand(
     used.push(p);
     spawns.push({ place: 'at', entity, x: Math.round(p.x), y: Math.round(p.y) });
   }
-  // The world's scenery: kinds taken in turn, each copy where it's farthest from everything,
-  // behind the start (smaller y), on walkable land (not its very edge).
+  // The world's scenery: bigger things first (they need the room), then the rest, kinds taken in
+  // turn; each copy where it's farthest from everything, behind the start (smaller y), on
+  // walkable land (not its very edge), at least its own size away from its neighbours.
   const room = Math.min(SCENERY_COPIES, 200 - spawns.length);
-  const perKind = Math.min(SCENERY_PER_KIND, Math.floor(room / Math.max(1, scenery.length)));
   const places = inner.filter((p) => p.y < start.y - 40 && distance(p, start) >= SCENERY_CLEAR);
-  const copies = scenery.length ? Math.max(1, perKind) : 0;
-  for (let copy = 0; copy < copies; copy++)
-    for (const entity of scenery) {
-      if (spawns.length >= 200) break;
+  // Landmarks (large things) are left to the land model, which already shows the picture's: made
+  // again and stood on the open ground the camera follows the hero over, they filled the view
+  // (benchmark/results/art-family-2026-11-25/).
+  const order = (['medium', 'small'] as const).flatMap((size) =>
+    scenery.filter((k) => k.size === size),
+  );
+  const most = Math.max(0, ...order.map((k) => SCENERY_SIZES[k.size].copies));
+  let added = 0;
+  let spent = 0;
+  for (let copy = 0; copy < most; copy++)
+    for (const { id, size } of order) {
+      const cost = SCENERY_SIZES[size].triangles;
+      if (copy >= SCENERY_SIZES[size].copies || added >= room) continue;
+      if (spent + cost > SCENERY_TRIANGLES) continue;
+      const needs = Math.max(56, SCENERY_SIZES[size].pixels * 0.75);
       let best: Point | undefined;
-      let bestGap = SCENERY_GAP;
+      let bestGap = needs;
       for (const p of places) {
         let gap = Infinity;
         for (const u of used) gap = Math.min(gap, distance(p, u));
@@ -270,9 +299,11 @@ function sceneOnLand(
           bestGap = gap;
         }
       }
-      if (!best) break;
+      if (!best) continue;
       used.push(best);
-      spawns.push({ place: 'at', entity, x: Math.round(best.x), y: Math.round(best.y) });
+      added++;
+      spent += cost;
+      spawns.push({ place: 'at', entity: id, x: Math.round(best.x), y: Math.round(best.y) });
     }
   return {
     ...scene,
@@ -285,19 +316,21 @@ function sceneOnLand(
 
 /**
  * The game on its world's land (3D walk-around games), dressed with the world's things
- * (`scenery`: their names, each a decoration slot the build gives its made model); other games,
+ * (`scenery`: their names and sizes, each a decoration slot the build gives its made model); other games,
  * and scenes with a tile map or generated level, are unchanged.
  */
 export function withGround(
   manifest: GameManifest,
   land: PreparedLand | undefined,
-  scenery: readonly string[] = [],
+  scenery: readonly (string | SceneryThing)[] = [],
 ): GameManifest {
   if (!land || manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
   const taken = new Set<string>([LAND_SLOT]);
-  const ids = scenery
-    .map((name) => sceneryId(manifest, name, taken))
-    .filter((id): id is string => id !== undefined);
+  const ids = scenery.flatMap((thing) => {
+    const { name, size = 'medium' } = typeof thing === 'string' ? { name: thing } : thing;
+    const id = sceneryId(manifest, name, taken);
+    return id ? [{ id, size }] : [];
+  });
   let changed = false;
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
@@ -306,17 +339,22 @@ export function withGround(
   });
   if (!changed) return manifest;
   const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
-  const placed = ids.filter((id) => used.has(id));
+  const placed = ids.filter(({ id }) => used.has(id));
   return {
     ...manifest,
     assets: {
       ...manifest.assets,
       [LAND_SLOT]: { kind: 'terrain' },
-      ...Object.fromEntries(placed.map((id) => [id, { kind: 'terrain' as const }])),
+      ...Object.fromEntries(placed.map(({ id }) => [id, { kind: 'terrain' as const }])),
     },
     entities: {
       ...manifest.entities,
-      ...Object.fromEntries(placed.map((id) => [id, { asset: id, behaviors: [] }])),
+      ...Object.fromEntries(
+        placed.map(({ id, size }) => {
+          const pixels = SCENERY_SIZES[size].pixels;
+          return [id, { asset: id, size: { width: pixels, height: pixels }, behaviors: [] }];
+        }),
+      ),
     },
     scenes,
   };

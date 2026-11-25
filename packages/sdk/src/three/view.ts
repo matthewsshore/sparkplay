@@ -300,10 +300,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     antialias: !pixel,
     preserveDrawingBuffer: options.preserveDrawingBuffer,
   });
-  renderer.setPixelRatio(pixel ? PIXEL_RATIO : Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  // Without a GPU (QA's software renderer, the weakest devices) the scene is drawn at half the
+  // resolution: every pixel costs, and a world's land fills the screen.
+  const noGpu = softwareRendering(renderer);
+  renderer.setPixelRatio(
+    pixel ? PIXEL_RATIO : noGpu ? 0.5 : Math.min(globalThis.devicePixelRatio || 1, 1.5),
+  );
   if (pixel) renderer.domElement.style.imageRendering = 'pixelated';
   renderer.setSize(width, height, false);
-  renderer.shadowMap.enabled = !options.sketch;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   /**
@@ -316,7 +320,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * The world's look (`display.look`, from the kid's picture; older games' moods map onto it):
    * one description every view draws the same way (`world-look.ts`, `world-look-apply.ts`).
    */
-  const worldLook = resolveLook(manifest.display, softwareRendering(renderer) ? 'software' : 'gpu');
+  const worldLook = resolveLook(manifest.display, noGpu ? 'software' : 'gpu');
+  renderer.shadowMap.enabled = !options.sketch && worldLook.effects.shadows;
   if (film) {
     useLookToneMapping(renderer, worldLook);
     if (worldLook.effects.softShadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;

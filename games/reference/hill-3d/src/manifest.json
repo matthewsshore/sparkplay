@@ -4,7 +4,9 @@
   "display": {
     "backgroundColor": "#87c7ff",
     "view": "3d",
-    "mood": "bright"
+    "mood": "bright",
+    "width": 1280,
+    "height": 720
   },
   "assets": {
     "hero": {
@@ -147,7 +149,14 @@
           "y": 640
         }
       ],
-      "intro": ["Climb the hill by its ramp!"]
+      "intro": ["Climb the hill by its ramp!"],
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "camera": {
+        "follow": "hero"
+      }
     }
   ],
   "hooks": []

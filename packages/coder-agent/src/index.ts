@@ -124,6 +124,9 @@ export {
   MAX_PIECES,
   piecePrompt,
   WORLD_KINDS,
+  THING_SIZES,
+  THING_TRIANGLES,
+  type ThingSize,
   pictureColors,
   readWorldLook,
   THING_KINDS,
@@ -143,6 +146,9 @@ export {
   prepareLand,
   walkableArea,
   withGround,
+  SCENERY_SIZES,
   type PreparedLand,
+  type SceneryThing,
 } from './ground-layout.js';
 export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
+export { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';

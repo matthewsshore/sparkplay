@@ -118,7 +118,7 @@ export interface ResolvedLook extends LookRecipe {
   /** Asset slots drawn glowing. */
   glowing: ReadonlySet<string>;
   /** Effects the device can afford. */
-  effects: { bloom: boolean; softShadows: boolean };
+  effects: { bloom: boolean; softShadows: boolean; shadows: boolean };
 }
 
 /**
@@ -165,6 +165,8 @@ export function resolveLook(
     effects: {
       bloom: tier === 'gpu' && (look?.glow ?? recipe.glow) > 0,
       softShadows: tier === 'gpu',
+      // Shadows draw the scene twice: a device without a GPU (QA's software renderer) skips them.
+      shadows: tier === 'gpu',
     },
   };
   // The visibility rule: too dark a world gets more fill until the hero is easy to see.

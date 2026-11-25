@@ -30,6 +30,11 @@ export interface MakeCharacterOptions {
   animations?: readonly (typeof ANIMATIONS)[number][];
   /** False for a thing (a lollipop tree, a candy rock): modeled only, no rig or animations. */
   rig?: boolean;
+  /**
+   * About how many triangles the finished model keeps (default 6,000, a character): a world's
+   * small things get far fewer (`THING_TRIANGLES`), so a land full of them stays quick to draw.
+   */
+  triangles?: number;
   fetch?: Fetch;
   /** How long to wait between checks on a Tripo task (default 3 s). */
   pollMs?: number;
@@ -157,17 +162,26 @@ export async function makeCharacter(options: MakeCharacterOptions): Promise<Made
     }
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
-    await (options.combine ?? combineAndShrink)(files, file);
+    await (options.combine ?? ((f, out) => combineAndShrink(f, out, options.triangles)))(
+      files,
+      file,
+    );
     return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 }
 
+/** A triangle budget and the texture size that suits it (small things get small textures). */
+export function budget(triangles = 6000): { triangles: number; texture: number } {
+  return { triangles, texture: triangles <= 2500 ? 256 : 512 };
+}
+
 /** One small GLB with every animation (the first animation's file has the rig). */
 async function combineAndShrink(
   files: { model: string; animations: Record<string, string> },
   out: string,
+  triangles?: number,
 ): Promise<void> {
   const { NodeIO } = await import('@gltf-transform/core');
   const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
@@ -176,6 +190,6 @@ async function combineAndShrink(
   const doc = await io.read(names[0] ? files.animations[names[0]]! : files.model);
   for (const name of names.slice(1))
     copyAnimation(doc, await io.read(files.animations[name]!), name);
-  await shrink(doc);
+  await shrink(doc, budget(triangles));
   await io.write(out, doc);
 }

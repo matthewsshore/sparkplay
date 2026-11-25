@@ -187,6 +187,75 @@ describe("a world's look from the kid's picture", () => {
     expect(drawn.at(-1)).toBe(piecePrompt({ name: 'bee', description: 'a danger' }));
   });
 
+  it('draws the family together on sheets of nine, cut into one picture each', async () => {
+    const sharp = (await import('sharp')).default;
+    const sheets: string[] = [];
+    // Every sheet: a colored square in each of its first cells.
+    const draw: typeof openaiImage = async (prompt) => {
+      sheets.push(prompt);
+      const count = (prompt.match(/^\d+\. /gm) ?? []).length;
+      const square = await sharp({
+        create: { width: 40, height: 40, channels: 3, background: { r: 200, g: 40, b: 40 } },
+      })
+        .png()
+        .toBuffer();
+      const png = await sharp({
+        create: { width: 300, height: 300, channels: 3, background: '#d8d8d8' },
+      })
+        .composite(
+          Array.from({ length: count }, (_, i) => ({
+            input: square,
+            left: (i % 3) * 100 + 30,
+            top: Math.floor(i / 3) * 100 + 30,
+          })),
+        )
+        .png()
+        .toBuffer();
+      return {
+        data: png.toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      };
+    };
+    const pictures: number[] = [];
+    const budgets: number[] = [];
+    const out = temp();
+    const things = Array.from({ length: 11 }, (_, i) => ({
+      name: `cactus ${String.fromCharCode(97 + i)}`,
+      description: 'a cactus',
+      size: i === 0 ? ('large' as const) : ('small' as const),
+    }));
+    const made = await makeWorldThings({
+      things,
+      pieces: [{ name: 'scorpion', description: 'a danger in the game' }],
+      picture: Buffer.from('PNG'),
+      outDir: out,
+      library: { dir: temp() },
+      draw,
+      makeModel: ({ picture, id, outDir, triangles }) => {
+        pictures.push(picture.length);
+        budgets.push(triangles);
+        const file = join(outDir, `${id}.glb`);
+        writeFileSync(file, 'GLB');
+        return Promise.resolve(file);
+      },
+      packs: loadLibrary(),
+      limit: 11,
+      family: true,
+      sheet: true,
+    });
+    // Twelve things: two sheets (nine, then three), kept beside the models.
+    expect(sheets).toHaveLength(2);
+    expect(sheets[1]).toContain('3. scorpion: a danger in the game (made to fit this world)');
+    expect(existsSync(join(out, 'sheet-2.png'))).toBe(true);
+    expect(made.every((t) => t.from === 'made')).toBe(true);
+    expect(pictures).toHaveLength(12);
+    // Each at its budget: the landmark, the little cacti, then the game's piece.
+    expect(budgets[0]).toBe(5000);
+    expect(budgets[1]).toBe(1000);
+    expect(budgets[11]).toBe(3000);
+  });
+
   it('dresses a side-on game: the backdrop first behind the level, terrain covered with the ground', () => {
     const manifest = {
       ...reference('meadow-3d'),

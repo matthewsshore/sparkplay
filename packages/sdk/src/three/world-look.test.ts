@@ -43,10 +43,16 @@ describe('the look of a 3D world', () => {
   });
 
   it('skips the costly effects where the browser draws without a GPU', () => {
-    expect(resolveLook(undefined, 'gpu').effects).toEqual({ bloom: true, softShadows: true });
+    expect(resolveLook(undefined, 'gpu').effects).toEqual({
+      bloom: true,
+      softShadows: true,
+      shadows: true,
+    });
+    // Without a GPU (QA's software renderer) shadows go too: they draw the scene twice.
     expect(resolveLook(undefined, 'software').effects).toEqual({
       bloom: false,
       softShadows: false,
+      shadows: false,
     });
   });
 });
