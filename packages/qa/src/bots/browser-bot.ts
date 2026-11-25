@@ -17,6 +17,11 @@ export interface BotOptions {
   invincible: boolean;
   /** Entity names by role, from the manifest. */
   roles: { collectibles: string[]; hazards: string[]; defeatable: string[]; solids: string[] };
+  /**
+   * Keep a picture of the game every `every` steps while it plays (at most `max`, `width` pixels
+   * wide), for the journey's clips (`pnpm clips`). Off for QA.
+   */
+  capture?: { every: number; max: number; width: number };
 }
 
 export interface BotRun {
@@ -37,10 +42,12 @@ export interface BotRun {
   /** A player position was NaN/Infinity or far outside the scene. */
   badPosition: string | null;
   inputLog: InputLogEntry[];
+  /** The pictures kept with `capture` (JPEG data URLs). */
+  frames?: string[];
 }
 
 /** Plays one game in the page. Runs in the browser. */
-export function runBot(o: BotOptions): BotRun {
+export async function runBot(o: BotOptions): Promise<BotRun> {
   const spark = window.__spark;
   spark.setTimeScale(0);
   spark.restart(o.seed);
@@ -54,6 +61,7 @@ export function runBot(o: BotOptions): BotRun {
   let last: { x: number; y: number } | null = null;
   let stuckSteps = 0;
   let flapped = false;
+  const frames: string[] = [];
   const steps = Math.round(o.seconds * 60);
   let state = spark.getState();
   for (let i = 0; i < steps && state.status === 'playing'; i += 2) {
@@ -150,6 +158,18 @@ export function runBot(o: BotOptions): BotRun {
     }
     spark.sendInput({ actions, pointer });
     state = spark.step(2);
+    if (o.capture && i % o.capture.every === 0 && frames.length < o.capture.max) {
+      // Let the view draw the new state, then keep a smaller copy of the canvas.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const canvas = document.querySelector('canvas');
+      if (canvas) {
+        const copy = document.createElement('canvas');
+        copy.width = o.capture.width;
+        copy.height = Math.round((canvas.height / canvas.width) * o.capture.width);
+        copy.getContext('2d')?.drawImage(canvas, 0, 0, copy.width, copy.height);
+        frames.push(copy.toDataURL('image/jpeg', 0.85));
+      }
+    }
   }
   spark.sendInput({});
   const final = spark.getState();
@@ -168,5 +188,6 @@ export function runBot(o: BotOptions): BotRun {
     maxEntities,
     badPosition,
     inputLog: spark.getInputLog(),
+    ...(o.capture && { frames }),
   };
 }

@@ -202,8 +202,10 @@ describe('the house style', () => {
 describe('art styles', () => {
   it("are each one sentence for all of a game's art, or the kid's words kept friendly", () => {
     expect(styleText(undefined)).toBe(HOUSE_STYLE);
-    expect(styleText('cartoon')).toBe(HOUSE_STYLE);
-    expect(styleText('Real life')).toContain('realistic');
+    // Three looks; Cartoon is the bright classic platform-game look, not the house style.
+    expect(ART_STYLES.map((s) => s.id)).toEqual(['cartoon', 'toy', 'blocky']);
+    expect(styleText('cartoon')).toContain('classic cartoon platform game');
+    expect(styleText('Toys and clay')).toContain('modeling clay');
     expect(new Set(ART_STYLES.map((s) => s.prompt)).size).toBe(ART_STYLES.length);
     const own = styleText('like a <shiny> crayon drawing!!');
     expect(own).toContain('like a shiny crayon drawing');

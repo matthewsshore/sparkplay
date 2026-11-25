@@ -116,7 +116,10 @@ function MakeMyOwn({
   );
 }
 
-/** One gallery card: a big picture to tap. */
+/** The steps shown as clips of games being played: the kind of game and how you win. */
+const CLIP_STEPS = new Set<GuidedStepId>(['kind', 'goal']);
+
+/** One gallery card: a big picture to tap (a clip, for the kind of game and how you win). */
 function Slide({
   gameId,
   step,
@@ -150,7 +153,17 @@ function Slide({
               ✓
             </span>
           )}
-          <CardPicture picture={card.picture} size="big" />
+          {CLIP_STEPS.has(step) ? (
+            // A looping clip of a game being played (`pnpm clips`).
+            // eslint-disable-next-line @next/next/no-img-element -- small static clips
+            <img
+              src={`/clips/${card.id}.webp`}
+              alt=""
+              className="aspect-[9/16] w-full max-w-44 rounded-xl bg-deep object-cover"
+            />
+          ) : (
+            <CardPicture picture={card.picture} size="big" />
+          )}
           {card.label}
         </button>
       </form>

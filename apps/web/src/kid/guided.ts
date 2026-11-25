@@ -6,6 +6,7 @@
 import { and, eq } from 'drizzle-orm';
 import {
   guidedStep,
+  nextJourneyStep,
   nextStep,
   pixelTurn,
   removePersonalInfo,
@@ -26,6 +27,7 @@ import { conversations } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { measured } from '@/pixel/model';
 import { saveDesign, type Game } from './games';
+import { describe, heroForWorld, madeDrawing, readMade } from './made';
 
 export type GuidedAction =
   | { kind: 'tap'; step: GuidedStepId; card: string }
@@ -129,18 +131,7 @@ export async function answerGuided(
       };
       break;
     case 'done': {
-      // "That's it" closes the step that takes several taps: fun things, or friends and dangers.
-      if (nextStep(age, answers) === 'fun') {
-        const fun = answers.fun;
-        const pick = fun && 'pick' in fun ? fun.pick : [];
-        answers = {
-          ...answers,
-          fun: pick.length
-            ? { pick }
-            : surprise('fun', age, answers, options.random ?? Math.random),
-        };
-        break;
-      }
+      // "That's it" closes friends and dangers (several taps).
       const extras = answers.extras;
       const pick = extras && 'pick' in extras ? extras.pick : [];
       answers = { ...answers, extras: { pick: pick.length ? pick : ['none'] } };
@@ -231,6 +222,37 @@ export async function setPicture(
     ...before,
     guided: answers,
     draft: withGuided(before.draft, answers, before.age),
+    // Picking is moving on: Pixel's reply before it is old news.
+    tappedAfterTurn: before.turns,
   };
   await saveDesign(db, kid, game, conversation.id, before, after);
+}
+
+/**
+ * Who you are or the world, named in the kid's own words ("a robot", "a candy land") and not one
+ * we have ready: Pixel draws pictures of it for the kid to pick, without asking again. Starts when
+ * it is the journey's next step, so the look is known (and, for the world, the hero, who is drawn
+ * in it). The words already passed Pixel's checks when the kid said them.
+ */
+export async function drawWhatTheyNamed(db: Db, kid: Kid, game: Game): Promise<void> {
+  if (game.status !== 'draft') return;
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+  if (!conversation) return;
+  const state = conversation.state as PixelState;
+  const next = nextJourneyStep(state.draft, state.guided);
+  if (!next || (next.id !== 'hero' && next.id !== 'place') || !next.named || next.card) return;
+  const kind = next.id === 'hero' ? 'hero' : 'world';
+  // Already drawing, picking or picked: the kid carries on from there.
+  if (readMade(game.id, kind)) return;
+  const words = next.named.slice(0, GUIDED_TEXT_MAX);
+  const answers: GuidedAnswers = { ...(state.guided ?? {}), [next.id]: { text: words } };
+  const after: PixelState = { ...state, guided: answers };
+  await saveDesign(db, kid, game, conversation.id, state, after);
+  const drawing = madeDrawing(process.env, state.draft.flavor.artStyle?.value);
+  const hero =
+    kind === 'world' ? heroForWorld(game.id, state.draft.core.hero?.role?.value) : undefined;
+  describe(game.id, kind, words, drawing, hero);
 }

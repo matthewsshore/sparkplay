@@ -30,7 +30,7 @@ export type GuidedStepId =
   | 'goal'
   | 'extras'
   | 'view'
-  // What it looks like: cartoon, real life, toys, storybook or blocks (Matt, 2026-11-25).
+  // What it looks like: Cartoon, Toys and clay or Blocks (Matt, 2026-11-25).
   | 'style'
   // The world's questions kids actually ask for, after the place: a pet that follows you and
   // fun things (2026-11-24: home and magic door dropped, no kid asked for them).

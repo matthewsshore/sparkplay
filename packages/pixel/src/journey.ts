@@ -86,11 +86,14 @@ export function journeyStatus(draft: GameSpecDraft, guided: GuidedAnswers = {}):
         return { id, done: picks(guided.style).length > 0 || kidSaid(flavor.artStyle) };
       case 'goal': {
         // Collecting asks how many next; the other goals are answered with the tap.
+        // (A tapped goal fills core.win too, so the tap decides once there is one.)
         const goal = guided.goal;
-        const tapped =
-          picks(goal).length > 0 &&
-          !(goal && 'pick' in goal && goal.pick[0]!.startsWith('collect-') && !goal.count);
-        return { id, done: tapped || kidSaid(core.win) };
+        if (goal && 'pick' in goal && goal.pick.length > 0)
+          return {
+            id,
+            done: !goal.open && !(goal.pick[0]!.startsWith('collect-') && !goal.count),
+          };
+        return { id, done: kidSaid(core.win) };
       }
       case 'hero':
       case 'place': {

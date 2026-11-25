@@ -83,6 +83,14 @@ describe('the talk-first journey', () => {
     );
   });
 
+  it('a collect goal tapped on a card waits for how many', () => {
+    const goal = (guided: object) =>
+      journeyStatus(withGuided(empty(), guided, 9), guided).find((s) => s.id === 'goal')!.done;
+    expect(goal({ goal: { pick: ['collect-star'] } })).toBe(false);
+    expect(goal({ goal: { pick: ['collect-star'], count: 10 } })).toBe(true);
+    expect(goal({ goal: { pick: ['reach-flag'] } })).toBe(true);
+  });
+
   it('friends and dangers: named, picked, or "no dangers"', () => {
     const answered = (draft: GameSpecDraft, guided = {}) =>
       journeyStatus(draft, guided).find((s) => s.id === 'extras')!.done;

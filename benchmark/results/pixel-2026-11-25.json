@@ -1,0 +1,1849 @@
+[
+  {
+    "id": "dragon-stars",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 5,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a purple dragon who flies",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "purple",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "fly around and grab 10 stars",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "flying",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "star",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["bat"]
+          },
+          "source": "kid",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Star Dragon",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a night sky with clouds",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "calm dreamy night music",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "star",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "bat",
+              "behavior": "patrol",
+              "description": "flaps around the night sky"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more bats each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "it is night time so the stars are extra shiny",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "kid agreed: bumping a bat takes away one heart instead of a star",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "i want a dragon that flys and gets stars"
+      },
+      {
+        "from": "pixel",
+        "text": "Wow, a flying dragon! I love it! Your dragon will grab shiny stars. I'll show you dragon pictures to pick from. Where does your dragon fly?"
+      },
+      {
+        "from": "kid",
+        "text": "in the sky with clowds and its nite time so the stars are shiny"
+      },
+      {
+        "from": "pixel",
+        "text": "A night sky with fluffy clouds! So pretty! The stars will shine bright. I'll show you sky pictures to pick from. Now, how should your dragon game look? Cartoon, toys, or blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! and my dragon is purpel"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Yay! A purple dragon is so cool! I'll show you dragon pictures to pick from. Is there anything tricky in your night sky?"
+      },
+      {
+        "from": "kid",
+        "text": "um maybe bats? and if u touch a bat u lose a star"
+      },
+      {
+        "from": "pixel",
+        "text": "Bats! Spooky and fun! Bats will flap around the night sky. Losing a star when you bump a bat is tricky for me to make. How about a bat takes away one of your 3 hearts? Is that okay?",
+        "choices": ["Yes, hearts!", "No bats then", "Something else"]
+      },
+      {
+        "from": "kid",
+        "text": "ok thats fine. hearts are cool too"
+      },
+      {
+        "from": "pixel",
+        "text": "Yay! Hearts it is! Your purple dragon gets 3 hearts. Bump a bat, and you lose one heart. Grab 10 shiny stars to win! Now look at the pictures. Pick your dragon and your night sky!"
+      }
+    ]
+  },
+  {
+    "id": "owl-night",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 3,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "an owl that flies at night",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "catch 30 fireflies without losing all your feathers",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "flying",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "firefly",
+            "count": 30
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["tree"]
+          },
+          "source": "kid",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Night Owl Firefly Catch",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a big dark forest with lots of trees",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "calm, twinkly night music",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "firefly",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "tree",
+              "description": "bumping into one loses a feather"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more trees and faster fireflies each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "the game happens at night",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "lives are shown as feathers; lose them all and the game is over",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "a moon shines in the night sky",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "An owl that flies at night and catches fireflies. If it bumps into a tree it loses a feather. Lose all your feathers and the game is over. Collect 30 fireflies to win."
+      },
+      {
+        "from": "pixel",
+        "text": "Ooh, a night owl snatching fireflies while dodging trees? That's a sweet flying game! I wrote down your owl, and you'll get pictures to pick its look from. 30 fireflies to win, and every tree bump costs a feather. I gave the owl 3 feathers to start, but you can change that. So, where does your owl fly at night?"
+      },
+      {
+        "from": "kid",
+        "text": "in a big dark forest with lots of trees. and maybe a moon in the sky"
+      },
+      {
+        "from": "pixel",
+        "text": "A big dark forest packed with trees under the moon? Perfect for a night owl, and all those trees make dodging way trickier! I wrote it down, and you'll get pictures to pick your forest from. Next up: should your owl's world look Cartoon, Toys and clay, or Blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon i think"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon it is! A cartoon owl swooping through a moonlit forest is going to look awesome. That covers all the big pieces of your game. Here's what I filled in myself so you can change any of it: your owl starts with 3 feathers, there are 3 levels with more trees each time, and the music is calm and twinkly. You'll get pictures to pick your owl and your forest from."
+      }
+    ]
+  },
+  {
+    "id": "fox-flag",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 4,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a fox",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "jump on platforms to get to the flag",
+          "source": "kid",
+          "locked": false
+        },
+        "movement": {
+          "value": "platformer",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "buttons",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "reach-goal",
+            "target": "flag"
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["bee", "falling"]
+          },
+          "source": "kid",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Fox Jump",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a forest with big trees and mushrooms",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy and bouncy",
+          "source": "assumed",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "falling",
+              "description": "falling off a platform sends the fox back to the start"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "bee",
+              "behavior": "chase",
+              "description": "buzzes after the fox"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "the platforms get higher each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "if the fox falls down, it starts over from the beginning",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "a fox that jumps on platforms to get to the flag"
+      },
+      {
+        "from": "pixel",
+        "text": "A jumping fox! I love it! Hop, hop, up to the flag! I will show you fox pictures soon, so you can pick your fox. Where does your fox live?"
+      },
+      {
+        "from": "kid",
+        "text": "in the forist with big trees and musrooms"
+      },
+      {
+        "from": "pixel",
+        "text": "A big forest with mushrooms! So cool! I will show you forest pictures to pick from. Now, how should your fox game look? Cartoon, toys and clay, or blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! like a cartoon show"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Yay, just like a cartoon show! Your fox will look so fun. Now, is there anything tricky in the forest for your fox? Or no dangers at all?"
+      },
+      {
+        "from": "kid",
+        "text": "um maybe bees that chase you and if you fall down you start over"
+      },
+      {
+        "from": "pixel",
+        "text": "Buzzy bees that chase you! Oh no, run, fox, run! And if you fall, you start over. I gave your fox 3 tries. Next, you get to pick your fox and your forest from pictures!"
+      }
+    ]
+  },
+  {
+    "id": "bunny-carrots-jump",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 5,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a bunny who hops",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "hop over rocks and mud and get all the carrots",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "platformer",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "buttons",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "carrot",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["rock", "mud puddle"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Bunny Hop",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a garden with flowers",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy and bouncy",
+          "source": "assumed",
+          "locked": false
+        },
+        "difficulty": {
+          "value": "easy",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "carrot",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "rock",
+              "description": "rocks to hop over"
+            },
+            {
+              "name": "mud puddle",
+              "description": "a big mud puddle"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more carrots to reach each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "a sunny day with lots of bright colors and a rainbow in the garden",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "bunny hops and gets carrots"
+      },
+      {
+        "from": "pixel",
+        "text": "Yay! A bunny who hops and gets carrots! I love it! I will show you bunny pictures. You can pick your bunny. Now, where does your bunny live?"
+      },
+      {
+        "from": "kid",
+        "text": "in the gardin with flowrs"
+      },
+      {
+        "from": "pixel",
+        "text": "A garden with flowers! So pretty! I will show you garden pictures. You can pick one. Now, how should your bunny game look?"
+      },
+      {
+        "from": "kid",
+        "text": "sunny and lots of colers. and a rainbo!"
+      },
+      {
+        "from": "pixel",
+        "text": "Sunny, with lots of colors! And a rainbow! I love it! I will put a big rainbow in your garden. Now pick a look for your sunny bunny game. Cartoon, toys and clay, or blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! like my showz"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Yay! Bright and fun, like your shows. Now, is there anything tricky in the garden for your bunny to hop over? Or no dangers at all?"
+      },
+      {
+        "from": "kid",
+        "text": "rocks to hop ovr! and a big mud puddel"
+      },
+      {
+        "from": "pixel",
+        "text": "Rocks to hop over! And a big mud puddle! Splash! Your bunny will hop over them. If your bunny bumps one, it loses a heart. Your bunny gets 3 hearts. Your game plan is almost ready!"
+      }
+    ]
+  },
+  {
+    "id": "robot-runner",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 6,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a robot",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "shiny and blue",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "run fast, jump over the cones and get to the flag",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "auto-runner",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "reach-goal",
+            "target": "flag"
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["cone"]
+          },
+          "source": "kid",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Robot Road Run",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a road in the city",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "fast and happy",
+          "source": "assumed",
+          "locked": false
+        },
+        "difficulty": {
+          "value": "easy",
+          "source": "assumed",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "cone",
+              "description": "the robot jumps over them"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more cones and a little faster each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "the robot runs really fast",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "lots of cones on the city road",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "robot runs and jumps over cones"
+      },
+      {
+        "from": "pixel",
+        "text": "A robot that runs and jumps over cones! So cool! I'll show you robot pictures to pick from soon. First, is it a running game, where your robot zooms ahead and jumps?"
+      },
+      {
+        "from": "kid",
+        "text": "yes it runs relly fast and jumps"
+      },
+      {
+        "from": "pixel",
+        "text": "Zoom! A super fast robot! I love it! Now, how should your game look? I'll show you pictures to pick from."
+      },
+      {
+        "from": "kid",
+        "text": "ok!! i want it to be shiny and blue"
+      },
+      {
+        "from": "pixel",
+        "text": "A shiny blue robot! Wow, it will sparkle! Now, how should your game look? Cartoon, toys and clay, or blocks? Pick a picture!"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! the cartoon one"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Great pick! Your shiny blue robot will look so fun. Where does your robot run?"
+      },
+      {
+        "from": "kid",
+        "text": "on a rode in the city with lots of cones"
+      },
+      {
+        "from": "pixel",
+        "text": "A city road with lots of cones! Fun! I'll show you city pictures to pick from. How does your robot win? Grab things, get to a flag, or stay safe?"
+      },
+      {
+        "from": "kid",
+        "text": "get to the flag!! and dont hit the cones"
+      },
+      {
+        "from": "pixel",
+        "text": "Get to the flag! And jump over the cones! Yay! Your shiny blue robot will zoom to the flag. Next, you get to pick your robot and your city from pictures!"
+      }
+    ]
+  },
+  {
+    "id": "snow-penguin",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 2,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a penguin sliding on ice",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "a really cute penguin",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "Slide on the ice, jump over snowmen, grab fish and get to the igloo",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "platformer",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "buttons",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "reach-goal",
+            "target": "igloo"
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["snowman"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Penguin Slide",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "an icy land",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy and bouncy",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "fish",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "snowman",
+              "description": "jump over it"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more snowmen each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": []
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "a penguin sliding on ice jumping over snowmen and grabbing fish, get to the igloo"
+      },
+      {
+        "from": "pixel",
+        "text": "Wow, a sliding penguin! I love it! 🐧 Your penguin slides on the ice, jumps over snowmen, grabs yummy fish and gets to the igloo. I'll show you pictures of penguins and icy worlds to pick from soon. Should your game look cartoon, toy or blocky?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon! with a really cute penguin"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon it is! A really cute penguin sounds perfect! 🐧💙 Next I'll show you pictures of cute penguins and icy worlds, so you can tap the ones you like best!"
+      }
+    ]
+  },
+  {
+    "id": "puppy-bones",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 6,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a puppy",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "brown with floppy ears",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "find all the bones in the park",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "auto-runner",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "bone",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["big squirrel", "puddle"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Puppy Bone Hunt",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a park",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy and bouncy",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "bone",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "puddle",
+              "description": "jump over it"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "big squirrel",
+              "behavior": "chase",
+              "description": "a big squirrel who chases the puppy"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "powerUps": {
+          "value": [
+            {
+              "name": "magic bark bone",
+              "effect": "shield"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more bones to find in bigger parts of the park"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "the puppy is a boy and he is super fast",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "the big squirrel chases the puppy",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "the puppy finds a magic bark bone, barks WOOF WOOF, and the squirrel runs up a tree",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "puppy in a park finding bones"
+      },
+      {
+        "from": "pixel",
+        "text": "A puppy in a park finding bones! I love it! I will show you pictures, so you can pick your puppy and your park. Now tell me: does your puppy jump, run, fly, or walk around the park?"
+      },
+      {
+        "from": "kid",
+        "text": "run and jump!! he is fast"
+      },
+      {
+        "from": "pixel",
+        "text": "Run and jump! Your fast puppy will zoom through the park. He will jump up high to grab bones! Now, how should your game look? Cartoon, toy, or blocky?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! and he is brown with flopy ears"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Yay! A brown puppy with floppy ears. So cute! Is there anything in the park that gets in your puppy's way?"
+      },
+      {
+        "from": "kid",
+        "text": "a big squirel!! he steals the bones. and pudles"
+      },
+      {
+        "from": "pixel",
+        "text": "A big squirrel and puddles! Oh no! Your fast puppy can jump over the puddles. The squirrel can't take bones away in this game. But he can chase your puppy! If he bumps you, you lose a heart. Is that okay?",
+        "choices": ["Yes!", "Something else"]
+      },
+      {
+        "from": "kid",
+        "text": "ok!! the squirel chases him. and the puppy barks at him and he runs away"
+      },
+      {
+        "from": "pixel",
+        "text": "Woof woof! I love it! Now the squirrel chases your puppy. Here is my idea for the bark. Your puppy finds a magic bark bone. Then he barks loud, and the squirrel can't get him! Is that okay?",
+        "choices": ["Yes!", "No"]
+      },
+      {
+        "from": "kid",
+        "text": "yes!! a majic bark bone. WOOF WOOF and the squirel runs up a tree lol"
+      },
+      {
+        "from": "pixel",
+        "text": "WOOF WOOF! The squirrel runs up a tree! Ha ha! Your fast brown puppy runs and jumps in the park. He finds 10 bones and jumps over puddles. He gets 3 hearts and 3 levels. You can change any of that! When you are happy, tap \"Ready! See the plan.\" Then tap the orange \"Build sneak peek\" button!"
+      }
+    ]
+  },
+  {
+    "id": "fish-ocean",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 3,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a fish",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "eat the little fish and swim away from the shark",
+          "source": "kid",
+          "locked": false
+        },
+        "movement": {
+          "value": "top-down",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "drag",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "little fish",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["shark"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "behind",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Hungry Fish",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "the ocean",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy bubbly ocean tune",
+          "source": "assumed",
+          "locked": false
+        },
+        "difficulty": {
+          "value": "easy",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "little fish",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "shark",
+              "behavior": "chase",
+              "description": "swims after the hero fish"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more little fish to find and a faster shark each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "lots of bubbles and seaweed in the ocean",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "a fish eating little fish and swimming away from the shark"
+      },
+      {
+        "from": "pixel",
+        "text": "Wow, a hungry fish! I love it! Yum, little fish. And watch out for that shark! I'll show you fish pictures to pick from soon. How does your fish swim? Like jumping, running, flying or exploring?"
+      },
+      {
+        "from": "kid",
+        "text": "exploring! it swims all arownd evrywhere in the ocean"
+      },
+      {
+        "from": "pixel",
+        "text": "Yay, exploring! Your fish swims all around the big ocean. I'll show you ocean pictures to pick from. What should your game look like: cartoon, toy or blocky?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon! with lots of buble and seeweed"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! So fun! I'll add lots of bubbles and seaweed too. Next, you get to pick your fish and your ocean from pictures!"
+      }
+    ]
+  },
+  {
+    "id": "wizard-slimes",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 4,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a wizard who shoots magic",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "wears a big wizard hat",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "Shoot magic to zap all the slimes!",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "flying",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "defeat",
+            "target": "slime",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["slime"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Slime Zapper Wizard",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a big spooky forest with lots of trees",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "spooky but fun magical forest",
+          "source": "assumed",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "slime",
+              "behavior": "patrol",
+              "description": "a bouncy slime that gets zapped by magic"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more slimes each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": []
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "wizard shooting magic at slimes"
+      },
+      {
+        "from": "pixel",
+        "text": "A wizard zapping slimes with magic! So cool! I wrote down your wizard, and I'll show you pictures to pick from soon. Does your wizard jump, run, fly, or walk around exploring?"
+      },
+      {
+        "from": "kid",
+        "text": "fly! and he has a big hat"
+      },
+      {
+        "from": "pixel",
+        "text": "A flying wizard with a big hat! I love it! Where does your wizard fly around zapping slimes?"
+      },
+      {
+        "from": "kid",
+        "text": "in a big spooky forest with lots of trees"
+      },
+      {
+        "from": "pixel",
+        "text": "A big spooky forest full of trees! So fun! I wrote it down, and I'll show you pictures to pick from. What should your wizard game look like: cartoon, toys and clay, or blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon it is! Your flying wizard with the big hat will look super fun zapping slimes. Next you'll get pictures to pick your wizard and your spooky forest!"
+      }
+    ]
+  },
+  {
+    "id": "fruit-catch",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 5,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a bunny who runs and catches fruit in a basket",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "white bunny with long ears",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "catch 10 fruit in your basket and skip the rotten ones",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "auto-runner",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "tap",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "fruit",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["rotten fruit"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "side",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Fruit Catcher",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "a sunny farm with a big fruit tree",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon, like kids' TV shows",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "happy and bouncy",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "fruit",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "hazards": {
+          "value": [
+            {
+              "name": "rotten fruit",
+              "description": "falls down too, don't catch it"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "fruit falls a little faster each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": [
+        {
+          "value": "fruit falls from above and you catch it in a basket",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "you run with the basket to catch the fruit",
+          "source": "kid",
+          "locked": false
+        },
+        {
+          "value": "the fruit falls from a big tree on the farm, under a sunny sky",
+          "source": "kid",
+          "locked": false
+        }
+      ]
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "catch falling fruit in a basket but not the rotten ones"
+      },
+      {
+        "from": "pixel",
+        "text": "Yum! A fruit catching game! You catch yummy fruit in your basket. But watch out for the rotten ones! What kind of game is your fruit game: jumping, running, flying or exploring?"
+      },
+      {
+        "from": "kid",
+        "text": "um running i gess? you run with the basket and catch the froot"
+      },
+      {
+        "from": "pixel",
+        "text": "Running! Cool! You run and catch the fruit in your basket. Who runs with the basket?"
+      },
+      {
+        "from": "kid",
+        "text": "a bunny!! a wite bunny with long ears"
+      },
+      {
+        "from": "pixel",
+        "text": "A white bunny with long ears! So cute! I will show you bunny pictures to pick from soon. Now, what should your bunny game look like?"
+      },
+      {
+        "from": "kid",
+        "text": "like a farm with a big tree and the froot falls from the tree. and a sunny sky"
+      },
+      {
+        "from": "pixel",
+        "text": "A sunny farm with a big tree! The fruit falls down from the tree. I love it! I will show you farm pictures to pick from. Should your bunny game look like a cartoon, toys, or blocks?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! like the shows i wach"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon! Great pick! Your white bunny will look just like a show. Next you get to pick your bunny and your sunny farm from pictures. I said you catch 10 fruit to win. Rotten fruit takes one of your 3 tries. You can change that if you want!"
+      }
+    ]
+  },
+  {
+    "id": "treasure-pirate",
+    "expect": "build",
+    "outcome": "ready",
+    "turns": 3,
+    "spec": {
+      "specVersion": 1,
+      "core": {
+        "hero": {
+          "role": {
+            "value": "a pirate ship",
+            "source": "kid",
+            "locked": false
+          },
+          "look": {
+            "value": "a skull flag on the ship",
+            "source": "kid",
+            "locked": false
+          }
+        },
+        "goal": {
+          "value": "sail the sea, collect treasure and avoid the sea monsters",
+          "source": "assumed",
+          "locked": false
+        },
+        "movement": {
+          "value": "top-down",
+          "source": "kid",
+          "locked": false
+        },
+        "controls": {
+          "value": "drag",
+          "source": "assumed",
+          "locked": false
+        },
+        "win": {
+          "value": {
+            "type": "collect",
+            "target": "treasure",
+            "count": 10
+          },
+          "source": "kid",
+          "locked": false
+        },
+        "lose": {
+          "value": {
+            "type": "lives",
+            "lives": 3,
+            "loseLifeOn": ["sea monster"]
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "flavor": {
+        "view": {
+          "value": "3d",
+          "source": "assumed",
+          "locked": false
+        },
+        "camera": {
+          "value": "behind",
+          "source": "assumed",
+          "locked": false
+        },
+        "title": {
+          "value": "Treasure Sea Pirates",
+          "source": "assumed",
+          "locked": false
+        },
+        "setting": {
+          "value": "the ocean",
+          "source": "kid",
+          "locked": false
+        },
+        "artStyle": {
+          "value": "cartoon",
+          "source": "kid",
+          "locked": false
+        },
+        "music": {
+          "value": "jolly pirate tune",
+          "source": "assumed",
+          "locked": false
+        },
+        "collectibles": {
+          "value": [
+            {
+              "name": "treasure",
+              "points": 1
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "enemies": {
+          "value": [
+            {
+              "name": "sea monster",
+              "behavior": "patrol",
+              "description": "swims around in the water"
+            }
+          ],
+          "source": "kid",
+          "locked": false
+        },
+        "levels": {
+          "value": {
+            "count": 3,
+            "progression": "more sea monsters each level"
+          },
+          "source": "assumed",
+          "locked": false
+        }
+      },
+      "notes": []
+    },
+    "safetyEvents": [],
+    "rejected": 0,
+    "picks": 2,
+    "transcript": [
+      {
+        "from": "pixel",
+        "text": "Hi, I'm Pixel! Tell me a little bit about the game you want to play!"
+      },
+      {
+        "from": "kid",
+        "text": "pirate ship sailing collecting treasure and avoiding sea monsters"
+      },
+      {
+        "from": "pixel",
+        "text": "Arr, a pirate ship hunting treasure and dodging sea monsters! That sounds so fun! I wrote it all down, and soon I'll show you pictures to pick your ship and your sea. First, what kind of game is it: does your pirate ship sail around exploring, run, fly or jump?"
+      },
+      {
+        "from": "kid",
+        "text": "sail around exploring!! like on the ocean"
+      },
+      {
+        "from": "pixel",
+        "text": "Yay, sailing around the big ocean exploring! I love it! Your ship can sail anywhere to find treasure. What should your pirate game look like: cartoon, toy or blocky?"
+      },
+      {
+        "from": "kid",
+        "text": "cartoon!! with a skull flag on the ship"
+      },
+      {
+        "from": "pixel",
+        "text": "Cartoon it is! And a skull flag on your pirate ship is SO cool! I wrote it down. Next I'll show you pictures of pirate ships. Which pirate ship do you like best?"
+      }
+    ]
+  }
+]
