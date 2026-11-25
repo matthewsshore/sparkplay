@@ -177,7 +177,13 @@ export function devKidModel(): TextModel {
   return {
     generate(request) {
       const asked = request.messages.at(-1)?.content ?? '';
-      const text = /collect/i.test(asked) ? 'collect stars and dodge rocks' : 'yes!';
+      const text = /look like/i.test(asked)
+        ? 'cartoon!'
+        : /kind of game/i.test(asked)
+          ? 'a flying game'
+          : /collect|win/i.test(asked)
+            ? 'collect stars and dodge rocks'
+            : 'yes!';
       return Promise.resolve({ text });
     },
   };

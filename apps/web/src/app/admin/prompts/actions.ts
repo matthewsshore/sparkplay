@@ -111,9 +111,11 @@ export async function testTurnAction(input: {
     state: result.state,
     reply: result.reply,
     ready: result.readiness.ready,
-    missing: checkReadiness(result.state.draft, result.state.unsupported).missing.map(
-      (m) => m.field,
-    ),
+    missing: checkReadiness(
+      result.state.draft,
+      result.state.unsupported,
+      result.state.guided,
+    ).missing.map((m) => m.field),
     assumptions: assumptions(result.state.draft),
     safety: result.safety,
   };

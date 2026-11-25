@@ -23,6 +23,7 @@ import {
   safetySummary,
   setApproveLaunches,
 } from './parent-view';
+import { readyByChat } from '@/kid/ready-plan.test-helper';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), redirect: () => {} }));
 
@@ -52,8 +53,7 @@ async function peeked() {
     store: localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-'))),
   });
   let game = await createGame(db, kid);
-  await chat(db, kid, game, 'a dragon that flies', devPixelModel());
-  await chat(db, kid, game, 'collect stars', devPixelModel());
+  await readyByChat(db, kid, game, ['a dragon that flies', 'collect stars']);
   await startSneakPeek(db, r, game);
   await r.idle();
   const reload = async () =>

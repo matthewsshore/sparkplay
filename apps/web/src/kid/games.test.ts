@@ -28,6 +28,7 @@ import {
   carriedOver,
   startSneakPeek,
 } from './games';
+import { readyByChat } from './ready-plan.test-helper';
 
 let db: Db;
 // PGlite starts a WebAssembly Postgres: slow when several test files start at once.
@@ -68,21 +69,27 @@ function runner() {
 }
 
 describe('dev Pixel model', () => {
-  it('gets a game plan to ready in two messages, with valid patches', async () => {
+  it('fills the plan from two messages with valid patches, and asks what is next', async () => {
     const model = devPixelModel();
     let state = startConversation(7);
     const first = await pixelTurn(state, 'a dragon who flies over the mountains', model);
     expect(first.calls).toBe(1);
-    expect(first.state.draft.core.movement?.value).toBe('flying');
+    expect(first.state.draft.core.movement).toMatchObject({ value: 'flying', source: 'kid' });
     expect(first.readiness.ready).toBe(false);
     state = first.state;
     const second = await pixelTurn(state, 'collect apples and dodge bees', model);
     expect(second.calls).toBe(1);
-    expect(second.readiness.ready).toBe(true);
-    expect(second.spec?.core.win.value).toEqual({ type: 'collect', target: 'apple', count: 20 });
-    expect(second.spec?.flavor.hazards?.value).toEqual([{ name: 'bee' }]);
-    expect(second.spec?.flavor.title?.value).toBe('Apple Quest');
-    expect(second.assumptions.length).toBeGreaterThan(0);
+    const { core, flavor } = second.state.draft;
+    expect(core.win?.value).toEqual({ type: 'collect', target: 'apple', count: 20 });
+    expect(flavor.hazards).toMatchObject({ value: [{ name: 'bee' }], source: 'kid' });
+    expect(flavor.title?.value).toBe('Apple Quest');
+    // The look is the kid's to pick, then pictures of their dragon and their world.
+    expect(second.readiness.missing.map((m) => m.field)).toEqual([
+      'journey.style',
+      'journey.hero',
+      'journey.place',
+    ]);
+    expect(second.reply).toMatch(/What should it look like/);
   });
 
   it.each([
@@ -98,15 +105,17 @@ describe('dev Pixel model', () => {
     const model = devPixelModel();
     const first = await pixelTurn(startConversation(9), 'a robot running', model);
     const second = await pixelTurn(first.state, 'collect batteries and dodge cones', model);
-    expect(second.spec?.flavor.collectibles?.value).toEqual([{ name: 'battery', points: 1 }]);
-    expect(second.spec?.flavor.hazards?.value).toEqual([{ name: 'cone' }]);
+    expect(second.state.draft.flavor.collectibles?.value).toEqual([{ name: 'battery', points: 1 }]);
+    expect(second.state.draft.flavor.hazards?.value).toEqual([{ name: 'cone' }]);
   });
 
-  it('falls back to stars when it can not tell what to collect', async () => {
+  it('falls back to stars, and leaves the kind of game to ask when the words say none', async () => {
     const model = devPixelModel();
     const first = await pixelTurn(startConversation(9), 'a fox', model);
+    expect(first.readiness.missing[0]?.field).toBe('journey.kind');
+    expect(first.reply).toMatch(/jumping, running, flying or exploring/);
     const second = await pixelTurn(first.state, 'umm I dunno!!', model);
-    expect(second.readiness.ready).toBe(true);
+    expect(second.state.draft.core.win?.value).toMatchObject({ target: 'star' });
   });
 
   it('redirects violent words', async () => {
@@ -131,12 +140,11 @@ describe("a kid's games", () => {
     const game = await createGame(db, kid);
     expect(game.title).toBe(NEW_GAME_TITLE);
     const greeting = await getDesign(db, game);
-    expect(greeting?.state.messages[0]?.text).toMatch(/Who should be the hero/);
+    expect(greeting?.state.messages[0]?.text).toMatch(/Tell me a little bit about the game/);
 
     expect((await startSneakPeek(db, r, game)).error).toMatch(/more/);
-    await chat(db, kid, game, 'a dragon that flies', devPixelModel());
-    const reply = await chat(db, kid, game, 'collect stars and dodge clouds', devPixelModel());
-    expect(reply.reply).toMatch(/what I need/);
+    // The idea in two messages, a look, and pictures of the dragon and its world.
+    await readyByChat(db, kid, game);
     const design = await getDesign(db, game);
     expect(design?.readiness.ready).toBe(true);
     expect(design?.spec).toBeDefined();
@@ -184,8 +192,7 @@ describe("a kid's games", () => {
     const theirs = await newKid();
     const r = runner();
     const game = await createGame(db, theirs);
-    await chat(db, theirs, game, 'a bird that flies', devPixelModel());
-    await chat(db, theirs, game, 'collect seeds', devPixelModel());
+    await readyByChat(db, theirs, game, ['a bird that flies', 'collect seeds']);
     const peek = await startSneakPeek(db, r, game);
     await r.idle();
     expect(await getGame(db, mine, game.id)).toBeUndefined();

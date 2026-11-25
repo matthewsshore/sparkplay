@@ -24,18 +24,11 @@ function fake(
 const kid = (value: unknown) => ({ value, source: 'kid', locked: false });
 
 describe('Pixel conversation', () => {
-  it('greets in a tone that fits the age', () => {
-    expect(startConversation(6).messages[0]!.text).toMatch(/Who should be the hero\?/);
-    expect(startConversation(12).messages[0]!.text).toMatch(/What's the idea\?/);
-  });
-
-  it("hints at games that build well, and that big games can't be copied", () => {
-    expect(startConversation(6).messages[0]!.text).toMatch(/animals/);
-    expect(startConversation(9).messages[0]!.text).toMatch(/can't copy games like Minecraft/);
-    expect(startConversation(12).messages[0]!.text).toMatch(/new game in that style/);
-    for (const age of [6, 9])
-      for (const choice of startConversation(age).messages[0]!.choices ?? [])
-        expect(choice.length).toBeLessThanOrEqual(40);
+  it('greets every age with the same open question', () => {
+    for (const age of [6, 9, 12])
+      expect(startConversation(age).messages[0]!.text).toBe(
+        "Hi, I'm Pixel! Tell me a little bit about the game you want to play!",
+      );
   });
 
   it('applies the spec patch, tracks readiness and keeps the transcript', async () => {
@@ -53,20 +46,24 @@ describe('Pixel conversation', () => {
     expect(result.reply).toBe('A flying dragon! What does it collect?');
     expect(result.state.draft.core.movement?.value).toBe('flying');
     expect(result.readiness.ready).toBe(false);
+    // The journey's steps still to answer: the dragon is only words until a picture is picked.
     expect(result.readiness.missing.map((m) => m.field)).toEqual([
-      'core.goal',
-      'core.controls',
-      'core.win',
-      'core.lose',
-      'flavor.setting',
-      'flavor.camera',
+      'journey.style',
+      'journey.goal',
+      'journey.hero',
+      'journey.place',
+      'journey.extras',
     ]);
+    // What the kid is never asked follows the kind of game.
+    expect(result.state.draft.flavor.camera).toMatchObject({ value: 'side', source: 'assumed' });
+    expect(result.state.draft.core.controls).toMatchObject({ value: 'tap', source: 'assumed' });
     expect(result.state.messages.map((m) => m.from)).toEqual(['pixel', 'kid', 'pixel']);
     expect(result.spec).toBeUndefined();
     // The model saw the age tone, the draft and what's still missing.
     const request = model.requests[0]!;
     expect(request.system).toContain('The kid is 5-7');
-    expect(request.messages.at(-1)!.content).toContain('missing core.hero.role');
+    expect(request.messages.at(-1)!.content).toContain('Ask only this next, in one short question');
+    expect(request.messages.at(-1)!.content).toContain('jumping, running, flying or exploring');
   });
 
   it('returns the complete spec and assumptions once ready', async () => {
@@ -80,7 +77,16 @@ describe('Pixel conversation', () => {
         safety: 'ok',
       }),
     ]);
-    const result = await pixelTurn(startConversation(9), 'yes all of that', model);
+    // The kid has picked the look, and pictures of their dragon and their world.
+    const state = {
+      ...startConversation(9),
+      guided: {
+        style: { pick: ['cartoon'] },
+        hero: { text: 'a dragon', picture: 'hero-1' },
+        place: { text: 'the clouds', picture: 'world-1' },
+      },
+    };
+    const result = await pixelTurn(state, 'yes all of that', model);
     expect(result.readiness.ready).toBe(true);
     expect(result.spec?.flavor.title?.value).toBe('Dragon Star Dash');
     expect(result.assumptions).toContain('Controls: tap');

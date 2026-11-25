@@ -65,7 +65,7 @@ describe('guided cards', () => {
     ]);
     const { draft, needsPixel } = guidedDraft(answers, 9);
     expect(needsPixel).toEqual([]);
-    expect(checkReadiness(draft)).toMatchObject({ ready: true });
+    expect(checkReadiness(draft, [], answers)).toMatchObject({ ready: true });
     expect(draft.core).toMatchObject({
       hero: { role: { value: 'a little fox', source: 'kid' } },
       movement: { value: 'platformer', source: 'kid' },
@@ -90,11 +90,12 @@ describe('guided cards', () => {
       hero: { pick: ['bunny'] },
       place: { pick: ['meadow'] },
       goal: { pick: ['collect-star'], count: 5 },
+      style: { pick: ['cartoon'] },
     };
     expect(stepsFor(6, answers)).toEqual(['kind', 'style', 'goal', 'hero', 'place', 'pet']);
     expect(guidedStep('goal', 6, answers).counts).toEqual([5, 10]);
     const { draft } = guidedDraft(answers, 6);
-    expect(checkReadiness(draft).ready).toBe(true);
+    expect(checkReadiness(draft, [], answers).ready).toBe(true);
     // "Collect stars" becomes the meadow's own thing.
     expect(draft.core.win).toMatchObject({
       value: { type: 'collect', target: 'carrot', count: 5 },
@@ -153,17 +154,16 @@ describe('guided cards', () => {
   });
 
   it('surviving with no dangers gets something to survive', () => {
-    const { draft } = guidedDraft(
-      {
-        kind: { pick: ['fly'] },
-        hero: { pick: ['chick'] },
-        place: { pick: ['sky'] },
-        goal: { pick: ['survive'] },
-        extras: { pick: ['none'] },
-      },
-      9,
-    );
-    expect(checkReadiness(draft).ready).toBe(true);
+    const answers: GuidedAnswers = {
+      kind: { pick: ['fly'] },
+      style: { pick: ['blocky'] },
+      hero: { pick: ['chick'] },
+      place: { pick: ['sky'] },
+      goal: { pick: ['survive'] },
+      extras: { pick: ['none'] },
+    };
+    const { draft } = guidedDraft(answers, 9);
+    expect(checkReadiness(draft, [], answers).ready).toBe(true);
     expect(draft.flavor.hazards?.value).toEqual([{ name: 'spikes' }]);
   });
 
@@ -179,9 +179,8 @@ describe('guided cards', () => {
     );
     expect(draft.core.hero?.role).toMatchObject({ value: 'a sparkly unicorn', source: 'kid' });
     expect(needsPixel).toEqual(['kind']);
-    expect(checkReadiness(draft).missing.map((m) => m.field)).toEqual(
-      expect.arrayContaining(['core.movement', 'core.controls']),
-    );
+    // The kind of game is still the first thing to ask (Pixel reads the kid's words for it).
+    expect(checkReadiness(draft).missing[0]?.field).toBe('journey.kind');
   });
 
   it('every all-surprise game is ready to build, at every age', () => {
@@ -195,7 +194,9 @@ describe('guided cards', () => {
           answers = { ...answers, [next]: surprise(next, age, answers, random) };
         }
         const { draft } = guidedDraft(answers, age);
-        expect(checkReadiness(draft), JSON.stringify(answers)).toMatchObject({ ready: true });
+        expect(checkReadiness(draft, [], answers), JSON.stringify(answers)).toMatchObject({
+          ready: true,
+        });
       }
     }
   });

@@ -37,7 +37,12 @@ const pixel: TextModel = {
               reply: 'Ready to build Dragon Star Dash?',
               patch: [
                 { op: 'replace', path: '/core', value: fullSpec.core },
-                { op: 'replace', path: '/flavor', value: fullSpec.flavor },
+                // The kid said the look too ("cartoon").
+                {
+                  op: 'replace',
+                  path: '/flavor',
+                  value: { ...(fullSpec.flavor as object), artStyle: kid('cartoon') },
+                },
               ],
             }),
     });
@@ -64,7 +69,8 @@ describe('simulate', () => {
       pixel,
       kid: recordedKid,
     });
-    expect(result).toMatchObject({ outcome: 'ready', turns: 2 });
+    // The dragon and its night sky are pictures the kid picks (two), then the plan is ready.
+    expect(result).toMatchObject({ outcome: 'ready', turns: 2, picks: 2 });
     expect(result.spec?.flavor.title?.value).toBe('Dragon Star Dash');
     expect(result.transcript.map((m) => m.from)).toEqual(['pixel', 'kid', 'pixel', 'kid', 'pixel']);
     expect(recordedKid.systems[0]).toContain('6-year-old');

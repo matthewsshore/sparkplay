@@ -22,6 +22,7 @@ import {
   turnText,
   type PixelPrompt,
 } from './prompt.js';
+import { journeyNote, nextJourneyStep, withJourneyDefaults } from './journey.js';
 import { assumptions, checkReadiness, type Readiness } from './readiness.js';
 
 /** The part of a model client Pixel needs (the coder agent's clients fit). */
@@ -79,38 +80,20 @@ export interface TurnResult {
 export const EMPTY_DRAFT: GameSpecDraft = { specVersion: 1, core: {}, flavor: {}, notes: [] };
 
 /**
- * Pixel's first message, by age. Besides saying hello it hints at what the builders do best
- * (animal heroes, jumping, running and flying, collecting and dodging), so kids start from
- * ideas that build well and get real 3D characters, and (for older kids) that copies of big
- * games aren't possible but a new game in that style is.
+ * Pixel's first message, the same at every age (the talk-first journey, 2026-11-25): one open
+ * question. Whatever the kid says is filled in; the journey asks for the rest with galleries.
  */
-export const GREETINGS = {
-  little:
-    "Hi! I'm Pixel! Let's make a game together! I'm great at games with animals, like a cat that jumps or a bunny that dodges spikes. Who should be the hero?",
-  middle:
-    "Hi, I'm Pixel! I help kids make their own games. I'm best at jumping, running and flying games: an animal, an astronaut or a little alien hero collecting coins or stars and dodging dangers. I can't copy games like Minecraft, but I can make a brand-new one! What do you want to make?",
-  older:
-    "Hey, I'm Pixel. Tell me about the game you want to make. I'm best at platform, runner, flying and top-down games: a hero (an animal, an astronaut, a little alien) collecting things and dodging dangers. I can't copy big games like Minecraft or Mario, but a new game in that style works. What's the idea?",
-} as const;
-
-/** Tap-to-answer choices for the greeting: ideas that build well (none for the oldest kids). */
-export const GREETING_CHOICES = {
-  little: ['A cat', 'A bunny', 'A penguin'],
-  middle: ['A ninja cat on rooftops', 'An astronaut on the moon', 'A bunny dodging bombs'],
-  older: [],
-} as const;
+export const GREETING = "Hi, I'm Pixel! Tell me a little bit about the game you want to play!";
 
 export const MAX_CHOICES = 3;
 export const CHOICE_MAX_LENGTH = 40;
 
 export function startConversation(age: number): PixelState {
-  const band = age <= 7 ? 'little' : age <= 10 ? 'middle' : 'older';
-  const choices = [...GREETING_CHOICES[band]];
   return {
     version: 1,
     age,
     draft: structuredClone(EMPTY_DRAFT),
-    messages: [{ from: 'pixel', text: GREETINGS[band], ...(choices.length > 0 && { choices }) }],
+    messages: [{ from: 'pixel', text: GREETING }],
     unsupported: [],
     safetyEvents: [],
     turns: 0,
@@ -122,11 +105,13 @@ export const HISTORY_MESSAGES = 16;
 
 export const FALLBACK_REPLY = 'Hmm, my thinking cap slipped! Can you tell me that again?';
 
-function readinessNote(r: Readiness): string {
+function readinessNote(r: Readiness, state: Pick<PixelState, 'draft' | 'guided'>): string {
   if (r.ready)
     return 'READY: everything needed is there. Offer to build it and mention your assumptions.';
+  // The journey's next step is the only thing to ask; the app shows its gallery.
+  const next = nextJourneyStep(state.draft, state.guided);
   const lines = [
-    ...r.missing.map((m) => `missing ${m.field}: ${m.question}`),
+    ...(next ? [journeyNote(next)] : r.missing.map((m) => `missing ${m.field}: ${m.question}`)),
     ...r.contradictions.map((c) => `contradiction: ${c}`),
     ...r.unbuildable.map((u) => `can't build: ${u}`),
   ];
@@ -219,7 +204,7 @@ export async function pixelTurn(
       detail: `Removed from the kid's message: ${clean.found.join(', ')}`,
     });
 
-  const before = checkReadiness(state.draft, state.unsupported);
+  const before = checkReadiness(state.draft, state.unsupported, state.guided);
   const history = state.messages.slice(-HISTORY_MESSAGES).map((m) => ({
     role: m.from === 'kid' ? ('user' as const) : ('assistant' as const),
     content: m.text,
@@ -228,7 +213,10 @@ export async function pixelTurn(
   while (history[0]?.role === 'assistant') history.shift();
   const messages = [
     ...history,
-    { role: 'user' as const, content: turnText(state.draft, readinessNote(before), clean.text) },
+    {
+      role: 'user' as const,
+      content: turnText(state.draft, readinessNote(before, state), clean.text),
+    },
   ];
   const system = renderPixelPrompt(options.prompt ?? DEFAULT_PIXEL_PROMPT, state.age);
 
@@ -242,7 +230,10 @@ export async function pixelTurn(
     errors = parsed.errors;
     if (parsed.answer) {
       try {
-        const patched = validateGameSpecDraft(applyPatch(state.draft, parsed.answer.patch));
+        // What the kid is never asked (camera, controls, how you lose) follows their answers.
+        const patched = validateGameSpecDraft(
+          withJourneyDefaults(applyPatch(state.draft, parsed.answer.patch)),
+        );
         if (!patched.ok) errors = patched.errors;
         else if (personalInfoIn(patched.value).length > 0)
           errors = [
@@ -277,7 +268,7 @@ export async function pixelTurn(
 
   // Choices only make sense with an accepted answer (not after a failed turn).
   const choices = answer?.choices ?? [];
-  const readiness = checkReadiness(draft, unsupported);
+  const readiness = checkReadiness(draft, unsupported, state.guided);
   const full = readiness.ready ? validateGameSpec(draft) : undefined;
   const next: PixelState = {
     ...state,

@@ -30,7 +30,8 @@ describe('the plan format in the prompt', () => {
   it('includes the 2D or 3D look, defaulting to 3D unless the kid wants flat', () => {
     expect(SPEC_FORMAT).toContain('flavor.view: one of 2d, 3d');
     expect(FORMAT_EXAMPLE.flavor.view.value).toBe('3d');
-    expect(DEFAULT_PIXEL_PROMPT.template).toMatch(/set flavor\.view to 3d/);
+    // The kid is never asked flat or 3D: the app sets it (3D).
+    expect(DEFAULT_PIXEL_PROMPT.template).toMatch(/Never ask where the game is seen from/);
   });
 
   it('every prompt gets it exactly once, saved versions without {{format}} included', () => {

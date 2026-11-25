@@ -47,12 +47,13 @@ async function play(kid: Kid, gameId: string, actions: GuidedAction[], model = n
 }
 
 describe('making a game with picture cards', () => {
-  it('a 6-year-old taps four cards and the plan is ready, with no model call', async () => {
+  it('a 6-year-old taps five cards and the plan is ready, with no model call', async () => {
     const kid = await newKid(6);
     const game = await createGame(db, kid, { guided: true });
     expect((await getDesign(db, game))!.state.guided).toEqual({});
     const design = await play(kid, game.id, [
       { kind: 'tap', step: 'kind', card: 'jump' },
+      { kind: 'tap', step: 'style', card: 'cartoon' },
       { kind: 'tap', step: 'hero', card: 'fox' },
       { kind: 'tap', step: 'place', card: 'forest' },
       { kind: 'tap', step: 'goal', card: 'collect-star' },
@@ -69,6 +70,7 @@ describe('making a game with picture cards', () => {
     const game = await createGame(db, kid, { guided: true });
     const design = await play(kid, game.id, [
       { kind: 'tap', step: 'kind', card: 'explore' },
+      { kind: 'tap', step: 'style', card: 'toy' },
       { kind: 'surprise', step: 'hero' },
       { kind: 'tap', step: 'place', card: 'space-station' },
       { kind: 'tap', step: 'goal', card: 'reach-flag' },

@@ -1,12 +1,14 @@
 /**
  * Pixel's readiness check ("I have what I need"), run after every turn. Deterministic:
  *
- * 1. every core field is filled, and the kid has said where the game happens (setting) and
- *    where it is seen from (camera);
+ * 1. every step of the journey is answered (`journey.ts`: kind of game, look, how you win, who
+ *    you are and the world from a picture, friends and dangers), then every core field is filled;
  * 2. no contradictions (a win target that isn't in the game, nothing that costs a life, ...);
  * 3. buildable with the SDK's blocks (controls that work with the movement, and nothing Pixel
  *    itself marked as unsupported).
  */
+import type { GuidedAnswers } from './guided.js';
+import { JOURNEY_QUESTIONS, journeyStatus } from './journey.js';
 import {
   MOVEMENTS_FOR_CAMERA,
   missingCoreFields,
@@ -30,10 +32,6 @@ const QUESTIONS: Record<string, string> = {
   'core.controls': 'How do you control it: tap, swipe, tilt, drag, or buttons?',
   'core.win': 'How do you win?',
   'core.lose': 'How do you lose, or can you never lose?',
-  'flavor.setting':
-    'Where does your game happen: a space station, a forest, a castle, or somewhere else?',
-  'flavor.camera':
-    'How should we see your game: from behind the hero (like running after them), from the side (like a jumping game), or from above (like looking down at a map)?',
 };
 
 /** Plain words for each camera, for the kid. */
@@ -60,17 +58,19 @@ export function checkReadiness(
   draft: GameSpecDraft,
   /** Ideas Pixel flagged as beyond the SDK's blocks and hasn't resolved with the kid. */
   unsupported: readonly string[] = [],
+  /** The kid's taps and picked pictures (who you are and the world only count from a picture). */
+  guided: GuidedAnswers = {},
 ): Readiness {
-  const missing = [
-    ...missingCoreFields(draft),
-    // The place must come from the kid (said or tapped), not be filled in by Pixel: it decides
-    // which world gets built, so Pixel asks.
-    ...(draft.flavor.setting?.source === 'kid' ? [] : ['flavor.setting']),
-    ...(draft.flavor.camera ? [] : ['flavor.camera']),
-  ].map((field) => ({
-    field,
-    question: QUESTIONS[field] ?? `Tell me about ${field}.`,
-  }));
+  // The journey's steps first, in order; the core fields only once they are all answered (the
+  // answers fill them, `withJourneyDefaults`), so the kid is never asked a field twice.
+  const steps = journeyStatus(draft, guided).filter((s) => !s.done);
+  const missing =
+    steps.length > 0
+      ? steps.map((s) => ({ field: `journey.${s.id}`, question: JOURNEY_QUESTIONS[s.id] }))
+      : missingCoreFields(draft).map((field) => ({
+          field,
+          question: QUESTIONS[field] ?? `Tell me about ${field}.`,
+        }));
   const contradictions: string[] = [];
   const { core, flavor } = draft;
   const win = core.win?.value;

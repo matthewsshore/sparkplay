@@ -15,10 +15,10 @@ import type { EditClassifier } from '@sparkplay/pixel';
 import { pixelChatCost } from '@/admin/admin';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
 import { devEditClassifier, proposeChange } from '@/pixel/dev-classifier';
-import { devPixelModel } from '@/pixel/dev-model';
 import { answerEdit, editChat, getEditState } from './edits';
-import { chat, createGame, launchGame, startSneakPeek, type Game } from './games';
+import { createGame, launchGame, startSneakPeek, type Game } from './games';
 import { playableVersions, restoreVersion } from './versions';
+import { readyByChat } from './ready-plan.test-helper';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), redirect: () => {} }));
 
@@ -52,8 +52,7 @@ async function launched(): Promise<{ kid: Kid; game: Game; r: BuildRunner }> {
     store: localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-'))),
   });
   let game = await createGame(db, kid);
-  await chat(db, kid, game, 'a dragon that flies', devPixelModel());
-  await chat(db, kid, game, 'collect stars and dodge clouds', devPixelModel());
+  await readyByChat(db, kid, game);
   await startSneakPeek(db, r, game);
   await r.idle();
   [game] = (await db.select().from(games).where(eq(games.id, game.id))) as [Game];

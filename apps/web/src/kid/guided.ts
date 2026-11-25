@@ -13,6 +13,7 @@ import {
   surprise,
   toggle,
   withGuided,
+  withPicture,
   withPlaceLook,
   type GuidedAnswers,
   type GuidedStepId,
@@ -199,6 +200,32 @@ export async function setPlaceLook(
   if (!conversation) return;
   const before = conversation.state as PixelState;
   const answers = withPlaceLook(before.guided ?? {}, look);
+  const after: PixelState = {
+    ...before,
+    guided: answers,
+    draft: withGuided(before.draft, answers, before.age),
+  };
+  await saveDesign(db, kid, game, conversation.id, before, after);
+}
+
+/**
+ * The kid picked a picture of their own hero or world: that step of the journey is answered
+ * (who you are and the world only count from a picture, never from words alone).
+ */
+export async function setPicture(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  step: 'hero' | 'place',
+  picture: string,
+): Promise<void> {
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+  if (!conversation) return;
+  const before = conversation.state as PixelState;
+  const answers = withPicture(before.guided ?? {}, step, picture);
   const after: PixelState = {
     ...before,
     guided: answers,

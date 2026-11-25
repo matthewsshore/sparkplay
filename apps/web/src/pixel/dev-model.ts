@@ -2,10 +2,11 @@
  * A scripted stand-in for Pixel's model, so the app works end to end with no key and no cost.
  * It answers in Pixel's real format (reply + spec patch), guessing from simple keywords:
  *
- * 1. The first message becomes the hero; movement and controls are guessed. Pixel asks what to
- *    collect.
- * 2. The next message fills the rest (what to collect, what to avoid, win and lose, a title).
- * 3. After that the plan is ready, and further messages are acknowledged.
+ * 1. The first message becomes the hero and the world; the kind of game is guessed from its words.
+ * 2. The next message fills what to collect, what to avoid, win and lose, and a title.
+ * 3. After that it acknowledges. Each reply asks what the plan check says is next (the talk-first
+ *    journey): the look, a picture of the hero or world, and so on, which the app's galleries and
+ *    picture rounds answer.
  *
  * It also redirects a few obviously violent words, to show the safety path.
  */
@@ -36,6 +37,12 @@ const placeFor = (said: string) =>
   /\b(space|rocket|astronaut|aliens?|stations?|planets?)\b/i.test(said)
     ? 'a big space station'
     : 'a sunny meadow';
+/** The looks a kid can say ("cartoon", "made of clay", "blocks"). */
+const LOOKS: [RegExp, string][] = [
+  [/\bcartoon\b/i, 'cartoon'],
+  [/\b(toys?|clay)\b/i, 'toy'],
+  [/\bblock(s|y)?\b/i, 'blocky'],
+];
 const UNSAFE = /\b(blood|gun|guns|kill|killing|knife|gore)\b/i;
 
 function lastTag(text: string, tag: string): string {
@@ -64,6 +71,17 @@ function guess(text: string, pattern: RegExp, fallback: string): string {
   return value.length >= 2 && value.length <= 30 ? value : fallback;
 }
 
+/** What the plan check says to ask next, as a short question for the kid. */
+function nextQuestion(message: string): string {
+  const note = lastTag(message, 'game_plan_check');
+  if (note.startsWith('READY')) return "I think I have what I need! Let's see the plan!";
+  const ask = /own words: (.+)$/m.exec(note)?.[1];
+  if (ask) return ask;
+  if (/draw it/.test(note)) return "I'll draw it for you to pick!";
+  if (/ready one/.test(note)) return 'Let me show you, is this right?';
+  return 'What else?';
+}
+
 function answer(o: object): { text: string } {
   return { text: `\`\`\`json\n${JSON.stringify(o)}\n\`\`\`` };
 }
@@ -77,7 +95,12 @@ export function devPixelModel(): TextModel {
       if (!last.includes('<spec_draft>'))
         return Promise.resolve(answer({ reply: 'Okay! What else?', patch: [], safety: 'ok' }));
       const draft = JSON.parse(lastTag(last, 'spec_draft') || '{}') as {
-        core?: { hero?: unknown; win?: unknown; movement?: { value?: string }; goal?: unknown };
+        core?: {
+          hero?: unknown;
+          win?: unknown;
+          movement?: { value?: string; source?: string };
+          goal?: unknown;
+        };
       };
       const said = lastTag(last, 'kid');
 
@@ -121,18 +144,27 @@ export function devPixelModel(): TextModel {
       }
 
       if (!draft.core?.hero) {
-        const movement =
-          draft.core?.movement?.value ?? MOVEMENTS.find(([re]) => re.test(said))?.[1] ?? 'top-down';
+        const guessed = MOVEMENTS.find(([re]) => re.test(said))?.[1];
+        const movement = draft.core?.movement?.value ?? guessed ?? 'top-down';
         const role = said.slice(0, 190) || 'a brave little hero';
+        // The kind of game is the kid's when their words say it; otherwise it's still asked.
+        const moves = draft.core?.movement
+          ? []
+          : [
+              {
+                op: 'add',
+                path: '/core/movement',
+                value: guessed ? kid(movement) : assumed(movement),
+              },
+            ];
         return Promise.resolve(
           answer({
-            reply: `Ooh, I love it! What should your hero collect?`,
-            choices: ['Stars', 'Coins', 'Gems'],
+            reply: `Ooh, I love it! ${nextQuestion(last)}`,
             patch: [
               { op: 'add', path: '/core/hero', value: { role: kid(role) } },
               { op: 'add', path: '/core/goal', value: assumed(`explore and collect things`) },
               { op: 'add', path: '/flavor/setting', value: kid(placeFor(said)) },
-              { op: 'add', path: '/core/movement', value: assumed(movement) },
+              ...moves,
               { op: 'add', path: '/flavor/camera', value: assumed(cameraFor(movement)) },
               { op: 'add', path: '/core/controls', value: assumed(CONTROLS[movement]) },
             ],
@@ -176,21 +208,30 @@ export function devPixelModel(): TextModel {
       }
 
       if (!draft.core.win) {
-        const item =
+        const guessed =
           guess(
             said,
             /\b(?:collect(?:s|ing)?|get(?:s|ting)?|eat(?:s|ing)?|find(?:s|ing)?)\s+(?:the |some |all the |lots of )?([a-z]+)/i,
             '',
           ) || guess(said, /([a-z]+)\s*[.!]?\s*$/i, 'star');
+        const item = guessed === 'game' ? 'star' : guessed;
         const hazard = guess(
           said,
           /\b(?:avoid(?:s|ing)?|dodge(?:s|ing)?|watch out for|away from)\s+(?:the )?([a-z]+)/i,
           'spiky rock',
         );
+        // Dangers the kid named are theirs; the spiky rock is Pixel's idea.
+        const dodged = hazard === 'spiky rock' ? assumed : kid;
         const title = titleCase(`${item} quest`).slice(0, 40);
+        // The kind of game, when this answer says it ("a flying game").
+        const kind = MOVEMENTS.find(([re]) => re.test(said))?.[1];
+        const kindPatch =
+          kind && draft.core.movement?.source !== 'kid'
+            ? [{ op: 'replace', path: '/core/movement', value: kid(kind) }]
+            : [];
         return Promise.resolve(
           answer({
-            reply: `Got it! You collect ${plural(item)} and dodge ${plural(hazard)}. I think I have what I need!`,
+            reply: `Got it! You collect ${plural(item)} and dodge ${plural(hazard)}. ${nextQuestion(last)}`,
             patch: [
               {
                 op: 'replace',
@@ -208,19 +249,27 @@ export function devPixelModel(): TextModel {
                 value: assumed({ type: 'lives', lives: 3, loseLifeOn: [hazard] }),
               },
               { op: 'add', path: '/flavor/collectibles', value: kid([{ name: item, points: 1 }]) },
-              { op: 'add', path: '/flavor/hazards', value: assumed([{ name: hazard }]) },
+              { op: 'add', path: '/flavor/hazards', value: dodged([{ name: hazard }]) },
               { op: 'add', path: '/flavor/title', value: assumed(title) },
               { op: 'add', path: '/flavor/difficulty', value: assumed('easy') },
+              ...kindPatch,
             ],
             safety: 'ok',
           }),
         );
       }
 
+      // Later answers: the look or the kind of game in the kid's words.
+      const patch: object[] = [];
+      const look = LOOKS.find(([re]) => re.test(said))?.[1];
+      if (look) patch.push({ op: 'add', path: '/flavor/artStyle', value: kid(look) });
+      const kind = MOVEMENTS.find(([re]) => re.test(said))?.[1];
+      if (kind) patch.push({ op: 'replace', path: '/core/movement', value: kid(kind) });
       return Promise.resolve(
         answer({
-          reply: "Great idea! I'll remember that. Ready when you are!",
-          patch: [],
+          // The plan check was read before this answer, so after a change it may be out of date.
+          reply: patch.length > 0 ? 'Great idea!' : `Great idea! ${nextQuestion(last)}`,
+          patch,
           safety: 'ok',
         }),
       );

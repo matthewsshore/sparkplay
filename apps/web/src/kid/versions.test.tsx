@@ -14,9 +14,9 @@ import { bundleUrl } from '@/components/game-frame';
 import { openDb, type Db } from '@/db/client';
 import { builds, games } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent } from '@/family/family';
-import { devPixelModel } from '@/pixel/dev-model';
-import { chat, createGame, getDesign, launchGame, startSneakPeek, type Game } from './games';
+import { createGame, getDesign, launchGame, startSneakPeek, type Game } from './games';
 import { playableVersions, restoreVersion, versionLabel } from './versions';
+import { readyByChat } from './ready-plan.test-helper';
 
 let db: Db;
 // PGlite starts a WebAssembly Postgres: slow when several test files start at once.
@@ -50,8 +50,7 @@ async function launched(edits: string[] = []): Promise<{ game: Game; r: BuildRun
   const kid = (await addKid(db, parent.id, { name: 'Ari', age: 9 })).kid!;
   const r = runner();
   let game = await createGame(db, kid);
-  await chat(db, kid, game, 'a dragon that flies', devPixelModel());
-  await chat(db, kid, game, 'collect stars', devPixelModel());
+  await readyByChat(db, kid, game, ['a dragon that flies', 'collect stars']);
   await startSneakPeek(db, r, game);
   await r.idle();
   [game] = (await db.select().from(games).where(eq(games.id, game.id))) as [Game];

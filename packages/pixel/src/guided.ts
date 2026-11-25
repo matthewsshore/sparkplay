@@ -21,6 +21,7 @@ import type {
 import { ART_STYLES } from '@sparkplay/spec';
 import { ageBand } from './prompt.js';
 import { MAX_FUN, WORLD_FUN, WORLD_PETS } from './world-cards.js';
+import { withJourneyDefaults } from './journey.js';
 
 export type GuidedStepId =
   | 'kind'
@@ -410,6 +411,8 @@ export type GuidedAnswer =
     }
   | {
       text: string;
+      /** The picture the kid picked for a "Make my own" hero or world (its id). */
+      picture?: string;
       /**
        * A world the kid made ("Make my own" place), as read from the picture they picked: what
        * to collect there and its key things (2026-11-24, the world's look).
@@ -717,15 +720,21 @@ export function withGuided(
   const fromCore = guided.core as Record<string, unknown>;
   const fromFlavor = guided.flavor as Record<string, unknown>;
   const asked = stepsFor(age, answers);
+  // Dangers the kid named in their own words ("grumpy clouds") are theirs: the cards' defaults
+  // never replace them.
+  const kidDangers =
+    draft.flavor.hazards?.source === 'kid' ||
+    draft.flavor.enemies?.source === 'kid' ||
+    draft.core.lose?.source === 'kid';
   const byCards = (id: GuidedStepId) => {
     const a = answers[id];
     if (a) return 'pick' in a && a.pick.length > 0;
     // Friends and dangers a young kid isn't asked about come from the cards' defaults.
-    return id === 'extras' && !asked.includes(id);
+    return id === 'extras' && !asked.includes(id) && !kidDangers;
   };
   const steps = (Object.keys(STEP_FIELDS) as GuidedStepId[]).filter(byCards);
-  // How you lose follows the goal too (surviving needs a danger).
-  if (byCards('goal') && !steps.includes('extras')) steps.push('extras');
+  // How you lose follows the goal too (surviving needs a danger), unless the kid named theirs.
+  if (byCards('goal') && !steps.includes('extras') && !kidDangers) steps.push('extras');
   for (const id of steps) {
     for (const key of STEP_FIELDS[id].core) {
       if (fromCore[key] === undefined) delete core[key];
@@ -747,12 +756,23 @@ export function withGuided(
   // The world's notes always come from the latest answers.
   const kept = draft.notes.filter((n) => !isWorldNote(n.value));
   const notes = [...kept, ...guided.notes.filter((n) => !kept.some((d) => d.value === n.value))];
-  return {
+  return withJourneyDefaults({
     ...draft,
     core,
     flavor,
     notes,
-  };
+  } as GameSpecDraft);
+}
+
+/** The picture the kid picked for their own hero or world: that step is now answered. */
+export function withPicture(
+  answers: GuidedAnswers,
+  step: 'hero' | 'place',
+  picture: string,
+): GuidedAnswers {
+  const answer = answers[step];
+  const text = answer && 'text' in answer ? answer : { text: '' };
+  return { ...answers, [step]: { ...text, picture } };
 }
 
 const TITLE_PLACE: Record<string, string> = {
