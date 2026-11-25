@@ -1,0 +1,12 @@
+// Diorama spike, step 1: the kid's picked world drawn as one diorama on a plain background.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const md = await import('/home/user/sparkplay/packages/model/dist/model.js');
+const [picture, out, name, words] = process.argv.slice(2);
+const prompt = `The same world as in this picture, made into one round diorama: a single chunky piece of land seen from above at a three-quarter angle, the whole piece in view with its edges showing, on a plain white background. Keep the picture's style, colors, ground, paths, water and things exactly (${words}), arranged across the land with open space to walk around between them. Smooth rounded stylized 3D like an animated film. No characters, no people, no animals, no text.`;
+const t = Date.now();
+const img = await md.openaiImage(prompt, {
+  from: [{ data: readFileSync(picture).toString('base64'), mimeType: 'image/png' }],
+});
+writeFileSync(join(out, `${name}.png`), Buffer.from(img.data, 'base64'));
+console.log(name, Math.round((Date.now() - t) / 1000), 's');

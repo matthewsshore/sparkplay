@@ -127,3 +127,25 @@ export {
   LOCKDOWN_MESSAGE,
   type LockdownTarget,
 } from './lockdown.js';
+export {
+  DEFAULT_MAX_SLOPE,
+  GroundWalker,
+  groundPhysicsLoaded,
+  loadGroundPhysics,
+  needsGroundPhysics,
+} from './runtime/ground.js';
+export {
+  aroundPoint,
+  gridPoint,
+  groundFit,
+  groundHeight,
+  landArea,
+  landHeight,
+  regionAt,
+  REGIONS,
+  endlessHeight,
+  topOfGround,
+  type Area,
+  type ModelBounds,
+  type SceneSize,
+} from './runtime/ground-shape.js';

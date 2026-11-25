@@ -31,7 +31,7 @@ describe('Bunny Garden Dash', () => {
       w.teleportPlayer(hog.x, hog.y);
       w.step();
       w.teleportPlayer(650, 1200);
-      for (let s = 0; s < 100; s++) w.step();
+      for (let s = 0; s < 130; s++) w.step();
     }
     expect(w.getState()).toMatchObject({ status: 'lost', loseReason: 'out-of-lives' });
   });

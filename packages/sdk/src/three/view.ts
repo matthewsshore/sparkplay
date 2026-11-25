@@ -12,6 +12,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { resolveLook } from './world-look.js';
+import {
+  glowComposer,
+  lightWithLook,
+  makeGlow,
+  paintedGrass,
+  sunOffset,
+  useLookToneMapping,
+} from './world-look-apply.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js';
 import { hudModel } from '../hud/hud-model.js';
@@ -43,6 +53,26 @@ import {
   type Framing,
 } from './framing.js';
 import { GAME_BACKDROPS, type GameBackdrop } from '@sparkplay/spec';
+import {
+  backgroundPictures,
+  bottomColor,
+  paintingRepeat,
+  panoramaRepeats,
+  picturesToLoad,
+  topColor,
+} from './pictures.js';
+import {
+  aroundPoint,
+  endlessHeight,
+  gridPoint,
+  groundFit,
+  groundHeight,
+  landArea,
+  landHeight,
+  regionAt,
+  type SceneSize,
+} from '../runtime/ground-shape.js';
+import type { Ground } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -99,6 +129,8 @@ export const MODEL_BOOST: Readonly<Record<string, number>> = {
  * didn't ask for "top-down", and a view from high above made the level look like a box.)
  */
 const CHASE_ANGLE = THREE.MathUtils.degToRad(38);
+/** How far up a sky panorama its horizon is (the prompt keeps the lower third haze). */
+const SKY_HORIZON = 0.38;
 /** How far behind the hero the camera sits, as a share of the stage camera's distance. */
 const CHASE_DISTANCE = 0.78;
 /** How far ahead of the hero the camera looks, as a share of the screen height. */
@@ -237,6 +269,81 @@ interface LoadedModel {
   skinned: boolean;
 }
 
+/**
+ * How each region of endless ground tints its floor picture: the picture as drawn, a little
+ * warmer and lighter, a little cooler and darker (so crossing the world, the ground changes).
+ */
+const REGION_TINTS: readonly (readonly [number, number, number])[] = [
+  [1, 1, 1],
+  [1.06, 1.02, 0.9],
+  [0.88, 0.93, 0.98],
+];
+
+/** Endless ground is drawn in chunks this many world pixels across... */
+const ENDLESS_CHUNK = 1600;
+/** ...with this many points along each side... */
+const ENDLESS_POINTS = 17;
+/** ...this many chunks out from the hero's (a 7 x 7 square)... */
+const ENDLESS_REACH = 3;
+/** ...so the world can be seen about this far across (the sky ring's size). */
+const ENDLESS_VIEW = ENDLESS_CHUNK * (ENDLESS_REACH * 2 + 1);
+
+/** Scattered scenery stays this far from the world's edge (its border hills climb there). */
+const SCATTER_BORDER = 1300;
+/** ...and from the hero's start (world pixels). */
+const SCATTER_CLEAR = 300;
+/** Scattered scenery is drawn in batches of this many world pixels square. */
+const SCATTER_AREA = 2400;
+
+/**
+ * Where one kind of scattered scenery goes (`around.scatter`): a grid every `spacing` pixels,
+ * each point nudged, turned and sized by a hash of where it is and which kind it is, so the
+ * same game always draws the same field.
+ */
+export function scatterPlaces(
+  spacing: number,
+  kind: number,
+  size: { width: number; height: number },
+  /** Only the places in this part of the world (endless ground draws it chunk by chunk). */
+  within: { x: number; y: number; width: number; height: number } = {
+    x: 0,
+    y: 0,
+    ...size,
+  },
+): { x: number; y: number; turn: number; grow: number }[] {
+  const hash = (a: number, b: number, c: number) => {
+    const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + kind * 19.19) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const places: { x: number; y: number; turn: number; grow: number }[] = [];
+  const fromX = Math.max(0, Math.floor(within.x / spacing));
+  const fromY = Math.max(0, Math.floor(within.y / spacing));
+  for (let gy = fromY; gy * spacing < Math.min(size.height, within.y + within.height); gy++)
+    for (let gx = fromX; gx * spacing < Math.min(size.width, within.x + within.width); gx++) {
+      const x = (gx + 0.15 + hash(gx, gy, 1) * 0.7) * spacing;
+      const y = (gy + 0.15 + hash(gx, gy, 2) * 0.7) * spacing;
+      if (x > size.width || y > size.height) continue;
+      if (x < within.x || y < within.y) continue;
+      if (x >= within.x + within.width || y >= within.y + within.height) continue;
+      places.push({ x, y, turn: hash(gx, gy, 3) * Math.PI * 2, grow: 0.8 + hash(gx, gy, 4) * 0.4 });
+    }
+  return places;
+}
+
+/** True when the browser draws without a GPU (SwiftShader, llvmpipe: headless browsers, VMs). */
+export function softwareRendering(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(
+      info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+    return /swiftshader|llvmpipe|software|softpipe/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 export function createThreeView(options: ThreeViewOptions): ThreeView {
   const { width, height, session } = options;
   const manifest = session.world.manifest;
@@ -254,19 +361,42 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 
   // The mood: one look for everything in the game (see moods.ts). Sketches keep their own.
   const look = moodLook(options.sketch ? undefined : manifest.display?.mood);
-  const tinted = (color: string) => mixColor(color, look.tint, look.tintAmount);
+  const tinted = (color: string) =>
+    film
+      ? mixColor(color, worldLook.sky.top, worldLook.sky.tintAmount)
+      : mixColor(color, look.tint, look.tintAmount);
   /** Pixel art: drawn at low resolution with sharp pixels. */
   const pixel = !options.sketch && manifest.display?.pixel === true;
   const renderer = new THREE.WebGLRenderer({
     antialias: !pixel,
     preserveDrawingBuffer: options.preserveDrawingBuffer,
   });
-  renderer.setPixelRatio(pixel ? PIXEL_RATIO : Math.min(globalThis.devicePixelRatio || 1, 1.5));
+  // Without a GPU (QA's software renderer, the weakest devices) the scene is drawn at half the
+  // resolution: every pixel costs, and a world's land fills the screen.
+  const noGpu = softwareRendering(renderer);
+  renderer.setPixelRatio(
+    pixel ? PIXEL_RATIO : noGpu ? 0.5 : Math.min(globalThis.devicePixelRatio || 1, 1.5),
+  );
   if (pixel) renderer.domElement.style.imageRendering = 'pixelated';
   renderer.setSize(width, height, false);
-  renderer.shadowMap.enabled = !options.sketch;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  /**
+   * The lit, film-like look (benchmark/results/character-quality-2026-11-24): soft light from
+   * the surroundings on every model, tone mapping that keeps the colors, softer shadows, and
+   * no cartoon outlines. Sketches (sneak peeks) keep their plain look.
+   */
+  const film = !options.sketch && !pixel;
+  /**
+   * The world's look (`display.look`, from the kid's picture; older games' moods map onto it):
+   * one description every view draws the same way (`world-look.ts`, `world-look-apply.ts`).
+   */
+  const worldLook = resolveLook(manifest.display, noGpu ? 'software' : 'gpu');
+  renderer.shadowMap.enabled = !options.sketch && worldLook.effects.shadows;
+  if (film) {
+    useLookToneMapping(renderer, worldLook);
+    if (worldLook.effects.softShadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
   const hudCanvas = document.createElement('canvas');
   hudCanvas.width = width;
   hudCanvas.height = height;
@@ -311,7 +441,24 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     heroRing.visible = false;
     scene.add(heroRing);
   }
-  const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
+  // Far enough to see the sky ring across the biggest scene (an expansive world is many
+  // screens wide).
+  const biggest = Math.max(
+    width,
+    height,
+    ...manifest.scenes.map((sc) =>
+      // Endless ground is only ever seen as far as the chunks around the hero.
+      sc.ground?.endless ? ENDLESS_VIEW : Math.max(sc.size?.width ?? 0, sc.size?.height ?? 0),
+    ),
+  );
+  const camera = new THREE.PerspectiveCamera(
+    FOV,
+    width / height,
+    0.1,
+    Math.max(400, biggest * UNIT * 3.2 + 60),
+  );
+  // In the scene so a far painting can ride along with it.
+  scene.add(camera);
   const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
   const sky = new THREE.HemisphereLight(
@@ -320,6 +467,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     options.sketch ? 2.5 : look.skyLight,
   );
   scene.add(sky);
+  /** The sky light, by a name the scene's sky picture doesn't hide. */
+  const skyFill = sky;
   const sun = new THREE.DirectionalLight(look.sun, options.sketch ? 0 : look.sunLight);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -334,6 +483,56 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   });
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
+  if (film) lightWithLook(worldLook, sky, sun);
+  if (film && worldLook.effects.softShadows) {
+    // Soft reflections from a room made in code, so shiny and rough materials read as they were
+    // made (Tyler's game reflects its sky the same way). Only on a GPU: worked out per pixel on
+    // the CPU (QA's headless browser) it is too slow to keep the game at speed.
+    const environment = new THREE.PMREMGenerator(renderer);
+    scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+    environment.dispose();
+    scene.environmentIntensity = 0.25;
+    sun.shadow.radius = 4;
+  }
+  /**
+   * Far things fade into the world's horizon color (Tyler's depth fog), or into `color` without a
+   * look; no haze at all in space. Distances are in camera distances.
+   */
+  const lookFog = (color: string, near: number, far: number): THREE.Fog | null => {
+    if (!film) return new THREE.Fog(color, distance * near, distance * far);
+    const fog = worldLook.fog;
+    return fog ? new THREE.Fog(fog.color, distance * fog.near, distance * fog.far) : null;
+  };
+  /** A grass floor without a picture: painted grass in the world's grass color, repeated. */
+  let grassTile: THREE.CanvasTexture | null | undefined;
+  const grassFloor = (sw: number, sh: number): THREE.Texture | null => {
+    grassTile ??= paintedGrass(worldLook);
+    if (!grassTile) return null;
+    const copy = grassTile.clone();
+    copy.repeat.set(Math.max(1, sw / 320), Math.max(1, sh / 320));
+    copy.needsUpdate = true;
+    return copy;
+  };
+  /** Where the sun sits from what it lights (the look's height and side). */
+  const sunFrom = film ? sunOffset(worldLook, 22) : new THREE.Vector3(-6, 20, 8);
+  const placeSun = (x: number, y: number, z: number) => {
+    sun.position.set(x + sunFrom.x, y + sunFrom.y, z + sunFrom.z);
+    sun.target.position.set(x, y, z);
+  };
+  /** Bright things bloom a little, where the device can afford it. */
+  const composer = film
+    ? glowComposer(renderer, scene, camera, worldLook, width, height)
+    : undefined;
+  /** Small scenery (decorations: terrain nothing touches) casts no shadow: cleaner, cheaper. */
+  const decorations = new Set(
+    Object.entries(manifest.assets)
+      .filter(([, a]) => a.kind === 'terrain')
+      .map(([slot]) => slot)
+      .filter((slot) => {
+        const users = Object.values(manifest.entities).filter((e) => e.asset === slot);
+        return users.length > 0 && users.every((e) => e.behaviors.length === 0);
+      }),
+  );
 
   // Shared geometry and materials per slot.
   const looks = new Map<
@@ -372,9 +571,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           edgeMaterial: new THREE.LineBasicMaterial({ color: lighten(pencil, 0.15) }),
         };
       } else {
+        const picture = manifest.assets[slot]?.kind === 'terrain' ? pictures.get(slot) : undefined;
         look = {
           geometry,
-          material: new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
+          material: picture
+            ? new THREE.MeshStandardMaterial({ map: picture, roughness: 0.8, metalness: 0 })
+            : new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
         };
       }
       looks.set(slot, look);
@@ -431,6 +633,30 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         },
       ),
     );
+
+  // Pictures for background and terrain slots (a world's look drawn from the kid's picture):
+  // a background layer becomes a far painting (side-on) or the floor and the sky around the
+  // play area (walk-around); a terrain slot's blocks are covered with its picture. They load
+  // with the models; one that fails keeps the drawn look.
+  const pictures = new Map<string, THREE.Texture>();
+  const textureLoader = new THREE.TextureLoader();
+  const toLoad = new Set(picturesToLoad(options.slots, manifest.assets, options.sketch));
+  for (const resolved of options.slots) {
+    if (!toLoad.has(resolved.slot) || resolved.source !== 'image') continue;
+    loading.push(
+      textureLoader.loadAsync(resolved.url).then(
+        (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.MirroredRepeatWrapping;
+          texture.wrapT = THREE.RepeatWrapping;
+          pictures.set(resolved.slot, texture);
+        },
+        () => {
+          console.warn(`Sparkplay: couldn't load the picture for slot "${resolved.slot}".`);
+        },
+      ),
+    );
+  }
 
   // A world theme (walk-around 3D games): the room's pieces load with the models; if any
   // piece is missing the game keeps the drawn floor and walls.
@@ -506,14 +732,30 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       shine: { inner: d.object, glow: sprite, spins: !d.waitingForModel && models.has(d.slot) },
     };
   };
-  const outlineMaterial = look.outline ? makeOutlineMaterial(look.outline) : null;
+  // Outlines made characters read as flat cartoon stickers; the film look shades them instead.
+  const outlineMaterial = look.outline && !film ? makeOutlineMaterial(look.outline) : null;
   /** A soft outline round characters and things (not ground), in the mood's color. */
   const outlined = (d: Drawn): Drawn => {
     if (outlineMaterial && manifest.assets[d.slot]?.kind !== 'terrain')
       addOutline(d.object, outlineMaterial);
     return d;
   };
-  const make = (slot: string): Drawn => shine(outlined(makeDrawing(slot)));
+  const make = (slot: string): Drawn => {
+    const d = shine(outlined(makeDrawing(slot)));
+    // Glowing slots (lamps, windows, crystals) shine with their own color.
+    if (film && worldLook.glowing.has(slot) && !d.waitingForModel) makeGlow(d.object, 0.9);
+    if (decorations.has(slot))
+      d.object.traverse((child) => {
+        child.castShadow = false;
+      });
+    return d;
+  };
+  /** How high something stands on a shaped ground (world pixels; 0 on a flat floor). */
+  const liftOf = (e: { x: number; y: number; z?: number | undefined }): number => {
+    const shape = session.world.scene.ground;
+    if (!shape) return 0;
+    return e.z ?? groundHeight(shape, session.world.sceneSize, e.x, e.y) ?? 0;
+  };
   const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
     if (model) {
@@ -565,9 +807,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       ? '#2c2c38'
       : groundFillColor(manifest, session.world.liveEntities);
     const depth = 128;
+    // With a picture for the ground, the band is that ground (the candy path goes on below).
+    const groundPicture = options.sketch ? undefined : lowestGroundPicture();
     const fill = new THREE.Mesh(
       new THREE.BoxGeometry(sw * UNIT + 40, band * UNIT, depth * UNIT),
-      new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+      groundPicture
+        ? new THREE.MeshStandardMaterial({ map: tiled(groundPicture, sw + 40, band), roughness: 1 })
+        : new THREE.MeshStandardMaterial({ color, roughness: 1 }),
     );
     fill.position.set((sw * UNIT) / 2, -(sh + band / 2) * UNIT, 0);
     fill.receiveShadow = true;
@@ -587,6 +833,29 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
     const model = found && models.get(found.slot);
     return model && found ? { root: model.root, w: found.w, h: found.h } : undefined;
+  };
+
+  /** The picture of the scene's lowest ground, when its slot has one. */
+  const lowestGroundPicture = (): THREE.Texture | undefined => {
+    let found: { slot: string; y: number } | undefined;
+    for (const e of session.world.liveEntities) {
+      const slot = manifest.entities[e.entity]?.asset;
+      if (slot === undefined || manifest.assets[slot]?.kind !== 'terrain' || !pictures.has(slot))
+        continue;
+      if (!found || e.y > found.y) found = { slot, y: e.y };
+    }
+    return found && pictures.get(found.slot);
+  };
+
+  /** A copy of a picture repeated once every PICTURE_REPEAT world pixels over w x h. */
+  const PICTURE_REPEAT = 160;
+  const tiled = (picture: THREE.Texture, w: number, h: number): THREE.Texture => {
+    const copy = picture.clone();
+    copy.wrapS = THREE.RepeatWrapping;
+    copy.wrapT = THREE.RepeatWrapping;
+    copy.repeat.set(Math.max(1, w / PICTURE_REPEAT), Math.max(1, h / PICTURE_REPEAT));
+    copy.needsUpdate = true;
+    return copy;
   };
 
   /** One repeat of the floor pattern every FLOOR_REPEAT world pixels. */
@@ -716,7 +985,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * hero shows land, not half a screen of empty sky. Fixed positions (every frame matches).
    */
   const addHorizon = (sw: number, sh: number, style: FloorStyle, floor: string) => {
-    const base = style === 'grass' ? '#5f9e4f' : style === 'ice' ? '#e6f0fb' : shade(floor, -0.15);
+    // The far hills take the world's ground color (green hills at night or in space looked wrong).
+    const base = film
+      ? shade(worldLook.grass, -0.05)
+      : style === 'grass'
+        ? '#5f9e4f'
+        : style === 'ice'
+          ? '#e6f0fb'
+          : shade(floor, -0.15);
     const cx = (sw * UNIT) / 2;
     const cz = (sh * UNIT) / 2;
     const reach = Math.max(sw, sh) * UNIT;
@@ -858,6 +1134,350 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   /** Side-on framing (see `framing.ts`): the share of the view shown, and where it looks. */
   let frameShare = 1;
   let framing: Framing = { scale: 1, centerX: width / 2, centerY: height / 2 };
+  /** The far painting of a side-on game (a child of the camera), when its scene has one. */
+  /** The sky panorama ring of a walk-around game, if it has one. */
+  let skyRing: { mesh: THREE.Mesh; tall: number } | undefined;
+  let painting: (THREE.Mesh & { userData: { parallax: number; across: number } }) | undefined;
+  const PAINTING_DISTANCE = 300;
+  const addPainting = (picture: THREE.Texture, parallax: number) => {
+    // Sized to fill the view at its distance, the picture's own shape kept (it repeats sideways).
+    const tall = 2 * PAINTING_DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const wide = tall * (width / height);
+    const image = picture.image as { width?: number; height?: number } | undefined;
+    const aspect = image?.width && image.height ? image.width / image.height : 1.5;
+    const map = picture.clone();
+    map.wrapS = THREE.MirroredRepeatWrapping;
+    map.repeat.set(paintingRepeat(wide / tall, aspect), 1);
+    map.needsUpdate = true;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(wide, tall),
+      new THREE.MeshBasicMaterial({ map, fog: false, depthWrite: false }),
+    ) as unknown as NonNullable<typeof painting>;
+    mesh.position.set(0, 0, -PAINTING_DISTANCE);
+    mesh.renderOrder = -1;
+    mesh.userData = { parallax, across: paintingRepeat(wide / tall, aspect) * tall };
+    camera.add(mesh);
+    painting = mesh;
+  };
+  /** The color along the top or bottom of a loaded picture, or undefined if it can't be read. */
+  const pictureEdge = (picture: THREE.Texture, edge: 'top' | 'bottom'): string | undefined => {
+    if (typeof document === 'undefined') return undefined;
+    try {
+      const size = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext('2d');
+      if (!context) return undefined;
+      context.drawImage(picture.image as CanvasImageSource, 0, 0, size, size);
+      const data = context.getImageData(0, 0, size, size).data;
+      return (edge === 'top' ? topColor : bottomColor)(data, size, size);
+    } catch {
+      return undefined;
+    }
+  };
+  const pictureBottom = (picture: THREE.Texture): string | undefined =>
+    pictureEdge(picture, 'bottom');
+  const addPanorama = (
+    sw: number,
+    sh: number,
+    picture: THREE.Texture,
+    floorPicture: THREE.Texture | undefined,
+    floorColor: string,
+    withLand = true,
+  ) => {
+    // A ring of sky and far scenery around the play area, seen from inside.
+    const radius = Math.max(sw, sh) * UNIT * 1.4 + 20;
+    const ring = (): void => {
+      const tall = radius * 0.9;
+      const map = picture.clone();
+      map.wrapS = THREE.MirroredRepeatWrapping;
+      const image = picture.image as { width?: number; height?: number } | undefined;
+      const aspect = image?.width && image.height ? image.width / image.height : 1;
+      // The ring is twice the picture's height: the picture fills its top half and its bottom
+      // row stretches down the lower half, so looking down past the land never finds an edge.
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.repeat.set(panoramaRepeats(aspect, radius, tall), 2);
+      map.offset.set(0, -1);
+      map.needsUpdate = true;
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, tall * 2, 48, 1, true),
+        new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false }),
+      );
+      // The picture's bottom at the floor until the camera places it (see SKY_HORIZON).
+      mesh.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
+      backdrop.add(mesh);
+      // Its horizon follows the camera's eye height (set each frame), so the far scenery and
+      // the sky stay in view as the hero climbs.
+      skyRing = { mesh, tall };
+    };
+    if (!withLand) {
+      ring();
+      return;
+    }
+    // Ground out to the ring, a little below the floor and in the floor's own picture, so the
+    // world goes on past the walls (no gap of empty sky between them and the scenery).
+    const reach = (radius * 2) / UNIT;
+    const land = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 64),
+      new THREE.MeshStandardMaterial({
+        color: floorPicture ? '#e4e4e4' : shade(floorColor, -0.1),
+        roughness: 1,
+        ...(floorPicture && { map: tiled(floorPicture, reach, reach) }),
+      }),
+    );
+    land.rotation.x = -Math.PI / 2;
+    land.position.set((sw * UNIT) / 2, -0.02, (sh * UNIT) / 2);
+    land.receiveShadow = true;
+    backdrop.add(land);
+    ring();
+  };
+  /**
+   * A shaped ground (`scene.ground`): its land model fitted to its area (the same fit its
+   * heights were read with), or, without one, the heights drawn as a smooth hillside in the
+   * floor's picture or pattern; places with no land are left open. An expansive world's ground
+   * `around` the land is drawn the same way, in the floor's picture, where the land has none.
+   */
+  const addLand = (
+    shape: Ground,
+    sw: number,
+    sh: number,
+    floor: THREE.Texture | null | undefined,
+  ): void => {
+    const size = { width: sw, height: sh };
+    const area = landArea(shape, size);
+    const model = models.get(shape.slot);
+    if (model) {
+      const land = model.root.clone(true);
+      const box = new THREE.Box3().setFromObject(land);
+      const fit = groundFit(box, { width: area.width, height: area.height });
+      const holder = new THREE.Group();
+      holder.add(land);
+      holder.scale.setScalar(fit.scale * UNIT);
+      holder.position.set(
+        (area.x + fit.offsetX) * UNIT,
+        fit.offsetHeight * UNIT,
+        (area.y + fit.offsetY) * UNIT,
+      );
+      backdrop.add(holder);
+    } else {
+      hillside(
+        shape.heights,
+        (c, r) => gridPoint(shape, size, c, r),
+        () => false,
+        floor,
+      );
+    }
+    if (shape.endless) {
+      endless = { shape, size, floor };
+      const start = session.world.player;
+      keepEndlessAround(start?.x ?? area.x + area.width / 2, start?.y ?? area.y + area.height / 2);
+    }
+    const around = shape.around;
+    if (around) {
+      hillside(
+        around,
+        (c, r) => aroundPoint(around, size, c, r),
+        (x, y) => landHeight(shape, size, x, y) !== null,
+        floor,
+      );
+      for (const [i, field] of (around.scatter ?? []).entries()) scatter(shape, size, field, i);
+    }
+  };
+  /**
+   * One kind of scenery scattered over an expansive world's ground (`around.scatter`): its model
+   * about every `spacing` pixels on a jittered grid (the same places every time), drawn in
+   * batches per area so only the areas in view are drawn. Not on the land, near the world's edge
+   * or the hero's start.
+   */
+  const scatter = (
+    shape: Ground,
+    size: { width: number; height: number },
+    field: NonNullable<NonNullable<Ground['endless']>['scatter']>[number],
+    index: number,
+    within?: { x: number; y: number; width: number; height: number },
+    into: THREE.Object3D = backdrop,
+  ): void => {
+    const model = models.get(field.slot);
+    if (!model) return;
+    const start = session.world.player;
+    const seed = shape.endless?.seed ?? 0;
+    const sites = scatterPlaces(field.spacing, index, size, within).filter(
+      (p) => field.region === undefined || regionAt(p.x, p.y, seed) === field.region,
+    );
+    // A landmark: a little group at each place, spread round it.
+    const group = field.cluster ?? 1;
+    const spread = field.size * 1.6;
+    const places = sites
+      .flatMap((p) =>
+        Array.from({ length: group }, (_, n) =>
+          n === 0
+            ? p
+            : {
+                ...p,
+                x: p.x + Math.cos(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                y: p.y + Math.sin(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
+                turn: p.turn + n,
+              },
+        ),
+      )
+      .filter(
+        (p) =>
+          landHeight(shape, size, p.x, p.y) === null &&
+          Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
+          (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+      );
+    // The model's meshes, each with its place in the model.
+    model.root.updateMatrixWorld(true);
+    const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
+    model.root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh && !(child as THREE.SkinnedMesh).isSkinnedMesh)
+        parts.push({ mesh, matrix: mesh.matrixWorld.clone() });
+    });
+    if (parts.length === 0) return;
+    // Batches by area, so the camera skips the ones out of view.
+    const areas = new Map<string, typeof places>();
+    for (const p of places) {
+      const key = `${Math.floor(p.x / SCATTER_AREA)},${Math.floor(p.y / SCATTER_AREA)}`;
+      areas.set(key, [...(areas.get(key) ?? []), p]);
+    }
+    const scale = field.size * UNIT;
+    const place = new THREE.Matrix4();
+    const turn = new THREE.Matrix4();
+    const grow = new THREE.Matrix4();
+    for (const batch of areas.values())
+      for (const { mesh, matrix } of parts) {
+        const instanced = new THREE.InstancedMesh(mesh.geometry, mesh.material, batch.length);
+        batch.forEach((p, n) => {
+          const h = groundHeight(shape, size, p.x, p.y) ?? 0;
+          place.makeTranslation(p.x * UNIT, h * UNIT + scale / 2, p.y * UNIT);
+          turn.makeRotationY(p.turn);
+          grow.makeScale(scale * p.grow, scale * p.grow, scale * p.grow);
+          instanced.setMatrixAt(n, place.clone().multiply(turn).multiply(grow).multiply(matrix));
+        });
+        instanced.computeBoundingSphere();
+        instanced.castShadow = false;
+        instanced.receiveShadow = true;
+        into.add(instanced);
+      }
+  };
+  /** Heights on a grid drawn as a smooth hillside, without cells that `covered` says are land. */
+  const hillside = (
+    grid: { columns: number; rows: number; data: readonly number[] },
+    point: (column: number, row: number) => { x: number; y: number },
+    covered: (x: number, y: number) => boolean,
+    floor: THREE.Texture | null | undefined,
+    into: THREE.Object3D = backdrop,
+    /** A colour each point of the ground is tinted (endless ground's regions). */
+    tint?: (x: number, y: number) => readonly [number, number, number],
+  ): void => {
+    const { columns, rows, data } = grid;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const colors: number[] = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < columns; c++) {
+        const p = point(c, r);
+        positions.push(p.x * UNIT, Math.max(0, data[r * columns + c]!) * UNIT, p.y * UNIT);
+        uvs.push(p.x / PICTURE_REPEAT, 1 - p.y / PICTURE_REPEAT);
+        if (tint) colors.push(...tint(p.x, p.y));
+      }
+    const indices: number[] = [];
+    for (let r = 0; r < rows - 1; r++)
+      for (let c = 0; c < columns - 1; c++) {
+        const a = r * columns + c;
+        const corners = [a, a + 1, a + columns, a + columns + 1];
+        if (corners.some((v) => data[v]! < 0)) continue;
+        const middle = point(c + 0.5, r + 0.5);
+        if (covered(middle.x, middle.y)) continue;
+        indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+      }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    if (tint) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const map = floor?.clone();
+    if (map) {
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      // The hillside's own coordinates already repeat the picture; don't repeat it twice.
+      map.repeat.set(1, 1);
+      map.needsUpdate = true;
+    }
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.95,
+        vertexColors: Boolean(tint),
+        ...(map && { map }),
+      }),
+    );
+    mesh.receiveShadow = true;
+    into.add(mesh);
+  };
+  /**
+   * Endless ground (`ground.endless`), drawn chunk by chunk around the camera: hills and their
+   * scattered scenery made as the hero walks, dropped behind it.
+   */
+  let endless:
+    { shape: Ground; size: SceneSize; floor: THREE.Texture | null | undefined } | undefined;
+  const endlessChunks = new Map<string, THREE.Group>();
+  const keepEndlessAround = (x: number, y: number): void => {
+    if (!endless) return;
+    const { shape, size, floor } = endless;
+    const cx = Math.floor(x / ENDLESS_CHUNK);
+    const cy = Math.floor(y / ENDLESS_CHUNK);
+    const wanted = new Set<string>();
+    for (let dy = -ENDLESS_REACH; dy <= ENDLESS_REACH; dy++)
+      for (let dx = -ENDLESS_REACH; dx <= ENDLESS_REACH; dx++) wanted.add(`${cx + dx},${cy + dy}`);
+    for (const [key, group] of endlessChunks)
+      if (!wanted.has(key)) {
+        backdrop.remove(group);
+        group.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          // Scattered models share their geometry with the loaded model: only the hills' own.
+          if (mesh.isMesh && !(child as THREE.InstancedMesh).isInstancedMesh)
+            mesh.geometry.dispose();
+        });
+        endlessChunks.delete(key);
+      }
+    for (const key of wanted) {
+      if (endlessChunks.has(key)) continue;
+      const [col, row] = key.split(',').map(Number) as [number, number];
+      const group = new THREE.Group();
+      const n = ENDLESS_POINTS;
+      const origin = { x: col * ENDLESS_CHUNK, y: row * ENDLESS_CHUNK };
+      const point = (c: number, r: number) => ({
+        x: origin.x + (c * ENDLESS_CHUNK) / (n - 1),
+        y: origin.y + (r * ENDLESS_CHUNK) / (n - 1),
+      });
+      const data: number[] = [];
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++) {
+          const p = point(c, r);
+          const inside = p.x >= 0 && p.y >= 0 && p.x <= size.width && p.y <= size.height;
+          data.push(inside ? endlessHeight(shape, size, p.x, p.y) : -1);
+        }
+      const seed = shape.endless?.seed ?? 0;
+      hillside(
+        { columns: n, rows: n, data },
+        point,
+        (px, py) => landHeight(shape, size, px, py) !== null,
+        floor,
+        group,
+        (px, py) => REGION_TINTS[regionAt(px, py, seed)] ?? REGION_TINTS[0]!,
+      );
+      const within = { ...origin, width: ENDLESS_CHUNK, height: ENDLESS_CHUNK };
+      for (const [i, field] of (shape.endless?.scatter ?? []).entries())
+        scatter(shape, size, field, i, within, group);
+      backdrop.add(group);
+      endlessChunks.set(key, group);
+    }
+  };
   const showBackground = () => {
     frameShare =
       !ground && !above && !options.sketch && canFrame(manifest)
@@ -869,6 +1489,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           })
         : 1;
     backdrop.clear();
+    skyRing = undefined;
+    if (painting) {
+      camera.remove(painting);
+      painting = undefined;
+    }
     const layers = session.world.scene.background ?? [];
     const first = layers[0];
     if (options.sketch) {
@@ -908,27 +1533,65 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const style = first ? floorStyle(first.slot) : 'tiles';
       const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
       scene.background = new THREE.Color(tinted(horizon));
-      scene.fog = new THREE.Fog(tinted(horizon), distance * 1.1, distance * 3.2);
+      scene.fog = lookFog(tinted(horizon), 1.1, 3.2);
+      // Pictures for the floor and the sky (a world's look drawn from the kid's picture).
+      const shown = backgroundPictures(layers, (slot) => pictures.has(slot), true);
+      const floorPicture = shown.floor ? pictures.get(shown.floor) : undefined;
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
         new THREE.MeshStandardMaterial({
           color: '#ffffff',
           roughness: style === 'ice' || style === 'water' ? 0.35 : 0.95,
           metalness: style === 'metal' ? 0.25 : 0,
-          map: floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
+          map: floorPicture
+            ? tiled(floorPicture, sw, sh)
+            : film && style === 'grass'
+              ? grassFloor(sw, sh)
+              : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
         }),
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((sw * UNIT) / 2, 0, (sh * UNIT) / 2);
       floor.receiveShadow = true;
-      backdrop.add(floor);
-      addWalls(sw, sh, wallColor(style, skyColor));
-      addHorizon(sw, sh, style, skyColor);
+      // A shaped ground replaces the flat floor and its walls: its own edges and slopes stop
+      // the hero.
+      const shape = session.world.scene.ground;
+      if (shape) addLand(shape, sw, sh, floorPicture ?? floor.material.map);
+      else {
+        backdrop.add(floor);
+        addWalls(sw, sh, wallColor(style, skyColor));
+      }
+      // A land model is the whole world (an island): no endless ground around it.
+      const ownLand = shape !== undefined && models.has(shape.slot);
+      // A later layer with a picture is the sky and far scenery all around the play area; the
+      // haze toward it is the color along its bottom, where it meets the ground.
+      if (shown.sky) {
+        const sky = pictures.get(shown.sky)!;
+        const haze = tinted(pictureBottom(sky) ?? horizon);
+        // The light takes the world's colors: the sky's from the top of its picture, the
+        // bounce from the ground's picture (half way, so models keep their own colors).
+        const skyLight = pictureEdge(sky, 'top');
+        if (skyLight) skyFill.color.lerp(new THREE.Color(skyLight), 0.5);
+        const groundLight = floorPicture && pictureEdge(floorPicture, 'bottom');
+        if (groundLight) skyFill.groundColor.lerp(new THREE.Color(groundLight), 0.5);
+        scene.background = new THREE.Color(haze);
+        scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
+        // Endless ground: a sky ring the size of what can be seen, kept around the hero.
+        const view = shape?.endless ? ENDLESS_VIEW : undefined;
+        addPanorama(view ?? sw, view ?? sh, sky, floorPicture, skyColor, !ownLand);
+      } else if (!ownLand) addHorizon(sw, sh, style, skyColor);
       return;
     }
     scene.background = new THREE.Color(tinted(skyColor));
-    scene.fog = new THREE.Fog(tinted(skyColor), distance * 1.2, distance * 3.5);
+    scene.fog = lookFog(tinted(skyColor), 1.2, 3.5);
     addGroundFill(sw, sh);
+    // A picture for the first layer is a far painting behind the level (a world's backdrop
+    // drawn from the kid's picture): it fills the view and drifts slower than the level.
+    const { painting: far } = backgroundPictures(layers, (slot) => pictures.has(slot), false);
+    if (far) {
+      addPainting(pictures.get(far.slot)!, far.parallax);
+      return;
+    }
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
     // them slower than the level (parallax) and the haze softens them.
     layers.slice(1).forEach((layer, i) => {
@@ -967,7 +1630,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const angle = (i / 12) * Math.PI * 2;
       const speed = 2.5 + (i % 3) * 1.2;
       const mesh = new THREE.Mesh(sparkGeometry, material);
-      if (ground) mesh.position.set(x * UNIT, 0.6, y * UNIT);
+      if (ground) mesh.position.set(x * UNIT, 0.6 + liftOf({ x, y }) * UNIT, y * UNIT);
       else mesh.position.set(x * UNIT, -y * UNIT, 0.6);
       sparkles.add(mesh);
       sparks.push({
@@ -1042,25 +1705,37 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         cz + distance * Math.cos(ABOVE_ANGLE),
       );
       camera.lookAt(cx, 0, cz);
-      sun.position.set(cx - 6, 20, cz + 8);
-      sun.target.position.set(cx, 0, cz);
+      placeSun(cx, 0, cz);
     } else if (ground) {
       // Behind the hero, low and close, looking ahead (see CHASE_ANGLE). Without a hero,
       // behind the middle of the view.
       const hero = world.player;
       const hx = hero ? hero.x * UNIT : cx;
       const hz = hero ? hero.y * UNIT : -cy;
+      // On a shaped ground the camera rises and falls with the hero.
+      const hy = hero ? liftOf(hero) * UNIT : 0;
       const back = distance * CHASE_DISTANCE;
+      // A lower camera (looking across the land to the sky) was tried for made worlds: it hid
+      // the land's shape behind near things and matched the picture less (2026-11-24).
       const ahead = height * UNIT * CHASE_LOOK_AHEAD;
-      camera.position.set(hx, back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
+      camera.position.set(hx, hy + back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
       // Near the far edge, look at the edge rather than past it, so the field fills the screen
-      // instead of empty sky.
-      camera.lookAt(hx, 0, Math.max(hz - ahead, ahead * 0.25));
-      sun.position.set(hx - 6, 20, hz + 8);
-      sun.target.position.set(hx, 0, hz);
+      // instead of empty sky; on a land model the sky beyond is part of the world.
+      const shape = world.scene.ground;
+      const onLand = shape !== undefined && models.has(shape.slot);
+      camera.lookAt(hx, hy, onLand ? hz - ahead : Math.max(hz - ahead, ahead * 0.25));
+      // The sky picture's horizon at the camera's eye height (the ring's middle is the picture's
+      // bottom edge).
+      if (skyRing) skyRing.mesh.position.y = camera.position.y - SKY_HORIZON * skyRing.tall;
+      // Endless ground: the chunks around the hero, and the sky ring kept around it.
+      if (endless && hero) {
+        keepEndlessAround(hero.x, hero.y);
+        if (skyRing) skyRing.mesh.position.set(hx, skyRing.mesh.position.y, hz);
+      }
+      placeSun(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
-        heroRing.position.set(hero.x * UNIT, 0.02, hero.y * UNIT);
+        heroRing.position.set(hero.x * UNIT, hy + 0.02, hero.y * UNIT);
         heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
       }
     } else {
@@ -1074,8 +1749,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const fy = -framing.centerY * UNIT;
       camera.position.set(fx, fy + height * UNIT * TILT * framing.scale, distance * framing.scale);
       camera.lookAt(fx, fy, 0);
-      sun.position.set(fx - 6, fy + 14, 18);
-      sun.target.position.set(fx, fy, 0);
+      placeSun(fx, fy, 0);
     }
 
     const alive = new Set<number>();
@@ -1103,7 +1777,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // drawn as tall as other models of their kind, however long their body or tail. Only
         // the look changes.
         const tall = riggedHeight(entity, ground, d.person === true, kind);
-        if (ground) d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        if (ground)
+          d.object.position.set(
+            entity.x * UNIT,
+            (tall / 2 + liftOf(entity)) * UNIT,
+            entity.y * UNIT,
+          );
         else
           d.object.position.set(
             entity.x * UNIT,
@@ -1115,7 +1794,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // On the floor: the 2D footprint lies flat and the height stands up.
         const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
         const tall = (kind === 'terrain' ? depth : Math.min(entity.width, entity.height)) * boost;
-        d.object.position.set(entity.x * UNIT, (tall / 2) * UNIT, entity.y * UNIT);
+        d.object.position.set(entity.x * UNIT, (tall / 2 + liftOf(entity)) * UNIT, entity.y * UNIT);
         d.object.scale.set(
           entity.width * UNIT * overlap * boost,
           tall * UNIT,
@@ -1204,7 +1883,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     playEvents();
     updateSparks(frameSeconds);
     sync();
-    renderer.render(scene, camera);
+    if (painting) {
+      // Drift sideways slower than the level (parallax), so the far scenery feels far.
+      const { parallax, across } = painting.userData;
+      (painting.material as THREE.MeshBasicMaterial).map!.offset.x =
+        (camera.position.x * parallax) / across;
+    }
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   };
   // Show the game (and start its clock) once the models are in.

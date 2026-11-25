@@ -48,6 +48,9 @@ function qaReasons(report: unknown): string[] {
     .slice(0, 3);
 }
 
+/** Below this many frames a second a game feels choppy to a kid. */
+export const SMOOTH_FPS = 30;
+
 export async function testReport(db: Db, since: Date, now = new Date()): Promise<string> {
   // Games touched since `since`: made, built, played or talked about.
   const recentBuilds = await db
@@ -126,6 +129,9 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     .map((b) => seconds(b.createdAt, b.finishedAt))
     .filter((s): s is number => s !== null);
   const plays = activity.filter((a) => a.kind === 'play-end');
+  // The last frame report of each game screen (the longest measured).
+  const frameReports = activity.filter((a) => a.kind === 'play-frames');
+  const fpsOf = (a: (typeof activity)[number]) => Number(a.data.fps) || 0;
   const voice = activity.filter((a) => a.kind === 'voice');
   const heard = voice.filter((v) => v.data.result === 'heard').length;
   const errors = activity.filter((a) => a.kind === 'game-error' || a.kind === 'app-error');
@@ -148,6 +154,7 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     `- Sneak peeks: ${count('sneak-peek', 'passed')} of ${count('sneak-peek')} built; launches: ${count('launch', 'passed')} of ${count('launch')}; changes: ${count('edit', 'passed')} of ${count('edit')}`,
     `- Wait for a build (asked to done): median ${mmss(median(waits))}, longest ${mmss(waits.length ? Math.max(...waits) : null)}`,
     `- Game runs finished: ${plays.length} (${plays.filter((p) => p.data.result === 'won').length} won, ${plays.filter((p) => p.data.result === 'lost').length} lost)`,
+    `- Frame rate on the kids' devices: ${frameReports.length ? `median ${Math.round(median(frameReports.map(fpsOf)) ?? 0)} frames a second, ${frameReports.filter((f) => fpsOf(f) < SMOOTH_FPS).length} of ${frameReports.length} reports under ${SMOOTH_FPS}` : 'no reports yet'}`,
     `- Voice: ${voice.length} tries, ${heard} turned into words`,
     `- Errors: ${errors.filter((e) => e.kind === 'game-error').length} in games, ${errors.filter((e) => e.kind === 'app-error').length} in the app`,
     `- Safety events: ${safety.length}`,
@@ -202,6 +209,14 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
         out.push(
           `**Play:** ${starts.length} runs started, ${runs.length} finished, about ${Math.round(played)}s of play, best score ${best}.`,
           ...results.slice(0, 15).map((r) => `- ${r}`),
+          '',
+        );
+      }
+      const frames = events.filter((a) => a.kind === 'play-frames');
+      if (frames.length) {
+        const latest = frames.at(-1)!;
+        out.push(
+          `**Frame rate:** ${str(latest.data.fps)} frames a second on average, slowest second ${str(latest.data.slowest)} (over ${str(latest.data.seconds)}s; screen ${str(latest.data.screen)} at ${str(latest.data.ratio)}x, ${str(latest.data.gpu)})${fpsOf(latest) < SMOOTH_FPS ? ' - choppy' : ''}.`,
           '',
         );
       }

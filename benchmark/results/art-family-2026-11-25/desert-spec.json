@@ -1,0 +1,124 @@
+{
+  "specVersion": 1,
+  "core": {
+    "hero": {
+      "role": {
+        "value": "a friendly robot exploring a sunny desert canyon and collecting gold coins",
+        "source": "kid",
+        "locked": false
+      },
+      "name": {
+        "value": "Bolt",
+        "source": "assumed",
+        "locked": false
+      },
+      "look": {
+        "value": "a shiny little robot with rainbow antennas",
+        "source": "kid",
+        "locked": false
+      }
+    },
+    "goal": {
+      "value": "explore the canyon and collect gold coins while watching out for scorpions",
+      "source": "kid",
+      "locked": false
+    },
+    "movement": {
+      "value": "top-down",
+      "source": "assumed",
+      "locked": false
+    },
+    "controls": {
+      "value": "drag",
+      "source": "assumed",
+      "locked": false
+    },
+    "win": {
+      "value": {
+        "type": "collect",
+        "target": "golden orb",
+        "count": 20
+      },
+      "source": "kid",
+      "locked": false
+    },
+    "lose": {
+      "value": {
+        "type": "lives",
+        "lives": 3,
+        "loseLifeOn": ["scorpion"]
+      },
+      "source": "kid",
+      "locked": false
+    }
+  },
+  "flavor": {
+    "view": {
+      "value": "3d",
+      "source": "kid",
+      "locked": false
+    },
+    "camera": {
+      "value": "behind",
+      "source": "kid",
+      "locked": false
+    },
+    "title": {
+      "value": "Rainbow Robot Canyon",
+      "source": "assumed",
+      "locked": false
+    },
+    "setting": {
+      "value": "a sunny desert canyon with a blue oasis pool, red rock arches, cactus gardens and clay houses",
+      "source": "kid",
+      "locked": false
+    },
+    "artStyle": {
+      "value": "bright, warm cartoon",
+      "source": "assumed",
+      "locked": false
+    },
+    "music": {
+      "value": "cheerful and adventurous",
+      "source": "assumed",
+      "locked": false
+    },
+    "difficulty": {
+      "value": "easy",
+      "source": "assumed",
+      "locked": false
+    },
+    "collectibles": {
+      "value": [
+        {
+          "name": "golden orb",
+          "points": 1
+        }
+      ],
+      "source": "kid",
+      "locked": false
+    },
+    "hazards": {
+      "value": [
+        {
+          "name": "scorpion",
+          "description": "scuttles slowly back and forth along sandy paths and costs a life on touch"
+        }
+      ],
+      "source": "kid",
+      "locked": false
+    }
+  },
+  "notes": [
+    {
+      "value": "a little fox friend follows the robot around everywhere; it is just a buddy and never gets hurt",
+      "source": "kid",
+      "locked": false
+    },
+    {
+      "value": "two levels: level 1 around the oasis pool and cactus gardens, level 2 through the red rock arches and clay houses",
+      "source": "assumed",
+      "locked": false
+    }
+  ]
+}

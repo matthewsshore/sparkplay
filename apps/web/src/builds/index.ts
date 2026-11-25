@@ -10,6 +10,7 @@ import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
 import { BuildRunner } from './runner';
 import { MISSING_KEY } from '@/missing-key';
+import { madeDrawing, madeFor, startPieces } from '@/kid/made';
 import { singleton } from '@/singleton';
 import { localBundleStore, type BundleStore } from './store';
 
@@ -35,6 +36,19 @@ export function createBuilder(choice: BuilderChoice = chooseBuilder()): Builder 
   return choice.name === 'real'
     ? realBuilder({ repoRoot: join(APP_DIR, '..', '..') })
     : fakeBuilder({ referenceRoot: REFERENCE_GAMES_DIR, delayMs: 600 });
+}
+
+/**
+ * True when a built game is wider than tall (3D walk-around games are landscape): pages frame
+ * it wide. False when unknown.
+ */
+export function isWideGame(bundleKey: string, store: BundleStore = getBundleStore()): boolean {
+  try {
+    const display = store.source(bundleKey).manifest.display;
+    return (display?.width ?? 720) > (display?.height ?? 1280);
+  } catch {
+    return false;
+  }
 }
 
 /** Where the app keeps built games. */
@@ -68,6 +82,17 @@ export function getBuildRunner(): Promise<BuildRunner> {
       builder: createBuilder(choice),
       store: getBundleStore(),
       concurrency: buildConcurrency(),
+      // The game's pieces nobody has a model for are made first (a shark), then the build gets
+      // everything made for it.
+      made: (gameId, spec, design) => {
+        startPieces(
+          gameId,
+          spec,
+          madeDrawing(process.env, spec.flavor.artStyle?.value),
+          design ?? undefined,
+        );
+        return madeFor(gameId);
+      },
     });
     await runner.recover();
     return runner;

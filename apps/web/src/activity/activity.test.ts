@@ -144,6 +144,20 @@ describe('kid-test report', () => {
         kind: 'game-error',
         data: { message: 'boom', sceneId: 'level-1', step: 9, seed: 42, context: 'game' },
       },
+      {
+        kidId: kid.id,
+        gameId: game.id,
+        kind: 'play-frames',
+        data: {
+          fps: 22.5,
+          slowest: 9,
+          seconds: 40,
+          screen: '1180x820',
+          ratio: 2,
+          gpu: 'Apple GPU',
+          context: 'game',
+        },
+      },
     ]);
     const report = await testReport(db, since);
     expect(report).not.toMatch(/Maya/);
@@ -156,6 +170,11 @@ describe('kid-test report', () => {
     expect(report).toContain('heard "a fox" (2s of talking, 3.1s to write)');
     expect(report).toContain('boom (game, scene level-1, step 9, seed 42)');
     expect(report).toMatch(/Sneak peeks: 1 of 1 built; launches: 0 of 1/);
+    // How smoothly it ran on the kid's tablet: under 30 frames a second is choppy.
+    expect(report).toContain(
+      '**Frame rate:** 22.5 frames a second on average, slowest second 9 (over 40s; screen 1180x820 at 2x, Apple GPU) - choppy.',
+    );
+    expect(report).toContain("Frame rate on the kids' devices: median 23 frames a second, 1 of 1");
   });
 
   it('starts today unless told otherwise', () => {

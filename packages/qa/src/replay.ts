@@ -71,9 +71,14 @@ export function replayInPage(file: ReplayFile): {
     }
     maxEntities = Math.max(maxEntities, state.entities.length);
     const p = state.player;
+    // Runs in the page, so the limit is written out (as in `impossiblePosition`).
+    const limit = 500_000;
     if (
       p &&
-      (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > 1e5 || Math.abs(p.y) > 1e5)
+      (!Number.isFinite(p.x) ||
+        !Number.isFinite(p.y) ||
+        Math.abs(p.x) > limit ||
+        Math.abs(p.y) > limit)
     ) {
       badPosition = `(${String(p.x)}, ${String(p.y)}) at step ${state.step}`;
       break;

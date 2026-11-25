@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -6,9 +6,11 @@ import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import {
   attachModels,
+  generatedModels,
   groundFor,
   pickMood,
   withDesignLook,
+  withLandscape,
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
@@ -164,6 +166,102 @@ describe('3D model picks', () => {
       'kenney-platformer-3d/Textures/colormap.png',
     ])
       expect(existsSync(join(dir, 'public/models', file)), file).toBe(true);
+  });
+
+  it("puts models made from the kid's ideas in the game: the hero first, then by their words", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const file = (name: string) => {
+      const f = join(dir, `${name}.glb`);
+      writeFileSync(f, name);
+      return f;
+    };
+    const manifest = withSlots({ fox: 'hero', 'candy-dragon': 'enemy', coin: 'collectible' });
+    manifest.player = 'fox';
+    const pack = attachModels(manifest, join(dir, 'game'), undefined, [
+      { id: 'kid-hero', file: file('hero'), kinds: ['hero'], words: ['mermaid'], player: true },
+      { id: 'kid-dragon', file: file('dragon'), kinds: ['enemy'], words: ['candy', 'dragon'] },
+    ]);
+    // The player gets the kid's hero even though its slot says "fox".
+    expect(pack.fox).toBe('models/made/kid-hero.glb');
+    // The made danger beats the library's dragon on its words; the coin still comes from a pack.
+    expect(pack['candy-dragon']).toBe('models/made/kid-dragon.glb');
+    expect(pack.coin).toBe('models/kenney-platformer-3d/coin-gold.glb');
+    expect(readFileSync(join(dir, 'game/public/models/made/kid-hero.glb'), 'utf8')).toBe('hero');
+    expect(readFileSync(join(dir, 'game/public/models/made/kid-dragon.glb'), 'utf8')).toBe(
+      'dragon',
+    );
+  });
+
+  it("matches a world's made things only to slots that name them (one shared word isn't enough)", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const file = (name: string) => {
+      const f = join(dir, `${name}.glb`);
+      writeFileSync(f, name);
+      return f;
+    };
+    // The rehearsal's candy island: every slot says "candy".
+    const manifest = withSlots({
+      robot: 'hero',
+      candy: 'collectible',
+      'rock-candy': 'terrain',
+      'candy-cane-gate': 'terrain',
+      'lollipop-tree': 'terrain',
+    });
+    manifest.player = 'robot';
+    const thing = (id: string, words: string[]) => ({
+      id,
+      file: file(id),
+      kinds: ['terrain' as const, 'hazard' as const, 'enemy' as const, 'collectible' as const],
+      words,
+    });
+    const pack = attachModels(
+      manifest,
+      join(dir, 'game'),
+      undefined,
+      [thing('arch', ['candy', 'cane', 'arch']), thing('tree', ['lollipop', 'tree'])],
+      join(dir, 'no-generated'),
+    );
+    expect(pack.candy).not.toBe('models/made/arch.glb');
+    expect(pack['rock-candy']).not.toBe('models/made/arch.glb');
+    expect(pack['candy-cane-gate']).toBe('models/made/arch.glb');
+    expect(pack['lollipop-tree']).toBe('models/made/tree.glb');
+  });
+
+  it("gets the generated models Pixel's cards show (a unicorn pet is a unicorn)", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const generated = join(dir, 'generated');
+    mkdirSync(generated);
+    for (const name of ['unicorn', 'big-wave']) writeFileSync(join(generated, `${name}.glb`), name);
+    const manifest = withSlots({ fox: 'hero', unicorn: 'hero', wave: 'hazard' });
+    manifest.player = 'fox';
+    const pack = attachModels(manifest, join(dir, 'game'), undefined, [], generated);
+    expect(pack.unicorn).toBe('models/made/generated-unicorn.glb');
+    expect(pack.wave).toBe('models/made/generated-big-wave.glb');
+    expect(pack.fox).toBe('models/kenney-cube-pets/animal-fox.glb');
+    expect(readFileSync(join(dir, 'game/public/models/made/generated-unicorn.glb'), 'utf8')).toBe(
+      'unicorn',
+    );
+    // The repo's own generated models are found by default.
+    expect(generatedModels().map((m) => m.id)).toContain('generated-unicorn');
+  });
+
+  it('makes 3D walk-around games landscape, keeping the level and following the hero', () => {
+    const base = reference('cat-vs-broccoli');
+    const walk = { ...base, display: { ...base.display, view: '3d' as const } };
+    const wide = withLandscape(walk);
+    expect(wide.display).toMatchObject({ width: 1280, height: 720, view: '3d' });
+    // The level keeps the size it was written for, and the camera follows the hero.
+    expect(wide.scenes[0]!.size).toEqual({ width: 720, height: 1280 });
+    expect(wide.scenes[0]!.camera).toEqual({ follow: base.player });
+    expect(GameManifestSchema.safeParse(wide).success).toBe(true);
+    // Already landscape, 2D or side-on: unchanged.
+    expect(withLandscape(wide)).toBe(wide);
+    expect(withLandscape(base)).toBe(base);
+    const side = reference('meadow-3d');
+    expect(withLandscape(side)).toBe(side);
   });
 
   it('draws the game the way the plan says', () => {

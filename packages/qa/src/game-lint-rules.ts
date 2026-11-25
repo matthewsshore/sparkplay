@@ -27,6 +27,8 @@ const LOCKED_GLOBALS = [
   'EventSource',
   'eval',
   'Function',
+  // The SDK may compile WebAssembly (its ground physics); games may not bring their own.
+  'WebAssembly',
   'importScripts',
   'globalThis',
   'self',

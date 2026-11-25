@@ -1,0 +1,29 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/home/user/sparkplay/packages/qa/package.json');
+const { chromium } = require('playwright');
+const [base, out] = process.argv.slice(2);
+const browser = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const shots = [
+  ['candy', 'overview', '', 1180, 820],
+  ['candy', 'hero', 'pick=4', 1180, 820],
+  ['candy', 'hero2', 'pick=20&back=3&up=1.8', 1180, 820],
+  ['candy', 'phone', 'pick=4', 390, 760],
+  ['forest', 'overview', '', 1180, 820],
+  ['forest', 'hero', 'pick=4', 1180, 820],
+  ['forest', 'hero2', 'pick=20&back=3&up=1.8', 1180, 820],
+];
+for (const [world, name, extra, w, h] of shots) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  page.on('pageerror', (e) => console.log('ERR', e.message));
+  await page.goto(
+    `${base}/view.html?world=${world}&shot=${name === 'overview' ? 'overview' : 'hero'}&${extra}`,
+  );
+  await page.waitForFunction(() => window.__done, null, { timeout: 180000 });
+  const info = await page.evaluate(() => window.__done);
+  await page.screenshot({ path: `${out}/${world}-${name}.png` });
+  console.log(world, name, JSON.stringify(info));
+  await page.close();
+}
+await browser.close();

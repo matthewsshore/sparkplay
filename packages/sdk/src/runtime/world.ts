@@ -29,6 +29,8 @@ import {
   type MoverState,
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
+import { GroundWalker } from './ground.js';
+import { groundHeight, landArea } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
 import {
@@ -49,6 +51,9 @@ import {
 } from './powerups.js';
 import {
   HIT_INVULNERABLE_SECONDS,
+  KNOCKBACK_BOUNCE,
+  KNOCKBACK_CLEARANCE,
+  KNOCKBACK_SECONDS,
   isWinMet,
   loseReason,
   type GameStatus,
@@ -108,6 +113,11 @@ export interface EntityState {
   /** Velocity in pixels per second. */
   vx: number;
   vy: number;
+  /**
+   * The player's height above the floor on a shaped ground (`scene.ground`, 3D walk-around
+   * games), world pixels. Unset elsewhere.
+   */
+  z?: number;
 }
 
 /** A snapshot of the whole world. Changing it doesn't change the game. */
@@ -216,6 +226,23 @@ export interface ScriptContext {
   readonly time: number;
   /** Game seconds since the current scene started. */
   readonly sceneTime: number;
+  /**
+   * The current scene's whole size. The builder can make a scene much bigger than the one in
+   * the manifest you wrote (3D walk-around levels become an endless world), so read sizes here
+   * and never write them into scripts as numbers.
+   */
+  readonly scene: { readonly width: number; readonly height: number };
+  /**
+   * Where the level's own layout is: the whole scene, or on shaped ground the land in its middle
+   * (`ground.area`), where the builder puts the things you placed. Use it for the level's
+   * edges and for random spots, never numbers written into the script.
+   */
+  readonly area: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
   /** Seeded random numbers. Use instead of `Math.random`. */
   readonly rng: Rng;
   /** Game-time timers, cleared when the scene changes. Use instead of `setTimeout`. */
@@ -325,6 +352,10 @@ export class World {
   private currentScore = 0;
   private livesLeft: number | null;
   private invulnerableUntilStep = 0;
+  /** The push away from whatever last hurt the player, while it lasts. */
+  private knock: { untilStep: number; vx: number; vy: number } | undefined;
+  /** The hero's walker on a shaped ground (made on the scene's first step). */
+  private walker: GroundWalker | undefined;
   private collected: Record<string, number> = {};
   private defeated: Record<string, number> = {};
   private goalReached = false;
@@ -415,6 +446,12 @@ export class World {
   }
 
   /** Removes every entity and starts scene `index`: spawns its entities, then runs `start` hooks. */
+  /** Frees memory the world holds outside JavaScript (a shaped ground's physics). */
+  dispose(): void {
+    this.walker?.dispose();
+    this.walker = undefined;
+  }
+
   loadScene(index: number): void {
     if (!Number.isInteger(index) || index < 0 || index >= this.manifest.scenes.length) {
       throw new Error(
@@ -423,6 +460,8 @@ export class World {
     }
     this.currentSceneIndex = index;
     this.sceneStartStep = this.stepCount;
+    this.walker?.dispose();
+    this.walker = undefined;
     this.entities = [];
     this.patrols = new Map();
     this.shooters = new Map();
@@ -437,6 +476,7 @@ export class World {
     this.goalReached = false;
     this.contacts = new Set();
     this.invulnerableUntilStep = 0;
+    this.knock = undefined;
     this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     if (this.scene.tiles) {
@@ -668,6 +708,12 @@ export class World {
       player.vy = next.vy;
       if (next.state) this.mover = next.state;
     }
+    // Just hurt: the push away wins over the controls for a moment (see hurtPlayer).
+    if (this.knock && this.stepCount < this.knock.untilStep) {
+      player.vx = this.knock.vx;
+      if (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move')
+        player.vy = this.knock.vy;
+    } else this.knock = undefined;
     const solids: SolidBox[] = [];
     for (const e of this.entities) {
       const solid = e === player ? undefined : this.behaviorOf(e, 'solid');
@@ -687,6 +733,16 @@ export class World {
       solids,
       this.sceneSize,
     );
+    // On a shaped ground the hero walks over the land: up gentle slopes, not up steep ones,
+    // never off its edges (Rapier, `ground.ts`).
+    const ground = this.scene.ground;
+    if (ground && (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move')) {
+      this.walker ??= new GroundWalker(ground, this.sceneSize, player, STEP_SECONDS);
+      const walked = this.walker.move(player, result);
+      result.x = walked.x;
+      result.y = walked.y;
+      player.z = walked.z;
+    }
     player.x = result.x;
     player.y = result.y;
     if ((result.onGround && player.vy > 0) || (result.hitCeiling && player.vy < 0)) player.vy = 0;
@@ -866,6 +922,32 @@ export class World {
     return new Set([...this.effects.keys()].filter((e) => this.effectActive(e)));
   }
 
+  /**
+   * A spot `around.min` to `around.max` pixels from the player, mostly the way it's heading (or
+   * anywhere round it when it stands still), inside the scene and on ground; null if a few tries
+   * find none.
+   */
+  private aheadOf(
+    player: { x: number; y: number; vx: number; vy: number },
+    around: { min: number; max: number },
+  ): { x: number; y: number } | null {
+    const moving = Math.hypot(player.vx, player.vy) > 1;
+    const heading = moving ? Math.atan2(player.vy, player.vx) : 0;
+    for (let i = 0; i < 8; i++) {
+      const spread = moving ? Math.PI * 0.6 : Math.PI;
+      const angle = heading + this.rng.range(-spread, spread);
+      const d = this.rng.range(around.min, around.max);
+      const x = player.x + Math.cos(angle) * d;
+      const y = player.y + Math.sin(angle) * d;
+      const size = this.sceneSize;
+      if (x < 0 || y < 0 || x > size.width || y > size.height) continue;
+      const ground = this.scene.ground;
+      if (ground && groundHeight(ground, size, x, y) === null) continue;
+      return { x, y };
+    }
+    return null;
+  }
+
   /** Spawners make a copy every `every` seconds while fewer than `max` of theirs are alive. */
   private runSpawners(): void {
     // Copy: spawning adds entities while we loop.
@@ -876,10 +958,27 @@ export class World {
       state.nextStep = this.stepCount + secondsToSteps(spawner.every);
       const alive = new Set(this.entities.map((other) => other.id));
       state.made = state.made.filter((id) => alive.has(id));
+      const around = spawner.around;
+      const player = this.player;
+      if (around && player) {
+        // Copies left far behind make room for new ones ahead.
+        for (const id of state.made) {
+          const copy = this.entities.find((o) => o.id === id);
+          if (copy && Math.hypot(copy.x - player.x, copy.y - player.y) > around.max * 2.5)
+            this.despawn(copy.id);
+        }
+        const kept = new Set(this.entities.map((other) => other.id));
+        state.made = state.made.filter((id) => kept.has(id));
+      }
       if (state.made.length >= (spawner.max ?? SPAWNER_DEFAULT_MAX)) continue;
       const area = spawner.area;
-      const x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
-      const y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      let x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
+      let y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      if (around && player) {
+        const at = this.aheadOf(player, around);
+        if (!at) continue;
+        ({ x, y } = at);
+      }
       const copy = this.spawn(spawner.entity, x, y);
       copy.vx = spawner.velocity?.x ?? 0;
       copy.vy = spawner.velocity?.y ?? 0;
@@ -1029,7 +1128,7 @@ export class World {
       }
       const hazard = this.behaviorOf(other, 'hazard');
       if (hazard) {
-        if (this.hurtPlayer(hazard.effect ?? 'lose-life')) this.emitSound(hazard.sfx);
+        if (this.hurtPlayer(hazard.effect ?? 'lose-life', other)) this.emitSound(hazard.sfx);
         // Projectiles vanish when they hit the player.
         if (this.projectiles.has(other.id)) this.despawn(other.id);
       }
@@ -1056,8 +1155,12 @@ export class World {
     return true;
   }
 
-  /** Returns true if the player was actually hurt. */
-  private hurtPlayer(effect: 'lose-life' | 'lose-game'): boolean {
+  /**
+   * Returns true if the player was actually hurt. Every game hurts the same way: a life goes,
+   * the player is pushed away from what hurt it (`source`) so it isn't hurt again on the spot,
+   * and it can't be hurt for a moment (`HIT_INVULNERABLE_SECONDS`) while it flashes.
+   */
+  private hurtPlayer(effect: 'lose-life' | 'lose-game', source?: EntityState): boolean {
     const shielded = this.effectActive('shield');
     if (this.cheatState.invincible || shielded || this.stepCount < this.invulnerableUntilStep) {
       return false;
@@ -1069,10 +1172,50 @@ export class World {
     this.livesLeft--;
     this.invulnerableUntilStep = this.stepCount + secondsToSteps(HIT_INVULNERABLE_SECONDS);
     const player = this.entities.find((e) => e.entity === this.manifest.player);
-    if (player) this.emitBurst(player, '#ffffff');
+    if (player) {
+      this.emitBurst(player, '#ffffff');
+      if (source) this.pushAway(player, source);
+    }
     this.runEventHooks('life-lost');
     if (this.livesLeft <= 0) this.end('lost', 'out-of-lives');
     return true;
+  }
+
+  /**
+   * Pushes the hurt player away from what hurt it, through the usual movement (walls, the
+   * ground's edges and slopes still stop it). Walk-around games slide back along the floor;
+   * side-on games bounce up (and back, when the player steers itself).
+   */
+  private pushAway(player: EntityState, source: EntityState): void {
+    const movement = this.manifest.entities[player.entity]?.behaviors.find((b) =>
+      MOVEMENT_TYPES.has(b.type),
+    )?.type;
+    let dx = player.x - source.x;
+    let dy = player.y - source.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1e-6) {
+      // Right on top of it: back the way it came, else toward the camera.
+      const speed = Math.hypot(player.vx, player.vy);
+      [dx, dy] = speed > 1e-6 ? [-player.vx / speed, -player.vy / speed] : [0, 1];
+    } else [dx, dy] = [dx / length, dy / length];
+    const distance =
+      (Math.max(player.width, player.height) + Math.max(source.width, source.height)) / 2 +
+      KNOCKBACK_CLEARANCE;
+    const speed = distance / KNOCKBACK_SECONDS;
+    const steps = secondsToSteps(KNOCKBACK_SECONDS);
+    if (movement === 'top-down' || movement === 'tap-to-move') {
+      this.knock = { untilStep: this.stepCount + steps, vx: dx * speed, vy: dy * speed };
+      // A tap target behind the danger would walk the hero straight back into it.
+      if (movement === 'tap-to-move') this.mover = newMoverState();
+      return;
+    }
+    player.vy = -KNOCKBACK_BOUNCE;
+    if (movement === 'platformer')
+      this.knock = {
+        untilStep: this.stepCount + steps,
+        vx: Math.sign(dx || 1) * speed * 0.6,
+        vy: 0,
+      };
   }
 
   /** Fires each `collide` hook once when a pair starts touching. */
@@ -1282,6 +1425,15 @@ export class World {
       },
       get sceneTime() {
         return world.sceneTime;
+      },
+      get scene() {
+        return { ...world.sceneSize };
+      },
+      get area() {
+        const ground = world.scene.ground;
+        return {
+          ...(ground ? landArea(ground, world.sceneSize) : { x: 0, y: 0, ...world.sceneSize }),
+        };
       },
       get rng() {
         return world.rng;

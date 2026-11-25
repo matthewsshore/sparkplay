@@ -61,6 +61,33 @@ describe('patrol', () => {
 });
 
 describe('spawner', () => {
+  it('around the player: copies appear ahead of it, and ones left far behind are cleared', () => {
+    const m = withSpawner({ around: { min: 150, max: 400 }, max: 4 });
+    m.scenes[0]!.size = { width: 6000, height: 1000 };
+    m.scenes[0]!.camera = { follow: 'hero' };
+    m.scenes[0]!.spawns[0] = { place: 'at', entity: 'hero', x: 300, y: 500 };
+    const w = world(m);
+    const stars = () => w.getState().entities.filter((e) => e.entity === 'star');
+    const hero = () => w.getState().entities.find((e) => e.entity === 'hero')!;
+    // Standing still: copies anywhere round the hero, within the ring.
+    run(w, 60 * 4);
+    for (const s of stars()) {
+      const d = Math.hypot(s.x - hero().x, s.y - hero().y);
+      expect(d).toBeGreaterThanOrEqual(150 - 1);
+      expect(d).toBeLessThanOrEqual(400 + 1);
+    }
+    // Walking right a long way: the old copies are cleared and new ones appear ahead.
+    for (let i = 0; i < 60 * 20; i++) {
+      w.setInput(['right']);
+      w.setCheat('invincible', true);
+      w.step();
+    }
+    expect(hero().x).toBeGreaterThan(3000);
+    expect(stars().length).toBeGreaterThan(0);
+    expect(stars().every((s) => s.x > hero().x - 1100)).toBe(true);
+    expect(stars().filter((s) => s.x > hero().x).length).toBeGreaterThan(0);
+  });
+
   it('makes a copy every `every` seconds at its own position', () => {
     const w = world(withSpawner({}));
     expect(run(w, 59).entities.some((e) => e.entity === 'star')).toBe(false);

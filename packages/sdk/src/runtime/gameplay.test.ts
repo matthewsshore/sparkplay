@@ -111,13 +111,29 @@ describe('hazards', () => {
     run(w, 1);
     let state = moveTo(w, 300, 100);
     expect(state).toMatchObject({ lives: 2, invulnerable: true });
-    // Standing in the spike doesn't hurt again until invulnerability ends.
+    // Back on the spike at once: no harm until invulnerability ends.
     const steps = HIT_INVULNERABLE_SECONDS * 60;
-    state = run(w, steps - 1);
+    expect(moveTo(w, 300, 100).lives).toBe(2);
+    state = run(w, steps - 3);
     expect(state.lives).toBe(2);
-    state = run(w, 1);
+    // After it, the spike hurts again (the hero was put back on it).
+    run(w, 2);
+    state = moveTo(w, 300, 100);
     expect(state).toMatchObject({ lives: 1, invulnerable: true });
     expect(ouch).toHaveBeenCalledTimes(2);
+  });
+
+  it('pushes the hero off whatever hurt it, so it is hurt once, not again and again', () => {
+    const w = world(arenaManifest());
+    run(w, 1);
+    moveTo(w, 300, 100);
+    const spike = w.getState().entities.find((e) => e.entity === 'spike')!;
+    // A few steps later the hero is clear of the spike, and stays unhurt after the safe time.
+    run(w, 20);
+    const hero = w.player!;
+    const apart = Math.hypot(hero.x - spike.x, hero.y - spike.y);
+    expect(apart).toBeGreaterThan((hero.width + spike.width) / 2);
+    expect(run(w, HIT_INVULNERABLE_SECONDS * 60).lives).toBe(2);
   });
 
   it('loses the game when the last life is lost', () => {

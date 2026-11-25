@@ -13,7 +13,8 @@ import { sandboxQaRunner } from './build-loop.js';
 import { coderSystemPrompt } from './coder.js';
 import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
-import { withSpecView } from './models.js';
+import { withLandscape, withSpecView, type MadeModel } from './models.js';
+import type { WorldArt } from './world-look.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
 import { repoRoot } from './manual.js';
@@ -137,6 +138,10 @@ export interface EditOptions {
   /** Id of the edited version's folder (default: `<title>-edit`). */
   id?: string;
   root?: string;
+  /** Models made for this game from the kid's ideas, kept through edits. */
+  made?: readonly MadeModel[];
+  /** The world's look drawn from the kid's picture, kept through edits. */
+  look?: WorldArt;
   qa?: QaRunner;
   /** At most this many edit attempts (default 2: the edit and one QA fix). */
   maxAttempts?: number;
@@ -216,9 +221,16 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
     };
     attempts.push(log);
     if (!accepted) break; // The coder couldn't make a valid edit; keep the launched game.
-    accepted.manifest = withSpecView(accepted.manifest, options.spec);
+    // The launched game is already laid out (on its land, landscape): the edit keeps that.
+    accepted.manifest = withLandscape(withSpecView(accepted.manifest, options.spec));
     best = accepted;
-    gameDir = writeGame(accepted.manifest, accepted.scripts, { id, root }).dir;
+    gameDir = writeGame(accepted.manifest, accepted.scripts, {
+      id,
+      root,
+      ...(options.made && { made: options.made }),
+      ...(options.look && { look: options.look }),
+      ...(options.look?.land && { land: options.look.land }),
+    }).dir;
     // The launched game's scenarios re-run; for an edited spec the QA agent rewrites the spec
     // ones (once per edit).
     if (game.dir && existsSync(join(game.dir, 'scenarios')))

@@ -85,17 +85,27 @@ describe('kid flow', () => {
     await page.click('button:has-text("Ari")');
     await page.waitForSelector('text=Welcome back, Ari');
     await page.click('button:has-text("Create a game")');
-    // A 7-year-old makes the game with four picture cards.
+    // A 7-year-old makes the game with picture cards.
     await page.waitForSelector('text=What kind of game do you want to make?');
     // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
     await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
+    // The order: kind of game, what it looks like, how you win, hero, then the place (flying is
+    // seen side-on, so how it's seen isn't asked).
     await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
-    await page.click('[data-testid=guided] button:has-text("Chick")');
-    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
+    await page.waitForSelector('text=What should it look like?');
+    // Each style shows the same little scene drawn in it.
+    expect(
+      await page.locator('[data-testid=guided] img[src="/cards/style--toy.jpg"]').count(),
+    ).toBe(1);
+    await page.click('[data-testid=guided] button:has-text("Toys and clay")');
     await page.click('[data-testid=guided] button:has-text("Collect stars")');
     await page.waitForSelector('text=How many stars?');
     await page.click('[data-testid=counts] button:has-text("10")');
+    await page.click('[data-testid=guided] button:has-text("Chick")');
+    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
+    // The pet that follows the hero.
+    await page.click('[data-testid=guided] button:has-text("A bunny")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
     expect(ready).toContain('Tap to fly');
@@ -162,46 +172,45 @@ describe('kid flow', () => {
   });
 });
 
-describe('worlds, picture first', () => {
-  it('make a world with cards, change its picture, pick one and play it', async () => {
+describe('on a computer', () => {
+  it('a kid makes up their own hero and world: says each, picks pictures, and the plan shows them', async () => {
     const { context, page, errors } = await phone();
-    await signUpFamily(page, 'worlds@example.test', 'Noor', '7');
+    await signUpFamily(page, 'own@example.test', 'Ivy', '7');
     await page.goto(app.url);
-    await page.click('button:has-text("Noor")');
-    await page.waitForSelector('text=Welcome back, Noor');
-    await page.goto(`${app.url}/games/new`);
-    await page.click('button:has-text("Make a world")');
-    // A 7-year-old answers four world cards.
-    await page.waitForSelector('text=Where is your world?');
-    await page.click('button:has-text("Under the sea")');
-    await page.waitForSelector('text=Who are you?');
-    await page.click('button:has-text("A mermaid")');
-    await page.waitForSelector('text=Who follows you around?');
-    await page.click('button:has-text("A seahorse")');
-    await page.waitForSelector("text=What's your home like?");
-    await page.click('button:has-text("A coral cottage")');
-    // Pixel draws the world (the dev pictures: the world player pictures it).
-    await page.waitForSelector('[data-testid=world-pictures]', { timeout: 90_000 });
-    expect(await page.locator('[aria-label=Pictures] img').count()).toBe(3);
-    await page.click('button:has-text("Make it night")');
-    await page.waitForSelector('text=You asked: “Make it night”', { timeout: 90_000 });
-    expect(await page.locator('text=Pictures 2 of 5').count()).toBe(1);
-    // Picking a picture builds the world, which then plays in its sandboxed frame.
-    await page.click('[aria-label=Pictures] li:first-child button');
-    await page.waitForSelector('[data-testid=world-ready]', { timeout: 120_000 });
-    const frame = await page.waitForSelector('iframe[sandbox="allow-scripts"]');
-    expect(await frame.getAttribute('src')).toContain('/bundles/');
-    const content = await frame.contentFrame();
-    await content!.waitForSelector('canvas', { timeout: 60_000 });
-    // The world is on the kid's worlds page, with its picture.
-    await page.goto(`${app.url}/worlds`);
-    await page.waitForSelector('[aria-label="My worlds"] li:has-text("Under The Sea") img');
+    await page.click('button:has-text("Ivy")');
+    await page.click('button:has-text("Create a game")');
+    await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
+    await page.click('[data-testid=guided] button:has-text("Cartoon")');
+    await page.click('[data-testid=guided] button:has-text("Collect stars")');
+    await page.click('[data-testid=counts] button:has-text("10")');
+    // "Make my own": tell Pixel about the hero, then pick one of the pictures it draws.
+    await page.click('[data-testid=guided] button:has-text("Make my own")');
+    await page.waitForSelector('[data-testid=made] >> text=Tell me about your hero!');
+    await page.fill('#made-words', 'a purple cloud dragon');
+    await page.click('button[aria-label="Tell Pixel"]');
+    await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your hero"]', {
+      timeout: 20_000,
+    });
+    await page.click('[data-testid=made] button:has(img[alt="Picture 2 of your hero"])');
+    // Back to the cards: the place and the pet, then the plan with the kid's own hero.
+    // "Make my own" world too: say it, then pick a picture of it.
+    await page.click('[data-testid=guided] button:has-text("Make my own")');
+    await page.waitForSelector('[data-testid=made] >> text=Tell me about your world!');
+    await page.fill('#made-words', 'a rainbow candy castle');
+    await page.click('button[aria-label="Tell Pixel"]');
+    await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your world"]', {
+      timeout: 20_000,
+    });
+    await page.click('[data-testid=made] button:has(img[alt="Picture 1 of your world"])');
+    await page.click('[data-testid=guided] button:has-text("A bunny")');
+    const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
+    expect(ready).toContain('purple cloud dragon');
+    expect(await page.locator('[data-testid=ready] img[alt="Your world"]').count()).toBe(1);
+    expect(await page.locator('[data-testid=ready] img[src*="/made/"]').count()).toBeGreaterThan(0);
     expect(errors).toEqual([]);
     await context.close();
   });
-});
 
-describe('on a computer', () => {
   it('uses the wide layout through the whole flow, and games say which keys to press', async () => {
     const { context, page, errors } = await laptop();
     await signUpFamily(page, 'laptop@example.test', 'Eli', '7');
@@ -245,6 +254,14 @@ describe('on a computer', () => {
       await page.waitForSelector('iframe[sandbox="allow-scripts"]')
     ).contentFrame();
     expect(await game!.textContent('[data-testid=key-hint]')).toContain('Space');
+    // The keys go to the game without clicking it first, and come back to it after a click
+    // elsewhere on the page (the adult test: only the mouse worked).
+    const focused = () => page.evaluate(() => document.activeElement?.tagName);
+    await page.waitForFunction(() => document.activeElement?.tagName === 'IFRAME');
+    await page.mouse.click(2, 2);
+    expect(await focused()).not.toBe('IFRAME');
+    await page.keyboard.press('ArrowUp');
+    expect(await focused()).toBe('IFRAME');
     expect(errors).toEqual([]);
     await context.close();
   });

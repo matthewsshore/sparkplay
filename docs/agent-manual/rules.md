@@ -31,6 +31,15 @@ same in the browser. Keep the `<meta http-equiv="Content-Security-Policy">` line
 touches it. Keep `vite.config.ts` exactly as in `games/reference/blank`: its `__SPARK_TEST__`
 setting is what removes the test API from production builds.
 
+## Never write the level's size into a script
+
+The builder can lay a level out on a much bigger ground than the manifest you wrote: a 3D
+walk-around level becomes an endless world, with your layout moved onto the land in its middle.
+So a script must never hold scene sizes or positions as numbers (`const SCENE_WIDTH = 4320`,
+`clamp(x, 40, 4280)`): a helper clamped to them gets stuck far from the player. Read
+`context.area` (where the level's layout is: edges, random spots) and `context.scene` (the
+whole scene) instead, and place things relative to the player or to entities.
+
 ## When a script throws
 
 If a script function or timer callback throws, the SDK reports it (console, host app, and the

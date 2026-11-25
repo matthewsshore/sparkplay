@@ -1,0 +1,183 @@
+{
+  "manifestVersion": 1,
+  "title": "Hill Hike 3D",
+  "display": {
+    "backgroundColor": "#87c7ff",
+    "view": "3d",
+    "mood": "bright",
+    "width": 1280,
+    "height": 720
+  },
+  "assets": {
+    "hero": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#4dabf7"
+      }
+    },
+    "star": {
+      "kind": "collectible",
+      "placeholder": {
+        "shape": "star",
+        "color": "#ffd43b"
+      }
+    },
+    "hill": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#69db7c"
+      }
+    },
+    "grass": {
+      "kind": "background",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#69db7c"
+      }
+    },
+    "ding": {
+      "kind": "sfx"
+    },
+    "tune": {
+      "kind": "music"
+    }
+  },
+  "entities": {
+    "hero": {
+      "asset": "hero",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "behaviors": [
+        {
+          "type": "top-down",
+          "speed": 220
+        }
+      ]
+    },
+    "star": {
+      "asset": "star",
+      "size": {
+        "width": 40,
+        "height": 40
+      },
+      "behaviors": [
+        {
+          "type": "collectible",
+          "sfx": "ding"
+        }
+      ]
+    },
+    "star-maker": {
+      "behaviors": [
+        {
+          "type": "spawner",
+          "entity": "star",
+          "every": 4,
+          "max": 3,
+          "around": {
+            "min": 200,
+            "max": 500
+          }
+        }
+      ]
+    }
+  },
+  "player": "hero",
+  "rules": {
+    "win": {
+      "type": "collect",
+      "entity": "star",
+      "count": 6
+    }
+  },
+  "scenes": [
+    {
+      "id": "hill",
+      "background": [
+        {
+          "slot": "grass"
+        }
+      ],
+      "music": "tune",
+      "ground": {
+        "slot": "hill",
+        "heights": {
+          "columns": 10,
+          "rows": 17,
+          "data": [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 120, 120, 120,
+            0, 0, 0, 0, 0, 0, 120, 120, 120, 120, 0, 0, 0, 0, 0, 0, 120, 120, 120, 120, 0, 0, 0, 0,
+            0, 0, 120, 120, 120, 120, 0, 0, 0, 0, 0, 0, 120, 120, 120, 120, 0, 0, 0, 0, 0, 0, 0, 90,
+            90, 0, 0, 0, 0, 0, 0, 0, 0, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 30, 30, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0,
+            -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+          ]
+        }
+      },
+      "spawns": [
+        {
+          "place": "at",
+          "entity": "hero",
+          "x": 360,
+          "y": 1180
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 300,
+          "y": 240
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 420,
+          "y": 320
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 360,
+          "y": 440
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 600,
+          "y": 1000
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 120,
+          "y": 760
+        },
+        {
+          "place": "at",
+          "entity": "star",
+          "x": 640,
+          "y": 640
+        },
+        {
+          "place": "at",
+          "entity": "star-maker",
+          "x": 360,
+          "y": 640
+        }
+      ],
+      "intro": ["Climb the hill by its ramp!"],
+      "size": {
+        "width": 720,
+        "height": 1280
+      },
+      "camera": {
+        "follow": "hero"
+      }
+    }
+  ],
+  "hooks": []
+}

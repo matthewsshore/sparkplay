@@ -1,0 +1,10 @@
+{
+  "name": "the pond stops the hero",
+  "steps": [
+    { "do": "input", "actions": ["left"] },
+    { "do": "wait", "seconds": 1.5 },
+    { "do": "input", "actions": ["up"] },
+    { "do": "wait", "seconds": 2 },
+    { "expect": "player.y", "op": ">", "value": 1060 }
+  ]
+}

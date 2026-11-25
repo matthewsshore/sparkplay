@@ -6,12 +6,14 @@
 import { and, eq } from 'drizzle-orm';
 import {
   guidedStep,
+  nextStep,
   pixelTurn,
   removePersonalInfo,
   stepsFor,
   surprise,
   toggle,
   withGuided,
+  withPlaceLook,
   type GuidedAnswers,
   type GuidedStepId,
   type PixelState,
@@ -40,6 +42,9 @@ const SAYS: Record<GuidedStepId, string> = {
   goal: 'You win by',
   extras: 'Friends and dangers in my game:',
   view: 'I want to see my game',
+  style: 'I want my game to look like',
+  pet: 'The pet that follows me around is',
+  fun: 'The fun things I can do:',
 };
 
 export const GUIDED_TEXT_MAX = 120;
@@ -50,7 +55,7 @@ export function isGuidedWords(message: string): boolean {
 }
 
 const isStep = (s: string): s is GuidedStepId =>
-  ['kind', 'hero', 'place', 'goal', 'extras', 'view'].includes(s);
+  ['kind', 'hero', 'place', 'goal', 'extras', 'view', 'style', 'pet', 'fun'].includes(s);
 
 /** Reads a guided action from a form, or undefined if it isn't one. */
 export function guidedActionFrom(form: { get(name: string): unknown }): GuidedAction | undefined {
@@ -123,6 +128,18 @@ export async function answerGuided(
       };
       break;
     case 'done': {
+      // "That's it" closes the step that takes several taps: fun things, or friends and dangers.
+      if (nextStep(age, answers) === 'fun') {
+        const fun = answers.fun;
+        const pick = fun && 'pick' in fun ? fun.pick : [];
+        answers = {
+          ...answers,
+          fun: pick.length
+            ? { pick }
+            : surprise('fun', age, answers, options.random ?? Math.random),
+        };
+        break;
+      }
       const extras = answers.extras;
       const pick = extras && 'pick' in extras ? extras.pick : [];
       answers = { ...answers, extras: { pick: pick.length ? pick : ['none'] } };
@@ -163,4 +180,29 @@ export async function answerGuided(
   };
   await saveDesign(db, kid, game, conversation.id, before, after);
   return {};
+}
+
+/**
+ * A made world's look (read from the picture the kid picked) on the plan: what to collect there,
+ * and its key things for the level.
+ */
+export async function setPlaceLook(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  look: { collect: string; things: string[] },
+): Promise<void> {
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+  if (!conversation) return;
+  const before = conversation.state as PixelState;
+  const answers = withPlaceLook(before.guided ?? {}, look);
+  const after: PixelState = {
+    ...before,
+    guided: answers,
+    draft: withGuided(before.draft, answers, before.age),
+  };
+  await saveDesign(db, kid, game, conversation.id, before, after);
 }

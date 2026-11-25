@@ -1,0 +1,18 @@
+{
+  "name": "@sparkplay/game-hill-3d",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reference game 7 (3D walk-around on a shaped ground): a meadow with a hill climbed by its ramp and a pond, walked with Rapier.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:test": "vite build --mode test --outDir dist-test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  },
+  "dependencies": {
+    "@sparkplay/sdk": "workspace:*"
+  }
+}

@@ -4,6 +4,7 @@
  * The bundle route adds the same sandbox as a header. In production, bundles move to a
  * separate game domain on top of this.
  */
+import { FrameKeys } from './frame-keys';
 import { GameActivity } from './game-activity';
 
 /**
@@ -25,6 +26,7 @@ export function GameFrame({
   fill = false,
   gameId,
   context,
+  wide = false,
 }: {
   bundleKey: string;
   title: string;
@@ -33,6 +35,8 @@ export function GameFrame({
   /** Record how play goes (runs, errors) for this game. */
   gameId?: string;
   context?: 'sneak-peek' | 'game';
+  /** A landscape game (3D walk-around games): framed wide instead of tall. */
+  wide?: boolean;
 }) {
   const frameId = `game-${bundleKey.replace(/[^a-z0-9]/gi, '-')}`;
   return (
@@ -40,7 +44,7 @@ export function GameFrame({
       className={
         fill
           ? 'flex-1 bg-black'
-          : 'aspect-[3/4] w-full overflow-hidden rounded-card border border-line bg-black'
+          : `${wide ? 'aspect-video' : 'aspect-[3/4]'} w-full overflow-hidden rounded-card border border-line bg-black`
       }
     >
       <iframe
@@ -53,6 +57,7 @@ export function GameFrame({
         referrerPolicy="no-referrer"
         className="size-full"
       />
+      <FrameKeys frameId={frameId} />
       {gameId && context && (
         <GameActivity frameId={frameId} gameId={gameId} context={context} bundleKey={bundleKey} />
       )}

@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
@@ -43,6 +44,15 @@ export class BuildRunner {
       onEvent?: (event: BuildEvent) => void;
       /** Where progress lines go (the server log; default console.log). */
       log?: (line: string) => void;
+      /**
+       * Models made for a game from the kid's ideas ("Make my own"), asked for when its build
+       * starts (it may wait for one still being made).
+       */
+      made?: (
+        gameId: string,
+        spec: Build['spec'],
+        design?: Build['design'],
+      ) => Promise<{ models: MadeModel[]; look?: WorldArt }>;
     },
   ) {}
 
@@ -137,6 +147,15 @@ export class BuildRunner {
     };
     try {
       const base = await baseFor(db, store, build.gameId, build.kind);
+      const { models: made, look } = (await this.options.made?.(
+        build.gameId,
+        build.spec,
+        build.design,
+      )) ?? {
+        models: [],
+      };
+      if (made.length || look)
+        log(`${tag} with ${made.length} made model(s)${look ? " and the world's look" : ''}`);
       if (build.kind === 'edit' && !base)
         return await fail('There is no launched version to edit.');
       const output = await builder.build({
@@ -145,6 +164,8 @@ export class BuildRunner {
         ...(build.design && { design: build.design }),
         ...(build.request !== null && { request: build.request }),
         ...(base && { base }),
+        ...(made.length && { made }),
+        ...(look && { look }),
         workDir,
         onProgress: (progress) => {
           const step = `${progress.message}${progress.attempt ? ` (attempt ${progress.attempt})` : ''}`;

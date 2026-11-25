@@ -60,7 +60,7 @@ describe('making a game with picture cards', () => {
     ]);
     expect(design.readiness.ready).toBe(true);
     expect(design.spec?.core.goal.value).toBe(
-      'jump on platforms in the forest and collect 10 stars',
+      'jump on platforms in the forest and collect 10 mushrooms',
     );
   });
 

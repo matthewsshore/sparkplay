@@ -24,6 +24,9 @@ import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
 import { GuidedView, type GuidedScreen } from './guided-view';
+import { MadeView, type MadeScreen } from './made-view';
+import type { MadeKind } from '@/kid/made';
+import { CardPicture } from './card-picture';
 import { HeroBuddy } from './hero-buddy';
 import { Icon } from './icon';
 import { KidButton } from './kid-button';
@@ -47,6 +50,8 @@ export interface GameViewProps {
   /** The latest build, when it failed. */
   failedBuild?: { kind: string };
   sneakPeekKey?: string;
+  /** The sneak peek is a landscape game (3D walk-around): framed wide. */
+  peekWide?: boolean;
   /** The launch is waiting for a grown-up's OK. */
   launchWaiting?: boolean;
   allowance: {
@@ -59,6 +64,10 @@ export interface GameViewProps {
   };
   /** The picture-card step to answer, for a game made with the guided steps. */
   guided?: GuidedScreen;
+  /** The kid is making their own hero or world (says it, then picks a picture). */
+  made?: { what: MadeKind; screen: MadeScreen };
+  /** The picture of the world the kid made, shown on the plan. */
+  worldPicture?: string;
   /** The hero's picture card (games made with the cards), to play with while it builds. */
   hero?: { picture: string; label: string };
   /** The Game Director, once it has read the ready plan: its question, or its idea. */
@@ -81,6 +90,15 @@ export function GameView(props: GameViewProps) {
   if (props.outOfLaunches && game.status !== 'archived') return <OutOfLaunches {...props} />;
   if (game.status === 'sneak-peek' && sneakPeekKey && !props.chat)
     return <SneakPeek {...props} peekKey={sneakPeekKey} />;
+  if (game.status === 'draft' && props.made && !props.chat)
+    return (
+      <MadeView
+        gameId={game.id}
+        what={props.made.what}
+        screen={props.made.screen}
+        error={props.error}
+      />
+    );
   if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
     return <GuidedView gameId={game.id} screen={props.guided} error={props.error} />;
   const planned = game.status === 'draft' && props.ready && !props.chat;
@@ -287,9 +305,19 @@ function Ready(props: GameViewProps) {
           className="overflow-hidden rounded-card border border-line bg-surface"
           data-testid="ready"
         >
-          <GameThumb info={props.thumb} className="h-[100px] rounded-none lg:h-[200px]" />
+          <GamePicture
+            world={props.worldPicture}
+            thumb={props.thumb}
+            className="h-[140px] lg:h-[220px]"
+          />
           <div className="flex flex-col gap-3 p-4">
-            <h1 className="font-display text-[22px] font-bold lg:text-[32px]">{game.title}</h1>
+            <div className="flex items-center gap-3">
+              {props.hero?.picture.startsWith('/made/') && (
+                // The hero the kid made, as they picked it.
+                <CardPicture picture={props.hero.picture} />
+              )}
+              <h1 className="font-display text-[22px] font-bold lg:text-[32px]">{game.title}</h1>
+            </div>
             {plan.kidIdeas.length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
@@ -436,7 +464,11 @@ function GameCard(props: GameViewProps) {
           className="overflow-hidden rounded-card border-2 border-sky bg-surface"
           data-testid="game-card"
         >
-          <GameThumb info={props.thumb} className="h-[140px] rounded-none lg:h-[220px]" />
+          <GamePicture
+            world={props.worldPicture}
+            thumb={props.thumb}
+            className="h-[140px] lg:h-[220px]"
+          />
           <div className="flex flex-col gap-2 p-4">
             <h1 className="font-display text-[26px] font-bold lg:text-[32px]">{game.title}</h1>
             <p className="text-[17px] leading-relaxed">{idea}</p>
@@ -521,11 +553,16 @@ function SneakPeek(props: GameViewProps & { peekKey: string }) {
       {/* On computers: the game big on the left, the buttons beside it. */}
       <div className="flex flex-1 flex-col lg:flex-row lg:items-start lg:justify-center lg:gap-8 lg:pb-8">
         <div
-          className="px-4 lg:aspect-[3/4] lg:h-[calc(100dvh-96px)] lg:shrink-0 lg:px-0"
+          className={`px-4 lg:shrink-0 lg:px-0 ${
+            props.peekWide
+              ? 'lg:aspect-video lg:w-[min(calc(100vw-460px),calc((100dvh-96px)*16/9))]'
+              : 'lg:aspect-[3/4] lg:h-[calc(100dvh-96px)]'
+          }`}
           data-testid="sneak-peek"
         >
           <GameFrame
             key={props.replay ?? 0}
+            wide={props.peekWide ?? false}
             bundleKey={props.peekKey}
             title={`${game.title} sneak peek`}
             gameId={game.id}
@@ -648,5 +685,19 @@ function Launched(props: GameViewProps) {
         <KidButton href={`/play/${props.game.id}`} icon="play" label="Play it" size="large" wide />
       </div>
     </KidShell>
+  );
+}
+
+/** The top of a plan or game card: the world the kid made, as they picked it, else the thumbnail. */
+function GamePicture(props: {
+  world: string | undefined;
+  thumb: Parameters<typeof GameThumb>[0]['info'];
+  className: string;
+}) {
+  return props.world ? (
+    // eslint-disable-next-line @next/next/no-img-element -- drawn pictures
+    <img src={props.world} alt="Your world" className={`${props.className} w-full object-cover`} />
+  ) : (
+    <GameThumb info={props.thumb} className={`${props.className} rounded-none`} />
   );
 }

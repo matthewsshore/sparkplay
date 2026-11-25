@@ -72,14 +72,27 @@ describe('fairness layer', { timeout: 180_000 }, () => {
   it('fails a game that is over in seconds', async () => {
     const dir = copyGame('cat-vs-broccoli');
     editManifest(dir, (m) => {
+      m.rules.lives = 1;
       const chase = m.entities.broccoli!.behaviors.find((b) => b.type === 'chase');
       if (chase?.type === 'chase') chase.speed = 900;
     });
     const { failures } = await fairness(context(dir), browser);
-    expect(failures).toHaveLength(1);
-    expect(failures[0]!.severity).toBe('major');
-    expect(failures[0]!.message).toMatch(/over in seconds/);
-    expect(failures[0]!.replay).toBeDefined();
+    const over = failures.find((f) => /over in seconds/.test(f.message));
+    expect(over?.severity).toBe('major');
+    expect(over?.replay).toBeDefined();
+  });
+
+  it('fails a game whose chasers are too fast to get away from', async () => {
+    const dir = copyGame('cat-vs-broccoli');
+    editManifest(dir, (m) => {
+      const chase = m.entities.broccoli!.behaviors.find((b) => b.type === 'chase');
+      if (chase?.type === 'chase') chase.speed = 900;
+    });
+    const { failures } = await fairness(context(dir), browser);
+    // The hurt rule (a push away and 2 s of safety) keeps the hero alive past the first seconds,
+    // but running from broccoli this fast doesn't help: the escape check catches it.
+    const escape = failures.find((f) => /running away didn't help/.test(f.message));
+    expect(escape).toBeDefined();
   });
 
   it('fails a game that wins by itself', async () => {

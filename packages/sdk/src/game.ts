@@ -2,7 +2,9 @@ import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
+import { deviceInfo, FrameMeter } from './frame-meter.js';
 import { keyHint, showKeyHint } from './input/key-hint.js';
+import { showTurnCard } from './input/turn-card.js';
 import { InputMapper } from './input/mapper.js';
 import type { GameView } from './phaser/start.js';
 import { FixedStepLoop } from './runtime/loop.js';
@@ -11,6 +13,7 @@ import { RestartGate } from './hud/restart-gate.js';
 import { PlayReporter } from './play-report.js';
 import { installLockdown, type LockdownTarget } from './lockdown.js';
 import { GameSession } from './session.js';
+import { groundPhysicsLoaded, loadGroundPhysics, needsGroundPhysics } from './runtime/ground.js';
 import { createTestApi, installTestApi } from './test-api/test-api.js';
 import { TestInput } from './test-api/test-input.js';
 
@@ -58,6 +61,38 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
  */
 export function createGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
+  // A shaped ground walks with Rapier, whose WebAssembly loads first (a moment).
+  if (needsGroundPhysics(resolved.manifest) && !groundPhysicsLoaded()) {
+    let game: SparkGame | undefined;
+    let stopped = false;
+    void loadGroundPhysics().then(
+      () => {
+        if (!stopped) game = createGame(options);
+      },
+      (error: unknown) => {
+        const inFrame = typeof window !== 'undefined' && window.parent !== window;
+        new ErrorReporter({
+          ...(options.onError && { onError: options.onError }),
+          ...(inFrame && { parent: window.parent }),
+        }).report(error, 'window', {
+          game: resolved.manifest.title,
+          sceneId: resolved.manifest.scenes[0]!.id,
+          step: 0,
+          seed: resolved.seed,
+          inputLog: [],
+        });
+      },
+    );
+    return {
+      get seed() {
+        return game?.seed ?? resolved.seed;
+      },
+      destroy: () => {
+        stopped = true;
+        game?.destroy();
+      },
+    };
+  }
   // Before anything else runs: games can't reach the network or leave the page.
   installLockdown(window as unknown as LockdownTarget);
   const peek = resolved.sneakPeek;
@@ -153,8 +188,21 @@ export function createGame(options: GameOptions): SparkGame {
     }
   };
   const loop = new FixedStepLoop(runStep);
+  // Landscape games on a phone held upright ask to be turned, and wait until they are.
+  const turnCard =
+    resolved.width > resolved.height
+      ? showTurnCard({ width: resolved.width, height: resolved.height })
+      : undefined;
+  // How smoothly it runs on this device, for the host app (a kid test shows every device's).
+  const frames =
+    inFrame &&
+    new FrameMeter((report) =>
+      window.parent.postMessage({ type: 'sparkplay:frames', ...report, ...deviceInfo() }, '*'),
+    );
   const onFrame = (deltaMs: number) => {
     input.gamepads(readGamepads(navigator));
+    if (turnCard?.showing()) return;
+    if (frames) frames.frame(deltaMs);
     loop.advance(deltaMs);
   };
   const manifestView = resolved.manifest.display?.view ?? '2d';
@@ -182,7 +230,11 @@ export function createGame(options: GameOptions): SparkGame {
       tilt: resolved.manifest.controls === 'tilt',
       ...(tiltRequest && { requestTiltPermission: tiltRequest }),
       ...(mapPointer && { mapPointer }),
+      focus: () => window.focus(),
     });
+    // The keyboard from the start, where the browser allows it (a game in the app's frame is also
+    // given it by the page).
+    window.focus();
   };
   const sketch = peek?.sketch ?? false;
   // Each drawing layer is its own file, loaded on demand: 2D games never download Three.js
@@ -272,6 +324,7 @@ export function createGame(options: GameOptions): SparkGame {
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onRejection);
       removeTestApi?.();
+      turnCard?.remove();
       view?.destroy();
     },
   };

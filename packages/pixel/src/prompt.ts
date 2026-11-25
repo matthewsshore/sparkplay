@@ -70,7 +70,7 @@ export const MODEL_HERO_WORDS = [
   'rover',
 ] as const;
 
-const MODEL_HEROES = `3D games get real characters for these heroes and enemies: ${MODEL_HERO_WORDS.join(', ')}, plus little blob monsters (slime, goblin, frog). Anything else (a dragon, a unicorn, a dinosaur, a knight) shows as a simple colored shape. When a kid picks one of those, you may mention once, kindly, that a close one (a red blob monster for a dragon, a horse-like deer for a unicorn) will look more alive; if they still want theirs, go with it happily.`;
+const MODEL_HEROES = `3D games have ready characters for these heroes and enemies: ${MODEL_HERO_WORDS.join(', ')}, plus little blob monsters (slime, goblin, frog). Anything else a kid names (a hedgehog, a dragon, a shark, a pet unicorn) is made for their game as its own 3D character while they finish the plan, so never steer a kid away from their idea because of how it will look: go with it happily.`;
 
 export const CAPABILITIES = `What the builders can make (the game's building blocks):
 - Hero movement: ${options(MovementStyleSchema)} (auto-runner runs on its own and jumps; tap-to-move goes where you tap).
