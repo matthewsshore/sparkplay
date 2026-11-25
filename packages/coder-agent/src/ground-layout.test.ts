@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { groundHeight } from '@sparkplay/sdk/headless';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import {
+  EXPANSE,
+  expanse,
   LAND_SLOT,
   SCENERY_SIZES,
   SCENERY_TRIANGLES,
@@ -158,6 +160,48 @@ describe('a game laid out on its land', () => {
     const placed = laid.scenes[0]!.spawns.filter((s) => s.entity.startsWith('rock-'));
     expect(placed.length * SCENERY_SIZES.medium.triangles).toBeLessThanOrEqual(SCENERY_TRIANGLES);
     expect(placed.length).toBeGreaterThan(5);
+  });
+
+  it('an expansive world: the land in the middle of a big scene, the game spread all around', () => {
+    const small = island();
+    const land: PreparedLand = { file: small.file, ...expanse(small.ground, small.size) };
+    expect(land.size).toEqual({ width: 1600 * EXPANSE, height: 1200 * EXPANSE });
+    const laid = withGround(game(), land, [{ name: 'lollipop tree', size: 'medium' }]);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+    const scene = laid.scenes[0]!;
+    expect(scene.size).toEqual(land.size);
+    expect(scene.ground?.area).toEqual({ x: 2400, y: 1800, width: 1600, height: 1200 });
+    const at = (entity: string) =>
+      scene.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.entity === entity && s.place === 'at',
+      );
+    const area = scene.ground!.area!;
+    const onLand = (s: { x: number; y: number }) =>
+      s.x >= area.x && s.x <= area.x + area.width && s.y >= area.y && s.y <= area.y + area.height;
+    // The hero starts on the land; the candies spread past it, over the ground around.
+    expect(onLand(at('robot')[0]!)).toBe(true);
+    expect(at('candy').some((s) => !onLand(s))).toBe(true);
+    // The coder's decoration (a tree) becomes a field scattered over the ground around (the
+    // view draws as many as the world needs), and so do the world's things meant for it.
+    expect(at('tree')).toHaveLength(0);
+    const fields = scene.ground!.around!.scatter!;
+    expect(fields.find((f) => f.slot === 'tree')).toMatchObject({ spacing: 700 });
+    const out = withGround(game(), land, [{ name: 'rock', size: 'large', outsideOnly: true }]);
+    expect(out.scenes[0]!.ground!.around!.scatter).toContainEqual({
+      slot: 'rock',
+      spacing: Math.round(2600 * 1.6),
+      size: 190,
+    });
+    expect(out.assets['rock']).toEqual({ kind: 'terrain' });
+    // The ground around rises to meet the land's rim, and climbs at the world's border.
+    const g = scene.ground!;
+    expect(groundHeight(g, land.size, area.x + 800, area.y + 600)).toBe(100);
+    const justOff = groundHeight(g, land.size, area.x + 800, area.y + 1150);
+    expect(justOff).toBeGreaterThan(40);
+    expect(groundHeight(g, land.size, 50, 50)!).toBeGreaterThan(600);
+    // Every thing placed stands on ground.
+    for (const s of scene.spawns)
+      if (s.place === 'at') expect(groundHeight(g, land.size, s.x, s.y)).not.toBeNull();
   });
 
   it('leaves other games and tile-map scenes alone', () => {

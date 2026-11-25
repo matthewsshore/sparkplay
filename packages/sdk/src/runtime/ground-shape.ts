@@ -4,9 +4,10 @@
  * runtime (where the hero can walk, with Rapier in `ground.ts`), the 3D view (what it draws)
  * and the platform's builder (which reads the heights from a land model with the same fit).
  *
- * Heights are world pixels, up is positive. The grid covers the scene: `columns` points across
- * (x from 0 to the scene's width), `rows` points from the top edge (y = 0) to the bottom. A
- * negative height means no land.
+ * Heights are world pixels, up is positive. The grid covers the land's area (the scene, unless
+ * the ground has an `area`): `columns` points across, `rows` points from its top edge to the
+ * bottom. A negative height means no land. An expansive world adds ground `around` the land,
+ * covering the whole scene.
  */
 import type { Ground } from '@sparkplay/spec';
 
@@ -15,31 +16,58 @@ export interface SceneSize {
   height: number;
 }
 
-/** The world position of grid point (column, row). */
+/** A rectangle of the scene (world pixels). */
+export interface Area {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Where the land (its model and `heights`) sits: its `area`, or the whole scene. */
+export function landArea(ground: Pick<Ground, 'area'>, size: SceneSize): Area {
+  return ground.area ?? { x: 0, y: 0, width: size.width, height: size.height };
+}
+
+/** The world position of grid point (column, row) of the land's `heights`. */
 export function gridPoint(
-  ground: Pick<Ground, 'heights'>,
+  ground: Pick<Ground, 'heights' | 'area'>,
   size: SceneSize,
   column: number,
   row: number,
 ): { x: number; y: number } {
   const { columns, rows } = ground.heights;
-  return { x: (column * size.width) / (columns - 1), y: (row * size.height) / (rows - 1) };
+  const area = landArea(ground, size);
+  return {
+    x: area.x + (column * area.width) / (columns - 1),
+    y: area.y + (row * area.height) / (rows - 1),
+  };
 }
 
-/**
- * The land's height at (x, y), blended from the four grid points around it, or null where
- * there is no land (any of the four is negative, or outside the scene).
- */
-export function groundHeight(
-  ground: Pick<Ground, 'heights'>,
+/** The world position of grid point (column, row) of the ground `around` the land. */
+export function aroundPoint(
+  around: NonNullable<Ground['around']>,
   size: SceneSize,
+  column: number,
+  row: number,
+): { x: number; y: number } {
+  return {
+    x: (column * size.width) / (around.columns - 1),
+    y: (row * size.height) / (around.rows - 1),
+  };
+}
+
+/** A grid's height at (x, y) in the rectangle it covers, or null where it has no land. */
+function sample(
+  grid: { columns: number; rows: number; data: readonly number[] },
+  area: Area,
   x: number,
   y: number,
 ): number | null {
-  const { columns, rows, data } = ground.heights;
-  if (x < 0 || y < 0 || x > size.width || y > size.height) return null;
-  const gx = (x / size.width) * (columns - 1);
-  const gy = (y / size.height) * (rows - 1);
+  const { columns, rows, data } = grid;
+  if (x < area.x || y < area.y || x > area.x + area.width || y > area.y + area.height) return null;
+  const gx = ((x - area.x) / area.width) * (columns - 1);
+  const gy = ((y - area.y) / area.height) * (rows - 1);
   const c0 = Math.min(columns - 2, Math.floor(gx));
   const r0 = Math.min(rows - 2, Math.floor(gy));
   const fx = gx - c0;
@@ -51,6 +79,32 @@ export function groundHeight(
   const h11 = at(c0 + 1, r0 + 1);
   if (h00 < 0 || h10 < 0 || h01 < 0 || h11 < 0) return null;
   return (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy;
+}
+
+/** The land's own height at (x, y) (its `heights` in its area), or null where it has none. */
+export function landHeight(
+  ground: Pick<Ground, 'heights' | 'area'>,
+  size: SceneSize,
+  x: number,
+  y: number,
+): number | null {
+  return sample(ground.heights, landArea(ground, size), x, y);
+}
+
+/**
+ * The ground's height at (x, y), blended from the four grid points around it: the land's where
+ * it has land, else the ground `around` it (an expansive world), else null (no land: the edge of
+ * an island, a pond, or outside the scene).
+ */
+export function groundHeight(
+  ground: Pick<Ground, 'heights' | 'area' | 'around'>,
+  size: SceneSize,
+  x: number,
+  y: number,
+): number | null {
+  const land = landHeight(ground, size, x, y);
+  if (land !== null || !ground.around) return land;
+  return sample(ground.around, { x: 0, y: 0, width: size.width, height: size.height }, x, y);
 }
 
 /** A model's bounds (its own units): x across, y up, z toward the viewer. */
@@ -80,6 +134,7 @@ export function groundFit(
 }
 
 /** The highest land in the ground (0 if it has none), e.g. for framing. */
-export function topOfGround(ground: Pick<Ground, 'heights'>): number {
-  return ground.heights.data.reduce((top, h) => Math.max(top, h), 0);
+export function topOfGround(ground: Pick<Ground, 'heights' | 'around'>): number {
+  const land = ground.heights.data.reduce((top, h) => Math.max(top, h), 0);
+  return (ground.around?.data ?? []).reduce((top, h) => Math.max(top, h), land);
 }

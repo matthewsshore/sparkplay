@@ -18,27 +18,67 @@
  * own layout (a maze or a course needs its own floor).
  */
 import type { GameManifest, Ground, Scene, Spawn } from '@sparkplay/spec';
-import { DEFAULT_MAX_SLOPE, gridPoint, type SceneSize } from '@sparkplay/sdk/headless';
+import {
+  aroundPoint,
+  DEFAULT_MAX_SLOPE,
+  gridPoint,
+  landArea,
+  landHeight,
+  type SceneSize,
+} from '@sparkplay/sdk/headless';
 import { bakeGround, landTriangles } from './ground-bake.js';
 import { walksAround } from './themes.js';
+import { loadLibrary, type ModelLibrary } from './models.js';
+import { packsFit } from './world-look.js';
+
+/** The model packs, read once (empty where there are none, as in some tests). */
+let packs: ModelLibrary | undefined;
+function packModels(): ModelLibrary {
+  try {
+    packs ??= loadLibrary();
+  } catch {
+    packs = { packs: [] };
+  }
+  return packs;
+}
 
 /** The asset slot that draws a world's land model. */
 export const LAND_SLOT = 'world-land';
 /** The land model's path in a written game's public folder. */
 export const LAND_FILE = 'models/land/land.glb';
-/** How wide a scene on a land model is (world pixels): about 25 heroes across. */
-export const LAND_WIDTH = 1600;
+/**
+ * How wide a world's land is (world pixels): about 50 heroes across. It was 25, and the first
+ * adult test walked round the whole world in a couple of seconds (2026-11-25).
+ */
+export const LAND_WIDTH = 3200;
+/** Grid points across the land's heights (about one every 33 px, as before at half the size). */
+export const LAND_COLUMNS = 96;
+/** An expansive world is this many lands across: the land in the middle, ground all around. */
+export const EXPANSE = 4;
+/**
+ * Grid points across the ground around the land (one every 200 px across a 12,800 px world):
+ * smooth hills need no more, and the game carries the grid (128 went over QA's size limit).
+ */
+export const AROUND_COLUMNS = 64;
+/** The game's pieces spread this far past the land's edge (world pixels): a big play area. */
+export const PLAY_REACH = 2400;
+/** Nothing is placed this close to the world's edge, where its border hills climb. */
+const BORDER_CLEAR = 1300;
 
 /** A land model read once per build: its scene size and its ground. */
 export interface PreparedLand {
   /** The land model (GLB) on disk. */
   file: string;
+  /** The scene: the land alone, or an expansive world around it. */
   size: SceneSize;
   ground: Ground;
 }
 
 /** Reads a land model: a scene of its footprint's shape and the ground on it. */
-export async function prepareLand(file: string): Promise<PreparedLand> {
+export async function prepareLand(
+  file: string,
+  options: { expansive?: boolean } = {},
+): Promise<PreparedLand> {
   const { vertices } = await landTriangles(file);
   let minX = Infinity;
   let maxX = -Infinity;
@@ -53,9 +93,113 @@ export async function prepareLand(file: string): Promise<PreparedLand> {
   const depth = (maxZ - minZ) / Math.max(1e-6, maxX - minX);
   const size = {
     width: LAND_WIDTH,
-    height: Math.round(Math.min(2400, Math.max(800, LAND_WIDTH * depth))),
+    height: Math.round(Math.min(LAND_WIDTH * 1.5, Math.max(LAND_WIDTH / 2, LAND_WIDTH * depth))),
   };
-  return { file, size, ground: await bakeGround(file, size, LAND_SLOT) };
+  const ground = await bakeGround(file, size, LAND_SLOT, LAND_COLUMNS);
+  return { file, ...(options.expansive === false ? { size, ground } : expanse(ground, size)) };
+}
+
+/**
+ * An expansive world around a land (Matt: "really expansive, almost never ending"): a scene
+ * `EXPANSE` lands across with the land in the middle, and gentle ground all around it: rolling
+ * hills, rising to meet the land's edge (so the hero walks off the land anywhere it isn't a
+ * cliff too tall to climb down) and climbing at the world's border. Same land, same hills, every
+ * time: no randomness.
+ */
+export function expanse(land: Ground, landSize: SceneSize): { size: SceneSize; ground: Ground } {
+  const size = { width: landSize.width * EXPANSE, height: landSize.height * EXPANSE };
+  const area = {
+    x: (size.width - landSize.width) / 2,
+    y: (size.height - landSize.height) / 2,
+    width: landSize.width,
+    height: landSize.height,
+  };
+  const withArea: Ground = { ...land, area };
+  // The land's rim: its points with land next to no land (or at its edge), and their heights.
+  const { columns, rows, data } = land.heights;
+  const rim: { x: number; y: number; h: number }[] = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < columns; c++) {
+      const h = data[r * columns + c]!;
+      if (h < 0) continue;
+      const edge =
+        c === 0 ||
+        r === 0 ||
+        c === columns - 1 ||
+        r === rows - 1 ||
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([dc, dr]) => data[(r + dr!) * columns + (c + dc!)]! < 0);
+      if (edge) rim.push({ ...gridPoint(withArea, size, c, r), h });
+    }
+  const around = { columns: AROUND_COLUMNS, rows: 0, data: [] as number[] };
+  around.rows = Math.max(2, Math.min(128, Math.round((AROUND_COLUMNS * size.height) / size.width)));
+  const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  for (let r = 0; r < around.rows; r++)
+    for (let c = 0; c < around.columns; c++) {
+      const p = {
+        x: (c * size.width) / (around.columns - 1),
+        y: (r * size.height) / (around.rows - 1),
+      };
+      // Rolling hills: two scales of smooth noise, at most about 150 px high.
+      const hills = 90 * hillNoise(p.x / 2200, p.y / 2200) + 60 * hillNoise(p.x / 900, p.y / 900);
+      // A gentle apron up to the land's rim: the nearest rim point's height, falling away over a
+      // distance that keeps the slope walkable (about 25 degrees at most).
+      let apron = 0;
+      for (const q of rim) {
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        const reach = Math.max(700, q.h * 2.2);
+        if (d < reach) apron = Math.max(apron, q.h * (1 - smooth(d / reach)));
+      }
+      // The world's border climbs into tall hills, so it ends in hills, not a drop.
+      const fromEdge = Math.min(p.x, p.y, size.width - p.x, size.height - p.y);
+      const border = (1 - smooth(fromEdge / 1200)) * 900;
+      around.data.push(Math.round(Math.min(4000, Math.max(hills, apron) + border)));
+    }
+  return { size, ground: { ...withArea, around } };
+}
+
+/** Smooth value noise in [0, 1] (the same every time). */
+function hillNoise(u: number, v: number): number {
+  const value = (x: number, y: number) => {
+    const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const x = Math.floor(u);
+  const y = Math.floor(v);
+  const fx = u - x;
+  const fy = v - y;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = value(x, y) * (1 - sx) + value(x + 1, y) * sx;
+  const bottom = value(x, y + 1) * (1 - sx) + value(x + 1, y + 1) * sx;
+  return top * (1 - sy) + bottom * sy;
+}
+
+/**
+ * Places on the ground around the land for the game's pieces and scenery: within `PLAY_REACH`
+ * of the land, away from the world's climbing border, where the land itself has none.
+ */
+function aroundPlaces(land: PreparedLand, reach = PLAY_REACH): Point[] {
+  const around = land.ground.around;
+  if (!around) return [];
+  const area = landArea(land.ground, land.size);
+  const places: Point[] = [];
+  for (let r = 0; r < around.rows; r++)
+    for (let c = 0; c < around.columns; c++) {
+      const p = aroundPoint(around, land.size, c, r);
+      const dx = Math.max(area.x - p.x, 0, p.x - (area.x + area.width));
+      const dy = Math.max(area.y - p.y, 0, p.y - (area.y + area.height));
+      if (Math.hypot(dx, dy) > reach) continue;
+      const fromEdge = Math.min(p.x, p.y, land.size.width - p.x, land.size.height - p.y);
+      if (fromEdge < BORDER_CLEAR) continue;
+      if (landHeight(land.ground, land.size, p.x, p.y) !== null) continue;
+      places.push(p);
+    }
+  return places;
 }
 
 interface Point {
@@ -154,7 +298,13 @@ export const SCENERY_COPIES = 60;
 export interface SceneryThing {
   name: string;
   size?: 'small' | 'medium' | 'large';
+  /** Only on the ground around the land (an expansive world), never on the land itself. */
+  outsideOnly?: boolean;
+  /** Drawn by a model-pack model (a few hundred triangles), not a made one: many more fit. */
+  light?: boolean;
 }
+/** About how many triangles one model-pack model costs (Kenney's kits are low-poly). */
+export const PACK_TRIANGLES = 600;
 /**
  * Each size's drawn size (world pixels; the hero is 64) and copies: a few landmarks, more bushes
  * and trees, many little things. A kind with no size counts as medium.
@@ -170,6 +320,12 @@ export const SCENERY_SIZES = {
  * (benchmark/results/art-family-2026-11-25/), and failed with 60 copies.
  */
 export const SCENERY_TRIANGLES = 55_000;
+/** In an expansive world each kind of scenery gets this many times its copies, spread wide. */
+export const EXPANSE_COPIES = 4;
+/** How far apart one kind of scattered scenery stands, by size (world pixels; pack models). */
+export const SCATTER_SPACING = { small: 700, medium: 1100, large: 2600 } as const;
+/** Made models are heavier than pack models: spread further apart. */
+const MADE_SPACING = 1.6;
 /** Scenery stays this far from the start (world pixels). */
 const SCENERY_CLEAR = 200;
 
@@ -196,7 +352,14 @@ function sceneOnLand(
   manifest: GameManifest,
   scene: Scene,
   land: PreparedLand,
-  scenery: readonly { id: string; size: keyof typeof SCENERY_SIZES }[],
+  scenery: readonly {
+    id: string;
+    size: keyof typeof SCENERY_SIZES;
+    /** Only on the ground around the land (the coder's decorations: the land shows its own). */
+    outsideOnly?: boolean;
+    /** A model-pack model: costs `PACK_TRIANGLES`. */
+    light?: boolean;
+  }[],
 ): Scene {
   const was = scene.size ?? {
     width: manifest.display?.width ?? 720,
@@ -204,25 +367,28 @@ function sceneOnLand(
   };
   const { points, inner } = walkableArea(land.ground, land.size);
   if (points.length === 0) return scene;
-  const xs = inner.map((p) => p.x);
-  const ys = inner.map((p) => p.y);
-  const box = {
-    minX: Math.min(...xs),
-    maxX: Math.max(...xs),
-    minY: Math.min(...ys),
-    maxY: Math.max(...ys),
-  };
+  const bounds = (list: readonly Point[]) => ({
+    minX: Math.min(...list.map((p) => p.x)),
+    maxX: Math.max(...list.map((p) => p.x)),
+    minY: Math.min(...list.map((p) => p.y)),
+    maxY: Math.max(...list.map((p) => p.y)),
+  });
+  const onLand = bounds(inner);
   // The start: the front (bottom) of the walkable land, toward the middle.
-  const middle = (box.minX + box.maxX) / 2;
+  const middle = (onLand.minX + onLand.maxX) / 2;
   const front = inner
-    .filter((p) => Math.abs(p.x - middle) <= (box.maxX - box.minX) * 0.2)
+    .filter((p) => Math.abs(p.x - middle) <= (onLand.maxX - onLand.minX) * 0.2)
     .sort((a, b) => b.y - a.y);
   const start = front[Math.min(front.length - 1, 1)] ?? inner[0]!;
+  // In an expansive world the game spreads over the ground around the land too.
+  const outside = aroundPlaces(land);
+  const spread = [...inner, ...outside];
+  const box = bounds(spread);
   const used: Point[] = [start];
   const free = (p: Point, clear: number) =>
     distance(p, start) >= clear && used.every((u) => distance(p, u) >= 56);
   const nearestFree = (want: Point, clear: number): Point => {
-    const sorted = [...inner].sort((a, b) => distance(a, want) - distance(b, want));
+    const sorted = [...spread].sort((a, b) => distance(a, want) - distance(b, want));
     return sorted.find((p) => free(p, clear)) ?? sorted.find((p) => free(p, 0)) ?? sorted[0]!;
   };
   // Where a point of the old layout falls on the land, keeping the arrangement.
@@ -254,11 +420,11 @@ function sceneOnLand(
       const want =
         spawn.place === 'at'
           ? mapped(spawn.x, spawn.y)
-          : inner.reduce((best, p) => {
+          : spread.reduce((best, p) => {
               const gap = (q: Point) =>
                 distance(q, start) < clear ? -1 : Math.min(...used.map((u) => distance(q, u)));
               return gap(p) > gap(best) ? p : best;
-            }, inner[0]!);
+            }, spread[0]!);
       const p = nearestFree(want, clear);
       used.push(p);
       spawns.push({ place: 'at', entity: spawn.entity, x: Math.round(p.x), y: Math.round(p.y) });
@@ -272,26 +438,40 @@ function sceneOnLand(
   // The world's scenery: bigger things first (they need the room), then the rest, kinds taken in
   // turn; each copy where it's farthest from everything, behind the start (smaller y), on
   // walkable land (not its very edge), at least its own size away from its neighbours.
-  const room = Math.min(SCENERY_COPIES, 200 - spawns.length);
-  const places = inner.filter((p) => p.y < start.y - 40 && distance(p, start) >= SCENERY_CLEAR);
+  const more = outside.length > 0 ? EXPANSE_COPIES : 1;
+  const room = Math.min(SCENERY_COPIES * more, 190 - spawns.length);
+  // Scenery spreads over the whole world around the land (out of its climbing border).
+  const wideOutside = aroundPlaces(land, Infinity);
+  const outsideSet = new Set(wideOutside);
+  // On the land, behind the start (the camera looks from behind the hero); all around it in an
+  // expansive world, where there is room for more of each.
+  const places = [
+    ...inner.filter((p) => p.y < start.y - 40 && distance(p, start) >= SCENERY_CLEAR),
+    ...wideOutside.filter((p) => distance(p, start) >= SCENERY_CLEAR),
+  ];
+
   // Landmarks (large things) are left to the land model, which already shows the picture's: made
   // again and stood on the open ground the camera follows the hero over, they filled the view
   // (benchmark/results/art-family-2026-11-25/).
-  const order = (['medium', 'small'] as const).flatMap((size) =>
-    scenery.filter((k) => k.size === size),
+  // Out on the ground around the land, though, a few big things far off (a house, a tower) are
+  // what make the world feel big.
+  const order = (['large', 'medium', 'small'] as const).flatMap((size) =>
+    scenery.filter((k) => k.size === size && (size !== 'large' || k.outsideOnly)),
   );
-  const most = Math.max(0, ...order.map((k) => SCENERY_SIZES[k.size].copies));
+  const copiesOf = (size: keyof typeof SCENERY_SIZES) => SCENERY_SIZES[size].copies * more;
+  const most = Math.max(0, ...order.map((k) => copiesOf(k.size)));
   let added = 0;
   let spent = 0;
   for (let copy = 0; copy < most; copy++)
-    for (const { id, size } of order) {
-      const cost = SCENERY_SIZES[size].triangles;
-      if (copy >= SCENERY_SIZES[size].copies || added >= room) continue;
+    for (const { id, size, outsideOnly, light } of order) {
+      const cost = light ? PACK_TRIANGLES : SCENERY_SIZES[size].triangles;
+      if (copy >= copiesOf(size) || added >= room) continue;
       if (spent + cost > SCENERY_TRIANGLES) continue;
       const needs = Math.max(56, SCENERY_SIZES[size].pixels * 0.75);
       let best: Point | undefined;
       let bestGap = needs;
       for (const p of places) {
+        if (outsideOnly && !outsideSet.has(p)) continue;
         let gap = Infinity;
         for (const u of used) gap = Math.min(gap, distance(p, u));
         if (gap > bestGap) {
@@ -327,25 +507,61 @@ export function withGround(
   if (!land || manifest.display?.view !== '3d' || !walksAround(manifest)) return manifest;
   const taken = new Set<string>([LAND_SLOT]);
   const ids = scenery.flatMap((thing) => {
-    const { name, size = 'medium' } = typeof thing === 'string' ? { name: thing } : thing;
+    const {
+      name,
+      size = 'medium',
+      outsideOnly = false,
+      light = false,
+    } = typeof thing === 'string' ? { name: thing } : thing;
     const id = sceneryId(manifest, name, taken);
-    return id ? [{ id, size }] : [];
+    return id ? [{ id, size, outsideOnly, light }] : [];
   });
+  // In an expansive world the coder's own decorations (cactus, rocks, named for the world) are
+  // scattered over the ground around the land, so it isn't bare.
+  // Only those the model packs have a model for: a stand-in shape scattered everywhere looks
+  // broken.
+  const library = land.ground.around ? packModels() : undefined;
+  const decorations = library
+    ? Object.keys(manifest.entities)
+        .filter((id) => isDecoration(manifest, id))
+        .filter((id) => packsFit(library, manifest.entities[id]!.asset ?? id))
+        .map((id) => ({ id, size: 'small' as const, outsideOnly: true, light: true }))
+    : [];
+  // In an expansive world, what goes on the ground around the land is a scattered field the
+  // view draws (as many as the world needs, not one entity each).
+  const scattered = land.ground.around ? [...ids.filter((k) => k.outsideOnly), ...decorations] : [];
+  const onLand = ids.filter((k) => !land.ground.around || !k.outsideOnly);
+  const around = land.ground.around && {
+    ...land.ground.around,
+    scatter: scattered.slice(0, 24).map((k) => ({
+      slot: manifest.entities[k.id]?.asset ?? k.id,
+      spacing: Math.round(SCATTER_SPACING[k.size] * (k.light ? 1 : MADE_SPACING)),
+      size: manifest.entities[k.id]?.size?.height ?? SCENERY_SIZES[k.size].pixels,
+    })),
+  };
+  const ground = around ? { ...land.ground, around } : land.ground;
   let changed = false;
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
     changed = true;
-    return sceneOnLand(manifest, scene, land, ids);
+    return { ...sceneOnLand(manifest, scene, land, onLand), ground };
   });
   if (!changed) return manifest;
   const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
   const placed = ids.filter(({ id }) => used.has(id));
+  // A scattered kind of the world's needs its slot (the build gives it its model).
+  const scatterSlots = ids.filter((k) => k.outsideOnly && land.ground.around).map((k) => k.id);
   return {
     ...manifest,
     assets: {
       ...manifest.assets,
       [LAND_SLOT]: { kind: 'terrain' },
-      ...Object.fromEntries(placed.map(({ id }) => [id, { kind: 'terrain' as const }])),
+      ...Object.fromEntries(
+        [...placed.map(({ id }) => id), ...scatterSlots].map((id) => [
+          id,
+          { kind: 'terrain' as const },
+        ]),
+      ),
     },
     entities: {
       ...manifest.entities,

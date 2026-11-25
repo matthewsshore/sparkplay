@@ -100,6 +100,9 @@ export interface GamePiece {
   description: string;
 }
 
+/** How many of the world's things the plan names (as many as are made for it). */
+const MAX_PLAN_THINGS = 3;
+
 const coderAgent = (): Promise<typeof CoderAgentModule> =>
   import(/* turbopackIgnore: true */ '@sparkplay/coder-agent');
 const dirOf = (gameId: string) => join(MADE_DIR, gameId);
@@ -347,7 +350,15 @@ export async function chooseWorld(
       });
       save(gameId, 'world', { ...readMade(gameId, 'world')!, status: 'ready', art, things });
     });
-  return look ? { look: { collect: look.collect, things: look.things.map((t) => t.name) } } : {};
+  // The plan names the few things made for the world (the rest only scatter around it).
+  return look
+    ? {
+        look: {
+          collect: look.collect,
+          things: look.things.slice(0, MAX_PLAN_THINGS).map((t) => t.name),
+        },
+      }
+    : {};
 }
 
 /**
@@ -517,6 +528,7 @@ export async function madeFor(gameId: string): Promise<{
   const own = new Set(models.map((m) => m.file));
   models.push(...worldLibraryModels({ dir: LIBRARY_DIR }).filter((m) => !own.has(m.file)));
   const art = world?.status === 'ready' ? world.art : undefined;
+  const scenery = await sceneryFor(world, madeThings);
   // The picked picture goes with the look, kept beside the game for the picture-match judge.
   const chosen = chosenPicture(world);
   const picture = chosen && pictureFile(gameId, chosen);
@@ -532,12 +544,7 @@ export async function madeFor(gameId: string): Promise<{
           ...(art.land && existsSync(art.land) && { land: art.land }),
           ...(art.look && { look: art.look }),
           // The world's made kinds of thing, spread over its land as scenery.
-          ...(ONE_FAMILY &&
-            madeThings.some((t) => !t.piece) && {
-              scenery: madeThings
-                .filter((t) => !t.piece)
-                .map((t) => ({ name: t.name, ...(t.size && { size: t.size }) })),
-            }),
+          ...(scenery.length > 0 && { scenery }),
           ...(picture && existsSync(picture) && { picture }),
         },
       }),
@@ -553,6 +560,35 @@ export async function madeFor(gameId: string): Promise<{
  * `SPARKPLAY_ONE_FAMILY=on`.
  */
 export const ONE_FAMILY = process.env.SPARKPLAY_ONE_FAMILY === 'on';
+
+/**
+ * The world's things to spread over its land: with one art family, its made kinds; otherwise its
+ * made things and the other kinds its picture showed that the model packs or earlier worlds have
+ * (never a stand-in shape), over the ground around the land only (an expansive world).
+ */
+async function sceneryFor(
+  world: Made | undefined,
+  madeThings: readonly MadeThingFile[],
+): Promise<CoderAgentModule.SceneryThing[]> {
+  const kinds = madeThings.filter((t) => !t.piece);
+  if (ONE_FAMILY) return kinds.map((t) => ({ name: t.name, ...(t.size && { size: t.size }) }));
+  const ca = await coderAgent();
+  const packs = ca.loadLibrary();
+  const made = new Set(kinds.map((t) => t.name));
+  const others = (world?.look?.things ?? []).filter(
+    (t) =>
+      !made.has(t.name) &&
+      (ca.packsFit(packs, t.name) || ca.fromWorldLibrary({ dir: LIBRARY_DIR }, t) !== undefined),
+  );
+  const sizeOf = (name: string) => world?.look?.things.find((t) => t.name === name)?.size;
+  const madeKinds = kinds.map((t) => ({ name: t.name, light: false }));
+  // The packs' models are light (low-poly), so many more of them fit.
+  const packKinds = others.map((t) => ({ name: t.name, light: true }));
+  return [...madeKinds, ...packKinds].map(({ name, light }) => {
+    const size = sizeOf(name);
+    return { name, ...(size && { size }), outsideOnly: true, ...(light && { light }) };
+  });
+}
 
 /** The 3D maker the setting picks (`SPARKPLAY_CHARACTERS=ludo|tripo`), or none. */
 export type Maker = 'ludo' | 'tripo';
@@ -611,7 +647,9 @@ export function madeDrawing(
         const ca = await coderAgent();
         // As many kinds as the 3D maker can afford to make (Ludo: a world's 25-50 kinds).
         const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words, {
-          kinds: maker && ONE_FAMILY ? ca.WORLD_KINDS[maker] : ca.MAX_WORLD_THINGS,
+          // (Otherwise enough to fill an expansive world: the first few are made, the rest
+          // scatter where the model packs or earlier worlds have them.)
+          kinds: maker && ONE_FAMILY ? ca.WORLD_KINDS[maker] : ca.EXPANSE_KINDS,
         });
         return {
           collect: look.collect,

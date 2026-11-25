@@ -40,6 +40,13 @@ export const MAX_WORLD_THINGS = 3;
  */
 export const WORLD_KINDS = { ludo: 30, tripo: MAX_WORLD_THINGS } as const;
 
+/**
+ * How many kinds of thing a world's picture is read for, for an expansive world: the first few
+ * are made (`MAX_WORLD_THINGS`), and the rest scatter over the ground around the land wherever
+ * the model packs or earlier worlds have them.
+ */
+export const EXPANSE_KINDS = 12;
+
 /** At most this many kinds are read from a picture. */
 export const MAX_READ_KINDS = 40;
 
@@ -462,6 +469,19 @@ export function packsHave(library: ModelLibrary, thing: WorldThing): boolean {
   return (
     words.length > 0 &&
     library.packs.some((p) => p.catalog.models.some((m) => words.every((w) => m.words.includes(w))))
+  );
+}
+
+/**
+ * True when the model packs have something to stand in for the thing as scenery: a model for its
+ * main (last) word ("wooden barrel" is a barrel). Looser than `packsHave` (a whole match), for
+ * scenery spread over the ground around a land, where a barrel is a fine barrel.
+ */
+export function packsFit(library: ModelLibrary, name: string): boolean {
+  const head = wordsOf(name).at(-1);
+  return (
+    head !== undefined &&
+    library.packs.some((p) => p.catalog.models.some((m) => m.words.includes(head)))
   );
 }
 

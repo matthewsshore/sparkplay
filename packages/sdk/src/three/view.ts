@@ -61,7 +61,14 @@ import {
   picturesToLoad,
   topColor,
 } from './pictures.js';
-import { gridPoint, groundFit, groundHeight } from '../runtime/ground-shape.js';
+import {
+  aroundPoint,
+  gridPoint,
+  groundFit,
+  groundHeight,
+  landArea,
+  landHeight,
+} from '../runtime/ground-shape.js';
 import type { Ground } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
@@ -259,6 +266,38 @@ interface LoadedModel {
   skinned: boolean;
 }
 
+/** Scattered scenery stays this far from the world's edge (its border hills climb there). */
+const SCATTER_BORDER = 1300;
+/** ...and from the hero's start (world pixels). */
+const SCATTER_CLEAR = 300;
+/** Scattered scenery is drawn in batches of this many world pixels square. */
+const SCATTER_AREA = 2400;
+
+/**
+ * Where one kind of scattered scenery goes (`around.scatter`): a grid every `spacing` pixels,
+ * each point nudged, turned and sized by a hash of where it is and which kind it is, so the
+ * same game always draws the same field.
+ */
+export function scatterPlaces(
+  spacing: number,
+  kind: number,
+  size: { width: number; height: number },
+): { x: number; y: number; turn: number; grow: number }[] {
+  const hash = (a: number, b: number, c: number) => {
+    const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + kind * 19.19) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const places: { x: number; y: number; turn: number; grow: number }[] = [];
+  for (let gy = 0; gy * spacing < size.height; gy++)
+    for (let gx = 0; gx * spacing < size.width; gx++) {
+      const x = (gx + 0.15 + hash(gx, gy, 1) * 0.7) * spacing;
+      const y = (gy + 0.15 + hash(gx, gy, 2) * 0.7) * spacing;
+      if (x > size.width || y > size.height) continue;
+      places.push({ x, y, turn: hash(gx, gy, 3) * Math.PI * 2, grow: 0.8 + hash(gx, gy, 4) * 0.4 });
+    }
+  return places;
+}
+
 /** True when the browser draws without a GPU (SwiftShader, llvmpipe: headless browsers, VMs). */
 export function softwareRendering(renderer: THREE.WebGLRenderer): boolean {
   try {
@@ -370,7 +409,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     heroRing.visible = false;
     scene.add(heroRing);
   }
-  const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 400);
+  // Far enough to see the sky ring across the biggest scene (an expansive world is many
+  // screens wide).
+  const biggest = Math.max(
+    width,
+    height,
+    ...manifest.scenes.map((sc) => Math.max(sc.size?.width ?? 0, sc.size?.height ?? 0)),
+  );
+  const camera = new THREE.PerspectiveCamera(
+    FOV,
+    width / height,
+    0.1,
+    Math.max(400, biggest * UNIT * 3.2 + 60),
+  );
   // In the scene so a far painting can ride along with it.
   scene.add(camera);
   const distance = (height * UNIT) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -1147,9 +1198,10 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     ring();
   };
   /**
-   * A shaped ground (`scene.ground`): its land model fitted to the scene (the same fit its
+   * A shaped ground (`scene.ground`): its land model fitted to its area (the same fit its
    * heights were read with), or, without one, the heights drawn as a smooth hillside in the
-   * floor's picture or pattern. Places with no land are left open.
+   * floor's picture or pattern; places with no land are left open. An expansive world's ground
+   * `around` the land is drawn the same way, in the floor's picture, where the land has none.
    */
   const addLand = (
     shape: Ground,
@@ -1157,24 +1209,110 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     sh: number,
     floor: THREE.Texture | null | undefined,
   ): void => {
+    const size = { width: sw, height: sh };
+    const area = landArea(shape, size);
     const model = models.get(shape.slot);
     if (model) {
       const land = model.root.clone(true);
       const box = new THREE.Box3().setFromObject(land);
-      const fit = groundFit(box, { width: sw, height: sh });
+      const fit = groundFit(box, { width: area.width, height: area.height });
       const holder = new THREE.Group();
       holder.add(land);
       holder.scale.setScalar(fit.scale * UNIT);
-      holder.position.set(fit.offsetX * UNIT, fit.offsetHeight * UNIT, fit.offsetY * UNIT);
+      holder.position.set(
+        (area.x + fit.offsetX) * UNIT,
+        fit.offsetHeight * UNIT,
+        (area.y + fit.offsetY) * UNIT,
+      );
       backdrop.add(holder);
-      return;
+    } else {
+      hillside(
+        shape.heights,
+        (c, r) => gridPoint(shape, size, c, r),
+        () => false,
+        floor,
+      );
     }
-    const { columns, rows, data } = shape.heights;
+    const around = shape.around;
+    if (around) {
+      hillside(
+        around,
+        (c, r) => aroundPoint(around, size, c, r),
+        (x, y) => landHeight(shape, size, x, y) !== null,
+        floor,
+      );
+      for (const [i, field] of (around.scatter ?? []).entries()) scatter(shape, size, field, i);
+    }
+  };
+  /**
+   * One kind of scenery scattered over an expansive world's ground (`around.scatter`): its model
+   * about every `spacing` pixels on a jittered grid (the same places every time), drawn in
+   * batches per area so only the areas in view are drawn. Not on the land, near the world's edge
+   * or the hero's start.
+   */
+  const scatter = (
+    shape: Ground,
+    size: { width: number; height: number },
+    field: { slot: string; spacing: number; size: number },
+    index: number,
+  ): void => {
+    const model = models.get(field.slot);
+    if (!model) return;
+    const start = session.world.player;
+    const places = scatterPlaces(field.spacing, index, size).filter(
+      (p) =>
+        landHeight(shape, size, p.x, p.y) === null &&
+        Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
+        (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
+    );
+    // The model's meshes, each with its place in the model.
+    model.root.updateMatrixWorld(true);
+    const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
+    model.root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh && !(child as THREE.SkinnedMesh).isSkinnedMesh)
+        parts.push({ mesh, matrix: mesh.matrixWorld.clone() });
+    });
+    if (parts.length === 0) return;
+    // Batches by area, so the camera skips the ones out of view.
+    const areas = new Map<string, typeof places>();
+    for (const p of places) {
+      const key = `${Math.floor(p.x / SCATTER_AREA)},${Math.floor(p.y / SCATTER_AREA)}`;
+      areas.set(key, [...(areas.get(key) ?? []), p]);
+    }
+    const scale = field.size * UNIT;
+    const place = new THREE.Matrix4();
+    const turn = new THREE.Matrix4();
+    const grow = new THREE.Matrix4();
+    for (const batch of areas.values())
+      for (const { mesh, matrix } of parts) {
+        const instanced = new THREE.InstancedMesh(mesh.geometry, mesh.material, batch.length);
+        batch.forEach((p, n) => {
+          const h = groundHeight(shape, size, p.x, p.y) ?? 0;
+          place.makeTranslation(p.x * UNIT, h * UNIT + scale / 2, p.y * UNIT);
+          turn.makeRotationY(p.turn);
+          grow.makeScale(scale * p.grow, scale * p.grow, scale * p.grow);
+          instanced.setMatrixAt(n, place.clone().multiply(turn).multiply(grow).multiply(matrix));
+        });
+        instanced.computeBoundingSphere();
+        instanced.castShadow = false;
+        instanced.receiveShadow = true;
+        backdrop.add(instanced);
+      }
+  };
+  /** Heights on a grid drawn as a smooth hillside, without cells that `covered` says are land. */
+  const hillside = (
+    grid: { columns: number; rows: number; data: readonly number[] },
+    point: (column: number, row: number) => { x: number; y: number },
+    covered: (x: number, y: number) => boolean,
+    floor: THREE.Texture | null | undefined,
+  ): void => {
+    const { columns, rows, data } = grid;
     const positions: number[] = [];
     const uvs: number[] = [];
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < columns; c++) {
-        const p = gridPoint(shape, { width: sw, height: sh }, c, r);
+        const p = point(c, r);
         positions.push(p.x * UNIT, Math.max(0, data[r * columns + c]!) * UNIT, p.y * UNIT);
         uvs.push(p.x / PICTURE_REPEAT, 1 - p.y / PICTURE_REPEAT);
       }
@@ -1184,6 +1322,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         const a = r * columns + c;
         const corners = [a, a + 1, a + columns, a + columns + 1];
         if (corners.some((v) => data[v]! < 0)) continue;
+        const middle = point(c + 0.5, r + 0.5);
+        if (covered(middle.x, middle.y)) continue;
         indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
       }
     const geometry = new THREE.BufferGeometry();

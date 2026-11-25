@@ -1458,6 +1458,94 @@
                 "type": "number",
                 "minimum": 5,
                 "maximum": 80
+              },
+              "area": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              "around": {
+                "type": "object",
+                "properties": {
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 128
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 128
+                  },
+                  "data": {
+                    "maxItems": 16384,
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 4000
+                    }
+                  },
+                  "scatter": {
+                    "maxItems": 24,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                        },
+                        "spacing": {
+                          "type": "number",
+                          "minimum": 150,
+                          "maximum": 6000
+                        },
+                        "size": {
+                          "type": "number",
+                          "minimum": 10,
+                          "maximum": 600
+                        }
+                      },
+                      "required": [
+                        "slot",
+                        "spacing",
+                        "size"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "columns",
+                  "rows",
+                  "data"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [

@@ -167,9 +167,11 @@ describe('"Make my own"', () => {
       backdrop: join(made.MADE_DIR, GAME, 'world-look', 'backdrop.jpg'),
       ground: join(made.MADE_DIR, GAME, 'world-look', 'ground.jpg'),
       land: join(made.MADE_DIR, GAME, 'world-look', 'land.glb'),
-      // The world's kinds (not the game's pieces) are spread over its land only with one art
-      // family (off for now: ONE_FAMILY).
-      ...(made.ONE_FAMILY && { scenery: ['lollipop tree'] }),
+      // The world's made things (not the game's pieces) are spread over the ground around its
+      // land (an expansive world); with one art family, over the land too.
+      scenery: made.ONE_FAMILY
+        ? [{ name: 'lollipop tree' }]
+        : [{ name: 'lollipop tree', outsideOnly: true }],
       picture: join(made.MADE_DIR, GAME, 'world-1-2.png'),
     });
     // Starting the world again leaves the hero alone.

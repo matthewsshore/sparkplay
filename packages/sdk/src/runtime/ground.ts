@@ -12,7 +12,13 @@
  */
 import type * as RapierModule from '@dimforge/rapier3d-deterministic-compat';
 import type { Ground } from '@sparkplay/spec';
-import { gridPoint, groundHeight, type SceneSize } from './ground-shape.js';
+import {
+  aroundPoint,
+  gridPoint,
+  groundHeight,
+  landHeight,
+  type SceneSize,
+} from './ground-shape.js';
 
 type Rapier = typeof RapierModule;
 
@@ -93,6 +99,36 @@ export class GroundWalker {
       }
     if (indices.length > 0)
       this.world.createCollider(R.ColliderDesc.trimesh(vertices, new Uint32Array(indices)));
+    // The ground around the land (an expansive world): left out where the land has land.
+    const around = ground.around;
+    if (around) {
+      const points = new Float32Array(around.columns * around.rows * 3);
+      for (let r = 0; r < around.rows; r++)
+        for (let c = 0; c < around.columns; c++) {
+          const p = aroundPoint(around, size, c, r);
+          const i = (r * around.columns + c) * 3;
+          points[i] = p.x * k;
+          points[i + 1] = around.data[r * around.columns + c]! * k;
+          points[i + 2] = p.y * k;
+        }
+      const cells: number[] = [];
+      for (let r = 0; r < around.rows - 1; r++)
+        for (let c = 0; c < around.columns - 1; c++) {
+          const a = r * around.columns + c;
+          const p = aroundPoint(around, size, c + 0.5, r + 0.5);
+          if (landHeight(ground, size, p.x, p.y) !== null) continue;
+          cells.push(
+            a,
+            a + around.columns,
+            a + 1,
+            a + 1,
+            a + around.columns,
+            a + around.columns + 1,
+          );
+        }
+      if (cells.length > 0)
+        this.world.createCollider(R.ColliderDesc.trimesh(points, new Uint32Array(cells)));
+    }
     // The hero: a capsule about as wide as its box.
     const radius = (Math.min(walker.width, walker.height) / 2) * 0.8 * k;
     const half = radius * 0.5;

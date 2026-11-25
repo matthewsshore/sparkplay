@@ -143,3 +143,64 @@ describe('walking on a shaped ground (Rapier)', () => {
     walker.dispose();
   });
 });
+
+/**
+ * An expansive world: a 400 x 400 island (land 40 px high, its rim no land) in the middle of a
+ * 2000 x 2000 scene, with gentle ground around it rising to meet the island.
+ */
+function expanse(): { ground: Ground; size: { width: number; height: number } } {
+  const land: number[] = [];
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++) land.push(r === 0 || c === 0 || r === 4 || c === 4 ? -1 : 40);
+  const around: number[] = [];
+  for (let r = 0; r < 21; r++)
+    for (let c = 0; c < 21; c++) {
+      // A gentle rise toward the island in the middle (at most 40 px).
+      const d = Math.hypot(c - 10, r - 10);
+      around.push(Math.max(0, 40 - d * 6));
+    }
+  return {
+    size: { width: 2000, height: 2000 },
+    ground: {
+      slot: 'land',
+      heights: { columns: 5, rows: 5, data: land },
+      area: { x: 800, y: 800, width: 400, height: 400 },
+      around: { columns: 21, rows: 21, data: around },
+    },
+  };
+}
+
+describe('an expansive world: the land in the middle, ground all around', () => {
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
+
+  it('is the land inside its area and the ground around it elsewhere', () => {
+    const { ground: g, size } = expanse();
+    expect(groundHeight(g, size, 1000, 1000)).toBe(40);
+    // Off the island's rim (no land there) and far out, the ground around.
+    expect(groundHeight(g, size, 810, 1000)).toBeCloseTo(28.6, 1);
+    expect(groundHeight(g, size, 100, 100)).toBe(0);
+    expect(topOfGround(g)).toBe(40);
+  });
+
+  it('lets the hero walk off the island and far out into the world', () => {
+    const { ground: g, size } = expanse();
+    const base = manifest();
+    const game = GameManifestSchema.parse({
+      ...base,
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          size,
+          ground: g,
+          spawns: [{ place: 'at', entity: 'hero', x: 1000, y: 1000 }],
+        },
+      ],
+    });
+    const world = new World(game, { seed: 1 });
+    const hero = walk(world, 'left', 360);
+    expect(hero.x).toBeLessThan(400);
+    expect(hero.z).toBeLessThan(10);
+  });
+});
