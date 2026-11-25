@@ -204,3 +204,64 @@ describe('an expansive world: the land in the middle, ground all around', () => 
     expect(hero.z).toBeLessThan(10);
   });
 });
+
+describe('endless ground: made from a seed wherever the hero goes', () => {
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
+
+  /** A 400 x 400 island in the middle of a world 400,000 pixels across, endless ground around. */
+  function endless(): { ground: Ground; size: { width: number; height: number } } {
+    const land: number[] = [];
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 5; c++) land.push(r === 0 || c === 0 || r === 4 || c === 4 ? -1 : 40);
+    return {
+      size: { width: 400_000, height: 400_000 },
+      ground: {
+        slot: 'land',
+        heights: { columns: 5, rows: 5, data: land },
+        area: { x: 199_800, y: 199_800, width: 400, height: 400 },
+        endless: { seed: 7 },
+      },
+    };
+  }
+
+  it('has ground everywhere in the world, the same every time, rising to meet the land', () => {
+    const { ground: g, size } = endless();
+    expect(groundHeight(g, size, 200_000, 200_000)).toBe(40);
+    const far = groundHeight(g, size, 10_000, 390_000)!;
+    expect(far).toBeGreaterThanOrEqual(0);
+    expect(far).toBeLessThan(160);
+    expect(groundHeight(g, size, 10_000, 390_000)).toBe(far);
+    // Just off the island's rim the ground is near the island's height (walkable off it).
+    expect(groundHeight(g, size, 199_810, 200_000)!).toBeGreaterThan(30);
+    expect(groundHeight(g, size, -5, 100)).toBeNull();
+  });
+
+  it('lets the hero walk off the island and on and on, and replays exactly', () => {
+    const { ground: g, size } = endless();
+    const base = manifest();
+    const game = GameManifestSchema.parse({
+      ...base,
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          size,
+          ground: g,
+          spawns: [{ place: 'at', entity: 'hero', x: 200_000, y: 200_000 }],
+        },
+      ],
+    });
+    const run = () => {
+      const world = new World(game, { seed: 3 });
+      walk(world, 'left', 60 * 30);
+      const hero = world.player!;
+      return [Math.round(hero.x), Math.round(hero.y), Math.round(hero.z ?? 0)];
+    };
+    const [x, , z] = run();
+    // Far past the 9 chunks it started with: new ground was made as it went.
+    expect(x).toBeLessThan(200_000 - 4000);
+    expect(z).toBeLessThan(200);
+    expect(run()).toEqual(run());
+  });
+});
