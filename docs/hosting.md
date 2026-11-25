@@ -8,6 +8,8 @@ A private copy of Sparkplay that only Matt and Tyler can reach, so both can see 
 
 **Cost:** about $24 a month (2 CPUs, 4 GB) or $48 (4 CPUs, 8 GB), plus AI use. Cloudflare Tunnel and Access are free for a few users. Check current prices when signing up.
 
+**Live since 2026-11-25:** https://sparkplay.shorely.tech (server `sparkplay-internal`, 146.190.170.106, DigitalOcean project "Sparkplay Internal Hosting", San Francisco, 2 CPUs / 4 GB; Cloudflare tunnel `sparkplay`; Access policy "Sparkplay Emails"). The steps below are how it was set up, for rebuilding it.
+
 The files are in `deploy/`: `setup.sh` (one-time setup), `update.sh` (pull main and restart), `sparkplay.service` (keeps the app running) and `sparkplay.env.example` (the settings, copied to `/etc/sparkplay.env` on the server).
 
 ## 1. Create the server
@@ -62,13 +64,17 @@ curl -I http://127.0.0.1:3000
 
 ## 4. Connect the tunnel
 
-In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**, name it `sparkplay`. It shows an install command with a token; run only the `cloudflared service install <token>` part on the server (cloudflared is already installed).
+In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**, name it `sparkplay`. Pick **Debian** as the operating system, copy the **Install as service** line (`sudo cloudflared service install <token>`) with its copy button and run it on the server (cloudflared is already installed). Never paste the token anywhere else. The tunnel's overview should then show one replica and **Healthy**.
 
-Under **Public hostname**, add `sparkplay.<your-domain>` with service **HTTP** and URL `localhost:3000`.
+Then **Add route → Published application**: subdomain `sparkplay`, your domain, service URL `http://localhost:3000`. From this moment the app is public, so do step 5 straight away (or `systemctl stop cloudflared` until it's done).
 
 ## 5. Let only the owners in
 
-**Zero Trust → Access → Applications → Add an application → Self-hosted.** Domain: `sparkplay.<your-domain>`. Add a policy: action **Allow**, include **Emails**: both owners' emails. The default login method (a one-time code by email) is enough.
+First turn on email codes: **Zero Trust → Settings → Authentication** (or **Integrations → Identity providers**) → **Add new → One-time PIN**. Without it, Access only offers "sign in with Cloudflare", which works only for people with a Cloudflare account.
+
+Then **Zero Trust → Access → Applications → Add an application → Self-hosted and private**. Destination: a **public hostname**, subdomain `sparkplay`, your domain, empty path. Add a policy: action **Allow**, include **Emails** (press Enter after each email). Under **Login methods**, use **One-time PIN**. **Save** the application: nothing is protected until it's saved.
+
+Check in a private window: the address should show a Cloudflare page asking for an email and a code before the app.
 
 Do this before sharing the link: the app's sign-in is still the dev stub (`SPARKPLAY_DEV_AUTH=1`: any email, no password), so Access is the only lock.
 
