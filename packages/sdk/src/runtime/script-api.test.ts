@@ -89,3 +89,29 @@ describe('script state', () => {
     expect(run(again, 2).scriptState).toEqual({ n: 2 });
   });
 });
+
+describe('the level size', () => {
+  it('scripts read the scene and its play area rather than numbers', () => {
+    const seen: { scene: unknown; area: unknown }[] = [];
+    const read: ScriptFn = (ctx) => seen.push({ scene: ctx.scene, area: ctx.area });
+    const plain = arena([{ on: 'start', script: 'read' }], { read });
+    const size = plain.sceneSize;
+    expect(seen[0]).toEqual({ scene: size, area: { x: 0, y: 0, ...size } });
+
+    // On shaped ground, the area is the land the builder laid the level out on.
+    const m = arenaManifest();
+    m.hooks = [{ on: 'start', script: 'read' }];
+    const scene = m.scenes[0]!;
+    scene.size = { width: 400_000, height: 400_000 };
+    const area = { x: 198_400, y: 198_400, width: 3200, height: 3200 };
+    scene.ground = {
+      slot: 'ground',
+      heights: { columns: 2, rows: 2, data: [0, 0, 0, 0] },
+      area,
+      endless: { seed: 1, scatter: [] },
+    };
+    seen.length = 0;
+    new World(m, { seed: 1, scripts: { read } });
+    expect(seen[0]).toEqual({ scene: { width: 400_000, height: 400_000 }, area });
+  });
+});

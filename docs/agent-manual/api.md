@@ -47,6 +47,8 @@ by the manifest's `hooks`. Timer callbacks get the same `context`.
 | `step`                          | Game steps since the game started (60 per game second)                                       |
 | `time`                          | Game seconds since the game started                                                          |
 | `sceneTime`                     | Game seconds since this scene started                                                        |
+| `scene`                         | `{ width, height }` of the current scene as it really is (it can be far bigger than written) |
+| `area`                          | `{ x, y, width, height }`: where the level's layout is (the whole scene, or the land)        |
 | `rng.next()`                    | Seeded random number from 0 (inclusive) to 1 (exclusive)                                     |
 | `rng.range(min, max)`           | Seeded random number from `min` (inclusive) to `max` (exclusive)                             |
 | `rng.int(min, max)`             | Seeded random whole number, both ends inclusive                                              |
