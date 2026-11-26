@@ -235,6 +235,18 @@ export type LaunchResult =
 export async function launchGame(db: Db, runner: BuildRunner, game: Game): Promise<LaunchResult> {
   if (game.status !== 'draft' && game.status !== 'sneak-peek')
     return { error: 'This game is already built.' };
+  // "Try again" after a failed build builds exactly what failed (its saved plan and design), so
+  // it can't be turned away by anything that changed since.
+  const last = await latestBuild(db, game);
+  if (last?.kind === 'launch' && last.status === 'failed') {
+    if ((await launchAllowance(db, game.kidId)).left === 0) return { outOfLaunches: true };
+    return requestBuild(db, runner, {
+      gameId: game.id,
+      kind: 'launch',
+      spec: last.spec,
+      ...(last.design && { design: last.design }),
+    });
+  }
   const design = await getDesign(db, game);
   if (!design?.spec) return { error: 'The game plan is not ready.' };
   const director = directorFor(design.state, design.spec);
