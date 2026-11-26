@@ -101,7 +101,8 @@ describe('prompt workbench', () => {
       kid: devKidModel(),
       personas: personas.filter((p) => p.expect === 'build').slice(0, 3),
       model: 'dev',
-      maxTurns: 4,
+      // The idea, the kind of game, the look, then pictures: a few more turns than chatting alone.
+      maxTurns: 6,
     });
     expect(run.summary).toMatchObject({ personas: 3, buildable: 3, ready: 3 });
     const stored = await getRun(db, run.id);

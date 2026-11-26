@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GameSpecSchema, type GameSpecDraft } from '@sparkplay/spec';
+import type { GuidedAnswers } from './guided.js';
 import { assumptions, checkReadiness, plain } from './readiness.js';
 
 const full = GameSpecSchema.parse(
@@ -16,9 +17,16 @@ const draft = (f: (d: GameSpecDraft) => void = () => {}): GameSpecDraft => {
 };
 const kid = <T>(value: T) => ({ value, source: 'kid' as const, locked: false });
 
+/** The steps a kid answers with a tap or a picked picture (the example spec has the rest). */
+const picked: GuidedAnswers = {
+  style: { pick: ['cartoon'] },
+  hero: { text: 'a dragon', picture: 'hero-1' },
+  place: { text: 'the clouds', picture: 'world-2' },
+};
+
 describe('checkReadiness', () => {
   it('is ready for a complete, consistent spec', () => {
-    expect(checkReadiness(draft())).toEqual({
+    expect(checkReadiness(draft(), [], picked)).toEqual({
       ready: true,
       missing: [],
       contradictions: [],
@@ -26,40 +34,49 @@ describe('checkReadiness', () => {
     });
   });
 
-  it('asks for missing core fields as plain questions', () => {
+  it("asks the journey's steps first, in order, as plain questions", () => {
     const r = checkReadiness({ specVersion: 1, core: {}, flavor: {}, notes: [] });
     expect(r.ready).toBe(false);
     expect(r.missing.map((m) => m.field)).toEqual([
-      'core.hero.role',
-      'core.goal',
-      'core.movement',
-      'core.controls',
-      'core.win',
-      'core.lose',
-      'flavor.setting',
-      'flavor.camera',
+      'journey.kind',
+      'journey.style',
+      'journey.goal',
+      'journey.hero',
+      'journey.place',
+      'journey.extras',
     ]);
-    expect(r.missing[2]!.question).toMatch(/fly, jump/);
-    expect(r.missing[6]!.question).toMatch(/Where does your game happen.*space station/);
-    expect(r.missing[7]!.question).toMatch(/behind the hero.*from the side.*from above/);
+    expect(r.missing[0]!.question).toMatch(/jumping, running, flying or exploring/);
+    expect(r.missing[1]!.question).toMatch(/Cartoon, Toys and clay, or Blocks/);
   });
 
-  it('asks where the game happens', () => {
-    const r = checkReadiness(draft((d) => delete d.flavor.setting));
-    expect(r.ready).toBe(false);
-    expect(r.missing.map((m) => m.field)).toEqual(['flavor.setting']);
-    // A place Pixel filled in itself doesn't count: the kid picks the world.
-    const assumed = checkReadiness(
-      draft((d) => (d.flavor.setting = { value: 'a forest', source: 'assumed', locked: false })),
+  it('who you are and the world only count from a picture, never words alone', () => {
+    // The example spec names a dragon and the clouds (the kid's words), but nothing is picked.
+    const words = checkReadiness(draft(), [], { style: { pick: ['cartoon'] } });
+    expect(words.missing.map((m) => m.field)).toEqual(['journey.hero', 'journey.place']);
+    // A ready card tapped counts as a picture.
+    const cards = checkReadiness(draft(), [], {
+      style: { pick: ['cartoon'] },
+      hero: { pick: ['fox'] },
+      place: { pick: ['sky'] },
+    });
+    expect(cards.ready).toBe(true);
+  });
+
+  it('asks for core fields only once the journey is answered', () => {
+    const r = checkReadiness(
+      draft((d) => delete d.core.goal),
+      [],
+      picked,
     );
-    expect(assumed.missing.map((m) => m.field)).toEqual(['flavor.setting']);
+    expect(r.missing.map((m) => m.field)).toEqual(['core.goal']);
   });
 
-  it('asks where the game is seen from, and checks the movement fits', () => {
-    const noCamera = checkReadiness(draft((d) => delete d.flavor.camera));
-    expect(noCamera.ready).toBe(false);
-    expect(noCamera.missing.map((m) => m.field)).toEqual(['flavor.camera']);
-    const behind = checkReadiness(draft((d) => (d.flavor.camera = kid('behind' as const))));
+  it('checks the camera fits the movement', () => {
+    const behind = checkReadiness(
+      draft((d) => (d.flavor.camera = kid('behind' as const))),
+      [],
+      picked,
+    );
     expect(behind.unbuildable).toEqual([
       "Seen behind the hero, the hero can't use flying movement (try top-down, tap-to-move).",
     ]);
@@ -70,6 +87,8 @@ describe('checkReadiness', () => {
         d.core.controls = kid('drag' as const);
         d.flavor.view = kid('2d' as const);
       }),
+      [],
+      picked,
     );
     expect(flat.unbuildable).toEqual(['Behind the hero needs the 3D look (flavor.view 3d).']);
     const above = checkReadiness(
@@ -79,6 +98,8 @@ describe('checkReadiness', () => {
         d.core.controls = kid('drag' as const);
         d.flavor.view = kid('2d' as const);
       }),
+      [],
+      picked,
     );
     expect(above.ready).toBe(true);
   });

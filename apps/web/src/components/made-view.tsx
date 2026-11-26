@@ -3,7 +3,7 @@
  * taps the picture they like or asks for a change. Every step is a small form, so it works without
  * scripts; the page refreshes itself while pictures are drawn.
  */
-import type { WorldPicture } from '@sparkplay/pixel';
+import { KID_WORDS_MAX, type WorldPicture } from '@sparkplay/pixel';
 import { madeAction } from '@/app/games/actions';
 import type { MadeKind } from '@/kid/made';
 import { ErrorNote } from './form';
@@ -13,6 +13,7 @@ import { AutoSpeak, TalkToggle } from './pixel-voice';
 import { ReadAloud } from './read-aloud';
 import { RefreshEvery } from './refresh-every';
 import { VoiceButton } from './voice-button';
+import { WordsBox } from './words-box';
 
 export type MadeScreen =
   | { kind: 'describing'; reply?: string }
@@ -100,21 +101,15 @@ function WordsForm({
   label: string;
 }) {
   return (
-    <form action={madeAction} className="flex items-center gap-2.5">
+    <form action={madeAction} className="flex items-end gap-2.5">
       <Hidden gameId={gameId} what={what} op={op} />
       <VoiceButton inputId={id} gameId={gameId} />
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <input
-        id={id}
-        name="text"
-        required
-        maxLength={120}
-        autoComplete="off"
-        placeholder={placeholder}
-        className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-bar px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
-      />
+      <div className="flex min-w-0 flex-1 rounded-xl border border-line bg-bar px-3.5 focus-within:border-sky">
+        <WordsBox id={id} max={KID_WORDS_MAX} placeholder={placeholder} />
+      </div>
       <button
         type="submit"
         aria-label={label}

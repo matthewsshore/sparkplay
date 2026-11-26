@@ -7,7 +7,13 @@ import { getBuildRunner } from '@/builds';
 import { getDb } from '@/db/client';
 import { askForMoreLaunches } from '@/kid/allowances';
 import { getDirector, runDirector } from '@/kid/director';
-import { answerGuided, guidedActionFrom, setPlaceLook } from '@/kid/guided';
+import {
+  answerGuided,
+  drawWhatTheyNamed,
+  guidedActionFrom,
+  setPicture,
+  setPlaceLook,
+} from '@/kid/guided';
 import { chat, createGame, getDesign, launchGame, startSneakPeek } from '@/kid/games';
 import {
   cancelMade,
@@ -68,6 +74,8 @@ export async function chatAction(form: FormData) {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
+  // A hero or world the kid named that we don't have: Pixel draws it for them to pick.
+  if (!result.error) await drawWhatTheyNamed(db, kid, game);
   // A kid who opened the chat from the picture cards ("Tell Pixel more") stays in it.
   back(game.id, result.error, text(form, 'chat') === '1' ? { chat: '1' } : {});
 }
@@ -93,6 +101,7 @@ export async function guidedAction(form: FormData) {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
+  if (!result.error) await drawWhatTheyNamed(db, kid, game);
   back(game.id, result.error);
 }
 
@@ -146,11 +155,14 @@ export async function madeAction(form: FormData) {
         changeMade(game.id, kind, text(form, 'text'), drawing, await heroOf()) ?? undefined,
       );
     case 'choose': {
-      if (kind === 'hero')
-        return back(
-          game.id,
-          chooseMade(game.id, kind, text(form, 'picture'), drawing) ?? undefined,
-        );
+      if (kind === 'hero') {
+        const error = chooseMade(game.id, kind, text(form, 'picture'), drawing);
+        if (error) return back(game.id, error);
+        await setPicture(db, kid, game, 'hero', text(form, 'picture'));
+        // The world they named next: drawn with their hero in it.
+        await drawWhatTheyNamed(db, kid, game);
+        return back(game.id);
+      }
       // A world: its look is read now (what to collect, its things) and put on the plan; its art
       // is drawn and its things made while the kid carries on.
       const draft = (await getDesign(db, game))?.state.draft;
@@ -161,6 +173,7 @@ export async function madeAction(form: FormData) {
         draft ? piecesOf(draft) : [],
       );
       if (chosen.error) return back(game.id, chosen.error);
+      await setPicture(db, kid, game, 'place', text(form, 'picture'));
       if (chosen.look) await setPlaceLook(db, kid, game, chosen.look);
       return back(game.id);
     }

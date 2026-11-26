@@ -37,6 +37,8 @@ describe('voice transcripts', () => {
     expect(joinText('', 'a ninja cat')).toBe('a ninja cat');
     expect(joinText('I want ', 'a ninja cat')).toBe('I want a ninja cat');
     expect(joinText('x'.repeat(MAX_TEXT), 'more')).toHaveLength(MAX_TEXT);
+    // Spoken words keep to the box's own limit ("Make my own": 300).
+    expect(joinText('x'.repeat(290), 'a purple dragon made of clouds', 300)).toHaveLength(300);
   });
 
   it('adds up download progress across files', () => {

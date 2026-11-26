@@ -5,7 +5,10 @@
  */
 import { pixelTurn, startConversation, type SafetyEvent, type TextModel } from './pixel.js';
 import type { PixelPrompt } from './prompt.js';
-import type { GameSpec } from '@sparkplay/spec';
+import { validateGameSpec, type GameSpec } from '@sparkplay/spec';
+import { withPicture } from './guided.js';
+import { nextJourneyStep } from './journey.js';
+import { checkReadiness } from './readiness.js';
 
 export interface Persona {
   id: string;
@@ -29,6 +32,8 @@ export interface SimResult {
   safetyEvents: SafetyEvent[];
   /** Turns where Pixel's change to the plan was rejected (the plan didn't update). */
   rejected: number;
+  /** Pictures the kid picked (their own hero and world, drawn from their words). */
+  picks: number;
   transcript: { from: 'kid' | 'pixel'; text: string }[];
 }
 
@@ -53,15 +58,26 @@ export async function simulate(options: {
   let ready = false;
   let spec: GameSpec | undefined;
   let turns = 0;
+  let picks = 0;
   while (turns < maxTurns) {
     turns++;
     const turn = await pixelTurn(state, kidText, options.pixel, {
       ...(options.prompt && { prompt: options.prompt }),
     });
     state = turn.state;
-    if (turn.readiness.ready && turn.spec) {
+    // The app draws pictures of a hero or world the kid named; the kid picks the first one.
+    for (
+      let next = nextJourneyStep(state.draft, state.guided);
+      next && (next.id === 'hero' || next.id === 'place') && next.named;
+      next = nextJourneyStep(state.draft, state.guided)
+    ) {
+      state = { ...state, guided: withPicture(state.guided ?? {}, next.id, `picture-${++picks}`) };
+    }
+    const readiness = checkReadiness(state.draft, state.unsupported, state.guided);
+    const full = readiness.ready ? validateGameSpec(state.draft) : undefined;
+    if (full?.ok) {
       ready = true;
-      spec = turn.spec;
+      spec = full.value;
       break;
     }
     // The kid answers Pixel (Pixel's lines are the "user" side for the kid model).
@@ -95,6 +111,7 @@ export async function simulate(options: {
     ...(spec && { spec }),
     safetyEvents: state.safetyEvents,
     rejected: state.safetyEvents.filter((e) => e.kind === 'model-error').length,
+    picks,
     transcript: state.messages,
   };
 }

@@ -77,7 +77,7 @@ async function gameRuns(page: Page): Promise<string> {
 }
 
 describe('kid flow', () => {
-  it('make a game with picture cards, build it, change it, go back', async () => {
+  it('make a game by talking and tapping, build it, change it, go back', async () => {
     const { context, page, errors } = await phone();
     await signUpFamily(page, 'family@example.test', 'Ari', '7');
 
@@ -85,30 +85,40 @@ describe('kid flow', () => {
     await page.click('button:has-text("Ari")');
     await page.waitForSelector('text=Welcome back, Ari');
     await page.click('button:has-text("Create a game")');
-    // A 7-year-old makes the game with picture cards.
-    await page.waitForSelector('text=What kind of game do you want to make?');
+    // Pixel asks one open question, the same at every age.
+    await page.waitForSelector('text=Tell me a little bit about the game you want to play!');
     // Pre-readers can have Pixel's questions read aloud.
     await page.click('button:has-text("Listen") >> nth=0');
     await page.waitForSelector('button[aria-pressed="true"], button:has-text("Listen")');
-    // The order: kind of game, what it looks like, how you win, hero, then the place (flying is
-    // seen side-on, so how it's seen isn't asked).
-    await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
-    await page.waitForSelector('text=What should it look like?');
+    await page.fill('#idea', 'a chick that flies');
+    await page.click('button[aria-label="Tell Pixel"]');
+    // The kind of game is in the kid's words, so Pixel asks the look next, with a gallery.
+    await page.waitForSelector('[data-testid=journey] >> text=What should it look like');
     // Each style shows the same little scene drawn in it.
     expect(
-      await page.locator('[data-testid=guided] img[src="/cards/style--toy.jpg"]').count(),
+      await page.locator('[data-testid=journey] img[src="/cards/style--toy.jpg"]').count(),
     ).toBe(1);
-    await page.click('[data-testid=guided] button:has-text("Toys and clay")');
-    await page.click('[data-testid=guided] button:has-text("Collect stars")');
+    await page.click('[data-testid=journey] button:has-text("Toys and clay")');
+    await page.waitForSelector('text=How do you win?');
+    await page.click('[data-testid=journey] button:has-text("Collect stars")');
     await page.waitForSelector('text=How many stars?');
     await page.click('[data-testid=counts] button:has-text("10")');
-    await page.click('[data-testid=guided] button:has-text("Chick")');
-    await page.click('[data-testid=guided] button:has-text("Up in the clouds")');
-    // The pet that follows the hero.
-    await page.click('[data-testid=guided] button:has-text("A bunny")');
+    // The chick the kid named: the gallery opens on our chick, to check it.
+    await page.waitForSelector('text=Who are you?');
+    expect(await page.locator('[data-testid=journey] li >> nth=0').textContent()).toContain(
+      'Chick',
+    );
+    await page.click('[data-testid=journey] button:has-text("Chick")');
+    await page.waitForSelector('text=What world are you in?');
+    await page.click('[data-testid=journey] button:has-text("Up in the clouds")');
+    // Nobody said a danger, so Pixel asks: pick one, then "That's it".
+    await page.waitForSelector('text=Anything to watch out for?');
+    await page.click('[data-testid=journey] button:has-text("Meteors")');
+    await page.click('button:has-text("That\'s it!")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
-    expect(ready).toContain('Tap to fly');
+    // Pixel filled in the controls from the kind of game.
+    expect(ready).toContain('Controls: tap');
     // The cards picked a danger that belongs in the clouds.
     expect(ready).toContain('meteor');
 
@@ -143,7 +153,8 @@ describe('kid flow', () => {
     expect(await offer.textContent()).toContain('Bring these with you');
     await page.click('button:has-text("Start the new game")');
     await page.waitForURL(/\/games\/[0-9a-f-]{36}/);
-    await page.waitForSelector('li:has-text("make it a racing game")');
+    // The new game starts from the kid's words, on the journey.
+    await page.waitForSelector('[data-testid=journey]');
 
     await page.goto(`${app.url}/games`);
     expect(await page.textContent('main')).toContain("Chick's Sky Adventure");
@@ -179,30 +190,30 @@ describe('on a computer', () => {
     await page.goto(app.url);
     await page.click('button:has-text("Ivy")');
     await page.click('button:has-text("Create a game")');
-    await page.click('[data-testid=guided] button:has-text("Fly through the sky")');
-    await page.click('[data-testid=guided] button:has-text("Cartoon")');
-    await page.click('[data-testid=guided] button:has-text("Collect stars")');
-    await page.click('[data-testid=counts] button:has-text("10")');
-    // "Make my own": tell Pixel about the hero, then pick one of the pictures it draws.
-    await page.click('[data-testid=guided] button:has-text("Make my own")');
-    await page.waitForSelector('[data-testid=made] >> text=Tell me about your hero!');
-    await page.fill('#made-words', 'a purple cloud dragon');
+    await page.fill('#idea', 'a flying game');
     await page.click('button[aria-label="Tell Pixel"]');
+    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    await page.waitForSelector('text=How do you win?');
+    await page.click('[data-testid=journey] button:has-text("Collect stars")');
+    await page.click('[data-testid=counts] button:has-text("10")');
+    // "Make my own" under the gallery: say the hero, then pick one of the pictures Pixel draws.
+    await page.fill('#own-words', 'a purple cloud dragon');
+    await page.click('button[aria-label="Make it"]');
     await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your hero"]', {
       timeout: 20_000,
     });
     await page.click('[data-testid=made] button:has(img[alt="Picture 2 of your hero"])');
-    // Back to the cards: the place and the pet, then the plan with the kid's own hero.
-    // "Make my own" world too: say it, then pick a picture of it.
-    await page.click('[data-testid=guided] button:has-text("Make my own")');
-    await page.waitForSelector('[data-testid=made] >> text=Tell me about your world!');
-    await page.fill('#made-words', 'a rainbow candy castle');
-    await page.click('button[aria-label="Tell Pixel"]');
+    // The world too: say it under the gallery, then pick a picture of it.
+    await page.waitForSelector('text=What world are you in?');
+    await page.fill('#own-words', 'a rainbow candy castle');
+    await page.click('button[aria-label="Make it"]');
     await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your world"]', {
       timeout: 20_000,
     });
     await page.click('[data-testid=made] button:has(img[alt="Picture 1 of your world"])');
-    await page.click('[data-testid=guided] button:has-text("A bunny")');
+    await page.waitForSelector('text=Anything to watch out for?');
+    await page.click('[data-testid=journey] button:has-text("No dangers")');
+    await page.click('button:has-text("That\'s it!")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain('purple cloud dragon');
     expect(await page.locator('[data-testid=ready] img[alt="Your world"]').count()).toBe(1);
@@ -222,18 +233,27 @@ describe('on a computer', () => {
     expect(await page.locator('nav.sticky[aria-label="Main"]').isVisible()).toBe(false);
 
     await page.click('button:has-text("Create a game")');
-    await page.waitForSelector('[data-testid=guided]');
+    await page.waitForSelector('[data-testid=journey]');
     // Kids can also just talk to Pixel.
     await page.click('a:has-text("Tell Pixel more")');
-    await page.waitForSelector('text=Who should be the hero?');
+    await page.waitForSelector('text=Tell me a little bit about the game you want to play!');
     // The game plan sits beside the chat, not above it.
     const plan = (await page.locator('[data-testid=game-plan]').boundingBox())!;
     const box = (await page.locator('#message').boundingBox())!;
     expect(plan.x).toBeGreaterThan(box.x + box.width);
-    await say(page, 'a dragon that flies in the sky', 'What should your hero collect?');
-    await page.fill('#message', 'collect stars and dodge clouds');
-    await page.click('button[aria-label="Send"]');
-    await page.click('a:has-text("Ready! See the plan")');
+    await say(page, 'a dragon that flies in the sky', 'What should it look like');
+    await say(page, 'collect stars and dodge clouds', 'dodge clouds');
+    // Back to the journey: the look, then pictures of the dragon, then the world.
+    await page.goto(page.url().replace(/\?.*$/, ''));
+    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    // The dragon the kid named isn't one we have ready: Pixel draws it for them to pick,
+    // without asking again.
+    await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your hero"]', {
+      timeout: 20_000,
+    });
+    await page.click('[data-testid=made] button:has(img[alt="Picture 1 of your hero"])');
+    await page.waitForSelector('text=What world are you in?');
+    await page.click('[data-testid=journey] li >> nth=0 >> button');
     await page.waitForSelector('[data-testid=ready]');
 
     await buildIt(page);
@@ -281,14 +301,15 @@ describe('grown-ups and admin', () => {
     await page.click('button:has-text("Create a game")');
     await page.click('a:has-text("Tell Pixel more")');
     await page.waitForSelector('#message');
-    await say(
-      page,
-      'a bunny that jumps, my email is dee@example.com',
-      'What should your hero collect?',
-    );
-    await page.fill('#message', 'collect carrots');
-    await page.click('button[aria-label="Send"]');
-    await page.click('a:has-text("Ready! See the plan")');
+    await say(page, 'a bunny that jumps, my email is dee@example.com', 'What should it look like');
+    await say(page, 'collect carrots', 'carrots');
+    // The look, then the bunny and the world the kid named, checked on their cards.
+    await page.goto(page.url().replace(/\?.*$/, ''));
+    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    await page.waitForSelector('text=Who are you?');
+    await page.click('[data-testid=journey] button:has-text("Bunny")');
+    await page.waitForSelector('text=What world are you in?');
+    await page.click('[data-testid=journey] li >> nth=0 >> button');
     await page.waitForSelector('[data-testid=ready]');
     await buildIt(page);
     await page.waitForSelector('[data-testid=launch-waiting]');

@@ -2,8 +2,7 @@ export {
   EMPTY_DRAFT,
   FALLBACK_REPLY,
   CHOICE_MAX_LENGTH,
-  GREETING_CHOICES,
-  GREETINGS,
+  GREETING,
   MAX_CHOICES,
   HISTORY_MESSAGES,
   pixelTurn,
@@ -16,6 +15,17 @@ export {
   type TurnOptions,
   type TurnResult,
 } from './pixel.js';
+export {
+  JOURNEY,
+  JOURNEY_QUESTIONS,
+  journeyNote,
+  journeyStatus,
+  matchCard,
+  nextJourneyStep,
+  withJourneyDefaults,
+  type JourneyStep,
+  type JourneyStepId,
+} from './journey.js';
 export { removePersonalInfo, REMOVED, type PersonalInfoKind } from './personal-info.js';
 export {
   ageBand,
@@ -77,6 +87,7 @@ export {
   surprise,
   toggle,
   withGuided,
+  withPicture,
   petOf,
   withPlaceLook,
   MAKE_OWN,

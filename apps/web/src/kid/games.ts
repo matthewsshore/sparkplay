@@ -117,7 +117,7 @@ export async function getDesign(db: Db, game: Game): Promise<DesignView | undefi
     .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
   if (!conversation) return undefined;
   const state = conversation.state as PixelState;
-  const readiness = checkReadiness(state.draft, state.unsupported);
+  const readiness = checkReadiness(state.draft, state.unsupported, state.guided);
   const full = readiness.ready ? validateGameSpec(state.draft) : undefined;
   return {
     state,

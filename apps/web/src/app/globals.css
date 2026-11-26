@@ -59,6 +59,29 @@
   --font-gu: 'Nunito Variable', system-ui, sans-serif;
   --font-gu-display: 'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif;
 
+  /* Pixel, the blue robot: a gentle hover and a blink. */
+  --animate-pixel-hover: pixel-hover 2.6s ease-in-out infinite;
+  --animate-pixel-blink: pixel-blink 4.5s infinite;
+  @keyframes pixel-hover {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes pixel-blink {
+    0%,
+    94%,
+    100% {
+      transform: scaleY(1);
+    }
+    96% {
+      transform: scaleY(0.1);
+    }
+  }
+
   /* Touch targets: main actions (56px), large hero actions (72px), everything else (44px). */
   --spacing-target: 3.5rem;
   --spacing-target-lg: 4.5rem;

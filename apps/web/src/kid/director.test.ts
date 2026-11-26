@@ -60,11 +60,12 @@ function runner() {
 
 const noModel = { generate: () => Promise.reject(new Error('no model')) };
 
-/** A ready game made with four cards. */
+/** A ready game made with five cards. */
 async function readyGame(kid: Kid) {
   const game = await createGame(db, kid, { guided: true });
   const taps: GuidedAction[] = [
     { kind: 'tap', step: 'kind', card: 'jump' },
+    { kind: 'tap', step: 'style', card: 'cartoon' },
     { kind: 'tap', step: 'hero', card: 'fox' },
     { kind: 'tap', step: 'place', card: 'forest' },
     { kind: 'tap', step: 'goal', card: 'collect-star' },
@@ -149,13 +150,13 @@ describe('the Game Director in the app', () => {
     for (const age of [6, 9, 12])
       for (let i = 0; i < 60; i++) {
         let answers: GuidedAnswers = {};
-        for (const step of stepsFor(age))
+        for (const step of stepsFor())
           answers = { ...answers, [step]: surprise(step, age, answers, random) };
-        for (const step of stepsFor(age, answers))
+        for (const step of stepsFor())
           if (!answers[step])
             answers = { ...answers, [step]: surprise(step, age, answers, random) };
         const { draft } = guidedDraft(answers, age);
-        expect(checkReadiness(draft).ready).toBe(true);
+        expect(checkReadiness(draft, [], answers).ready).toBe(true);
         const spec = validateGameSpec(draft);
         expect(spec.ok).toBe(true);
         if (!spec.ok) continue;

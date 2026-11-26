@@ -75,9 +75,15 @@ export function VoiceButton(props: {
         setNotice('silent');
         return;
       }
-      const input = document.getElementById(props.inputId) as HTMLInputElement | null;
+      const input = document.getElementById(props.inputId) as
+        HTMLInputElement | HTMLTextAreaElement | null;
       if (input) {
-        input.value = joinText(input.value, text);
+        // Spoken words keep to the box's own limit, like typed ones.
+        input.value = joinText(
+          input.value,
+          text,
+          input.maxLength > 0 ? input.maxLength : undefined,
+        );
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.focus();
       }

@@ -11,7 +11,6 @@ import { openDb, type Db } from '@/db/client';
 import { builds, games } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent } from '@/family/family';
 import { devEditClassifier } from '@/pixel/dev-classifier';
-import { devPixelModel } from '@/pixel/dev-model';
 import {
   askForMoreLaunches,
   decideAllowanceRequest,
@@ -23,7 +22,8 @@ import {
   resetsOn,
 } from './allowances';
 import { answerEdit, editChat } from './edits';
-import { chat, createGame, launchGame, startSneakPeek, type Game } from './games';
+import { createGame, launchGame, startSneakPeek, type Game } from './games';
+import { readyByChat } from './ready-plan.test-helper';
 
 const spec = JSON.parse(
   readFileSync(
@@ -65,8 +65,7 @@ async function family() {
 /** A game with a ready plan. */
 async function plannedGame(kid: Awaited<ReturnType<typeof family>>['kid']): Promise<Game> {
   const game = await createGame(db, kid);
-  await chat(db, kid, game, 'a dragon that flies', devPixelModel());
-  await chat(db, kid, game, 'collect stars', devPixelModel());
+  await readyByChat(db, kid, game, ['a dragon that flies', 'collect stars']);
   return game;
 }
 

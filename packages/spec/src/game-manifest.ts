@@ -1245,29 +1245,24 @@ export const HOUSE_STYLE =
   'Art style: a cozy 3D game for kids, like a polished animated film: smooth rounded shapes with soft bevels, slightly chunky toy-like proportions, clean soft materials, warm bright saturated colors, gentle soft light.';
 
 /**
- * The art styles a kid can pick for their game ("What should it look like?", Matt, 2026-11-25):
- * each is the sentence every picture and model for that game asks for, so one game's art stays
- * one family. `cartoon` is the house style. All stay friendly for young children.
+ * The looks a kid can pick for their game ("What should it look like?", Matt, 2026-11-25): each is
+ * the sentence every picture and model for that game asks for, so one game's art stays one family.
+ * Three, the same at every age. Cartoon is the bright classic platform-game look (Matt: the soft
+ * animated-film look didn't read as cartoon); that softer look stays the house style for what no
+ * kid picked (the shared library). All stay friendly for young children.
  */
 export const ART_STYLES = [
-  { id: 'cartoon', label: 'Cartoon', prompt: HOUSE_STYLE },
   {
-    id: 'realistic',
-    label: 'Real life',
+    id: 'cartoon',
+    label: 'Cartoon',
     prompt:
-      'Art style: a realistic 3D game for kids, like a nature film: true-to-life shapes, materials and textures, natural colors and soft daylight, detailed but clean; friendly and never scary (no blood, no gore, gentle expressions).',
+      'Art style: a bright classic cartoon platform game for kids: bold flat saturated colors, simple chunky rounded shapes, thick dark outlines, a clear blue sky with puffy white clouds and round green hills, cheerful and bouncy; an original look, no famous game or character.',
   },
   {
     id: 'toy',
     label: 'Toys and clay',
     prompt:
       'Art style: a 3D game for kids made of toys: everything looks like soft modeling clay and painted plastic toys, rounded handmade shapes, visible clay texture, bright cheerful colors, soft studio light.',
-  },
-  {
-    id: 'storybook',
-    label: 'Storybook',
-    prompt:
-      'Art style: a 3D game for kids that looks like a painted picture book: soft hand-painted textures with gentle brush strokes, storybook shapes, warm pastel colors, soft dreamy light.',
   },
   {
     id: 'blocky',

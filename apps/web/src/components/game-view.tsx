@@ -1,7 +1,7 @@
 /**
  * The game screen before launch, as the screens in docs/design:
  *
- * - picture cards: Pixel's guided steps (`guided-view.tsx`);
+ * - the journey: Pixel's open question, then a gallery for each thing it needs (`journey-view.tsx`);
  * - planning (2): chat with Pixel, the game plan card, tap-to-answer choices;
  * - ready (3): the plan, and "Looks good!" (the Game Director reads it);
  * - the Director's questions as tap cards, then the game card with "Build my game!";
@@ -24,7 +24,7 @@ import { defaultSteps } from './build-steps';
 import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
-import { GuidedView, type GuidedScreen } from './guided-view';
+import { JourneyView, type JourneyScreen } from './journey-view';
 import { MadeView, type MadeScreen } from './made-view';
 import type { MadeKind } from '@/kid/made';
 import { CardPicture } from './card-picture';
@@ -32,6 +32,7 @@ import { Icon } from './icon';
 import { KidButton } from './kid-button';
 import { PendingButton } from './pending-button';
 import { Chip, FinePrint, KidShell, PixelAvatar, TopBar } from './kid/ui';
+import { PixelCharacter } from './pixel-character';
 import { ReadAloud } from './read-aloud';
 import { ScrollToLatest } from './scroll-to-latest';
 import { AutoSpeak, TalkToggle } from './pixel-voice';
@@ -62,8 +63,8 @@ export interface GameViewProps {
     /** "December 1" */
     resetsOn: string;
   };
-  /** The picture-card step to answer, for a game made with the guided steps. */
-  guided?: GuidedScreen;
+  /** Where the kid is in the journey: the open question, or the gallery for what Pixel needs. */
+  guided?: JourneyScreen;
   /** The kid is making their own hero or world (says it, then picks a picture). */
   made?: { what: MadeKind; screen: MadeScreen };
   /** The picture of the world the kid made, shown on the plan. */
@@ -100,7 +101,7 @@ export function GameView(props: GameViewProps) {
       />
     );
   if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
-    return <GuidedView gameId={game.id} screen={props.guided} error={props.error} />;
+    return <JourneyView gameId={game.id} screen={props.guided} error={props.error} />;
   const planned = game.status === 'draft' && props.ready && !props.chat;
   if (planned && props.director?.question && !props.failedBuild)
     return <DirectorAsks {...props} question={props.director.question} />;
@@ -513,9 +514,13 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
   return (
     <KidShell width="narrow">
       <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-6 pt-10 lg:pt-14">
-        <div className="text-center">
-          <h1 className="font-display text-[26px] font-bold">Building {what}</h1>
-          <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
+        <div className="flex items-center gap-3 text-center">
+          {/* Pixel at work, in its hard hat. */}
+          <PixelCharacter mood="building" size={56} />
+          <div>
+            <h1 className="font-display text-[26px] font-bold">Pixel is building {what}</h1>
+            <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
+          </div>
         </div>
         <BuildShow />
         <div className="w-full">
