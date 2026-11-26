@@ -635,6 +635,50 @@ function aheadSpawner(
  * (`scenery`: their names and sizes, each a decoration slot the build gives its made model); other games,
  * and scenes with a tile map or generated level, are unchanged.
  */
+/**
+ * The areas spawners and waves drop copies into, moved onto the land with the rest of the level
+ * (they were written for the coder's small scene: left where they were, a defeat game's enemies
+ * appeared a whole world away from the hero and it couldn't be won, 2026-11-26). Each lands on
+ * the walkable land, keeping where it was in the old layout.
+ */
+export function areasOnLand(
+  manifest: GameManifest,
+  scene: Scene,
+  land: PreparedLand,
+): GameManifest['entities'] {
+  const was = scene.size ?? {
+    width: manifest.display?.width ?? 720,
+    height: manifest.display?.height ?? 1280,
+  };
+  const { inner } = walkableArea(land.ground, land.size);
+  if (inner.length === 0) return manifest.entities;
+  const minX = Math.min(...inner.map((p) => p.x));
+  const maxX = Math.max(...inner.map((p) => p.x));
+  const minY = Math.min(...inner.map((p) => p.y));
+  const maxY = Math.max(...inner.map((p) => p.y));
+  const sx = (maxX - minX) / was.width;
+  const sy = (maxY - minY) / was.height;
+  const moveArea = (a: { x: number; y: number; width: number; height: number }) => ({
+    x: Math.round(minX + a.x * sx),
+    y: Math.round(minY + a.y * sy),
+    width: Math.max(1, Math.round(a.width * sx)),
+    height: Math.max(1, Math.round(a.height * sy)),
+  });
+  return Object.fromEntries(
+    Object.entries(manifest.entities).map(([id, entity]) => [
+      id,
+      {
+        ...entity,
+        behaviors: entity.behaviors.map((b) =>
+          (b.type === 'spawner' || b.type === 'waves') && b.area
+            ? { ...b, area: moveArea(b.area) }
+            : b,
+        ),
+      },
+    ]),
+  );
+}
+
 export function withGround(
   manifest: GameManifest,
   land: PreparedLand | undefined,
@@ -706,6 +750,8 @@ export function withGround(
     };
   });
   if (!changed) return manifest;
+  const firstLaid = manifest.scenes.find((sc) => !sc.tiles && !sc.generate);
+  const moved = firstLaid ? areasOnLand(manifest, firstLaid, land) : manifest.entities;
   const used = new Set(scenes.flatMap((s) => s.spawns.map((p) => p.entity)));
   const placed = ids.filter(({ id }) => used.has(id));
   // A scattered kind of the world's needs its slot (the build gives it its model).
@@ -723,7 +769,7 @@ export function withGround(
       ),
     },
     entities: {
-      ...manifest.entities,
+      ...moved,
       ...(ahead && { [ahead.id]: ahead.entity }),
       ...Object.fromEntries(
         placed.map(({ id, size }) => {

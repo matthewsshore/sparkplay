@@ -72,6 +72,40 @@ function game(): GameManifest {
 }
 
 describe('a game laid out on its land', () => {
+  it("moves spawners' areas onto the land with the rest of the level", () => {
+    const land = island();
+    const base = game();
+    const shooter: GameManifest = {
+      ...base,
+      entities: {
+        ...base.entities,
+        sprouter: {
+          behaviors: [
+            {
+              type: 'spawner',
+              entity: 'bee',
+              every: 3,
+              max: 8,
+              area: { x: 140, y: 240, width: 400, height: 600 },
+            },
+          ],
+        },
+      },
+    };
+    const laid = withGround(shooter, land);
+    const spawner = laid.entities.sprouter!.behaviors[0]!;
+    if (spawner.type !== 'spawner' || !spawner.area) throw new Error('no spawner area');
+    const { inner } = walkableArea(land.ground, land.size);
+    const xs = inner.map((p) => p.x);
+    const ys = inner.map((p) => p.y);
+    // Inside the walkable land, where the hero is: not the corner the coder wrote it for.
+    expect(spawner.area.x).toBeGreaterThanOrEqual(Math.min(...xs));
+    expect(spawner.area.y).toBeGreaterThanOrEqual(Math.min(...ys));
+    expect(spawner.area.x + spawner.area.width).toBeLessThanOrEqual(Math.max(...xs) + 1);
+    expect(spawner.area.y + spawner.area.height).toBeLessThanOrEqual(Math.max(...ys) + 1);
+    expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+  });
+
   it('finds the land the hero can walk (not up the steep tower)', () => {
     const land = island();
     const { points, inner } = walkableArea(land.ground, land.size);
