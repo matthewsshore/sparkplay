@@ -11,7 +11,7 @@
  * - out of launches (9): ask a grown-up.
  */
 import Link from 'next/link';
-import type { PlanSummary } from '@sparkplay/pixel';
+import { KID_WORDS_MAX, type PlanSummary } from '@sparkplay/pixel';
 import {
   askForLaunchesAction,
   chatAction,
@@ -22,6 +22,7 @@ import {
 import { BuildProgress } from './build-progress';
 import { BuildShow } from './build-show';
 import { NameGame } from './name-game';
+import { WordsBox } from './words-box';
 import { RealOrAi } from './real-or-ai';
 import { TitleCard } from './title-card';
 import type { TitleCardData } from '@/kid/title-styles';
@@ -434,15 +435,14 @@ function DirectorAsks(
           <label htmlFor="director-answer" className="sr-only">
             Something else
           </label>
-          <input
-            id="director-answer"
-            name="answer"
-            required
-            maxLength={120}
-            autoComplete="off"
-            placeholder="Or say something else…"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-dim focus:border-sky"
-          />
+          <div className="flex min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 focus-within:border-sky">
+            <WordsBox
+              id="director-answer"
+              name="answer"
+              max={KID_WORDS_MAX}
+              placeholder="Or say something else…"
+            />
+          </div>
           <button
             type="submit"
             aria-label="Send"

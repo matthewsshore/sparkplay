@@ -171,6 +171,16 @@ describe('GameView', () => {
     expect(named).not.toContain('That&#x27;s my title!');
   });
 
+  it("the Director's question: the kid's own answer box takes the same 300 characters as every box", () => {
+    const html = render({
+      ready: true,
+      director: { question: { question: 'Day or night?', choices: ['Day', 'Night'] } },
+    });
+    expect(html).toMatch(
+      /<textarea[^>]*id="director-answer"[^>]*name="answer"[^>]*maxLength="300"/,
+    );
+  });
+
   it('launched: the title card the kid made, else Pixel', () => {
     const titleCard = { name: 'Fox Adventure', style: 'wobbly' as const, art: {}, ideas: [] };
     const html = render({
