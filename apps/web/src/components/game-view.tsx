@@ -5,8 +5,8 @@
  * - planning (2): chat with Pixel, the game plan card, tap-to-answer choices;
  * - ready (3): the plan, and "Looks good!" (the Game Director reads it);
  * - the Director's questions as tap cards, then the game card with "Build my game!";
- * - building (4): name the game (`name-game.tsx`), the robot crew show (`build-show.tsx`) and
- *   the checklist;
+ * - building (4): name the game (`name-game.tsx`), the robot crew show (`build-show.tsx`), the
+ *   checklist, and Real photo or made by AI? (`real-or-ai.tsx`);
  * - sneak peek (5): only older games have one; play it, then launch;
  * - out of launches (9): ask a grown-up.
  */
@@ -22,6 +22,7 @@ import {
 import { BuildProgress } from './build-progress';
 import { BuildShow } from './build-show';
 import { NameGame } from './name-game';
+import { RealOrAi } from './real-or-ai';
 import { TitleCard } from './title-card';
 import type { TitleCardData } from '@/kid/title-styles';
 import { defaultSteps } from './build-steps';
@@ -88,6 +89,8 @@ export interface GameViewProps {
   error?: string;
   /** The title card: named while the game builds, shown when it's ready. */
   titleCard?: TitleCardData;
+  /** The kid's age (the parent entered it): shorter words for 5-8 year olds. */
+  kidAge?: number;
 }
 
 export function GameView(props: GameViewProps) {
@@ -535,6 +538,7 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
         <div className="w-full">
           <BuildProgress buildId={build.id} kind={build.kind} steps={defaultSteps(props.words)} />
         </div>
+        <RealOrAi seed={game.id} young={(props.kidAge ?? 12) <= 8} />
         <div className="mt-auto flex w-full flex-col gap-2.5 lg:mt-6">
           <FinePrint>You can leave this screen. It keeps building.</FinePrint>
           <KidButton href="/games" label="Back to games" variant="outline" wide />

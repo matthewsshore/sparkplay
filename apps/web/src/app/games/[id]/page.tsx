@@ -113,6 +113,7 @@ export default async function GamePage({
       {...(chosen && { hero: { picture: chosen.url, label: madeHero?.description ?? 'My hero' } })}
       {...(made && { made })}
       {...(titleCard && { titleCard })}
+      kidAge={kid.age}
       {...(world && { worldPicture: world.url })}
       {...(director && {
         director: {
