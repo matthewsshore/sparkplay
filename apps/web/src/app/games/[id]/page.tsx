@@ -22,6 +22,7 @@ import { requireGame } from '@/kid/server';
 import type { MadeScreen } from '@/components/made-view';
 import { chosenPicture, MAX_MADE_ROUNDS, picking, readMade, type Made } from '@/kid/made';
 import { heroWord } from '@/kid/words';
+import { titleCardFor } from '@/kid/title-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +59,8 @@ export default async function GamePage({
     .slice(0, 2)
     .join(' and ');
   const replay = Number(query.replay);
+  // The title card: named while the game builds, shown when it's ready.
+  const titleCard = active || game.status === 'launched' ? await titleCardFor(db, game) : undefined;
   const director = design ? directorFor(design.state, design.spec) : undefined;
   const heroAnswer = design?.state.guided?.hero;
   const heroCard =
@@ -109,6 +112,7 @@ export default async function GamePage({
       {...(heroCard && { hero: { picture: heroCard.picture, label: heroCard.label } })}
       {...(chosen && { hero: { picture: chosen.url, label: madeHero?.description ?? 'My hero' } })}
       {...(made && { made })}
+      {...(titleCard && { titleCard })}
       {...(world && { worldPicture: world.url })}
       {...(director && {
         director: {

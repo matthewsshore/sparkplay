@@ -129,3 +129,70 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Title card lettering (`title-card.tsx`): the app's own fonts with different treatments, so
+ * nothing new loads. Sizes follow the card's width; in the lettering picker they're fixed.
+ */
+.title-card {
+  container-type: inline-size;
+}
+.title-bubbly,
+.title-blocky,
+.title-sparkly,
+.title-wobbly {
+  display: inline-block;
+  font-size: 9cqw;
+  color: #fff;
+}
+.title-chip .title-bubbly,
+.title-chip .title-blocky,
+.title-chip .title-sparkly,
+.title-chip .title-wobbly {
+  font-size: 20px;
+}
+.title-bubbly {
+  font-family: var(--font-gu-display);
+  font-weight: 700;
+  text-shadow:
+    0 0.06em 0 #6b3fc4,
+    0 0.12em 0.2em rgb(0 0 0 / 0.45);
+  -webkit-text-stroke: 0.035em #6b3fc4;
+  paint-order: stroke fill;
+}
+.title-blocky {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0.04em 0.04em 0 var(--color-spark),
+    0.08em 0.08em 0 #c75a12,
+    0.1em 0.14em 0.2em rgb(0 0 0 / 0.45);
+}
+.title-sparkly {
+  font-family: var(--font-gu);
+  font-weight: 900;
+  background: linear-gradient(180deg, #fff6c2 10%, #ffd34d 50%, #ff9f2b 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.06em 0.1em rgb(0 0 0 / 0.5));
+}
+.title-wobbly {
+  font-family: var(--font-gu-display);
+  font-weight: 700;
+  text-shadow: 0 0.08em 0.16em rgb(0 0 0 / 0.5);
+}
+.title-wobbly .wobble-a,
+.title-wobbly .wobble-b {
+  display: inline-block;
+}
+.title-wobbly .wobble-a {
+  transform: rotate(-6deg) translateY(-0.04em);
+  color: #ffe066;
+}
+.title-wobbly .wobble-b {
+  transform: rotate(5deg) translateY(0.05em);
+  color: #8fe8ff;
+}

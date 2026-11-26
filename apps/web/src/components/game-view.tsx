@@ -5,7 +5,8 @@
  * - planning (2): chat with Pixel, the game plan card, tap-to-answer choices;
  * - ready (3): the plan, and "Looks good!" (the Game Director reads it);
  * - the Director's questions as tap cards, then the game card with "Build my game!";
- * - building (4): the robot crew show (`build-show.tsx`) and the checklist;
+ * - building (4): name the game (`name-game.tsx`), the robot crew show (`build-show.tsx`) and
+ *   the checklist;
  * - sneak peek (5): only older games have one; play it, then launch;
  * - out of launches (9): ask a grown-up.
  */
@@ -20,6 +21,9 @@ import {
 } from '@/app/games/actions';
 import { BuildProgress } from './build-progress';
 import { BuildShow } from './build-show';
+import { NameGame } from './name-game';
+import { TitleCard } from './title-card';
+import type { TitleCardData } from '@/kid/title-styles';
 import { defaultSteps } from './build-steps';
 import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
@@ -82,6 +86,8 @@ export interface GameViewProps {
   /** Bumped by "Play again" to restart the sneak peek. */
   replay?: number;
   error?: string;
+  /** The title card: named while the game builds, shown when it's ready. */
+  titleCard?: TitleCardData;
 }
 
 export function GameView(props: GameViewProps) {
@@ -522,6 +528,9 @@ function Building(props: GameViewProps & { build: { id: string; kind: string } }
             <p className="mt-1 text-[15px] text-ink-muted">{game.title} · a few minutes</p>
           </div>
         </div>
+        {props.titleCard && (
+          <NameGame gameId={game.id} card={props.titleCard} error={props.error} />
+        )}
         <BuildShow />
         <div className="w-full">
           <BuildProgress buildId={build.id} kind={build.kind} steps={defaultSteps(props.words)} />
@@ -674,10 +683,16 @@ function OutOfLaunches(props: GameViewProps) {
 }
 
 function Launched(props: GameViewProps) {
+  const card = props.titleCard;
   return (
     <KidShell nav="games">
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-        <PixelAvatar size="lg" />
+        {card?.style ? (
+          // The title card the kid made while it built.
+          <TitleCard name={props.game.title} style={card.style} art={card.art} />
+        ) : (
+          <PixelAvatar size="lg" />
+        )}
         <h1 className="font-display text-[26px] font-bold">{props.game.title} is live!</h1>
         <KidButton href={`/play/${props.game.id}`} icon="play" label="Play it" size="large" wide />
       </div>

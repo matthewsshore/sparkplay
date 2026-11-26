@@ -136,6 +136,54 @@ describe('GameView', () => {
     expect(html).not.toContain('autoplay');
   });
 
+  it('building: name the game first, with the title card, ideas and letters, then the show', () => {
+    const card = {
+      name: '',
+      style: null,
+      art: { hero: '/cards/kenney-cube-pets--animal-fox.png', world: '/cards/world--forest.jpg' },
+      ideas: ['Fox Adventure', 'The Fox of Forest'],
+    };
+    const html = render({
+      ready: true,
+      activeBuild: { id: 'b1', kind: 'launch' },
+      titleCard: card,
+    });
+    expect(html).toContain('What&#x27;s your game called?');
+    expect(html.indexOf('data-testid="name-game"')).toBeLessThan(
+      html.indexOf('data-testid="build-show"'),
+    );
+    // The card shows the kid's own hero and world; the first idea fills the box.
+    expect(html).toMatch(/data-testid="title-card"[^]*src="\/cards\/world--forest.jpg"/);
+    expect(html).toContain('src="/cards/kenney-cube-pets--animal-fox.png"');
+    expect(html).toContain('value="Fox Adventure"');
+    for (const letters of ['Bubbly', 'Blocky', 'Sparkly', 'Wobbly'])
+      expect(html).toContain(`aria-label="${letters}"`);
+    expect(html).toContain('maxLength="40"');
+
+    // Named: the card, and a way to change it.
+    const named = render({
+      ready: true,
+      activeBuild: { id: 'b1', kind: 'launch' },
+      titleCard: { ...card, name: 'Fox Adventure', style: 'blocky' },
+    });
+    expect(named).toContain('Change the name');
+    expect(named).toContain('class="title-blocky">Fox Adventure');
+    expect(named).not.toContain('That&#x27;s my title!');
+  });
+
+  it('launched: the title card the kid made, else Pixel', () => {
+    const titleCard = { name: 'Fox Adventure', style: 'wobbly' as const, art: {}, ideas: [] };
+    const html = render({
+      game: { ...game, status: 'launched', title: 'Fox Adventure' },
+      titleCard,
+    });
+    expect(html).toContain('data-testid="title-card"');
+    expect(html).toContain('aria-label="Fox Adventure"');
+    expect(render({ game: { ...game, status: 'launched' } })).not.toContain(
+      'data-testid="title-card"',
+    );
+  });
+
   it('sneak peek: the game sandboxed, launch, change something, play again', () => {
     const html = render({ game: { ...game, status: 'sneak-peek' }, sneakPeekKey: 'g1/b1' });
     expect(html).toMatch(/<iframe[^>]*src="\/bundles\/g1\/b1\/index.html"/);

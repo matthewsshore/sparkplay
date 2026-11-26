@@ -78,6 +78,8 @@ export const games = pgTable(
       .notNull()
       .references(() => kids.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
+    /** The lettering on the game's title card, once the kid named it (`TITLE_STYLES`). */
+    titleStyle: text('title_style'),
     status: gameStatus('status').notNull().default('draft'),
     /** The spec at launch: the locked core, and what edit drift is measured against. */
     launchSpec: jsonb('launch_spec').$type<GameSpec>(),
