@@ -10,7 +10,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';

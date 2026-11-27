@@ -18,7 +18,7 @@ afterAll(() => {
 describe('the guaranteed version', () => {
   it('has a reference game for every kind of game', () => {
     for (const movement of MOVEMENT_BEHAVIORS)
-      expect(TEMPLATES[movement as keyof typeof TEMPLATES], movement).toBeDefined();
+      expect(TEMPLATES[movement], movement).toBeDefined();
   });
 
   it("is the kind's reference game with the kid's title", () => {
