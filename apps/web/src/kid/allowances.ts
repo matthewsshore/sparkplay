@@ -94,6 +94,8 @@ export async function gameAllowance(db: Db, gameId: string): Promise<GameAllowan
         eq(builds.gameId, gameId),
         ne(builds.status, 'failed'),
         inArray(builds.kind, ['sneak-peek', 'edit']),
+        // Pixel's background build of a rescued game isn't the kid's change.
+        eq(builds.background, false),
       ),
     )
     .groupBy(builds.kind);

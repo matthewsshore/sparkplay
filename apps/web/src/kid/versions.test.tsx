@@ -165,3 +165,16 @@ describe('LaunchedView (screen 6)', () => {
     expect(bundleUrl('g/b', 'index.html', '')).toBe('/bundles/g/b/index.html');
   });
 });
+
+describe('rescued games in the history', () => {
+  it('say when a launch was made simpler and when Pixel finished the full game', () => {
+    const version = (kind: 'launch' | 'edit') => ({ kind, restoredFrom: null }) as never;
+    const rescue = { how: 'simpler' as const, note: 'collect them.', failedWith: [] };
+    expect(versionLabel({ version: version('launch'), rescue })).toBe(
+      'Launched (a simpler version)',
+    );
+    expect(
+      versionLabel({ version: version('edit'), request: 'the full idea', background: true }),
+    ).toBe('Pixel finished your full game');
+  });
+});

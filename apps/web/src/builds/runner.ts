@@ -15,7 +15,7 @@ import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
-import type { Builder, BuildKind, BuildProgress, GameSource } from './builder';
+import type { Builder, BuildKind, BuildProgress, BuildRescue, GameSource } from './builder';
 import { bundleKey, type BundleStore } from './store';
 
 export type Build = typeof builds.$inferSelect;
@@ -53,6 +53,11 @@ export class BuildRunner {
         spec: Build['spec'],
         design?: Build['design'],
       ) => Promise<{ models: MadeModel[]; look?: WorldArt }>;
+      /**
+       * Called after a launch passed only as a rescued version (simpler, or the template): the
+       * app starts the capped background build of the full idea (`background.ts`).
+       */
+      afterRescue?: (gameId: string, rescue: BuildRescue) => Promise<void>;
     },
   ) {}
 
@@ -166,6 +171,7 @@ export class BuildRunner {
         ...(base && { base }),
         ...(made.length && { made }),
         ...(look && { look }),
+        ...(build.background && { background: true }),
         workDir,
         onProgress: (progress) => {
           const step = `${progress.message}${progress.attempt ? ` (attempt ${progress.attempt})` : ''}`;
@@ -179,6 +185,7 @@ export class BuildRunner {
         attempts: output.attempts,
         costUsd: output.costUsd,
         qaReport: output.qaReport ?? null,
+        rescue: output.rescue ?? null,
       };
       if (!output.ok || !output.bundleDir || !output.source)
         return await fail(output.error ?? 'The build did not pass QA.', results);
@@ -219,6 +226,10 @@ export class BuildRunner {
         `${tag} passed in ${took()}, ${output.attempts} attempts, $${output.costUsd.toFixed(2)} (version ${number})`,
       );
       onEvent?.({ buildId, gameId: build.gameId, status: 'passed', versionNumber: number });
+      if (output.rescue && build.kind === 'launch') {
+        log(`${tag} rescued (${output.rescue.how}): ${output.rescue.note}`);
+        await this.options.afterRescue?.(build.gameId, output.rescue);
+      }
     } catch (error) {
       await fail(`The builder crashed: ${(error as Error).message}`);
     } finally {
@@ -265,6 +276,8 @@ export async function requestBuild(
     /** The Game Director's design for the builder to follow. */
     design?: GameDesign;
     request?: string;
+    /** The background build of a rescued game's full idea (`background.ts`). */
+    background?: boolean;
   },
 ): Promise<RequestBuildResult> {
   const [game] = await db.select().from(games).where(eq(games.id, input.gameId));
@@ -275,11 +288,24 @@ export async function requestBuild(
     return { error: 'This game is already launched; ask Pixel for a change instead.' };
   if (game.status === 'archived') return { error: 'This game is archived.' };
   if (input.kind === 'edit' && !input.request?.trim()) return { error: 'An edit needs a request.' };
-  const [busy] = await db
-    .select({ n: sql<number>`count(*)::int` })
+  // The kid's own change wins over a background build still waiting to start.
+  if (!input.background)
+    await db
+      .update(builds)
+      .set({ status: 'failed', error: "Replaced by the kid's change.", finishedAt: new Date() })
+      .where(
+        and(eq(builds.gameId, game.id), eq(builds.background, true), eq(builds.status, 'queued')),
+      );
+  const busy = await db
+    .select({ background: builds.background })
     .from(builds)
     .where(and(eq(builds.gameId, game.id), inArray(builds.status, ['queued', 'running'])));
-  if ((busy?.n ?? 0) > 0) return { error: 'This game is already being built.' };
+  if (busy.length > 0)
+    return {
+      error: busy.some((b) => b.background)
+        ? 'Pixel is still working on the full version of your game. Try again in a few minutes!'
+        : 'This game is already being built.',
+    };
   let build: Build | undefined;
   try {
     [build] = await db
@@ -290,6 +316,7 @@ export async function requestBuild(
         spec: input.spec,
         ...(input.design && { design: input.design }),
         ...(input.request !== undefined && { request: input.request }),
+        ...(input.background && { background: true }),
       })
       .returning();
   } catch (error) {

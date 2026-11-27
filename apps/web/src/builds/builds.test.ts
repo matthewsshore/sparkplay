@@ -395,9 +395,24 @@ describe('real builder (with a fake coder agent)', () => {
     logPath: '',
   });
 
-  function agent(ok = true) {
+  function agent(ok = true, template = false) {
     const calls: { fn: string; options: Record<string, unknown> }[] = [];
     const coder = {
+      sandboxQaRunner: () => () => Promise.resolve({ report: { pass: true }, durationMs: 1 }),
+      buildFromTemplate: (options: Record<string, unknown>) => {
+        calls.push({ fn: 'template', options });
+        return Promise.resolve(
+          template
+            ? {
+                ok: true,
+                template: 'meadow-3d',
+                gameDir: '/tmp/template',
+                manifest,
+                report: { pass: true },
+              }
+            : { ok: false, template: 'meadow-3d' },
+        );
+      },
       buildGameFromSpec: (options: Record<string, unknown>) => {
         calls.push({ fn: 'build', options });
         const onAttempt = options.onAttempt as (log: object) => void;
@@ -522,6 +537,106 @@ describe('real builder (with a fake coder agent)', () => {
     expect((await badBundle.build(job().job)).error).toBe(
       'The production build failed: vite exploded',
     );
+  });
+
+  it('the rescue: a simpler version that passed says what it made simpler', async () => {
+    const coder = {
+      buildGameFromSpec: (options: Record<string, unknown>) => {
+        expect(options).toMatchObject({ rescue: 2 });
+        return Promise.resolve({
+          ...result(true),
+          simplified: 'you collect the carrots instead of pecking them.',
+          failedWith: ["the game couldn't be won"],
+        });
+      },
+    } as unknown as CoderAgent;
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      bundle: () => Promise.resolve(),
+    });
+    const out = await builder.build(job().job);
+    expect(out).toMatchObject({
+      ok: true,
+      rescue: {
+        how: 'simpler',
+        note: 'you collect the carrots instead of pecking them.',
+        failedWith: ["the game couldn't be won"],
+      },
+    });
+  });
+
+  it('the rescue: when even the simpler version fails, the template game passes instead', async () => {
+    const { coder, calls } = agent(false, true);
+    const bundled: string[] = [];
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      bundle: (gameDir) => {
+        bundled.push(gameDir);
+        return Promise.resolve();
+      },
+    });
+    const { job: j, stages } = job();
+    const out = await builder.build(j);
+    expect(out).toMatchObject({ ok: true, rescue: { how: 'template' } });
+    expect(calls.map((c) => c.fn)).toEqual(['build', 'template']);
+    expect(bundled).toEqual(['/tmp/template']);
+    expect(stages).toContain('fixing');
+    // A sneak peek or an edit is never swapped for a template.
+    const edit = agent(false, true);
+    const failing = realBuilder({
+      agent: () => Promise.resolve(edit.coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      bundle: () => Promise.resolve(),
+    });
+    const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };
+    expect((await failing.build(job({ kind: 'edit', base, request: 'x' }).job)).ok).toBe(false);
+    expect(edit.calls.map((c) => c.fn)).toEqual(['edit']);
+  });
+
+  it('a background build of the full idea is a few attempts that stop when stuck', async () => {
+    const { coder, calls } = agent();
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      bundle: () => Promise.resolve(),
+    });
+    const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };
+    await builder.build(job({ kind: 'edit', base, request: 'full idea', background: true }).job);
+    expect(calls[0]!.options).toMatchObject({ maxAttempts: 3, stopWhenStuck: true });
+  });
+
+  it('a rescued launch is recorded, and the background build of its full idea starts', async () => {
+    const game = await newGame();
+    const inner = fakeBuilder({ referenceRoot: referenceFixture() });
+    const rescue = { how: 'simpler' as const, note: 'collect them instead.', failedWith: ['x'] };
+    const builder: Builder = {
+      name: 'fake',
+      async build(job) {
+        return { ...(await inner.build(job)), rescue };
+      },
+    };
+    const rescued: string[] = [];
+    const runner = new BuildRunner({
+      db,
+      builder,
+      store: localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-'))),
+      log: () => {},
+      afterRescue: (gameId, r) => {
+        rescued.push(`${gameId}: ${r.note}`);
+        return Promise.resolve();
+      },
+    });
+    const { build } = await requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec });
+    await runner.idle();
+    const [row] = await db.select().from(builds).where(eq(builds.id, build!.id));
+    expect(row).toMatchObject({ status: 'passed', rescue });
+    expect(rescued).toEqual([`${game.id}: collect them instead.`]);
   });
 
   it('runs two builds side by side, so a second kid does not wait for the first', async () => {

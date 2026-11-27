@@ -130,6 +130,15 @@ export interface EditResult {
   messages: ModelMessage[];
 }
 
+/** A report's serious failures, numbers left out (so "120 s" and "121 s" match). */
+export function failureKey(report: QaReport): string {
+  return report.failures
+    .filter((f) => f.severity !== 'minor')
+    .map((f) => f.message.replace(/\d+(\.\d+)?/g, '#'))
+    .sort()
+    .join('\n');
+}
+
 export interface EditOptions {
   game: LaunchedGame;
   /** The kid's edit request (as Pixel summarized it). */
@@ -145,6 +154,11 @@ export interface EditOptions {
   qa?: QaRunner;
   /** At most this many edit attempts (default 2: the edit and one QA fix). */
   maxAttempts?: number;
+  /**
+   * Stop when an attempt fails QA the same way as the one before (it isn't getting closer): the
+   * background build of a rescued game's full idea, so it doesn't spend on a lost cause.
+   */
+  stopWhenStuck?: boolean;
   /** Quick fix rounds for an invalid patch inside an attempt (default 2). */
   maxFixRounds?: number;
   /**
@@ -174,6 +188,7 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
   let best:
     { manifest: GameManifest; scripts?: string; patch: PatchOp[]; notes: string } | undefined;
   let report: QaReport | undefined;
+  let lastFailures: string | undefined;
   let gameDir: string | undefined;
   let ok = false;
   let scenarioCost = 0;
@@ -264,6 +279,10 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
       durationMs: result.durationMs,
       ...(result.problem !== undefined && { problem: result.problem }),
     };
+    // The same failures as last time: it isn't getting closer, so stop (when asked to).
+    const failures = report ? failureKey(report) : undefined;
+    if (!ok && options.stopWhenStuck && failures && failures === lastFailures) break;
+    lastFailures = failures;
     if (!ok && report)
       messages.push({
         role: 'user',

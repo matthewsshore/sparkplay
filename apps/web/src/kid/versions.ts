@@ -6,29 +6,45 @@
 import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
+import type { BuildRescue } from '@/builds/builder';
 import type { Game, Version } from './games';
 
 export interface VersionEntry {
   version: Version;
   /** The kid's request, for an edit. */
   request?: string;
+  /** Pixel's background build of the full idea (a rescued game), not the kid's change. */
+  background?: boolean;
+  /** How the launch was rescued (made simpler so it works), with what the kid is told. */
+  rescue?: BuildRescue;
 }
 
 /** Versions since launch, newest first (sneak peeks are left out). */
 export async function playableVersions(db: Db, game: Game): Promise<VersionEntry[]> {
   const rows = await db
-    .select({ version: versions, request: builds.request })
+    .select({
+      version: versions,
+      request: builds.request,
+      background: builds.background,
+      rescue: builds.rescue,
+    })
     .from(versions)
     .leftJoin(builds, eq(builds.id, versions.buildId))
     .where(and(eq(versions.gameId, game.id), ne(versions.kind, 'sneak-peek')))
     .orderBy(desc(versions.number));
-  return rows.map((r) => ({ version: r.version, ...(r.request && { request: r.request }) }));
+  return rows.map((r) => ({
+    version: r.version,
+    ...(r.request && { request: r.request }),
+    ...(r.background && { background: true }),
+    ...(r.rescue && { rescue: r.rescue }),
+  }));
 }
 
 /** Words for a version in the history list. */
 export function versionLabel(entry: VersionEntry): string {
   const { version } = entry;
-  if (version.kind === 'launch') return 'Launched';
+  if (version.kind === 'launch') return entry.rescue ? 'Launched (a simpler version)' : 'Launched';
+  if (entry.background) return 'Pixel finished your full game';
   if (version.kind === 'restore') return `Went back to version ${version.restoredFrom}`;
   if (version.kind === 'edit') return entry.request ? `Changed: ${entry.request}` : 'Changed';
   return 'Sneak peek';

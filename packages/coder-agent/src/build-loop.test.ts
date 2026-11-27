@@ -118,6 +118,54 @@ describe('buildGameFromSpec', () => {
     expect(existsSync(result.attempts[0]!.qa!.reportPath!)).toBe(true);
   });
 
+  it('the rescue: when every attempt fails, it makes the failing part simpler until it works', async () => {
+    const simpler = `Simpler: you collect the stars instead of zapping them.\n\n${goodAnswer}`;
+    const model = new FakeModelClient((request) =>
+      JSON.stringify(request.messages.at(-1)!.content).includes('Make it simpler')
+        ? simpler
+        : goodAnswer,
+    );
+    const stuck = report([failure("Even with cheats the game couldn't be won.")]);
+    const qa = fakeQa([stuck, stuck, stuck, report([])]);
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      visionCheck: false,
+      specScenarios: false,
+      rescue: 2,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts.map((a) => a.request)).toEqual([
+      'build',
+      'fix-qa',
+      'fix-qa',
+      'simplify',
+    ]);
+    expect(result.simplified).toBe('you collect the stars instead of zapping them.');
+    expect(result.failedWith).toEqual(["Even with cheats the game couldn't be won."]);
+    // The simpler game isn't tested against the full idea's scenarios.
+    expect(
+      readdirSync(join(result.gameDir!, 'scenarios')).filter((f) => f.startsWith('spec-')),
+    ).toEqual([]);
+  });
+
+  it('without a rescue, a failing build stays failed', async () => {
+    const qa = fakeQa([report([failure('Crashes on start.')])]);
+    const result = await buildGameFromSpec({
+      spec,
+      model: new FakeModelClient(() => goodAnswer),
+      qa,
+      root: tempRoot(),
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.simplified).toBeUndefined();
+  });
+
   it('gives up after 3 attempts', async () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qa = fakeQa([report([failure('Crashes on start.')])]);

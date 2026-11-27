@@ -18,7 +18,15 @@ import { saveCover } from './cover';
 const run = promisify(execFile);
 
 /** The parts of `@sparkplay/coder-agent` the real builder uses (injectable for tests). */
-export type CoderAgent = Pick<typeof CoderAgentModule, 'buildGameFromSpec' | 'editGame'>;
+export type CoderAgent = Pick<
+  typeof CoderAgentModule,
+  'buildGameFromSpec' | 'editGame' | 'buildFromTemplate' | 'sandboxQaRunner'
+>;
+
+/** Launches that keep failing QA get this many attempts at a simpler version (the rescue). */
+export const RESCUE_ATTEMPTS = 2;
+/** The background build of a rescued game's full idea: at most this many attempts. */
+export const BACKGROUND_ATTEMPTS = 3;
 
 export interface RealBuilderOptions {
   /** Default: `@sparkplay/coder-agent`, loaded on first build. */
@@ -80,6 +88,10 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               id,
               ...(job.made && { made: job.made }),
               ...(job.look && { look: job.look }),
+              ...(job.background && {
+                maxAttempts: BACKGROUND_ATTEMPTS,
+                stopWhenStuck: true,
+              }),
             })
           : await coder.buildGameFromSpec({
               spec: job.spec,
@@ -91,9 +103,18 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               id,
               ...(job.made && { made: job.made }),
               ...(job.look && { look: job.look }),
+              // A launch that keeps failing gets simpler until it works (never a failed build).
+              ...(job.kind === 'launch' && { rescue: RESCUE_ATTEMPTS }),
               onAttempt: (log) => {
-                // After each attempt: a failing QA run means the next attempt fixes it.
-                if (log.qa && !log.qa.pass)
+                // After each attempt: a failing QA run means the next attempt fixes it (the last
+                // normal attempt's failure starts the rescue: a simpler version).
+                if (log.qa && !log.qa.pass && log.attempt >= 3 && job.kind === 'launch')
+                  progress({
+                    stage: 'fixing',
+                    message: 'Fixing a tricky part of your game',
+                    attempt: log.attempt + 1,
+                  });
+                else if (log.qa && !log.qa.pass)
                   progress({
                     stage: 'fixing',
                     message: 'Fixing a few things',
@@ -120,17 +141,54 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
                   });
               },
             });
-      const common = {
+      let common: Omit<BuildOutput, 'ok'> = {
         attempts: result.attempts.length,
         costUsd: result.totals.costUsd,
         ...(result.report !== undefined && { qaReport: result.report }),
       };
-      if (!result.ok || !result.gameDir || !result.manifest)
+      let game = result.ok
+        ? { gameDir: result.gameDir, manifest: result.manifest, scripts: result.scripts }
+        : undefined;
+      if (result.ok && 'simplified' in result && result.simplified)
+        common = {
+          ...common,
+          rescue: { how: 'simpler', note: result.simplified, failedWith: result.failedWith ?? [] },
+        };
+      // Still failing after the simpler version: the kind's reference game, dressed in the kid's
+      // hero and world (it passes QA like the reference games do).
+      if (!result.ok && job.kind === 'launch') {
+        progress({ stage: 'fixing', message: 'Making a simpler version of your game' });
+        const rescued = await coder.buildFromTemplate({
+          spec: job.spec,
+          qa: coder.sandboxQaRunner(),
+          id,
+          root,
+          ...(job.made && { made: job.made }),
+          ...(job.look && { look: job.look }),
+        });
+        if (rescued.ok) {
+          game = { gameDir: rescued.gameDir, manifest: rescued.manifest, scripts: rescued.scripts };
+          common = {
+            ...common,
+            ...(rescued.report && { qaReport: rescued.report }),
+            rescue: {
+              how: 'template',
+              note: 'I made a simpler version of your game, so it works. Some of your ideas were too tricky this time.',
+              failedWith:
+                ('failedWith' in result ? result.failedWith : undefined) ??
+                (result.report?.failures ?? [])
+                  .filter((f) => f.severity !== 'minor')
+                  .map((f) => f.message.slice(0, 300)),
+            },
+          };
+        }
+      }
+      if (!game?.gameDir || !game.manifest)
         return { ok: false, ...common, error: 'The game did not pass QA after every attempt.' };
       progress({ stage: 'packing', message: 'Almost ready' });
       const outDir = join(job.workDir, 'dist');
       try {
-        await bundle(result.gameDir, outDir);
+        await bundle(game.gameDir, outDir);
         saveCover(join(root, '.builds', id), outDir);
       } catch (error) {
         return {
@@ -144,8 +202,8 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
         ...common,
         bundleDir: outDir,
         source: {
-          manifest: result.manifest,
-          ...(result.scripts !== undefined && { scripts: result.scripts }),
+          manifest: game.manifest,
+          ...(game.scripts !== undefined && { scripts: game.scripts }),
         },
       };
     },

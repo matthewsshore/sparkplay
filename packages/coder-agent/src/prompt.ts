@@ -70,6 +70,33 @@ export function qaFixRequestText(
 Keep everything the spec asks for: the number of lives, how you win (target and count), how you lose, and every hazard, enemy and collectible the kid named must stay in the game. Start from your last answer and change only what these failures need; keep the rest as it was. If a failure seems to ask you to break the spec (more lives than the kid chose, removing a hazard), fix it another way. ${answer}\n\n<qa_failures>\n${lines.join('\n')}\n</qa_failures>`;
 }
 
+/**
+ * The rescue (2026-11-27, Matt: a kid never gets a failed build): QA kept failing the full idea,
+ * so the coder makes the part that fails simpler until the game works, keeping the kid's hero,
+ * world and look, and says what it changed in one line the kid is told.
+ */
+export function simplifyRequestText(report: QaReport): string {
+  const order = { blocker: 0, major: 1, minor: 2 } as const;
+  const failures = [...report.failures]
+    .filter((f) => f.severity !== 'minor')
+    .sort((a, b) => order[a.severity] - order[b.severity])
+    .slice(0, MAX_QA_FAILURES)
+    .map((f) => `- [${f.severity}] ${f.layer}: ${f.message.slice(0, 600)}`);
+  return `The game still fails QA after several tries. Make it simpler so that it works: find the part of the game these failures come from and replace it with the simplest version that works. For example: collect the things instead of defeating them, put them in the level instead of spawning them, give the enemy a simple patrol instead of a special rule, or drop the special rule. Keep the kid's hero, world, look, title and the things they named. Start from your last answer.
+
+Start your answer with exactly one line: "Simpler: <one short, friendly sentence telling the kid what you changed>" (for example: "Simpler: you collect the carrots instead of pecking them."). Then answer with the complete files, in the same format.
+
+<qa_failures>
+${failures.join('\n')}
+</qa_failures>`;
+}
+
+/** What the coder said it made simpler (its "Simpler:" line), for the kid. */
+export function simplerNote(notes: string): string | undefined {
+  const line = /^\s*Simpler:\s*(.+)$/im.exec(notes)?.[1]?.trim();
+  return line ? line.replace(/^\W+|["'*`]+/g, '').slice(0, 200) : undefined;
+}
+
 export interface ParsedAnswer {
   manifest?: unknown;
   scripts?: string;
