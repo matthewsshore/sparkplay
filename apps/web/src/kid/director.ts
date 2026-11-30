@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { DirectorAnswer, DirectorQuestion, DirectorResult } from '@sparkplay/coder-agent';
-import { removePersonalInfo, type PixelState } from '@sparkplay/pixel';
+import { KID_WORDS_MAX, removePersonalInfo, type PixelState } from '@sparkplay/pixel';
 import {
   GAME_DESIGN_VERSION,
   validateGameDesign,
@@ -110,7 +110,7 @@ export async function runDirector(
 
   const answers = [...(current?.answers ?? [])];
   if (current?.questions?.length) {
-    const said = removePersonalInfo((answer ?? '').trim().slice(0, 120)).text;
+    const said = removePersonalInfo((answer ?? '').trim().slice(0, KID_WORDS_MAX)).text;
     if (!said) return { error: 'Pick an answer first!' };
     // One answer covers the first question; the rest are left to the Director.
     answers.push({ question: current.questions[0]!.question, answer: said });

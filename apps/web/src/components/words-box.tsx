@@ -12,12 +12,15 @@ export const ALMOST_FULL = 40;
 
 export function WordsBox({
   id,
+  name = 'text',
   max,
   placeholder,
   defaultValue = '',
   className = '',
 }: {
   id: string;
+  /** The form field's name (default `text`). */
+  name?: string;
   max: number;
   placeholder: string;
   defaultValue?: string;
@@ -39,7 +42,7 @@ export function WordsBox({
       <textarea
         ref={box}
         id={id}
-        name="text"
+        name={name}
         required
         rows={1}
         maxLength={max}

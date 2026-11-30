@@ -27,6 +27,7 @@ export {
   type JourneyStepId,
 } from './journey.js';
 export { removePersonalInfo, REMOVED, type PersonalInfoKind } from './personal-info.js';
+export { checkGameName, gameNameIdeas, GAME_NAME_MAX, type GameNameCheck } from './game-name.js';
 export {
   ageBand,
   CAPABILITIES,
