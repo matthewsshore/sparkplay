@@ -190,6 +190,13 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
     };
   };
 
+  // Games react to an action over a few frames (a touch is noticed, then a hurt or a pickup
+  // lands), so a check right after an action (ACTIONS) gets up to REACT_FRAMES (one second) to
+  // come true. A check that is already true passes at once; one that stays false still fails.
+  // Waits clear it.
+  const REACT_FRAMES = 60;
+  const ACTIONS: ReadonlySet<string> = new Set(['teleport', 'tap', 'input', 'cheat']);
+  let reacting = false;
   for (let i = 0; i < scenario.steps.length; i++) {
     // The game already ended (won sooner than the scenario counted, say: the hero started on a
     // star, a free one the scenario didn't count). Nothing else can happen in it, so skip the
@@ -206,8 +213,12 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
         continue;
       }
       if ('expect' in step && !('do' in step)) {
-        const actual = read(step.expect);
+        let actual = read(step.expect);
         const expected = resolve(step.value);
+        for (let n = 0; reacting && n < REACT_FRAMES && !compare(actual, step.op, expected); n++) {
+          spark.step(1);
+          actual = read(step.expect);
+        }
         if (!compare(actual, step.op, expected)) {
           return done(
             false,
@@ -217,6 +228,7 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
         }
         continue;
       }
+      reacting = ACTIONS.has(step.do);
       switch (step.do) {
         case 'cheat':
           spark.setCheat('invincible', step.invincible);

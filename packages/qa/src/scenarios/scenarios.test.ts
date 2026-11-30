@@ -100,6 +100,45 @@ describe('scenario runner', { timeout: 120_000 }, () => {
     }
   });
 
+  it('gives a check right after an action up to a second for the game to react', async () => {
+    // A hurt or a pickup can land a few frames after a touch: game time stands in for that here.
+    const ctx = withScenarios('blank', [
+      {
+        name: 'comes true soon after the teleport',
+        steps: [
+          { do: 'teleport', to: { x: 100, y: 100 } },
+          { expect: 'time', op: '>=', value: 0.5 },
+          // Checks in a row after one action share the wait.
+          { expect: 'time', op: '>=', value: 0.6 },
+        ],
+      },
+      {
+        name: 'never comes true',
+        steps: [
+          { do: 'teleport', to: { x: 100, y: 100 } },
+          { expect: 'time', op: '>=', value: 5 },
+        ],
+      },
+      {
+        name: 'no action, no wait',
+        steps: [{ expect: 'time', op: '>=', value: 0.5 }],
+      },
+    ]);
+    const session = await openGame(ctx, browser);
+    try {
+      const messages = (await scenarios(ctx, session.page)).map((f) => f.message);
+      expect(messages.filter((m) => m.includes('comes true soon'))).toEqual([]);
+      expect(messages.find((m) => m.includes('never comes true'))).toMatch(
+        /failed at step 1: Expected time >= 5, got 1\.\d+\./,
+      );
+      expect(messages.find((m) => m.includes('no action, no wait'))).toMatch(
+        /failed at step 0: Expected time >= 0\.5, got 0\./,
+      );
+    } finally {
+      await session.close();
+    }
+  });
+
   it('goes straight to the status check when the game ends sooner than the scenario counted', async () => {
     // Six rounds of "wait for a star, take it" in a game won at five: the sixth can never come.
     const rounds = Array.from({ length: 6 }, () => [
