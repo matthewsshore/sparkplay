@@ -7,6 +7,7 @@ import { testReport } from '@/admin/test-report';
 import { openDb, type Db } from '@/db/client';
 import { activityEvents, builds, conversations, games, kids, parents } from '@/db/schema';
 import { parseActivity, recordActivity, MAX_EVENT_BYTES } from './activity';
+import { toPacific } from '@/admin/time';
 
 const spec = JSON.parse(
   readFileSync(
@@ -177,10 +178,10 @@ describe('kid-test report', () => {
     expect(report).toContain("Frame rate on the kids' devices: median 23 frames a second, 1 of 1");
   });
 
-  it('starts today unless told otherwise', () => {
-    const now = new Date('2026-11-14T15:30:00');
-    expect(reportSince(null, now).getHours()).toBe(0);
-    expect(reportSince('2026-11-14T09:00', now).getHours()).toBe(9);
-    expect(reportSince('nonsense', now).getDate()).toBe(14);
+  it('starts today (Pacific time) unless told otherwise', () => {
+    const now = new Date('2026-11-14T23:30:00Z'); // 3:30 PM Pacific
+    expect(toPacific(reportSince(null, now))).toBe('2026-11-14T00:00');
+    expect(toPacific(reportSince('2026-11-14T09:00', now))).toBe('2026-11-14T09:00');
+    expect(toPacific(reportSince('nonsense', now))).toBe('2026-11-14T00:00');
   });
 });

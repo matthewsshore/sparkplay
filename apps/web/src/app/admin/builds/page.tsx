@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { recentBuilds } from '@/admin/admin';
 import { getDb } from '@/db/client';
+import { pacificDateTime } from '@/admin/time';
 
 const STATUSES = ['queued', 'running', 'passed', 'failed'] as const;
-const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
+const time = { format: pacificDateTime };
 
 export default async function AdminBuilds({
   searchParams,

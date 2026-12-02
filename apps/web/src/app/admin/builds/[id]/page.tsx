@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getBuild, qaFailures } from '@/admin/admin';
 import { getDb } from '@/db/client';
+import { pacificDateTime } from '@/admin/time';
 
 export default async function AdminBuild({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,8 +15,8 @@ export default async function AdminBuild({ params }: { params: Promise<{ id: str
     ['Status', build.status],
     ['Attempts', String(build.attempts)],
     ['Cost', `$${build.costUsd.toFixed(3)}`],
-    ['Created', build.createdAt.toISOString()],
-    ['Finished', build.finishedAt?.toISOString() ?? '-'],
+    ['Created', pacificDateTime(build.createdAt)],
+    ['Finished', build.finishedAt ? pacificDateTime(build.finishedAt) : '-'],
     ['Request', build.request ?? '-'],
     ['Error', build.error ?? '-'],
   ];

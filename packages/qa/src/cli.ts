@@ -1,15 +1,18 @@
 /**
  * `pnpm qa --game <path> [--layers static,smoke] [--out report.json] [--budget 60]`
  * `pnpm qa --replay <report.json> [--game <path>]`
+ * `pnpm qa --shipped <built folder> [--manifest <manifest.json>] [--out screenshot.png]`
  *
  * Runs the QA agent on one or more games, prints the JSON report and exits 1 if it fails.
  * With --replay, reproduces the failures in a saved report from their seeds and input logs.
+ * With --shipped, opens a production build the way the app serves it and checks it draws a game.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { allLayers } from './layers/index.js';
 import { replayReport } from './replay.js';
+import { checkShipped } from './shipped.js';
 import type { QaReport } from './report.js';
 import { LAYER_ORDER, runQa } from './run.js';
 
@@ -22,6 +25,8 @@ const { values } = parseArgs({
     work: { type: 'string' },
     budget: { type: 'string' },
     replay: { type: 'string' },
+    shipped: { type: 'string' },
+    manifest: { type: 'string' },
   },
   strict: true,
 });
@@ -37,11 +42,25 @@ if (values.replay) {
   process.exit(results.some((r) => r.reproduced) ? 1 : 0);
 }
 
+if (values.shipped) {
+  const manifest = values.manifest
+    ? (JSON.parse(readFileSync(values.manifest, 'utf8')) as Parameters<typeof checkShipped>[1])
+    : undefined;
+  const check = await checkShipped(values.shipped, manifest);
+  if (check.screenshot && values.out) writeFileSync(values.out, check.screenshot);
+  console.log(JSON.stringify({ ...check, screenshot: undefined }, null, 2));
+  console.error(check.ok ? 'PASS: it draws a game' : `FAIL: ${check.problem ?? ''}`);
+  process.exit(check.ok ? 0 : 1);
+}
+
 if (!values.game || values.game.length === 0) {
   console.error(
     'Usage: pnpm qa --game <path> [--layers static,smoke,...] [--out report.json] [--budget seconds]',
   );
   console.error('       pnpm qa --replay <report.json> [--game <path>]');
+  console.error(
+    '       pnpm qa --shipped <built folder> [--manifest <manifest.json>] [--out shot.png]',
+  );
   process.exit(2);
 }
 

@@ -3,8 +3,9 @@ import { compareVersions, getActivePixelPrompt } from '@/admin/prompts';
 import { getDb } from '@/db/client';
 import { choosePixelModel } from '@/pixel/model';
 import { activatePromptAction, runningRuns, runSimAction } from './actions';
+import { pacificDateTime } from '@/admin/time';
 
-const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
+const time = { format: pacificDateTime };
 const BUTTON = 'min-h-target rounded-button px-3 hover:bg-gu-soft';
 
 export default async function PromptWorkbench() {

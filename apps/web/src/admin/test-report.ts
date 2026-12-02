@@ -8,12 +8,13 @@ import { and, asc, gte, inArray, or } from 'drizzle-orm';
 import { activityEvents, builds, conversations, games, kids, safetyEvents } from '@/db/schema';
 import type { Db } from '@/db/client';
 import { speedReport } from '@/perf/speed';
+import { pacificDay, pacificTime } from './time';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 
-/** Local time (the report is made on the machine that ran the test). */
-const time = (d: Date | null | undefined) => (d ? d.toTimeString().slice(0, 5) : '-');
-const when = (d: Date) => `${d.toDateString()} ${time(d)}`;
+/** Pacific time, wherever the report is made (the server runs on UTC). */
+const time = (d: Date | null | undefined) => pacificTime(d);
+const when = (d: Date) => `${pacificDay(d)} ${time(d)} PT`;
 const seconds = (from: Date | null | undefined, to: Date | null | undefined) =>
   from && to ? Math.round((to.getTime() - from.getTime()) / 1000) : null;
 const mmss = (s: number | null) =>
