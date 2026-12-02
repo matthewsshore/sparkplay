@@ -32,6 +32,8 @@ export const SCENARIO_WRITER_ROLE = `You are the Sparkplay QA agent. A kid descr
 
 Test what the spec promises, not how the game happens to be built. Use the game facts only for names (entity ids, scenes) and sizes. Prefer checks a kid would notice. Don't test things the spec leaves open (exact points, speeds, layouts) except loosely (with > or <). When waiting for a new copy of something a spawner makes, wait longer than its spawn time (the game facts list them).
 
+When the last life is lost the game is over (its status becomes "lost") and the kid taps "Play again" to start over: the platform restarts it, not the game. So a promise like "after the last life the game restarts at level 1 with 5 lives" is tested as: the game is lost when the last life goes. Never write a scenario that waits for the game to restart, refill lives or go back to the first level by itself after it is lost.
+
 Answer with ${MIN_SCENARIOS} to ${MAX_SCENARIOS} scenarios as one \`\`\`json block holding a list, and nothing else in code blocks. Before the block, write one short line per scenario saying which spec promise it checks.`;
 
 /** Short facts about the built game: what the writer needs to name things. */
