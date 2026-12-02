@@ -8,6 +8,7 @@ import { APP_DIR, getDb } from '@/db/client';
 import type { Builder } from './builder';
 import { fakeBuilder } from './fake';
 import { realBuilder } from './real';
+import { startBackground } from './background';
 import { BuildRunner } from './runner';
 import { MISSING_KEY } from '@/missing-key';
 import { madeDrawing, madeFor, startPieces } from '@/kid/made';
@@ -92,6 +93,14 @@ export function getBuildRunner(): Promise<BuildRunner> {
           design ?? undefined,
         );
         return madeFor(gameId);
+      },
+      // A launch rescued as a simpler version: its full idea is tried again in the background,
+      // within the caps.
+      afterRescue: async (gameId, rescue) => {
+        const started = await startBackground(await getDb(), runner, gameId, rescue);
+        console.log(
+          `[builds] ${gameId}: ${started.started ? 'background build of the full idea started' : `no background build (${started.reason})`}`,
+        );
       },
     });
     await runner.recover();

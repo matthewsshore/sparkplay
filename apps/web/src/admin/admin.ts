@@ -333,3 +333,59 @@ export async function familyCosts(
     top: all.slice(0, options.limit ?? 5),
   };
 }
+
+export interface RepeatedFailure {
+  /** The QA failure, numbers left out so close variants group together. */
+  failure: string;
+  /** How many different games it showed up in. */
+  games: number;
+  /** How many of those were rescued (made simpler) rather than failing outright. */
+  rescued: number;
+}
+
+/** A QA failure in this many games is flagged: likely our builder, not the kids' ideas. */
+export const REPEATED_FAILURE_GAMES = 2;
+
+/**
+ * QA failures that keep showing up across different games (from rescued launches' failures and
+ * failed builds' reports): the sign of a bug in our builder, to fix at the cause rather than keep
+ * paying to work around it (2026-11-27).
+ */
+export async function repeatedFailures(
+  db: Db,
+  since: Date = daysAgo(14),
+): Promise<RepeatedFailure[]> {
+  const rows = await db
+    .select({
+      gameId: builds.gameId,
+      rescue: builds.rescue,
+      status: builds.status,
+      qa: builds.qaReport,
+    })
+    .from(builds)
+    .where(gte(builds.createdAt, since));
+  const byFailure = new Map<string, { games: Set<string>; rescued: Set<string> }>();
+  const add = (message: string, gameId: string, rescued: boolean) => {
+    const key = message
+      .replace(/\d+(\.\d+)?/g, '#')
+      .trim()
+      .slice(0, 240);
+    if (!key) return;
+    const entry = byFailure.get(key) ?? { games: new Set(), rescued: new Set() };
+    entry.games.add(gameId);
+    if (rescued) entry.rescued.add(gameId);
+    byFailure.set(key, entry);
+  };
+  for (const row of rows) {
+    for (const f of row.rescue?.failedWith ?? []) add(f, row.gameId, true);
+    if (row.status === 'failed') {
+      const failures = (row.qa as { failures?: { severity: string; message: string }[] } | null)
+        ?.failures;
+      for (const f of failures ?? []) if (f.severity !== 'minor') add(f.message, row.gameId, false);
+    }
+  }
+  return [...byFailure.entries()]
+    .map(([failure, e]) => ({ failure, games: e.games.size, rescued: e.rescued.size }))
+    .filter((f) => f.games >= REPEATED_FAILURE_GAMES)
+    .sort((a, b) => b.games - a.games);
+}

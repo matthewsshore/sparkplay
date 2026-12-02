@@ -192,7 +192,7 @@ function Planning(props: GameViewProps) {
                   Pixel to change something.
                 </p>
                 {/* A failed game can be built again from the same plan and design. */}
-                {props.failedBuild.kind === 'launch' && props.ready && game.status === 'draft' && (
+                {props.failedBuild.kind === 'launch' && game.status === 'draft' && (
                   <form action={launchAction} className="lg:max-w-xs">
                     <input type="hidden" name="gameId" value={game.id} />
                     <KidButton type="submit" icon="sparkle" label="Try again" wide />

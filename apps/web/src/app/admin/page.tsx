@@ -9,6 +9,7 @@ import {
   markReviewed,
   pixelChatCost,
   recentBuilds,
+  repeatedFailures,
   safetyQueue,
 } from '@/admin/admin';
 import { requireAdmin } from '@/admin/server';
@@ -56,7 +57,7 @@ export default async function AdminOverview({
   const since = range === 'all' ? undefined : daysAgo(Number(range));
   const db = await getDb();
   const month = new Date().toISOString().slice(0, 7);
-  const [stats, queue, builds, costs, chats, edits, family] = await Promise.all([
+  const [stats, queue, builds, costs, chats, edits, family, repeated] = await Promise.all([
     kpis(db, since),
     safetyQueue(db, { limit: 5 }),
     recentBuilds(db, { limit: 6 }),
@@ -64,6 +65,7 @@ export default async function AdminOverview({
     pixelChatCost(db, 'design'),
     pixelChatCost(db, 'edit'),
     familyCosts(db, month),
+    repeatedFailures(db),
   ]);
   const tiles = [
     ['Active families', String(stats.activeFamilies), 'Parents who gave consent'],
@@ -114,6 +116,39 @@ export default async function AdminOverview({
           </li>
         ))}
       </ul>
+
+      <GuCard
+        title="The same QA failure in several games"
+        action={
+          <GuBadge tone={repeated.length > 0 ? 'red' : 'green'}>
+            {repeated.length > 0 ? `${repeated.length} to look at` : 'None'}
+          </GuBadge>
+        }
+      >
+        <div data-testid="repeated-failures" className="flex flex-col gap-3">
+          {repeated.length === 0 ? (
+            <p className="text-gu-muted">
+              No QA failure has shown up in more than one game in the last 14 days.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {repeated.slice(0, 8).map((f) => (
+                <li key={f.failure} className="border-b border-gu-line pb-2 last:border-0">
+                  <span className="font-bold">
+                    {f.games} games
+                    {f.rescued > 0 ? ` (${f.rescued} rescued as a simpler version)` : ''}:
+                  </span>{' '}
+                  {f.failure}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-sm text-gu-muted">
+            Last 14 days. The same failure in several kids&apos; games is likely a bug in our
+            builder: fix the cause rather than keep paying to rescue each game.
+          </p>
+        </div>
+      </GuCard>
 
       <GuCard
         title="AI cost per family this month"

@@ -6,7 +6,9 @@ import { LaunchedView } from '@/components/launched-view';
 import { getDb } from '@/db/client';
 import { gameAllowance } from '@/kid/allowances';
 import { requireGame } from '@/kid/server';
-import { playableVersions, versionLabel } from '@/kid/versions';
+import { and, eq, inArray } from 'drizzle-orm';
+import { builds } from '@/db/schema';
+import { playableVersions, versionLabel, type VersionEntry } from '@/kid/versions';
 import { heroWord, tweakSuggestions } from '@/kid/words';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +33,18 @@ export default async function PlayPage({
   ]);
   const current = history[0];
   if (!current) redirect(`/games/${game.id}`);
+  // Pixel only says it's still working on the full version while it really is.
+  const [working] = await db
+    .select({ id: builds.id })
+    .from(builds)
+    .where(
+      and(
+        eq(builds.gameId, game.id),
+        eq(builds.background, true),
+        inArray(builds.status, ['queued', 'running']),
+      ),
+    );
+  const note = pixelNote(current, Boolean(working));
   const launched = history.find((e) => e.version.kind === 'launch') ?? current;
   const locked = planSummary(game.launchSpec).mustHaves;
   const pick = (label: string) => locked.find((m) => m.label === label)?.value;
@@ -60,7 +74,18 @@ export default async function PlayPage({
       editsLimit={allowance.edits.limit}
       locked={lockedText || 'the main idea'}
       suggestions={tweakSuggestions(current.version.spec)}
+      {...(note && { pixelNote: note })}
       {...(error && { error })}
     />
   );
+}
+
+/** What Pixel tells the kid about the version they're playing. */
+function pixelNote(entry: VersionEntry, working: boolean): string | undefined {
+  if (entry.background) return 'I finished the full version of your game! Go play it!';
+  if (!entry.rescue) return undefined;
+  const still = working ? " I'm still working on the full version." : '';
+  return entry.rescue.how === 'simpler'
+    ? `Your game is ready! I made one part simpler so it works: ${entry.rescue.note}${still}`
+    : `${entry.rescue.note}${still}`;
 }

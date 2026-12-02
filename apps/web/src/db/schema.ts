@@ -27,6 +27,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { GameDesign, GameSpec, GameSpecDraft } from '@sparkplay/spec';
+import type { BuildRescue } from '@/builds/builder';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -111,6 +112,13 @@ export const builds = pgTable(
     request: text('request'),
     /** The QA agent's JSON report. */
     qaReport: jsonb('qa_report'),
+    /**
+     * How a launch that kept failing QA was rescued (a simpler version, or the kind's reference
+     * game in the kid's hero and world), with what the kid is told.
+     */
+    rescue: jsonb('rescue').$type<BuildRescue>(),
+    /** A rescued game's full idea, tried again in the background (capped; `builds/background.ts`). */
+    background: boolean('background').notNull().default(false),
     attempts: integer('attempts').notNull().default(0),
     costUsd: real('cost_usd').notNull().default(0),
     error: text('error'),

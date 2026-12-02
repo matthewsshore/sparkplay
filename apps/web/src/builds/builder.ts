@@ -40,6 +40,11 @@ export interface BuildJob {
   made?: MadeModel[];
   /** The world's look drawn from the kid's picture (backdrop and ground pictures). */
   look?: WorldArt;
+  /**
+   * The background build of a rescued game's full idea (an edit): a few attempts, stopping as
+   * soon as one fails the same way as the last (`builds/background.ts` caps what it spends).
+   */
+  background?: boolean;
   /** A work folder the builder may use; the runner removes it afterwards. */
   workDir: string;
   onProgress: (progress: BuildProgress) => void;
@@ -56,6 +61,21 @@ export interface BuildOutput {
   costUsd: number;
   /** Why it failed, in words for the admin view. */
   error?: string;
+  /** Set when the full idea kept failing and a simpler or template version passed instead. */
+  rescue?: BuildRescue;
+}
+
+/**
+ * How a game that kept failing QA was rescued (2026-11-27, Matt: never a failed build): a simpler
+ * version of the failing part, or the kind's reference game dressed in the kid's hero and world.
+ * Either way it passed QA; the kid is told plainly what was made simpler.
+ */
+export interface BuildRescue {
+  how: 'simpler' | 'template';
+  /** For the kid: what was made simpler. */
+  note: string;
+  /** The QA failures the full idea kept failing with (for spotting patterns across games). */
+  failedWith: string[];
 }
 
 export interface Builder {

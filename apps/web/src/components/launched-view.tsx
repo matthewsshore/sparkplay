@@ -40,6 +40,11 @@ export interface LaunchedViewProps {
   /** "the dragon, tap to fly, and collect 50 stars" */
   locked: string;
   suggestions: string[];
+  /**
+   * What Pixel tells the kid about this version: what it made simpler so the game works (a
+   * rescued launch), or that it finished the full game in the background.
+   */
+  pixelNote?: string;
   error?: string;
 }
 
@@ -71,6 +76,17 @@ export function LaunchedView(props: LaunchedViewProps) {
                 Launched {props.launchedOn} · Version {current?.number ?? 1}
               </p>
             </div>
+            {props.pixelNote && (
+              <div className="flex items-end gap-2" data-testid="pixel-note">
+                <PixelAvatar />
+                <p className="rounded-[14px] rounded-bl-[4px] bg-surface-raised px-3.5 py-2.5 text-[15px]">
+                  {props.pixelNote}
+                  <span className="block">
+                    <ReadAloud text={props.pixelNote} />
+                  </span>
+                </p>
+              </div>
+            )}
             <ErrorNote error={props.error} />
             <KidButton href={`/play/${game.id}/game`} icon="play" label="Play" size="large" wide />
           </div>

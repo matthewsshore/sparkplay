@@ -43,7 +43,13 @@ import {
 } from './models.js';
 import { readyWorldLook, type WorldArt } from './world-look.js';
 import { prepareLand, withGround } from './ground-layout.js';
-import { qaFixRequestText, type ApprovedPeek, type BuildMode } from './prompt.js';
+import {
+  qaFixRequestText,
+  simplerNote,
+  simplifyRequestText,
+  type ApprovedPeek,
+  type BuildMode,
+} from './prompt.js';
 import { runQaInSandbox, type SandboxQaResult } from './run-qa.js';
 import { defaultSandbox } from './sandbox.js';
 import { gameId, writeGame } from './writer.js';
@@ -57,7 +63,7 @@ export interface AttemptLog {
    * What the coder was asked: build from the spec, fix the last QA report, or (once, for a
    * launch that works but looks bare) make it look better.
    */
-  request: 'build' | 'fix-qa' | 'fix-invalid' | 'improve-looks';
+  request: 'build' | 'fix-qa' | 'fix-invalid' | 'improve-looks' | 'simplify';
   coder: {
     ok: boolean;
     calls: number;
@@ -109,6 +115,13 @@ export interface BuildResult {
   totals: { costUsd: number; durationMs: number; usage: Usage };
   /** The coder conversation, for edit mode. */
   messages: ModelMessage[];
+  /**
+   * Set when the full idea kept failing and a simpler version passed (the rescue): what was made
+   * simpler, in the coder's words for the kid.
+   */
+  simplified?: string;
+  /** The QA failures the full idea kept failing with (when the rescue ran), for spotting patterns. */
+  failedWith?: string[];
   /** Where the build log (attempts, cost, time) was written. */
   logPath: string;
 }
@@ -158,6 +171,12 @@ export interface BuildOptions {
   looksCheck?: boolean;
   /** Called after each attempt (progress for the CLI or the app). */
   onAttempt?: (log: AttemptLog) => void;
+  /**
+   * When every attempt fails, this many more attempts that make the failing part simpler until
+   * the game works (default 0; the app gives launches 2). QA then checks the simpler game without
+   * the spec's scenarios or the vision judge, which test the full idea.
+   */
+  rescue?: number;
   system?: string;
 }
 
@@ -216,16 +235,30 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   /** The working attempt kept while a looks attempt runs, and what the looks attempt is asked. */
   let kept: { coder: CoderResult; report: QaReport; looks: number } | undefined;
   let looksRequest: string | undefined;
+  /** The rescue: once the normal attempts are used up and the game still fails. */
+  let rescuing = false;
+  let failedWith: string[] | undefined;
+  const normal = () => maxAttempts + (looksRequest ? 1 : 0);
 
   // A looks attempt is extra: it doesn't use up an attempt meant for fixing the game.
-  for (let attempt = 1; attempt <= maxAttempts + (looksRequest ? 1 : 0) && !ok; attempt++) {
-    const request: AttemptLog['request'] = !last
-      ? 'build'
-      : looksRequest
-        ? 'improve-looks'
-        : report
-          ? 'fix-qa'
-          : 'fix-invalid';
+  for (let attempt = 1; attempt <= normal() + (options.rescue ?? 0) && !ok; attempt++) {
+    if (!rescuing && attempt > normal()) {
+      // Every attempt failed: make it simpler (needs a game QA has seen fail).
+      if (!report || !lastValid) break;
+      rescuing = true;
+      failedWith = report.failures
+        .filter((f) => f.severity !== 'minor')
+        .map((f) => f.message.slice(0, 300));
+    }
+    const request: AttemptLog['request'] = rescuing
+      ? 'simplify'
+      : !last
+        ? 'build'
+        : looksRequest
+          ? 'improve-looks'
+          : report
+            ? 'fix-qa'
+            : 'fix-invalid';
     const coderStart = performance.now();
     last = await generateGame({
       spec: options.spec,
@@ -244,11 +277,13 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         continueWith: {
           messages: last.messages,
           request:
-            request === 'improve-looks' && looksRequest
-              ? looksRequest
-              : request === 'fix-qa' && report
-                ? qaFixRequestText(report)
-                : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
+            request === 'simplify' && report
+              ? simplifyRequestText(report)
+              : request === 'improve-looks' && looksRequest
+                ? looksRequest
+                : request === 'fix-qa' && report
+                  ? qaFixRequestText(report)
+                  : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
         },
       }),
     });
@@ -282,7 +317,9 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(look && { look }),
         ...(land && { land: land.file }),
       }).dir;
-      if (options.specScenarios ?? true) {
+      // The rescue's simpler game isn't checked against the full idea's scenarios.
+      if (rescuing) saveSpecScenarios(gameDir, []);
+      else if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
           const qaModel = trackCost(options.qaModel ?? options.model);
           const writerStart = performance.now();
@@ -323,7 +360,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       // checkpoint screenshots QA saved.
       let vision: { failures: number; costUsd: number } | undefined;
       let looks: LooksVerdict | undefined;
-      if (report && (options.visionCheck ?? true)) {
+      if (report && (options.visionCheck ?? true) && !rescuing) {
         const checkpoints = loadCheckpoints(workDir);
         if (checkpoints.length > 0) {
           const visionModel = trackCost(options.qaModel ?? options.model);
@@ -358,7 +395,14 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       };
       // A launch that works but looks bare: one extra attempt to look better (only once). The
       // working version is kept in case that attempt breaks it.
-      if (ok && report && looksCheck && request !== 'improve-looks' && wantsLooksRetry(looks)) {
+      if (
+        ok &&
+        report &&
+        looksCheck &&
+        !rescuing &&
+        request !== 'improve-looks' &&
+        wantsLooksRetry(looks)
+      ) {
         kept = { coder: last, report, looks: looks.score };
         looksRequest = looksFixRequestText(
           looks,
@@ -412,6 +456,12 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     },
     messages: last?.messages ?? [],
     logPath,
+    ...(ok &&
+      rescuing && {
+        simplified:
+          simplerNote(lastValid?.notes ?? '') ?? 'I made a part of it simpler so it works.',
+      }),
+    ...(failedWith && { failedWith }),
   };
   writeFileSync(
     logPath,

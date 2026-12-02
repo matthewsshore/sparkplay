@@ -101,7 +101,17 @@ export async function specMatch(
       .filter(([, e]) => e.asset !== undefined)
       .map(([id]) => id);
     const shoot = async (name: string) => {
-      const stats: ScreenStats = await page.evaluate(screenStats, visible);
+      let stats: ScreenStats = await page.evaluate(screenStats, visible);
+      // A game still loading its pictures and sounds shows a blank screen for a moment (game
+      // time is stopped, so waiting changes nothing else): give it a few seconds to draw.
+      for (
+        let wait = 0;
+        wait < 10 && stats.dominantShare > BLANK_SHARE && stats.colors <= BLANK_COLORS;
+        wait++
+      ) {
+        await page.waitForTimeout(300);
+        stats = await page.evaluate(screenStats, visible);
+      }
       const file = join(dir, `${name}.png`);
       writeFileSync(
         file,

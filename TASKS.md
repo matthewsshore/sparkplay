@@ -413,6 +413,16 @@ How a game starts, for every age (no differences by age, no "Surprise me"). Pixe
 - [x] 4. Done (2026-11-25), except drawing the Cartoon card with OpenAI (`pnpm style-cards --only cartoon`; a hand-drawn stand-in for now) and clips from better 3D games (`pnpm clips --game`). Looks: Cartoon (the bright classic platform-game look, new card picture), Toys and clay, Blocks (`ART_STYLES`); decide the house style. Clips: a script that records a short clip of each kind of game and each way to win from today's 3D games into the web app.
 - [ ] 5. Done for now (2026-11-25): the build screen shows Pixel building beside the checklist (kept small: Matt is making the waiting content on another branch). Still to do: the real Pixel character. Pixel builds it: the build screen with Pixel and progress lines from the build's real steps; then the real Pixel character, made into an animated 3D model. Look picked by Matt (2026-11-25): **a small blue robot** with a rounded helmet head, a black screen face with big glowing cyan eyes and a little smile, round headphone ears, a glowing star on its chest, and little jets under its feet so it hovers. Its moods in his reference pictures: holding up the kid's drawing of their idea (listening), a thought cloud full of picture ideas (thinking), and a builder's hard hat and orange suit typing on a glowing keyboard while the world builds behind it (building).
 
+### Never a dead-end build (Matt, 2026-11-27)
+
+A kid never gets a failed build, and a game we call ready has passed QA.
+
+- [x] The rescue: a launch that keeps failing QA gets 2 attempts that make the failing part simpler (the coder says what it changed; Pixel tells the kid), then the kind's reference game dressed in the kid's hero and world (all four templates pass QA). Either way only a game that passed QA is ready.
+- [x] The full idea in the background: a rescued game's full idea is tried once more as an edit (at most 3 attempts, stopping when one fails like the last), within a daily budget for everyone and a monthly budget per family; the kid's own change replaces it; "Pixel finished your full game" when it passes; Pixel only says it's still working while it is.
+- [x] `/admin` flags a QA failure that shows up in several games (likely a builder bug, like the spawner areas left off the land).
+- [x] "Try again" after a failed build rebuilds exactly what failed (its saved plan and design).
+- [ ] Measure: how often launches need the rescue, which step rescues them, what the background builds cost and how often they finish the full game (the kid-test report).
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

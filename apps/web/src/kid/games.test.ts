@@ -8,7 +8,7 @@ import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
 import { openDb, type Db } from '@/db/client';
-import { conversations, games, safetyEvents } from '@/db/schema';
+import { builds, conversations, games, safetyEvents } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
 import { choosePixelModel, measured } from '@/pixel/model';
 import type { TextModel } from '@sparkplay/pixel';
@@ -253,5 +253,28 @@ describe("a kid's games", () => {
     const design = await getDesign(db, game);
     expect(design?.state.draft.core.hero?.name?.value).toBe('Ember');
     expect(design?.readiness.ready).toBe(false);
+  });
+});
+
+describe('after a failed build', () => {
+  it('"Try again" builds exactly what failed, even if the plan has changed since', async () => {
+    const kid = await newKid();
+    const game = await createGame(db, kid);
+    // A launch that failed QA, with its plan saved; the game's plan itself isn't ready now.
+    const spec = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../../packages/spec/examples/dragon-star-dash.json'),
+        'utf8',
+      ),
+    ) as GameSpec;
+    await db.insert(builds).values({ gameId: game.id, kind: 'launch', status: 'failed', spec });
+    expect((await getDesign(db, game))?.readiness.ready).toBe(false);
+    const r = runner();
+    const retry = await launchGame(db, r, game);
+    expect(retry.error).toBeUndefined();
+    expect(retry.build?.kind).toBe('launch');
+    const [again] = await db.select().from(builds).where(eq(builds.id, retry.build!.id));
+    expect(again?.spec).toEqual(spec);
+    await r.idle();
   });
 });
