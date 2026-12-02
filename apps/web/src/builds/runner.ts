@@ -72,6 +72,16 @@ export class BuildRunner {
     this.pump();
   }
 
+  /** Builds running now (for the server's speed lines). */
+  get active(): number {
+    return this.running;
+  }
+
+  /** Builds waiting for a free slot. */
+  get waiting(): number {
+    return this.queue.length;
+  }
+
   /** Live progress of a queued or running build (undefined once it has finished). */
   progress(buildId: string): BuildProgress | undefined {
     return this.progressById.get(buildId);

@@ -13,6 +13,7 @@ import { BuildRunner } from './runner';
 import { MISSING_KEY } from '@/missing-key';
 import { madeDrawing, madeFor, startPieces } from '@/kid/made';
 import { singleton } from '@/singleton';
+import { setPerfGauge } from '@/perf/server';
 import { localBundleStore, type BundleStore } from './store';
 
 export type BuilderChoice = { name: 'fake' | 'real'; reason: string };
@@ -103,6 +104,9 @@ export function getBuildRunner(): Promise<BuildRunner> {
         );
       },
     });
+    // Freezes and health lines in the server log say how many builds were running.
+    setPerfGauge('builds', () => runner.active);
+    setPerfGauge('queued', () => runner.waiting);
     await runner.recover();
     return runner;
   });

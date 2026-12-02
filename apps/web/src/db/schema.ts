@@ -216,7 +216,7 @@ export const activityEvents = pgTable(
     id: id(),
     kidId: uuid('kid_id').references(() => kids.id, { onDelete: 'cascade' }),
     gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
-    /** play-start, play-end, game-error, app-error or voice (`ACTIVITY_KINDS`). */
+    /** What happened: a game run, an error, voice input, speed (`ACTIVITY_KINDS`). */
     kind: text('kind').notNull(),
     data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
