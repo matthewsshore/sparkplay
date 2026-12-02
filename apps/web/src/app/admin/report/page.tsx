@@ -2,6 +2,7 @@ import { reportSince } from '@/admin/report-since';
 import { requireAdmin } from '@/admin/server';
 import { testReport } from '@/admin/test-report';
 import { getDb } from '@/db/client';
+import { toPacific } from '@/admin/time';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,7 @@ export default async function AdminReport({
   const { since: raw } = await searchParams;
   const since = reportSince(raw);
   const markdown = await testReport(await getDb(), since);
-  const local = new Date(since.getTime() - since.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  const local = toPacific(since);
   return (
     <main className="flex flex-col gap-6">
       <h1 className="font-gu-display text-3xl font-bold">Kid-test report</h1>
@@ -27,7 +26,7 @@ export default async function AdminReport({
       </p>
       <form className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Since
+          Since (Pacific time)
           <input
             type="datetime-local"
             name="since"

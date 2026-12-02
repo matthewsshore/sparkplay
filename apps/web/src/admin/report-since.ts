@@ -1,8 +1,15 @@
-/** The report's start time from `?since=` (a `datetime-local` value or ISO), default: today 00:00. */
+import { fromPacific, startOfPacificDay } from './time';
+
+/**
+ * The report's start time from `?since=`: a `datetime-local` value (Pacific time) or an ISO time;
+ * default: today 00:00 Pacific.
+ */
 export function reportSince(value: string | null | undefined, now = new Date()): Date {
-  const parsed = value ? new Date(value) : null;
-  if (parsed && !Number.isNaN(parsed.getTime())) return parsed;
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  return today;
+  if (value) {
+    const pacific = fromPacific(value);
+    if (pacific) return pacific;
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return startOfPacificDay(now);
 }

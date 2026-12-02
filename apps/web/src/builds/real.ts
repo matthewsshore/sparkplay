@@ -12,6 +12,7 @@ import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { ModelClient } from '@sparkplay/model';
+import type { GameManifest } from '@sparkplay/spec';
 import type { Builder, BuildOutput, BuildProgress } from './builder';
 import { saveCover } from './cover';
 
@@ -37,6 +38,17 @@ export interface RealBuilderOptions {
   bundle?: (gameDir: string, outDir: string) => Promise<void>;
   /** The repo root (for Vite); default from the coder agent. */
   repoRoot?: string;
+  /**
+   * Opens the production build the way the app serves it and checks it draws a game (default:
+   * the QA agent's `checkShipped`). QA plays the test build; this is what kids get.
+   */
+  shipped?: (distDir: string, manifest: GameManifest) => Promise<ShippedResult>;
+}
+
+export interface ShippedResult {
+  ok: boolean;
+  problem?: string;
+  errors?: string[];
 }
 
 export function realBuilder(options: RealBuilderOptions = {}): Builder {
@@ -60,6 +72,13 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
         [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', outDir, '--emptyOutDir'],
         { cwd: gameDir, timeout: 120_000 },
       );
+    });
+
+  const shipped =
+    options.shipped ??
+    (async (distDir: string, manifest: GameManifest): Promise<ShippedResult> => {
+      const { checkShipped } = await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent');
+      return checkShipped(distDir, manifest);
     });
 
   return {
@@ -156,7 +175,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
         };
       // Still failing after the simpler version: the kind's reference game, dressed in the kid's
       // hero and world (it passes QA like the reference games do).
-      if (!result.ok && job.kind === 'launch') {
+      const fromTemplate = async (failedWith: string[]) => {
         progress({ stage: 'fixing', message: 'Making a simpler version of your game' });
         const rescued = await coder.buildFromTemplate({
           spec: job.spec,
@@ -166,37 +185,53 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
           ...(job.made && { made: job.made }),
           ...(job.look && { look: job.look }),
         });
-        if (rescued.ok) {
-          game = { gameDir: rescued.gameDir, manifest: rescued.manifest, scripts: rescued.scripts };
-          common = {
-            ...common,
-            ...(rescued.report && { qaReport: rescued.report }),
-            rescue: {
-              how: 'template',
-              note: 'I made a simpler version of your game, so it works. Some of your ideas were too tricky this time.',
-              failedWith:
-                ('failedWith' in result ? result.failedWith : undefined) ??
-                (result.report?.failures ?? [])
-                  .filter((f) => f.severity !== 'minor')
-                  .map((f) => f.message.slice(0, 300)),
-            },
-          };
-        }
-      }
+        if (!rescued.ok) return false;
+        game = { gameDir: rescued.gameDir, manifest: rescued.manifest, scripts: rescued.scripts };
+        common = {
+          ...common,
+          ...(rescued.report && { qaReport: rescued.report }),
+          rescue: {
+            how: 'template',
+            note: 'I made a simpler version of your game, so it works. Some of your ideas were too tricky this time.',
+            failedWith,
+          },
+        };
+        return true;
+      };
+      if (!result.ok && job.kind === 'launch')
+        await fromTemplate(
+          ('failedWith' in result ? result.failedWith : undefined) ??
+            (result.report?.failures ?? [])
+              .filter((f) => f.severity !== 'minor')
+              .map((f) => f.message.slice(0, 300)),
+        );
       if (!game?.gameDir || !game.manifest)
         return { ok: false, ...common, error: 'The game did not pass QA after every attempt.' };
       progress({ stage: 'packing', message: 'Almost ready' });
       const outDir = join(job.workDir, 'dist');
-      try {
-        await bundle(game.gameDir, outDir);
-        saveCover(join(root, '.builds', id), outDir);
-      } catch (error) {
-        return {
-          ok: false,
-          ...common,
-          error: `The production build failed: ${(error as Error).message.split('\n')[0]!}`,
-        };
+      // The production build, then the shipped check: the files kids get must draw a game.
+      const pack = async (): Promise<string | undefined> => {
+        try {
+          await bundle(game!.gameDir!, outDir);
+        } catch (error) {
+          return `The production build failed: ${(error as Error).message.split('\n')[0]!}`;
+        }
+        const check = await shipped(outDir, game!.manifest!);
+        if (check.ok) return undefined;
+        console.warn(
+          `[build ${id}] the production build doesn't play: ${check.problem ?? ''}`,
+          check.errors ?? [],
+        );
+        return `The finished game didn't start: ${check.problem ?? 'it stayed a blank screen'}`;
+      };
+      let packError = await pack();
+      // A launch never ends there: the guaranteed version (unless that is what just failed).
+      if (packError && job.kind === 'launch' && common.rescue?.how !== 'template') {
+        if (await fromTemplate([packError.slice(0, 300)])) packError = await pack();
       }
+      // An edit that doesn't start is a failed edit: the kid keeps the version that works.
+      if (packError) return { ok: false, ...common, error: packError };
+      saveCover(join(root, '.builds', id), outDir);
       return {
         ok: true,
         ...common,

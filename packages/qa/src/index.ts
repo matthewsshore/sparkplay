@@ -41,3 +41,4 @@ export {
 } from './spec-match/judge.js';
 export { staticFairness } from './fairness/static-fairness.js';
 export { recordClip, type ClipOptions } from './clip.js';
+export { checkShipped, type ShippedCheck } from './shipped.js';

@@ -449,6 +449,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: (gameDir, outDir) => {
         bundled.push(`${gameDir} -> ${outDir}`);
         return Promise.resolve();
@@ -491,6 +492,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const design = { concept: 'A fox jumps.' } as unknown as GameDesign;
@@ -507,6 +509,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const out = await builder.build(job({ kind: 'edit', base, request: 'spooky music' }).job);
@@ -522,6 +525,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(agent(false).coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const failed = await failing.build(job().job);
@@ -532,11 +536,53 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(agent().coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.reject(new Error('vite exploded\nstack')),
     });
     expect((await badBundle.build(job().job)).error).toBe(
       'The production build failed: vite exploded',
     );
+  });
+
+  it('the shipped check: a game whose hosted files show a black screen is never ready', async () => {
+    const black = () =>
+      Promise.resolve({
+        ok: false,
+        problem: 'The game that would be hosted stays a blank screen.',
+      });
+    // An edit that doesn't start fails: the kid keeps the version that works.
+    const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };
+    const edit = realBuilder({
+      agent: () => Promise.resolve(agent().coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      shipped: black,
+      bundle: () => Promise.resolve(),
+    });
+    const edited = await edit.build(job({ kind: 'edit', base, request: 'more stars' }).job);
+    expect(edited.ok).toBe(false);
+    expect(edited.error).toMatch(/didn't start: .*blank screen/);
+
+    // A launch gets the guaranteed version, which is checked the same way.
+    const { coder, calls } = agent(true, true);
+    const checked: string[] = [];
+    const launch = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot: '/repo',
+      shipped: (dir) => {
+        checked.push(dir);
+        return Promise.resolve(
+          checked.length === 1 ? { ok: false, problem: 'blank screen' } : { ok: true },
+        );
+      },
+      bundle: () => Promise.resolve(),
+    });
+    const launched = await launch.build(job().job);
+    expect(launched.ok).toBe(true);
+    expect(calls.map((c) => c.fn)).toEqual(['build', 'template']);
+    expect(launched.rescue).toMatchObject({ how: 'template' });
+    expect(checked).toHaveLength(2);
   });
 
   it('the rescue: a simpler version that passed says what it made simpler', async () => {
@@ -554,6 +600,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const out = await builder.build(job().job);
@@ -574,6 +621,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: (gameDir) => {
         bundled.push(gameDir);
         return Promise.resolve();
@@ -591,6 +639,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(edit.coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };
@@ -604,6 +653,7 @@ describe('real builder (with a fake coder agent)', () => {
       agent: () => Promise.resolve(coder),
       model: () => Promise.resolve({} as never),
       repoRoot: '/repo',
+      shipped: () => Promise.resolve({ ok: true }),
       bundle: () => Promise.resolve(),
     });
     const base: GameSource = { manifest: { title: 'Live' } as GameSource['manifest'] };

@@ -8,6 +8,7 @@ import {
   gameFacts,
   parseScenarioAnswer,
   saveSpecScenarios,
+  SCENARIO_WRITER_ROLE,
   scenarioRequestText,
   scenariosStillValid,
   scenarioWriterSystemPrompt,
@@ -64,6 +65,15 @@ describe('scenario writer prompt', () => {
     const request = scenarioRequestText(spec, manifest);
     expect(request).toContain('<game_spec>');
     expect(request).toContain('<game_facts>');
+  });
+});
+
+describe('the writer and game over', () => {
+  it('tests losing the last life as game over: the kid taps Play again, the game never restarts itself', () => {
+    expect(SCENARIO_WRITER_ROLE).toContain('Play again');
+    expect(SCENARIO_WRITER_ROLE).toMatch(
+      /Never write a scenario that waits for the game to restart/,
+    );
   });
 });
 

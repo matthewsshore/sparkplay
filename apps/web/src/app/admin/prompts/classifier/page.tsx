@@ -15,8 +15,9 @@ import {
   runningRuns,
   saveClassifierAction,
 } from '../actions';
+import { pacificDateTime } from '@/admin/time';
 
-const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
+const time = { format: pacificDateTime };
 const BUTTON = 'min-h-target rounded-button px-3 hover:bg-gu-soft';
 
 /** The edit classifier's instructions: versions, make live, try a request. */
