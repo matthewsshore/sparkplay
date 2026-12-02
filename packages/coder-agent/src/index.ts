@@ -168,3 +168,4 @@ export {
 export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
 export { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 export { buildFromTemplate, TEMPLATES, templateGame, type TemplateResult } from './template.js';
+export { checkShipped, type ShippedCheck } from '@sparkplay/qa';

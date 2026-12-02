@@ -422,6 +422,9 @@ A kid never gets a failed build, and a game we call ready has passed QA.
 - [x] `/admin` flags a QA failure that shows up in several games (likely a builder bug, like the spawner areas left off the land).
 - [x] "Try again" after a failed build rebuilds exactly what failed (its saved plan and design).
 - [x] Admin times are Pacific time (the admin pages and the kid-test report; the server runs on UTC; `apps/web/src/admin/time.ts`), 2026-12-02.
+- [x] QA's test writer: losing the last life is game over (the kid taps Play again); it no longer writes scenarios waiting for the game to restart itself (failed three server builds), 2026-12-02.
+- [x] The shipped check: every build's production files are opened the way the app serves them and must draw a game with no errors before it's ready (`checkShipped`, `pnpm qa --shipped`); an edit that fails it keeps the working version, a launch falls back to the guaranteed version, 2026-12-02.
+- [ ] Find why the background edit of the server's test game (build f1bb4d42, game 2aadc7ad) ships black: run `pnpm qa --shipped` on its bundle on the server and fix the cause.
 - [ ] Measure: how often launches need the rescue, which step rescues them, what the background builds cost and how often they finish the full game (the kid-test report).
 
 ### Repo

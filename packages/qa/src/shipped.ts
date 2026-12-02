@@ -1,0 +1,181 @@
+/**
+ * The shipped check (2026-12-02): QA plays a game's test build, but kids get its production build
+ * (no test API, minified). A game whose test build passed once shipped as a black screen. So the
+ * exact files that will be hosted are opened the way the app serves them (the page sandboxed to an
+ * opaque origin, inside a sandboxed frame at the phone size the kid holds) and must draw a game
+ * within a few seconds, with no errors. Free; about 5-15 s.
+ */
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, normalize, resolve } from 'node:path';
+import { chromium, type Browser } from 'playwright';
+import type { GameManifest } from '@sparkplay/spec';
+import { phoneFor } from './browser-session.js';
+import { BLANK_COLORS, BLANK_SHARE } from './layers/spec-match.js';
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.glb': 'model/gltf-binary',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
+
+export interface ShippedCheck {
+  ok: boolean;
+  /** The screen stayed blank (one colour) the whole time. */
+  blank: boolean;
+  /** Page errors, console errors and files that failed to load. */
+  errors: string[];
+  /** What was wrong, in one sentence (when not ok). */
+  problem?: string;
+  /** The last screenshot (PNG). */
+  screenshot?: Buffer;
+}
+
+/** The page that frames the game the way the app's play page does. */
+const FRAME_PAGE = (width: number, height: number) =>
+  `<!doctype html><body style="margin:0;background:#000"><iframe src="/game/index.html" sandbox="allow-scripts" allow="autoplay; fullscreen" style="width:${width}px;height:${height}px;border:0;display:block"></iframe></body>`;
+
+/** Serves the built game under /game/ with the app's headers (see apps/web bundleHeaders). */
+async function serveShipped(dir: string, width: number, height: number) {
+  const root = resolve(dir);
+  const server: Server = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+    if (path === '/') {
+      res.writeHead(200, { 'content-type': TYPES['.html']! }).end(FRAME_PAGE(width, height));
+      return;
+    }
+    const file = normalize(join(root, path.replace(/^\/game\//, '/')));
+    if (!path.startsWith('/game/') || !file.startsWith(root + '/') || !existsSync(file)) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    if (!statSync(file).isFile()) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    res.writeHead(200, {
+      'content-type': type,
+      'access-control-allow-origin': '*',
+      'cross-origin-resource-policy': 'cross-origin',
+      'x-content-type-options': 'nosniff',
+      ...(type.startsWith('text/html') && { 'content-security-policy': 'sandbox allow-scripts' }),
+    });
+    createReadStream(file).pipe(res);
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    close: () => new Promise<void>((done) => server.close(() => done())),
+  };
+}
+
+/** How much of a PNG is one colour, and how many colours it has (in the browser). */
+async function measure(png: string): Promise<{ dominantShare: number; colors: number }> {
+  const image = new Image();
+  await new Promise<void>((done, fail) => {
+    image.onload = () => done();
+    image.onerror = () => fail(new Error('screenshot did not load'));
+    image.src = png;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const g = canvas.getContext('2d')!;
+  g.drawImage(image, 0, 0);
+  const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
+  const counts = new Map<number, number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const key = ((data[i]! >> 4) << 8) | ((data[i + 1]! >> 4) << 4) | (data[i + 2]! >> 4);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const top = Math.max(...counts.values());
+  return { dominantShare: top / (data.length / 4), colors: counts.size };
+}
+
+/** Errors a game can log that don't stop it (the browser's own GPU notes). */
+const HARMLESS = [/GL Driver Message/i, /GPU stall/i, /AudioContext was not allowed/i];
+
+/**
+ * Opens the production build in `distDir` as the app would and checks it draws a game.
+ * `timeoutMs`: how long it may take to draw (models and the land load first).
+ */
+export async function checkShipped(
+  distDir: string,
+  manifest: Pick<GameManifest, 'display'> | undefined,
+  options: { browser?: Browser; timeoutMs?: number } = {},
+): Promise<ShippedCheck> {
+  if (!existsSync(join(distDir, 'index.html')))
+    return {
+      ok: false,
+      blank: true,
+      errors: [],
+      problem: 'The production build has no index.html.',
+    };
+  const size = phoneFor(manifest ? { manifest: manifest as GameManifest } : {});
+  const server = await serveShipped(distDir, size.width, size.height);
+  const own = !options.browser;
+  const browser = options.browser ?? (await chromium.launch());
+  const page = await browser.newPage({ viewport: size, hasTouch: true, isMobile: true });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !HARMLESS.some((h) => h.test(m.text())))
+      errors.push(m.text().slice(0, 500));
+  });
+  page.on('requestfailed', (r) =>
+    errors.push(`Failed to load ${r.url()}: ${r.failure()?.errorText ?? 'error'}`),
+  );
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(`Failed to load ${r.url()}: HTTP ${r.status()}`);
+  });
+  try {
+    await page.goto(server.url);
+    const deadline = Date.now() + (options.timeoutMs ?? 20_000);
+    let screenshot: Buffer | undefined;
+    let blank = true;
+    // Drawn = not one colour; then a moment more for errors that come after the first frame.
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(500);
+      screenshot = await page.screenshot();
+      const stats = await page.evaluate(
+        measure,
+        `data:image/png;base64,${screenshot.toString('base64')}`,
+      );
+      blank = stats.dominantShare > BLANK_SHARE && stats.colors <= BLANK_COLORS;
+      if (!blank) {
+        await page.waitForTimeout(1500);
+        screenshot = await page.screenshot();
+        break;
+      }
+    }
+    const problem = blank
+      ? `The game that would be hosted stays a blank screen${errors[0] ? `: ${errors[0]}` : '.'}`
+      : errors.length > 0
+        ? `The game that would be hosted has errors: ${errors[0]}`
+        : undefined;
+    return {
+      ok: problem === undefined,
+      blank,
+      errors,
+      ...(problem && { problem }),
+      ...(screenshot && { screenshot }),
+    };
+  } finally {
+    await page.close();
+    if (own) await browser.close();
+    await server.close();
+  }
+}
