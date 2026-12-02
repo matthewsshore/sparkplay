@@ -30,7 +30,8 @@ import {
 } from '@/kid/made';
 import { requireGame, requireKid } from '@/kid/server';
 import type { DesignState } from '@/kid/director';
-import { getPixelModel } from '@/pixel/model';
+import { choosePixelModel, getPixelModel } from '@/pixel/model';
+import { nameChecker, nameGame } from '@/kid/title-card';
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -233,4 +234,17 @@ export async function askForLaunchesAction(form: FormData) {
   redirect(
     `/games/${game.id}?${result.error ? `error=${encodeURIComponent(result.error)}` : 'asked=1'}`,
   );
+}
+
+/** The kid names their game and picks the title card's lettering (while it builds). */
+export async function titleAction(form: FormData) {
+  const { game } = await requireGame(text(form, 'gameId'));
+  const model = choosePixelModel().name === 'dev' ? 'dev' : await getPixelModel();
+  const error = await nameGame(
+    await getDb(),
+    game,
+    { name: text(form, 'name'), style: text(form, 'style') },
+    nameChecker(model),
+  );
+  return back(game.id, error);
 }

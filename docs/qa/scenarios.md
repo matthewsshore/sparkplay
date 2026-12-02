@@ -44,7 +44,11 @@ Steps that do something (`do`):
 | `{ "do": "finishLevel" }`                                                              | Plays the current level by its own win rule (taking its collectibles, reaching its goal or surviving, while invincible) until the next level starts or the game is won. Fails if the level can't be finished. Invincibility goes back to how it was. |
 
 A check (`expect`): `{ "expect": "lives", "op": "==", "value": 2 }`. `op` is one of `==`, `!=`, `>`,
-`>=`, `<`, `<=`. A `value` that starts with `$` compares with a saved value.
+`>=`, `<`, `<=`. A `value` that starts with `$` compares with a saved value. A check right after an
+action (`teleport`, `tap`, `input`, `cheat`) gives the game up to one second to react before it
+fails, because a hurt or a pickup can land a few frames after the touch (the game is run frame by
+frame until the check passes); a check that is already true passes at once, and checks in a row
+after one action share that time. After a `wait` or `waitUntil` a check reads the game as it is.
 
 A save (`save`): `{ "save": "score", "as": "before" }` remembers a quantity as `$before`.
 

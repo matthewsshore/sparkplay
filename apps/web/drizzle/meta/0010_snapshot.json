@@ -1,5 +1,5 @@
 {
-  "id": "c3708d32-5cdb-4c63-8e97-f94e3eef590a",
+  "id": "306d2b01-a8de-471a-876f-a39d588b2f08",
   "prevId": "1afe1ed7-f2a4-453d-a9ee-452e70525a8e",
   "version": "7",
   "dialect": "postgresql",
@@ -280,19 +280,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "rescue": {
-          "name": "rescue",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "background": {
-          "name": "background",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "attempts": {
           "name": "attempts",
           "type": "integer",
@@ -519,6 +506,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "title_style": {
+          "name": "title_style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
