@@ -17,6 +17,10 @@ export const ACTIVITY_KINDS = [
   'game-error',
   'app-error',
   'voice',
+  // How long the app took on the kid's device (`components/speed-meter.tsx`): a tap until the
+  // screen changed, and a page opening (time to first byte, ready).
+  'tap',
+  'page-load',
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 

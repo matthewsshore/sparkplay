@@ -7,6 +7,7 @@
 import { and, asc, gte, inArray, or } from 'drizzle-orm';
 import { activityEvents, builds, conversations, games, kids, safetyEvents } from '@/db/schema';
 import type { Db } from '@/db/client';
+import { speedReport } from '@/perf/speed';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 
@@ -143,6 +144,7 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
       (b) => b.kind === kind && b.createdAt >= since && (!status || b.status === status),
     ).length;
 
+  const speed = speedReport(activity);
   const out: string[] = [
     `# Sparkplay kid-test report`,
     '',
@@ -155,11 +157,13 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     `- Wait for a build (asked to done): median ${mmss(median(waits))}, longest ${mmss(waits.length ? Math.max(...waits) : null)}`,
     `- Game runs finished: ${plays.length} (${plays.filter((p) => p.data.result === 'won').length} won, ${plays.filter((p) => p.data.result === 'lost').length} lost)`,
     `- Frame rate on the kids' devices: ${frameReports.length ? `median ${Math.round(median(frameReports.map(fpsOf)) ?? 0)} frames a second, ${frameReports.filter((f) => fpsOf(f) < SMOOTH_FPS).length} of ${frameReports.length} reports under ${SMOOTH_FPS}` : 'no reports yet'}`,
+    speed.summary,
     `- Voice: ${voice.length} tries, ${heard} turned into words`,
     `- Errors: ${errors.filter((e) => e.kind === 'game-error').length} in games, ${errors.filter((e) => e.kind === 'app-error').length} in the app`,
     `- Safety events: ${safety.length}`,
     `- AI cost: ${usd(cost)}`,
     '',
+    ...speed.section,
   ];
 
   for (const kid of order) {

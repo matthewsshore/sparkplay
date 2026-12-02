@@ -7,6 +7,7 @@ import '@fontsource-variable/fredoka';
 import '@fontsource-variable/nunito';
 import './globals.css';
 import { AppErrors } from '@/components/app-errors';
+import { SpeedMeter } from '@/components/speed-meter';
 
 export const metadata: Metadata = {
   title: 'Sparkplay',
@@ -24,6 +25,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body className="min-h-dvh antialiased">
         <AppErrors />
+        {/* A new mark each server render: how the meter knows a tap's answer is on screen. */}
+        <SpeedMeter mark={crypto.randomUUID()} />
         {children}
       </body>
     </html>

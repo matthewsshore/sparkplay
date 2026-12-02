@@ -423,6 +423,17 @@ A kid never gets a failed build, and a game we call ready has passed QA.
 - [x] "Try again" after a failed build rebuilds exactly what failed (its saved plan and design).
 - [ ] Measure: how often launches need the rescue, which step rescues them, what the background builds cost and how often they finish the full game (the kid-test report).
 
+### Speed (Matt, 2026-12-02: "everything is very slow, even tapping an option in the journey")
+
+Measured locally first: on an idle machine a journey tap takes ~130 ms with `next start` and ~250 ms with `next dev` (plus 2-7 s the first time each page opens under `next dev`). A tap never calls the AI. But QA's static check (ESLint + TypeScript) blocks the server's one thread for ~3.3 s each run, and the build loop runs inside the web server, so every kid's tap waits while any build is checked. The internal server is 2 CPUs / 4 GB and also runs QA's browser and Vite during builds.
+
+- [x] Speed logging, to measure on the real server before changing the architecture. The server log gets `[perf]` lines (`apps/web/src/perf/server.ts`, started in `src/instrumentation.ts`; `SPARKPLAY_PERF_LOG=off` turns them off): each request with its server action's name, status and time (query strings dropped; files and build polling only when slower than 500 ms), each freeze of the server longer than 200 ms with the builds running, and a health line a minute while busy (CPU, load, memory, slowest stall, requests). `pnpm perf [--since 2h]` sums the log up. The kids' browsers time each tap until the new screen is painted, network included, and each page opening (`components/speed-meter.tsx`; `tap` and `page-load` activity events, labelled by the form's fixed fields such as `tap:hero:chick`, never the kid's words); the kid-test report shows them (summary line and a `## Speed` table). First finding: the first request after a restart takes ~2 s (opening the database and running migrations).
+- [ ] Look at a day of real use on the internal server (`pnpm perf --since 1d`, the kid-test report's speed section) and decide the order of the fixes below.
+- [ ] Move the build loop out of the web server process (a build worker: its own process or service picking queued builds from the database, at a lower CPU priority), or at least run QA's static check in a worker thread, so builds never freeze kids' taps.
+- [ ] Journey taps answer at once: a pressed/"thinking" state on the cards (like `PendingButton`), then the next step worked out in the browser (the journey is plain code in `@sparkplay/pixel`) and saved in the background.
+- [ ] `pnpm kid-test` serves the production build (`next build` + `next start`) instead of `next dev`.
+- [ ] Smaller: load the voice model's code (~530 KB) only when the microphone is used; open the database at server start, not on the first request; fetch the next step's pictures and clips ahead.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

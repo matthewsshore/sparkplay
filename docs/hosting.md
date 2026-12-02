@@ -89,6 +89,7 @@ Open `https://sparkplay.<your-domain>`, enter the code Cloudflare emails you, th
   ```
 
 - **Logs:** `tail -f /home/sparkplay/sparkplay/apps/web/.data/logs/web.log` (rotated weekly). Service status: `systemctl status sparkplay`.
+- **Speed:** the log has `[perf]` lines (every request's time, freezes, a health line a minute). Sum them up with `cd /home/sparkplay/sparkplay && sudo -u sparkplay pnpm perf --since 1d` (last week's log: add `--log apps/web/.data/logs/web.log.1.gz`). What the kids felt (tap and page times on their devices) is in the kid-test report at `/admin/report`. `SPARKPLAY_PERF_LOG=off` in `/etc/sparkplay.env` turns the log lines off.
 - **Data** lives in `/home/sparkplay/sparkplay/apps/web/.data/` (database, games, world pictures). It starts empty; local dev data is not copied. Back it up by copying that folder, or with DigitalOcean backups.
 - **Change a setting:** edit `/etc/sparkplay.env`, then `systemctl restart sparkplay`.
 - **Bigger server:** resize the droplet in DigitalOcean (data stays), then set `SPARKPLAY_BUILD_CONCURRENCY=2`.
