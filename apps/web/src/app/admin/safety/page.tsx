@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { markReviewed, safetyQueue } from '@/admin/admin';
 import { requireAdmin } from '@/admin/server';
 import { getDb } from '@/db/client';
+import { pacificDateTime } from '@/admin/time';
 
-const time = new Intl.DateTimeFormat('en', { dateStyle: 'short', timeStyle: 'short' });
+const time = { format: pacificDateTime };
 
 async function reviewAction(form: FormData) {
   'use server';

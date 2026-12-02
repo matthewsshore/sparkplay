@@ -421,6 +421,7 @@ A kid never gets a failed build, and a game we call ready has passed QA.
 - [x] The full idea in the background: a rescued game's full idea is tried once more as an edit (at most 3 attempts, stopping when one fails like the last), within a daily budget for everyone and a monthly budget per family; the kid's own change replaces it; "Pixel finished your full game" when it passes; Pixel only says it's still working while it is.
 - [x] `/admin` flags a QA failure that shows up in several games (likely a builder bug, like the spawner areas left off the land).
 - [x] "Try again" after a failed build rebuilds exactly what failed (its saved plan and design).
+- [x] Admin times are Pacific time (the admin pages and the kid-test report; the server runs on UTC; `apps/web/src/admin/time.ts`), 2026-12-02.
 - [ ] Measure: how often launches need the rescue, which step rescues them, what the background builds cost and how often they finish the full game (the kid-test report).
 
 ### Repo
