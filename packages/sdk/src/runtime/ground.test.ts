@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import { groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
 import { GroundWalker, loadGroundPhysics, needsGroundPhysics } from './ground.js';
+import { sceneryPost, scatterSites } from './scatter.js';
 import { World } from './world.js';
 
 const SIZE = { width: 800, height: 800 };
@@ -288,5 +289,64 @@ describe('regions of endless ground', () => {
     // Patches thousands of pixels across: across 200,000 pixels it changes far less than every step.
     expect(changes).toBeLessThan(80);
     expect(changes).toBeGreaterThan(5);
+  });
+});
+
+describe('scenery you bump into (walk-around worlds)', () => {
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
+
+  /** Flat endless ground with one kind of scenery, `size` pixels tall. */
+  function world(size: number, start: { x: number; y: number }) {
+    const land = Array.from({ length: 25 }, () => 0);
+    const base = manifest();
+    const g: Ground = {
+      slot: 'land',
+      heights: { columns: 5, rows: 5, data: land },
+      area: { x: 49_800, y: 49_800, width: 400, height: 400 },
+      endless: { seed: 7, scatter: [{ slot: 'land', spacing: 600, size }] },
+    };
+    const scene = { width: 100_000, height: 100_000 };
+    const game = GameManifestSchema.parse({
+      ...base,
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          size: scene,
+          ground: g,
+          spawns: [{ place: 'at', entity: 'hero', ...start }],
+        },
+      ],
+    });
+    return { game, g, scene };
+  }
+
+  /** A piece of scenery far from the land, and a start 400 px to its right. */
+  function target(size: number) {
+    const probe = world(size, { x: 50_000, y: 50_000 });
+    const site = scatterSites(probe.g, probe.scene, probe.g.endless!.scatter![0]!, 0, undefined, {
+      x: 30_000,
+      y: 30_000,
+      width: 1200,
+      height: 1200,
+    })[0]!;
+    return { site, ...world(size, { x: site.x + 400, y: site.y }) };
+  }
+
+  it('stops the hero at a tree it walks into, where the tree is drawn', () => {
+    const { site, game, g } = target(200);
+    const post = sceneryPost(g.endless!.scatter![0]!, site)!;
+    expect(post.radius).toBeGreaterThan(20);
+    const hero = walk(new World(game, { seed: 1 }), 'left', 150);
+    expect(hero.x - site.x).toBeGreaterThan(post.radius);
+    expect(hero.x - site.x).toBeLessThan(post.radius + hero.width);
+  });
+
+  it('walks through flowers and grass (small scenery)', () => {
+    const { site, game, g } = target(30);
+    expect(sceneryPost(g.endless!.scatter![0]!, site)).toBeUndefined();
+    const hero = walk(new World(game, { seed: 1 }), 'left', 150);
+    expect(hero.x).toBeLessThan(site.x - 100);
   });
 });

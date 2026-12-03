@@ -528,7 +528,8 @@ export const GroundSchema = z
         rows: z.int().min(2).max(128),
         data: z.array(z.number().min(0).max(4000)).max(16384),
         /**
-         * Scenery scattered over this ground, drawn only (nothing bumps into it): each `terrain`
+         * Scenery scattered over this ground (pieces at least 64 px tall are solid: the hero
+         * bumps into them; smaller ones are walked through): each `terrain`
          * slot's model about every `spacing` world pixels, `size` pixels tall, the same places
          * every time. Never on the land, at the world's edge or at the hero's start.
          */

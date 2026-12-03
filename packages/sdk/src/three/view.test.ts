@@ -1,36 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_BOOST, modelBoost, riggedHeight, SHINE_BOB, shineBob } from './view.js';
+import {
+  ledge,
+  ledgeThickness,
+  LEDGE_THICKNESS,
+  riggedHeight,
+  SHINE_BOB,
+  shineBob,
+} from './view.js';
 
-describe('3D model size', () => {
-  it('draws characters and items bigger than their box, never terrain', () => {
-    expect(modelBoost('hero', true)).toBe(1.5);
-    expect(modelBoost('enemy', true)).toBe(1.5);
-    expect(modelBoost('collectible', true)).toBeGreaterThan(1);
-    expect(modelBoost('hazard', true)).toBeGreaterThan(1);
-    expect(modelBoost('terrain', true)).toBe(1);
-  });
-
-  it('leaves placeholder shapes the size of their box', () => {
-    for (const kind of Object.keys(MODEL_BOOST)) expect(modelBoost(kind, false)).toBe(1);
-  });
-
-  it('stays modest, so a drawing never hides what it really touches', () => {
-    for (const boost of Object.values(MODEL_BOOST)) expect(boost).toBeLessThanOrEqual(1.5);
+describe('rigged models (people and generated creatures)', () => {
+  it('are drawn as tall as their box: its height side-on, its larger side on the floor', () => {
+    const wide = { width: 60, height: 30 };
+    expect(riggedHeight(wide, false)).toBe(30);
+    expect(riggedHeight(wide, true)).toBe(60);
   });
 });
 
-describe('rigged models (people and generated creatures)', () => {
-  it('draws people taller than their box, creatures as tall as other models of their kind', () => {
-    const box = { width: 40, height: 40 };
-    expect(riggedHeight(box, false, true, 'hero')).toBeCloseTo(64);
-    expect(riggedHeight(box, false, false, 'hero')).toBeCloseTo(40 * MODEL_BOOST.hero!);
-    expect(riggedHeight(box, false, false, 'enemy')).toBeCloseTo(40 * MODEL_BOOST.enemy!);
-  });
-
-  it("sizes by the box's height side-on, and by its larger side on the floor", () => {
-    const wide = { width: 60, height: 30 };
-    expect(riggedHeight(wide, false, false, 'hero')).toBeCloseTo(30 * MODEL_BOOST.hero!);
-    expect(riggedHeight(wide, true, false, 'hero')).toBeCloseTo(60 * MODEL_BOOST.hero!);
+describe('jump-through platforms', () => {
+  it('are drawn as thin ledges; solid blocks stay blocks', () => {
+    expect(ledge({ behaviors: [{ type: 'solid', oneWay: true }] })).toBe(true);
+    expect(ledge({ behaviors: [{ type: 'solid' }] })).toBe(false);
+    expect(ledgeThickness(64)).toBe(LEDGE_THICKNESS);
+    expect(ledgeThickness(8)).toBe(8);
   });
 });
 
