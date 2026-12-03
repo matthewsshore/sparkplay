@@ -76,6 +76,8 @@ Then **Zero Trust → Access → Applications → Add an application → Self-ho
 
 Check in a private window: the address should show a Cloudflare page asking for an email and a code before the app.
 
+**Let the games through (needed, or every game is a black screen).** Games run in a sandboxed frame with no origin of their own, so when a game loads its own code and files the browser sends no cookies, and Access turns those requests away: the game page opens but stays black (2026-12-03). Add a second application for the games' files only: **Add an application → Self-hosted and private**, public hostname `sparkplay` on your domain, path `bundles`, and a policy with action **Bypass**, include **Everyone**. Access uses the most specific path, so the rest of the app stays locked. Game files have long random addresses, hold no personal information, and are the files a public game link will serve anyway. To check: open a game in the app; in Chrome's developer console a blocked game shows errors about origin `null` and `cloudflareaccess.com`.
+
 Do this before sharing the link: the app's sign-in is still the dev stub (`SPARKPLAY_DEV_AUTH=1`: any email, no password), so Access is the only lock.
 
 Open `https://sparkplay.<your-domain>`, enter the code Cloudflare emails you, then sign in to the app with an email in `SPARKPLAY_ADMIN_EMAILS` to see `/admin`.

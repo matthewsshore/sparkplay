@@ -30,6 +30,7 @@ import {
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
 import { GroundWalker } from './ground.js';
+import { boxIn } from './drawn-size.js';
 import { groundHeight, landArea } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
@@ -510,21 +511,22 @@ export class World {
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       throw new Error(`spawn: x and y must be numbers, got (${String(x)}, ${String(y)}).`);
     }
-    const size = template.size ?? DEFAULT_ENTITY_SIZE;
+    // In 3D games characters are bigger, drawn and colliding at that size (drawn-size.ts).
+    const box = boxIn(this.manifest, entity, { x, y }, template.size ?? DEFAULT_ENTITY_SIZE);
     const state: EntityState = {
       id: this.nextId++,
       entity,
-      x,
-      y,
-      width: size.width,
-      height: size.height,
+      x: box.x,
+      y: box.y,
+      width: box.width,
+      height: box.height,
       vx: 0,
       vy: 0,
     };
     this.entities.push(state);
     for (const behavior of template.behaviors) {
       if (behavior.type === 'patrol') {
-        this.patrols.set(state.id, { origin: behavior.axis === 'y' ? y : x, dir: 1 });
+        this.patrols.set(state.id, { origin: behavior.axis === 'y' ? state.y : state.x, dir: 1 });
       } else if (behavior.type === 'shoot') {
         this.shooters.set(state.id, this.stepCount + secondsToSteps(behavior.every));
       } else if (behavior.type === 'waves') {

@@ -72,6 +72,8 @@ import {
   regionAt,
   type SceneSize,
 } from '../runtime/ground-shape.js';
+import { scatterSites } from '../runtime/scatter.js';
+export { scatterPlaces } from '../runtime/scatter.js';
 import type { Ground } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
@@ -107,21 +109,6 @@ export interface ThreeView {
 const FOV = 40;
 /** How much the camera looks down at the play area (share of the screen height). */
 const TILT = 0.12;
-/** How much taller than their box rigged people are drawn (they're thin; boxes are square). */
-const PERSON_SCALE = 1.6;
-/**
- * How much bigger than their box models are drawn, by slot kind. A model fitted into its box
- * fills only about 60% of it (creatures are longer than they are tall, and round), so it looked
- * much smaller than the 2D shape for the same box. Only the look changes: collisions keep the
- * box, so a drawing a little bigger than what hits is also kinder to kids (near misses don't
- * count). Terrain stays exact, so platforms line up.
- */
-export const MODEL_BOOST: Readonly<Record<string, number>> = {
-  hero: 1.5,
-  enemy: 1.5,
-  collectible: 1.35,
-  hazard: 1.25,
-};
 /**
  * Walk-around (top-down and tap-to-move) games are seen from behind the player: a camera low
  * and close behind the hero, following it and looking ahead across the floor, like most 3D
@@ -157,7 +144,7 @@ interface Drawn {
   mixer?: THREE.AnimationMixer;
   clips?: Map<string, THREE.AnimationClip>;
   playing?: string;
-  /** A rigged person: drawn taller than its box, with its own proportions. */
+  /** A rigged person (tall and thin), drawn with its own proportions. */
   person?: boolean;
   /**
    * Any rigged model (people and creatures, such as generated characters): drawn in its own
@@ -262,7 +249,7 @@ function glowTexture(): THREE.Texture | null {
 }
 
 interface LoadedModel {
-  /** Drawn taller than its box (see PERSON_SCALE). */
+  /** A rigged person (tall and thin). */
   person: boolean;
   root: THREE.Object3D;
   clips: THREE.AnimationClip[];
@@ -288,47 +275,8 @@ const ENDLESS_REACH = 3;
 /** ...so the world can be seen about this far across (the sky ring's size). */
 const ENDLESS_VIEW = ENDLESS_CHUNK * (ENDLESS_REACH * 2 + 1);
 
-/** Scattered scenery stays this far from the world's edge (its border hills climb there). */
-const SCATTER_BORDER = 1300;
-/** ...and from the hero's start (world pixels). */
-const SCATTER_CLEAR = 300;
 /** Scattered scenery is drawn in batches of this many world pixels square. */
 const SCATTER_AREA = 2400;
-
-/**
- * Where one kind of scattered scenery goes (`around.scatter`): a grid every `spacing` pixels,
- * each point nudged, turned and sized by a hash of where it is and which kind it is, so the
- * same game always draws the same field.
- */
-export function scatterPlaces(
-  spacing: number,
-  kind: number,
-  size: { width: number; height: number },
-  /** Only the places in this part of the world (endless ground draws it chunk by chunk). */
-  within: { x: number; y: number; width: number; height: number } = {
-    x: 0,
-    y: 0,
-    ...size,
-  },
-): { x: number; y: number; turn: number; grow: number }[] {
-  const hash = (a: number, b: number, c: number) => {
-    const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + kind * 19.19) * 43758.5453;
-    return h - Math.floor(h);
-  };
-  const places: { x: number; y: number; turn: number; grow: number }[] = [];
-  const fromX = Math.max(0, Math.floor(within.x / spacing));
-  const fromY = Math.max(0, Math.floor(within.y / spacing));
-  for (let gy = fromY; gy * spacing < Math.min(size.height, within.y + within.height); gy++)
-    for (let gx = fromX; gx * spacing < Math.min(size.width, within.x + within.width); gx++) {
-      const x = (gx + 0.15 + hash(gx, gy, 1) * 0.7) * spacing;
-      const y = (gy + 0.15 + hash(gx, gy, 2) * 0.7) * spacing;
-      if (x > size.width || y > size.height) continue;
-      if (x < within.x || y < within.y) continue;
-      if (x >= within.x + within.width || y >= within.y + within.height) continue;
-      places.push({ x, y, turn: hash(gx, gy, 3) * Math.PI * 2, grow: 0.8 + hash(gx, gy, 4) * 0.4 });
-    }
-  return places;
-}
 
 /** True when the browser draws without a GPU (SwiftShader, llvmpipe: headless browsers, VMs). */
 export function softwareRendering(renderer: THREE.WebGLRenderer): boolean {
@@ -1300,33 +1248,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   ): void => {
     const model = models.get(field.slot);
     if (!model) return;
-    const start = session.world.player;
-    const seed = shape.endless?.seed ?? 0;
-    const sites = scatterPlaces(field.spacing, index, size, within).filter(
-      (p) => field.region === undefined || regionAt(p.x, p.y, seed) === field.region,
-    );
-    // A landmark: a little group at each place, spread round it.
-    const group = field.cluster ?? 1;
-    const spread = field.size * 1.6;
-    const places = sites
-      .flatMap((p) =>
-        Array.from({ length: group }, (_, n) =>
-          n === 0
-            ? p
-            : {
-                ...p,
-                x: p.x + Math.cos(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
-                y: p.y + Math.sin(p.turn * 3 + n * 2.39) * spread * (0.8 + (n % 2) * 0.5),
-                turn: p.turn + n,
-              },
-        ),
-      )
-      .filter(
-        (p) =>
-          landHeight(shape, size, p.x, p.y) === null &&
-          Math.min(p.x, p.y, size.width - p.x, size.height - p.y) > SCATTER_BORDER &&
-          (!start || Math.hypot(p.x - start.x, p.y - start.y) > SCATTER_CLEAR),
-      );
+    const places = scatterSites(shape, size, field, index, session.world.player, within);
     // The model's meshes, each with its place in the model.
     model.root.updateMatrixWorld(true);
     const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
@@ -1772,11 +1694,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
       if ((d.person || d.rigged) && models.has(d.slot)) {
-        // Rigged models keep their own proportions, feet on the box's bottom (or on the floor).
-        // People are tall and thin: drawn PERSON_SCALE times the box's height. Creatures are
-        // drawn as tall as other models of their kind, however long their body or tail. Only
-        // the look changes.
-        const tall = riggedHeight(entity, ground, d.person === true, kind);
+        // Rigged models keep their own proportions, feet on the box's bottom (or on the floor),
+        // as tall as the box (in 3D games characters' boxes are bigger: runtime/drawn-size.ts).
+        const tall = riggedHeight(entity, ground);
         if (ground)
           d.object.position.set(
             entity.x * UNIT,
@@ -1791,28 +1711,21 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           );
         d.object.scale.setScalar(tall * UNIT);
       } else if (ground) {
-        // On the floor: the 2D footprint lies flat and the height stands up.
-        const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
-        const tall = (kind === 'terrain' ? depth : Math.min(entity.width, entity.height)) * boost;
+        // On the floor: the 2D footprint lies flat and the height stands up. Drawn exactly the
+        // box: what you see is what collides.
+        const tall = kind === 'terrain' ? depth : Math.min(entity.width, entity.height);
         d.object.position.set(entity.x * UNIT, (tall / 2 + liftOf(entity)) * UNIT, entity.y * UNIT);
         d.object.scale.set(
-          entity.width * UNIT * overlap * boost,
+          entity.width * UNIT * overlap,
           tall * UNIT,
-          entity.height * UNIT * overlap * boost,
+          entity.height * UNIT * overlap,
         );
       } else {
-        // Bigger models keep their feet on the box's bottom, so nothing sinks into the ground.
-        const boost = modelBoost(kind, models.has(d.slot) && !d.waitingForModel);
-        d.object.position.set(
-          entity.x * UNIT,
-          (-entity.y + ((boost - 1) * entity.height) / 2) * UNIT,
-          0,
-        );
-        d.object.scale.set(
-          entity.width * UNIT * overlap * boost,
-          entity.height * UNIT * boost,
-          depth * UNIT * boost,
-        );
+        // Drawn exactly the box: what you see is what collides. A jump-through platform is a
+        // thin ledge along its top (you land on its top and jump up through it), never a block.
+        const tall = ledge(template) ? ledgeThickness(entity.height) : entity.height;
+        d.object.position.set(entity.x * UNIT, (-entity.y + (entity.height - tall) / 2) * UNIT, 0);
+        d.object.scale.set(entity.width * UNIT * overlap, tall * UNIT, depth * UNIT);
       }
       if (d.mixer && d.clips) {
         // On the floor nothing jumps: walk or run by speed.
@@ -1935,23 +1848,27 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
  * it to its own size. Inside a group, so the entity's scale and turn apply around its center.
  */
 /** How much bigger than its box an entity is drawn: models only (placeholders fill their box). */
-export function modelBoost(kind: string, isModel: boolean): number {
-  return isModel ? (MODEL_BOOST[kind] ?? 1) : 1;
+/** How thick a jump-through platform is drawn, at most (world pixels). */
+export const LEDGE_THICKNESS = 14;
+
+/** A jump-through platform (`solid` with `oneWay`): drawn as a thin ledge. */
+export function ledge(template: {
+  behaviors: readonly { type: string; oneWay?: boolean | undefined }[];
+}) {
+  return template.behaviors.some((b) => b.type === 'solid' && b.oneWay === true);
+}
+
+/** A ledge's drawn thickness for a platform box this tall. */
+export function ledgeThickness(height: number): number {
+  return Math.min(height, LEDGE_THICKNESS);
 }
 
 /**
- * How tall a rigged model is drawn (it keeps its own proportions): people PERSON_SCALE times
- * their box (they're thin; boxes are square), creatures as tall as other models of their kind.
- * The box's height in side-on games; its larger side on the floor of walk-around games.
+ * How tall a rigged model is drawn (it keeps its own proportions): its box's height side-on,
+ * its larger side on the floor of walk-around games.
  */
-export function riggedHeight(
-  box: { width: number; height: number },
-  ground: boolean,
-  person: boolean,
-  kind: string,
-): number {
-  const size = ground ? Math.max(box.width, box.height) : box.height;
-  return size * (person ? PERSON_SCALE : modelBoost(kind, true));
+export function riggedHeight(box: { width: number; height: number }, ground: boolean): number {
+  return ground ? Math.max(box.width, box.height) : box.height;
 }
 
 /** A rigged model much taller than it is deep: a person (not a roundish creature). */

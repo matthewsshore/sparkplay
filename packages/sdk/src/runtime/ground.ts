@@ -21,6 +21,7 @@ import {
   landHeight,
   type SceneSize,
 } from './ground-shape.js';
+import { sceneryPost, scatterSites } from './scatter.js';
 
 type Rapier = typeof RapierModule;
 
@@ -51,6 +52,8 @@ const PIXELS_PER_UNIT = 40;
 const CHUNK = 1600;
 /** ...with this many height points along each side (one every 100 px). */
 const CHUNK_POINTS = 17;
+/** Solid scenery is made in square chunks this many world pixels across, around the hero. */
+const SCENERY_CHUNK = 1600;
 /** How fast the hero falls when the ground drops away, in world pixels per second. */
 const FALL_SPEED = 600;
 /** The default steepest slope the hero walks up (degrees). */
@@ -139,6 +142,9 @@ export class GroundWalker {
     }
     // Endless ground: only the chunks around the hero, made as it walks (see `keepChunksAround`).
     if (ground.endless) this.keepChunksAround(walker.x, walker.y);
+    // Scenery you bump into (trees, rocks, houses), near the hero (see `keepSceneryAround`).
+    this.start = { x: walker.x, y: walker.y };
+    this.keepSceneryAround(walker.x, walker.y);
     // The hero: a capsule about as wide as its box.
     const radius = (Math.min(walker.width, walker.height) / 2) * 0.8 * k;
     const half = radius * 0.5;
@@ -169,6 +175,61 @@ export class GroundWalker {
    * fraction of a pixel and QA's exact checks failed).
    */
   private readonly origin: { x: number; y: number };
+
+  /** Where the hero started (scattered scenery keeps clear of it). */
+  private readonly start: { x: number; y: number };
+  /** Solid scenery's chunks, by "column,row": the colliders made for each. */
+  private readonly sceneryChunks = new Map<string, RapierModule.Collider[]>();
+
+  /**
+   * Scattered scenery (`around.scatter`, `endless.scatter`) tall enough to bump into, as round
+   * posts in the 3 x 3 chunks around (x, y): the same places the view draws it (scatter.ts).
+   */
+  private keepSceneryAround(x: number, y: number): void {
+    const fields = this.ground.endless?.scatter ?? this.ground.around?.scatter ?? [];
+    if (fields.length === 0) return;
+    const R = rapier!;
+    const k = 1 / PIXELS_PER_UNIT;
+    const cx = Math.floor(x / SCENERY_CHUNK);
+    const cy = Math.floor(y / SCENERY_CHUNK);
+    const wanted = new Set<string>();
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) wanted.add(`${cx + dx},${cy + dy}`);
+    for (const [key, colliders] of this.sceneryChunks)
+      if (!wanted.has(key)) {
+        for (const c of colliders) this.world.removeCollider(c, false);
+        this.sceneryChunks.delete(key);
+      }
+    for (const key of wanted) {
+      if (this.sceneryChunks.has(key)) continue;
+      const [col, row] = key.split(',').map(Number) as [number, number];
+      const within = {
+        x: col * SCENERY_CHUNK,
+        y: row * SCENERY_CHUNK,
+        width: SCENERY_CHUNK,
+        height: SCENERY_CHUNK,
+      };
+      const colliders: RapierModule.Collider[] = [];
+      for (const [i, field] of fields.entries())
+        for (const site of scatterSites(this.ground, this.size, field, i, this.start, within)) {
+          // (Each place's grid point is in exactly one chunk, so no piece is made twice.)
+          const post = sceneryPost(field, site);
+          if (!post) continue;
+          const base = groundHeight(this.ground, this.size, site.x, site.y) ?? 0;
+          const half = post.height / 2;
+          colliders.push(
+            this.world.createCollider(
+              R.ColliderDesc.cylinder(half * k, post.radius * k).setTranslation(
+                (site.x - this.origin.x) * k,
+                (base + half) * k,
+                (site.y - this.origin.y) * k,
+              ),
+            ),
+          );
+        }
+      this.sceneryChunks.set(key, colliders);
+    }
+  }
 
   /** Endless ground's chunks with a collider, by "column,row". */
   private readonly chunks = new Map<string, RapierModule.Collider>();
@@ -240,6 +301,7 @@ export class GroundWalker {
     const k = 1 / PIXELS_PER_UNIT;
     // Endless ground keeps up with the hero (before it moves, so it never walks off made ground).
     if (this.ground.endless) this.keepChunksAround(from.x, from.y);
+    this.keepSceneryAround(from.x, from.y);
     const at = this.body.translation();
     const o = this.origin;
     // Standing still on the ground stays exactly where it is (the engine's rounding would nudge

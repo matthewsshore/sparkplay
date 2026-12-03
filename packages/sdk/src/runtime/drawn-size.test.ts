@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
+import { boxIn, SIZE_IN_3D, sizeFactor } from './drawn-size.js';
+import { World } from './world.js';
+
+const manifest = (view: '2d' | '3d', movement = 'platformer'): GameManifest =>
+  GameManifestSchema.parse({
+    manifestVersion: 1,
+    title: 'Sizes',
+    display: { view },
+    assets: {
+      hero: { kind: 'hero', placeholder: { shape: 'rect', color: '#ff0000' } },
+      coin: { kind: 'collectible', placeholder: { shape: 'circle', color: '#ffff00' } },
+      dirt: { kind: 'terrain', placeholder: { shape: 'rect', color: '#884400' } },
+    },
+    entities: {
+      hero: {
+        asset: 'hero',
+        size: { width: 40, height: 40 },
+        behaviors: [{ type: movement, speed: 200 }],
+      },
+      coin: { asset: 'coin', behaviors: [{ type: 'collectible' }] },
+      dirt: { asset: 'dirt', size: { width: 64, height: 64 }, behaviors: [{ type: 'solid' }] },
+    },
+    player: 'hero',
+    rules: { win: { type: 'collect', entity: 'coin', count: 1 } },
+    scenes: [
+      {
+        id: 's',
+        spawns: [
+          { place: 'at', entity: 'hero', x: 100, y: 100 },
+          { place: 'at', entity: 'coin', x: 300, y: 100 },
+        ],
+      },
+    ],
+    hooks: [],
+  });
+
+describe('what you see is what collides (3D games)', () => {
+  it('3D characters and items are bigger boxes; terrain and 2D games keep their size', () => {
+    expect(sizeFactor(manifest('3d'), 'hero')).toBe(SIZE_IN_3D.hero);
+    expect(sizeFactor(manifest('3d'), 'coin')).toBe(SIZE_IN_3D.collectible);
+    expect(sizeFactor(manifest('3d'), 'dirt')).toBe(1);
+    expect(sizeFactor(manifest('2d'), 'hero')).toBe(1);
+  });
+
+  it('side-on, a bigger box keeps its feet where it was placed; on the floor it stays centered', () => {
+    const side = boxIn(manifest('3d'), 'hero', { x: 100, y: 200 }, { width: 40, height: 40 });
+    expect(side).toEqual({ x: 100, y: 190, width: 60, height: 60 });
+    expect(side.y + side.height / 2).toBe(200 + 20);
+    const floor = boxIn(
+      manifest('3d', 'top-down'),
+      'hero',
+      { x: 100, y: 200 },
+      { width: 40, height: 40 },
+    );
+    expect(floor).toEqual({ x: 100, y: 200, width: 60, height: 60 });
+  });
+
+  it('the world spawns and collides with the bigger box', () => {
+    const world = new World(manifest('3d'), { seed: 1 });
+    const hero = world.spawn('hero', 100, 200);
+    expect([hero.width, hero.height]).toEqual([60, 60]);
+    const flat = new World(manifest('2d'), { seed: 1 });
+    expect(flat.spawn('hero', 100, 200).width).toBe(40);
+  });
+});

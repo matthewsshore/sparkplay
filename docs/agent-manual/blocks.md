@@ -77,7 +77,9 @@ and the scene's bottom edge counts as ground.
   pixels. Make sure every platform a kid must reach is lower than that above the one below it.
 
 **Solids.** Entities with a `solid` behavior block the player. With `"oneWay": true` they are
-platforms the player can jump up through and land on. `getState().grounded` says whether the
+platforms the player can jump up through and land on; 3D games draw them as thin ledges (a
+block that looks solid is solid from every side), so use `oneWay` only for ledges and
+branches, never for crates, boxes or ground. `getState().grounded` says whether the
 player is standing on something. An entity with no behaviors at all (`"behaviors": []`) is decoration: it is drawn, but nothing bumps into it, so it can't block or trap anyone. Use decorations for scenery that would otherwise get in the way.
 
 **`top-down`**: `speed` (260). No gravity.
@@ -276,6 +278,11 @@ generated assets:
   kind fills in the rest, different for each slot id. Pick colors that make hazards stand out
   from the ground: kids must see at a glance what to avoid.
 - Each entity is drawn at its own `size` (the shape fills it, with a darker outline).
+- **What you see is what collides.** In 3D games (`"view": "3d"`) the hero and enemies are 1.5
+  times their `size`, things to collect 1.35 times and dangers 1.25 times, both drawn and for
+  touching (side-on their feet stay where you placed them). Terrain keeps its size. Leave room
+  for the bigger hero: a 64-pixel hero is 96 pixels tall in 3D, so keep at least 2.5 tiles of
+  headroom where it must walk or jump under something.
 - **One slot per character, of its real kind.** The player's slot is a `hero` slot, enemies use
   `enemy`, and so on; `ui` is only for the HUD. Don't build a character out of several pieces
   (separate ear, nose or tail entities moved by a script): 3D games give each character slot a
@@ -326,7 +333,7 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   scene and adds ground around it: `around` (its own heights grid over the whole scene) or
   `endless` (`{ "seed" }`: gentle hills made from the seed wherever the hero goes, so the scene
   can be up to 400,000 pixels across), each with `scatter`ed scenery (`{ "slot", "spacing",
-"size" }`: drawn only, never on the land; on endless ground `region` keeps a kind to one of its big patches and `cluster` groups a landmark); the hero walks off the land into it. Example: `games/reference/hill-3d`.
+"size" }`: never on the land; pieces at least 64 pixels tall are solid (the hero bumps into them where they are drawn), smaller ones like flowers are walked through; on endless ground `region` keeps a kind to one of its big patches and `cluster` groups a landmark); the hero walks off the land into it. Example: `games/reference/hill-3d`.
 - Side-view 3D games (platformer, auto-runner, flying) get a backdrop the platform picks from
   the kid's place (`display.backdrop`; you may leave it out): rows of trees, castle walls and
   towers, palms or pines from the model kits behind the level, plus clouds, or planets and

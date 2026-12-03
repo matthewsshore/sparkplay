@@ -424,7 +424,8 @@ A kid never gets a failed build, and a game we call ready has passed QA.
 - [x] Admin times are Pacific time (the admin pages and the kid-test report; the server runs on UTC; `apps/web/src/admin/time.ts`), 2026-12-02.
 - [x] QA's test writer: losing the last life is game over (the kid taps Play again); it no longer writes scenarios waiting for the game to restart itself (failed three server builds), 2026-12-02.
 - [x] The shipped check: every build's production files are opened the way the app serves them and must draw a game with no errors before it's ready (`checkShipped`, `pnpm qa --shipped`); an edit that fails it keeps the working version, a launch falls back to the guaranteed version, 2026-12-02.
-- [ ] Find why the background edit of the server's test game (build f1bb4d42, game 2aadc7ad) ships black: run `pnpm qa --shipped` on its bundle on the server and fix the cause.
+- [x] The server's black screens: Cloudflare Access blocked the games' own files (a sandboxed game sends no cookies); a Bypass application for `/bundles` fixed it (`docs/hosting.md`), 2026-12-03.
+- [x] Find why the background edit of the server's test game (build f1bb4d42, game 2aadc7ad) ships black: run `pnpm qa --shipped` on its bundle on the server and fix the cause.
 - [ ] Measure: how often launches need the rescue, which step rescues them, what the background builds cost and how often they finish the full game (the kid-test report).
 
 ### Speed (Matt, 2026-12-02: "everything is very slow, even tapping an option in the journey")
@@ -437,6 +438,14 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] Journey taps answer at once: a pressed/"thinking" state on the cards (like `PendingButton`), then the next step worked out in the browser (the journey is plain code in `@sparkplay/pixel`) and saved in the background.
 - [ ] `pnpm kid-test` serves the production build (`next build` + `next start`) instead of `next dev`.
 - [ ] Smaller: load the voice model's code (~530 KB) only when the microphone is used; open the database at server start, not on the first request; fetch the next step's pictures and clips ahead.
+
+### Play quality: what you see is what collides (Matt, 2026-12-03)
+
+- [x] 3D characters and items are bigger boxes (hero and enemies 1.5x, things to collect 1.35x, dangers 1.25x; feet kept), and the view draws every model exactly its box: no more head inside a box it bumped (`runtime/drawn-size.ts`).
+- [x] Jump-through platforms are drawn as thin ledges; a block that looks solid is solid from every side (manual says `oneWay` only for ledges and branches).
+- [x] Scattered scenery in walk-around worlds is solid in Rapier where it's drawn (64 px tall or more; flowers and grass are walked through), made in chunks around the hero (`runtime/scatter.ts`, `ground.ts`).
+- [ ] Solid things placed in walk-around games (`solid` entities) get a height in Rapier too, so the hero can stand on a crate (now they block in the plane only).
+- [ ] Things to collect never placed inside big landmarks (a house's post could keep a coin out of reach).
 
 ### Repo
 
