@@ -1,0 +1,100 @@
+[
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 21,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 18596
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6025,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 7486,
+    "note": "21 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2106,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1237,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1726,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 20,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 15702
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4555,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6394,
+    "note": "20 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1753,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1219,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1778,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ }
+]

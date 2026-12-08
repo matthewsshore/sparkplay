@@ -30,3 +30,4 @@ benchmark/tripo/**/models/
 # Kids games exported from the server (pnpm export-games): never committed
 sparkplay-games-*.tar.gz
 benchmark/real-games/
+.qa-flake/
