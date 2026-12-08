@@ -1,0 +1,492 @@
+[
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 22,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 15148
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4518,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6229,
+    "note": "22 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1440,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1195,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1763,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 23,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14429
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4281,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5973,
+    "note": "23 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1414,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1094,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1666,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 24,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14527
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4271,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6164,
+    "note": "24 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1359,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1120,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1611,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 24,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14284
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4230,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6029,
+    "note": "24 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1363,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1074,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1588,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 23,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14072
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3840,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6169,
+    "note": "23 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1327,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1065,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1671,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 23,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14781
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4241,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6277,
+    "note": "23 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1477,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1195,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1590,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 23,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14165
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4068,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6073,
+    "note": "23 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1397,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1074,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1553,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 22,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14739
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4156,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6157,
+    "note": "22 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1545,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1175,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1706,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 22,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14903
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4420,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6142,
+    "note": "22 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1455,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1241,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1643,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ },
+ {
+  "gameId": "robo-rush",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 22,
+   "bundleKb": 244,
+   "engineKb": 1613,
+   "durationMs": 14963
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4538,
+    "note": "bundle 244 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6028,
+    "note": "22 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1490,
+    "note": "seed 1: won after 18s, score 4; seed 2: won after 18s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1178,
+    "note": "cheats: won after 0s; seed 1: won after 18s, seed 3: won after 18s, seed 4: won after 18s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1728,
+    "note": "start: 76% one colour, player 100%, things -; playing: 77% one colour, player 100%, things 90%; end: 72% one colour, player -, things 96%"
+   }
+  ]
+ }
+]
