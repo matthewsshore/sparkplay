@@ -26,3 +26,7 @@ agents/out/
 
 # Tripo test models: big, and not ours to share until the license is checked
 benchmark/tripo/**/models/
+
+# Kids games exported from the server (pnpm export-games): never committed
+sparkplay-games-*.tar.gz
+benchmark/real-games/

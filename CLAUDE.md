@@ -65,6 +65,7 @@ docs/
 - `pnpm qa:reference`: run QA on every reference game (prints PASS/FAIL per game); `hill-3d` is the example of a shaped ground walked with Rapier, and the landscape game (QA holds the phone sideways for a game wider than tall)
 - `pnpm qa --replay <report.json>`: reproduce a report's failures from their seeds and input logs
 - `pnpm qa --shipped <built folder> [--manifest <manifest.json>] [--out shot.png]`: open a production build the way the app serves it (sandboxed frame, phone size) and check it draws a game with no errors; the web app's builder runs this on every build before calling it ready (`checkShipped`). On the server a hosted game is in `apps/web/.data/bundles/<game id>/<build id>/dist`
+- `pnpm qa:flake [--runs 10] [--game <path> ...]`: run the full QA several times on the same games (default: every reference game) and write which verdicts and checks changed between runs to `benchmark/FLAKE.md` (raw reports in `benchmark/flake/<date>/`; free, no model). Part of the reliability plan (`docs/RELIABILITY-PLAN.md`)
 - `pnpm qa:mutation`: break reference games in 36 ways and measure QA's catch rate (writes `docs/qa/mutation-results.md`)
 - `pnpm coder --spec <spec.json> [--mode launch|sneak-peek] [--peek <approved peek>] [--attempts 3]`: run the build loop on one spec (coder → sandboxed QA → fix, max 3 attempts); needs `SPARKPLAY_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`). Output in `games/generated/`
 - `pnpm coder --edit <game> --request "<edit>" [--spec <spec.json>]`: edit mode, patches a launched game and re-runs QA
