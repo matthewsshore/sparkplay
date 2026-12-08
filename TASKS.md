@@ -454,7 +454,7 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [x] First sort of the failures on disk (`benchmark/FAILURES.md`): no flakiness in 130 runs; 5 real bugs, 2 false failures, 2 unclear (rocket peek, slow one-family world).
 - [x] First export from the server (2026-12-08): 2 built games, 5 builds; sorted in `benchmark/FAILURES.md`. Two whole launches were lost to the restart-at-level-1 false failure (fixed 12-03); the same message sent twice shows up in a real conversation.
 - [x] The export also takes every build attempt's QA report and scenarios (`games/generated/.builds/web-*`).
-- [ ] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games (they don't load without their 3D art).
+- [x] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games: steady; both failed launches fail only the restart-at-level-1 test (`benchmark/FAILURES.md`).
 - [ ] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both).
 - [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
 - [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
