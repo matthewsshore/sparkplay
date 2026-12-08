@@ -6,7 +6,8 @@
  * already removed when it was saved), every build (spec, Game Director design, QA report, rescue,
  * error, cost, times) and each version. Plus the games' files: what each shipped version was
  * built from (`bundles/<game>/<build>/source`) and every builder work folder
- * (`games/generated/web-*`, the last attempt of each build, passing or not, with its QA report).
+ * (`games/generated/web-*`, the last attempt of each build, passing or not) and every attempt's QA
+ * report and scenarios (`games/generated/.builds/web-*`).
  * Large art and sound files are left out unless asked for (`withModels`).
  *
  * Never exported: parents, emails, kids' names and ages, sign-in data, activity and safety
@@ -59,6 +60,26 @@ function copyGame(from: string, to: string, withModels: boolean): number {
       } else if (keepFile(rel, withModels)) {
         mkdirSync(join(to, rel, '..'), { recursive: true });
         cpSync(path, join(to, rel));
+        bytes += statSync(path).size;
+      }
+    }
+  };
+  walk(from);
+  return bytes;
+}
+
+/** The QA reports and scenarios of a build's attempts: JSON only, no builds or screenshots. */
+function copyReports(from: string, to: string): number {
+  let bytes = 0;
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        if (!SKIPPED_DIRS.has(name) && !/^build/.test(name)) walk(path);
+      } else if (name.endsWith('.json')) {
+        const target = join(to, relative(from, path));
+        mkdirSync(join(target, '..'), { recursive: true });
+        cpSync(path, target);
         bytes += statSync(path).size;
       }
     }
@@ -135,6 +156,9 @@ export async function exportGames(options: ExportOptions): Promise<ExportSummary
       if (!name.startsWith('web-') || !statSync(from).isDirectory()) continue;
       bytes += copyGame(from, join(out, 'generated', name), withModels);
       workFolders++;
+      // Every attempt's QA report (the database keeps only the last attempt's).
+      const attempts = join(generated, '.builds', name);
+      if (existsSync(attempts)) bytes += copyReports(attempts, join(out, 'attempts', name));
     }
 
   const log = join(dataDir, 'logs', 'web.log');

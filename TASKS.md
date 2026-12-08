@@ -452,7 +452,10 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [x] `pnpm export-games`: packs every game kids made on the server (conversations, specs, designs, builds with QA reports, game files; no names, emails or ages) into one file (`scripts/lib/export-games.ts`). The export stays out of the repo.
 - [x] `pnpm qa:flake`: QA run several times on the same games, the verdict per run, layer and check (`packages/qa/src/flake.ts`); first run on the reference games and the local app builds in `benchmark/FLAKE.md`.
 - [x] First sort of the failures on disk (`benchmark/FAILURES.md`): no flakiness in 130 runs; 5 real bugs, 2 false failures, 2 unclear (rocket peek, slow one-family world).
-- [ ] Matt runs the export on the server; rerun `pnpm qa:flake` on the exported builds.
+- [x] First export from the server (2026-12-08): 2 built games, 5 builds; sorted in `benchmark/FAILURES.md`. Two whole launches were lost to the restart-at-level-1 false failure (fixed 12-03); the same message sent twice shows up in a real conversation.
+- [x] The export also takes every build attempt's QA report and scenarios (`games/generated/.builds/web-*`).
+- [ ] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games (they don't load without their 3D art).
+- [ ] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both).
 - [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
 - [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
 - [ ] `pnpm bench` on a fixed set (9 looks ideas + the earlier 10, growing to 30) with pass or rescue, attempts, failure layer, looks, time and cost per idea, and a row per run in `benchmark/HISTORY.md` (paid: about $30; Matt's OK first).
