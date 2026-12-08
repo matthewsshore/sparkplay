@@ -458,8 +458,12 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both).
 - [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
 - [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
-- [ ] `pnpm bench` on a fixed set (9 looks ideas + the earlier 10, growing to 30) with pass or rescue, attempts, failure layer, looks, time and cost per idea, and a row per run in `benchmark/HISTORY.md` (paid: about $30; Matt's OK first).
-- [ ] `benchmark/BASELINE.md` and `benchmark/REPORT-stage-1.md`; Matt reads them before Stage 2.
+- [x] The baseline benchmark: `pnpm bench:looks --director` on all 15 ideas (the app's way of building; the 10-idea set uses sneak peeks the app no longer builds): 10 of 15 built, 2 false failures, $18.73; a row in `benchmark/HISTORY.md`.
+- [x] `benchmark/BASELINE.md` and `benchmark/REPORT-stage-1.md` written; Matt reads them before Stage 2.
+- [ ] Fix the ready-world matcher (`readyWorldLook`): single words misfire ("under a glowing moon" gets the reef, "candy land" the snow world, "high in the clouds" the sky); wasted all of owl-night's attempts.
+- [ ] Keep each build attempt's game code (not just its QA report), so unclear failures can be replayed.
+- [ ] A fix attempt that breaks the build (a TypeScript error) shouldn't cost the last attempt: keep the last attempt that built and passed more checks.
+- [ ] Looks fell from 5.8 to 5.0 on the same 9 games since 2026-11-22: find out why.
 
 ### Repo
 
