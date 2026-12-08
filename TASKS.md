@@ -447,6 +447,12 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] Solid things placed in walk-around games (`solid` entities) get a height in Rapier too, so the hero can stand on a crate (now they block in the plane only).
 - [ ] Things to collect never placed inside big landmarks (a house's post could keep a coin out of reach).
 
+### Reliability measured on kids' real games (Matt, 2026-12-08)
+
+- [x] `pnpm export-games`: packs every game kids made on the server (conversations, specs, designs, builds with QA reports, game files; no names, emails or ages) into one file (`scripts/lib/export-games.ts`).
+- [ ] With Matt's export: rerun QA several times on every game (free) and sort each failure into a real game bug, a false QA failure or a flaky check; read the conversations for Pixel problems; fix the top causes.
+- [ ] Then rebuild the real specs with today's builder (paid, Matt's OK first) and compare the pass and rescue rates with what kids got.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

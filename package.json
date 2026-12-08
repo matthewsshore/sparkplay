@@ -31,6 +31,7 @@
     "qa:mutation": "pnpm --silent --filter \"@sparkplay/qa...\" build && node packages/qa/dist/mutation/cli.js && prettier --write --log-level warn docs/qa/mutation-results.md",
     "kid-test": "node scripts/kid-test.ts",
     "perf": "node scripts/perf.ts",
+    "export-games": "node scripts/export-games.ts",
     "web": "node scripts/voice-model.ts --if-missing && mkdir -p apps/web/.data/logs && pnpm --filter @sparkplay/web dev 2>&1 | tee -a apps/web/.data/logs/web.log",
     "e2e": "vitest run --config apps/web/vitest.e2e.config.ts",
     "cards": "pnpm --silent --filter \"@sparkplay/pixel...\" --filter \"@sparkplay/coder-agent...\" build && node scripts/render-cards.ts",
