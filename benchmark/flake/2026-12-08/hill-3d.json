@@ -1,0 +1,492 @@
+[
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 32,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18814
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4539,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6449,
+    "note": "32 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3679,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2045,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2099,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 34,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 17793
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3689,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6266,
+    "note": "34 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3529,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2239,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2069,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 33,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18157
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3807,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6402,
+    "note": "33 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3565,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2304,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2077,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 32,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18550
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4021,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6186,
+    "note": "32 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3854,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2399,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2088,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 32,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18567
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4062,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6371,
+    "note": "32 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4005,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2137,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1992,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 30,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18948
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4446,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6511,
+    "note": "30 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3662,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2316,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2012,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 30,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 19135
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4511,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6323,
+    "note": "30 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3949,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2151,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2200,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 29,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18745
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4104,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6399,
+    "note": "29 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3824,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2234,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2182,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 31,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18193
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3867,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6300,
+    "note": "31 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3950,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2116,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1958,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ },
+ {
+  "gameId": "hill-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 34,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 18171
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4211,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6192,
+    "note": "34 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3478,
+    "note": "seed 1: playing after 90s, score 2; seed 2: playing after 90s, score 2"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2256,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2033,
+    "note": "start: 26% one colour, player 100%, things 100%; playing: 14% one colour, player 68%, things 100%; end: 21% one colour, player 84%, things -"
+   }
+  ]
+ }
+]

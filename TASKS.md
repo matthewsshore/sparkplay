@@ -447,6 +447,17 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] Solid things placed in walk-around games (`solid` entities) get a height in Rapier too, so the hero can stand on a crate (now they block in the plane only).
 - [ ] Things to collect never placed inside big landmarks (a house's post could keep a coin out of reach).
 
+### Reliability plan, Stage 1: the scoreboard (Matt, 2026-12-08; `docs/RELIABILITY-PLAN.md`)
+
+- [x] `pnpm export-games`: packs every game kids made on the server (conversations, specs, designs, builds with QA reports, game files; no names, emails or ages) into one file (`scripts/lib/export-games.ts`). The export stays out of the repo.
+- [x] `pnpm qa:flake`: QA run several times on the same games, the verdict per run, layer and check (`packages/qa/src/flake.ts`); first run on the reference games and the local app builds in `benchmark/FLAKE.md`.
+- [x] First sort of the failures on disk (`benchmark/FAILURES.md`): no flakiness in 130 runs; 5 real bugs, 2 false failures, 2 unclear (rocket peek, slow one-family world).
+- [ ] Matt runs the export on the server; rerun `pnpm qa:flake` on the exported builds.
+- [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
+- [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
+- [ ] `pnpm bench` on a fixed set (9 looks ideas + the earlier 10, growing to 30) with pass or rescue, attempts, failure layer, looks, time and cost per idea, and a row per run in `benchmark/HISTORY.md` (paid: about $30; Matt's OK first).
+- [ ] `benchmark/BASELINE.md` and `benchmark/REPORT-stage-1.md`; Matt reads them before Stage 2.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

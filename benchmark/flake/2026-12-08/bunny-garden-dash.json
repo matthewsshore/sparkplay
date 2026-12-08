@@ -1,0 +1,492 @@
+[
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 38,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 14118
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4621,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5718,
+    "note": "38 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1248,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1167,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1361,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 39,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13882
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4301,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5816,
+    "note": "39 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1322,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1113,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1329,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 39,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13921
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4205,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5802,
+    "note": "39 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1292,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1109,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1512,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 39,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13400
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4218,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5530,
+    "note": "39 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1231,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1007,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1413,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 38,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13317
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3794,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5591,
+    "note": "38 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1362,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1152,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1418,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 43,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13045
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3977,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5629,
+    "note": "43 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1112,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1000,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1326,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 40,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13387
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4125,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5548,
+    "note": "40 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1328,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1026,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1359,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 41,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 12862
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3832,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5608,
+    "note": "41 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1127,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 974,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1321,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 42,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 12800
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3844,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5653,
+    "note": "42 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1111,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 956,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1235,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "bunny-garden-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 42,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13054
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3857,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5626,
+    "note": "42 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1182,
+    "note": "seed 1: won after 28s, score 20; seed 2: won after 26s, score 20"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1065,
+    "note": "cheats: won after 21s; seed 1: won after 28s, seed 3: won after 23s, seed 4: won after 23s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1323,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 95% one colour, player 100%, things 89%; end: 71% one colour, player 100%, things 97%"
+   }
+  ]
+ }
+]
