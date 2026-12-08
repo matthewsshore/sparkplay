@@ -26,6 +26,6 @@ Reliability plan, Stage 1 (`docs/RELIABILITY-PLAN.md`): every QA failure we have
 ## What this says so far
 
 - QA isn't flaky on today's code: 130 runs on 13 games, same verdict every time.
-- Of the 9 build-blocking failures with a known cause, 6 were real bugs and 3 were QA's fault (exact equality, a small-map guess, and the unicorn case's real bug was ours, not the coder's).
+- Of the 7 build-blocking failures with a known cause, 5 were real bugs (one of them caused by our platform, not the coder: the unicorn) and 2 were QA's fault (an exact position check and a small-map guess). 2 are unclear; 2 old builds lack a tag today's QA requires.
 - **The endless world caused both kinds**: the build changed the scene after the coder and the scenario writer saw it, so scripts with hard-coded sizes broke (a real bug QA rightly caught) and scenarios guessed wrong positions (false failures). Both were fixed on 2026-11-25 and later (scripts read the real scene; the hedgehog game with the exact-equality check passes today). Worth a Stage 2 rule anyway: any scenario position check gets a tolerance, and Static flags a number in a script equal to the scene size the coder wrote.
 - The sample is small and from before the rescue and the latest fixes. The kids' server builds will say more.
