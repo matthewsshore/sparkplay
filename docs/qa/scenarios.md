@@ -40,6 +40,17 @@ A promise seen broken is a major failure naming its sentence, with a replay. One
 tried (the thing never appeared, the hero couldn't move, the game ended first) is only noted in the
 work folder's `promises.json`. Promises without a check get a written scenario as before.
 
+A thing that first comes in a later level is tried in that level (`firstLevel` in `promises.ts`:
+placed there, in its tiles or obstacles, or made by a spawner there; `lose-all-lives` starts where
+the first thing that costs a life is). QA wins the levels before it the way the rule check does,
+records that once, and replays it at each start of the check (games are deterministic). When QA
+can't win a level before it (its win is about defeating or score), the promise is "couldn't try".
+A thing only a script makes counts from level 1.
+
+Touching what costs a life counts a second of real contact: when every copy goes away (panels
+that blink off), the check waits, invincible, for one to come back. A touch cut short with nothing
+coming back is "couldn't try", never "it didn't hurt".
+
 ## Format
 
 ```json

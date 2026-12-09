@@ -78,6 +78,36 @@ function hurtingThings(manifest: GameManifest, promises: readonly CheckedPromise
   );
 }
 
+/** The things each level puts in play: placed, in its tiles or obstacles, or made by a spawner there. */
+function levelThings(manifest: GameManifest): Set<string>[] {
+  return manifest.scenes.map((scene) => {
+    const placed = new Set<string>(scene.spawns.map((s) => s.entity));
+    if (scene.tiles) for (const c of tileCells(scene.tiles)) placed.add(c.entity);
+    for (const g of scene.generate ?? []) if (g.type === 'obstacles') placed.add(g.obstacle);
+    placed.add(manifest.player);
+    // What a spawner or wave in this level makes (and what those make).
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const id of [...placed])
+        for (const b of manifest.entities[id]?.behaviors ?? [])
+          if ((b.type === 'spawner' || b.type === 'waves') && !placed.has(b.entity)) {
+            placed.add(b.entity);
+            grew = true;
+          }
+    }
+    return placed;
+  });
+}
+
+/**
+ * The first level any of `things` is in play (0 = the first). A thing no level places (a script
+ * makes it) counts from the first level: QA can't tell when a script makes it.
+ */
+export function firstLevel(manifest: GameManifest, ...things: string[]): number {
+  const level = levelThings(manifest).findIndex((here) => things.some((t) => here.has(t)));
+  return Math.max(0, level);
+}
+
 /**
  * What the page needs to play a promise, or undefined for one checked without playing (`win`
  * is the rule check's, `levels-harder` reads the manifest).
@@ -99,6 +129,7 @@ export function promiseRunInput(
   const solid = thing
     ? (manifest.entities[thing]?.behaviors.some((b) => b.type === 'solid') ?? false)
     : false;
+  const hurts = hurtingThings(manifest, all);
   return {
     text: promise.text,
     check,
@@ -108,7 +139,12 @@ export function promiseRunInput(
     pointerSteer: movement === 'tap-to-move',
     solid,
     awayPx: Math.round(Math.min(300, chaseRange ? chaseRange * 0.7 : 300)),
-    hurts: hurtingThings(manifest, all),
+    hurts,
+    // Losing every life starts where the first thing that costs one is.
+    level: firstLevel(
+      manifest,
+      ...(thing ? [thing] : check.type === 'lose-all-lives' ? hurts : []),
+    ),
   };
 }
 
