@@ -19,6 +19,13 @@ import {
   type RuleCheckResult,
 } from '../scenarios/rule-check.js';
 import type { Scenario } from '../scenarios/schema.js';
+import {
+  levelsHarder,
+  loadPromises,
+  promiseRunInput,
+  type PromiseResult,
+} from '../scenarios/promises.js';
+import { runPromise } from '../scenarios/run-promise.js';
 import { spawnGaps } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
@@ -177,6 +184,7 @@ export async function scenarios(
       );
     }
   }
+  failures.push(...(await promises(context, page, rule)));
   const botWon = (context.botRuns ?? []).some(
     (r) => r.status === 'won' || (r.status === 'peek-over' && r.peekEndReason === 'level-done'),
   );
@@ -217,6 +225,86 @@ export async function scenarios(
   );
   return failures;
 }
+
+/**
+ * Layer 3c, the design's promises in their fixed form (`promises.json`, written by the build
+ * loop from the Game Director's design), each played in plain code. A promise seen broken is a
+ * major failure naming it; one that couldn't be tried (the thing never came, the game ended
+ * first) is only noted in `promises.json` in the work folder, never a failure.
+ */
+export async function promises(
+  context: QaContext,
+  page: import('playwright').Page,
+  rule: RuleCheckResult | undefined,
+): Promise<QaFailure[]> {
+  const manifest = context.manifest;
+  const loaded = loadPromises(context.gameDir);
+  const failures: QaFailure[] = [];
+  if (loaded.error)
+    failures.push(
+      fail(
+        'major',
+        `promises.json can't be read: ${loaded.error}`,
+        'promises.json (the build loop)',
+      ),
+    );
+  if (!manifest || loaded.promises.length === 0) return failures;
+  const results: PromiseResult[] = [];
+  for (const promise of loaded.promises) {
+    const check = promise.check;
+    if (check.type === 'win') {
+      // The rule check plays the win rule; its failure is already reported.
+      results.push({
+        ...promise,
+        pass: rule ? rule.pass : null,
+        message: rule?.message ?? 'The win is about defeating or score: the bots judge it.',
+      });
+      continue;
+    }
+    if (check.type === 'levels-harder') {
+      const found = levelsHarder(manifest);
+      results.push({ ...promise, ...found });
+      if (found.pass === false)
+        failures.push(
+          fail(
+            'major',
+            `The design promised "${promise.text}", but ${lower(found.message)}`,
+            'src/manifest.json (scenes)',
+          ),
+        );
+      continue;
+    }
+    const input = promiseRunInput(promise, manifest, loaded.promises);
+    if (!input) continue;
+    const run = await page.evaluate(runPromise, input);
+    results.push({ ...promise, ...run });
+    if (run.pass === false) {
+      const asRun = { seed: run.seed, seconds: run.steps / 60, inputLog: run.inputLog } as BotRun;
+      failures.push(
+        fail(
+          'major',
+          `The design promised "${promise.text}", but ${lower(run.message)}`,
+          'src/manifest.json (entities, rules) and src/scripts.ts',
+          saveReplay(context, asRun, `promise-${results.length}`),
+        ),
+      );
+    }
+  }
+  writeFileSync(
+    join(context.workDir, 'promises.json'),
+    JSON.stringify(
+      results.map((r) => ({
+        ...r,
+        inputLog: r.inputLog ? `${r.inputLog.length} entries` : undefined,
+      })),
+      null,
+      2,
+    ),
+  );
+  return failures;
+}
+
+const lower = (message: string) => message.charAt(0).toLowerCase() + message.slice(1);
 
 export async function playBots(context: QaContext, browser?: Browser): Promise<QaFailure[]> {
   const manifest = context.manifest;

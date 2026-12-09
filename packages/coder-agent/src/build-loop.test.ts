@@ -495,8 +495,19 @@ describe('building from a Game Director design', () => {
     expect(result.ok).toBe(true);
     expect(model.requests[0]!.messages[0]!.content).toContain('<game_design>');
     const writerAsk = qaModel.requests[0]!.messages[0]!.content as string;
-    expect(writerAsk).toContain('Touching storm-cloud or bird costs a life');
+    // Only promises QA can't check in plain code get a written test.
+    expect(writerAsk).toContain('A fireball that hits a bird removes it.');
+    expect(writerAsk).not.toContain('Touching storm-cloud costs a life');
     expect(writerAsk).not.toContain('- Collecting 20 star wins the game.');
+    // The checkable ones go to QA with the game.
+    const kept = JSON.parse(readFileSync(join(result.gameDir!, 'promises.json'), 'utf8')) as {
+      text: string;
+    }[];
+    expect(kept.map((p) => p.text)).toEqual([
+      'Collecting 20 star wins the game.',
+      'Touching storm-cloud costs a life.',
+      'Losing all 3 lives ends the game.',
+    ]);
   });
 });
 

@@ -8,8 +8,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ModelMessage } from '@sparkplay/model';
-import { saveSpecScenarios, type Scenario } from '@sparkplay/qa';
-import type { GameManifest } from '@sparkplay/spec';
+import { savePromises, saveSpecScenarios, type Scenario } from '@sparkplay/qa';
+import type { DesignPromise, GameManifest } from '@sparkplay/spec';
 import type { MadeModel } from './models.js';
 import type { WorldArt } from './world-look.js';
 import { writeGame, type WrittenGame } from './writer.js';
@@ -27,6 +27,8 @@ export interface AttemptCode {
   scripts?: string;
   /** The scenarios QA checked this attempt against (`scenarios/spec-N.json`). */
   scenarios?: readonly Scenario[];
+  /** The design's promises QA checked it against (`promises.json`). */
+  promises?: readonly DesignPromise[];
   write?: AttemptWrite;
   /** The coder's last answer, for an attempt that wasn't a valid game. */
   answer?: string;
@@ -52,6 +54,7 @@ export function saveAttemptCode(attemptDir: string, code: AttemptCode): string {
   if (code.manifest) json('manifest.json', code.manifest);
   if (code.scripts !== undefined) writeFileSync(join(dir, 'scripts.ts'), code.scripts);
   if (code.scenarios) json('scenarios.json', code.scenarios);
+  if (code.promises) json('promises.json', code.promises);
   if (code.write) json('write.json', code.write);
   if (code.answer !== undefined) writeFileSync(join(dir, 'answer.txt'), code.answer);
   return dir;
@@ -70,12 +73,14 @@ export function loadAttemptCode(attemptDir: string): AttemptCode {
   const scripts = read('scripts.ts');
   const scenarios = json<Scenario[]>('scenarios.json');
   const write = json<AttemptWrite>('write.json');
+  const promises = json<DesignPromise[]>('promises.json');
   const answer = read('answer.txt');
   return {
     ...(manifest && { manifest }),
     ...(scripts !== undefined && { scripts }),
     ...(scenarios && { scenarios }),
     ...(write && { write }),
+    ...(promises && { promises }),
     ...(answer !== undefined && { answer }),
   };
 }
@@ -100,5 +105,6 @@ export function rewriteAttempt(
   });
   const scenarios = code.scenarios ?? [];
   saveSpecScenarios(written.dir, scenarios);
+  savePromises(written.dir, code.promises ?? []);
   return { ...written, scenarios };
 }

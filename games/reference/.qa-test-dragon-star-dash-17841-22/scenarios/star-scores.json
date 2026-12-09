@@ -1,0 +1,24 @@
+{
+  "name": "collecting a star increases the score",
+  "steps": [
+    {
+      "do": "cheat",
+      "invincible": true
+    },
+    {
+      "save": "score",
+      "as": "before"
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "star"
+      }
+    },
+    {
+      "expect": "score",
+      "op": ">",
+      "value": "$before"
+    }
+  ]
+}

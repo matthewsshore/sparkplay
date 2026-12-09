@@ -16,7 +16,7 @@ So simply making these scenarios advice would stop the false failures and let re
 
 ## The changes, in order
 
-### 1. Promises in a fixed vocabulary (the Director writes them, code checks them)
+### 1. Promises in a fixed vocabulary (the Director writes them, code checks them): done 2026-12-09
 
 The design already lists up to 6 promises as sentences (`PromiseSchema` in `packages/spec/src/game-design.ts`: "touching storm-cloud costs a life"). Give each promise a structured form beside its sentence, from a small fixed set the engine can test through the test API:
 
@@ -33,7 +33,7 @@ The design already lists up to 6 promises as sentences (`PromiseSchema` in `pack
 
 QA builds each check from the vocabulary, so a check can't guess wrong about how our games work (game over, Play again, start grace, the endless world), and every check gets a time window and position tolerance. The coder can't change promises; the Director writes them from the kid's words. A promise the vocabulary can't express stays a sentence and is checked by a model-written scenario, as advice (below).
 
-Files: `packages/spec/src/game-design.ts` (the structured form, version bump with old designs still read), `packages/coder-agent/src/director.ts` (the Director's prompt asks for it), `packages/qa/src/scenarios/promises.ts` (new: promise to scenario steps, like `rule-check.ts`), `packages/qa/src/layers/play.ts` (run them, gating), docs for the Director and QA.
+As built: the structured form is an optional `check` on each promise, so old designs read as they are and the design version stays 1; `follows` moves the hero 300 px (or 70% of a chase range); `slowed` compares 0.2 s of movement on and off the thing; `pushed` compares the hero's path from on and beside the thing. Files: `packages/spec/src/game-design.ts` (the structured form), `packages/coder-agent/src/director.ts` (the Director's prompt asks for it), `packages/qa/src/scenarios/promises.ts` (new: promise to scenario steps, like `rule-check.ts`), `packages/qa/src/layers/play.ts` (run them, gating), docs for the Director and QA.
 
 ### 2. Model-written scenarios become advice
 

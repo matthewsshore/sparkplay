@@ -8,6 +8,7 @@ import {
   judgeSpecMatch,
   loadCheckpoints,
   passes,
+  savePromises,
   saveSpecScenarios,
   scenariosStillValid,
   writeScenarios,
@@ -318,7 +319,9 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(look && { look }),
         ...(land && { land: land.file }),
       }).dir;
-      // The rescue's simpler game isn't checked against the full idea's scenarios.
+      // The design's promises in their fixed form, checked by QA in plain code. The rescue's
+      // simpler game isn't held to the full idea's promises or scenarios.
+      savePromises(gameDir, rescuing ? [] : (options.design?.promises ?? []));
       if (rescuing) saveSpecScenarios(gameDir, []);
       else if (options.specScenarios ?? true) {
         if (!scenarios || !scenariosStillValid(scenarios, last.manifest)) {
@@ -330,8 +333,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             model: qaModel,
             sneakPeek: options.mode === 'sneak-peek',
             // A design's promises are what QA tests (how it's won, the rule check plays).
+            // Promises QA checks in plain code (promises.json) need no written test.
             ...(options.design && {
-              promises: options.design.promises.filter((p) => p.kind !== 'win').map((p) => p.text),
+              promises: options.design.promises
+                .filter((p) => p.kind !== 'win' && !p.check)
+                .map((p) => p.text),
             }),
           });
           usage = addUsage(usage, qaModel.usage);
@@ -361,6 +367,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         manifest: last.manifest,
         ...(last.scripts !== undefined && { scripts: last.scripts }),
         ...(checked && { scenarios: checked }),
+        ...(!rescuing && options.design && { promises: options.design.promises }),
         write: {
           ...(options.mode === 'sneak-peek' && { sneakPeek: true }),
           ...(options.made && { made: options.made }),
@@ -450,6 +457,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(land && { land: land.file }),
       }).dir;
       if (scenarios) saveSpecScenarios(gameDir, scenarios);
+      savePromises(gameDir, options.design?.promises ?? []);
       lastValid = kept.coder;
       report = kept.report;
       ok = true;

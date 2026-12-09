@@ -1,0 +1,21 @@
+{
+  "name": "a storm cloud costs a life",
+  "steps": [
+    {
+      "expect": "lives",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "storm-cloud"
+      }
+    },
+    {
+      "expect": "lives",
+      "op": "==",
+      "value": 2
+    }
+  ]
+}

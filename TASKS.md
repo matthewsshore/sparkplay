@@ -465,6 +465,14 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] A fix attempt that breaks the build (a TypeScript error) shouldn't cost the last attempt: keep the last attempt that built and passed more checks.
 - [ ] Looks fell from 5.8 to 5.0 on the same 9 games since 2026-11-22: find out why.
 
+### Reliability plan, Stage 2: QA stops guessing (Matt approved 2026-12-09; `docs/qa/stage-2-plan.md`)
+
+- [x] Step 1, promises in a fixed vocabulary (2026-12-09): a design promise can carry a `check` (`PromiseCheckSchema` in `packages/spec/src/game-design.ts`: collect with points, touch costs a life / slows / stops / pushes, stomp, follows, win, lose-all-lives, levels-harder), checked against the design's things and roles; the Director's prompt asks for them. The build loop writes them to `<game>/promises.json` and QA plays each in plain code (`packages/qa/src/scenarios/promises.ts`, `run-promise.ts`): broken is a major failure naming the promise; couldn't try (the thing never came, the game ended) is only noted in the work folder's `promises.json`. Promises with a check get no model-written test. Replays: the fixed wizard-slimes, rocket peek and ninja-cat games keep their promises; with the bug put back (no slow, no stomp) each fails. The rocket peek's slow works (24 px against 35), so its old "stopped dead" failure was the scenario's guess. `qa:reference` passes on all 8.
+- [ ] Step 2: model-written scenarios (`spec-N.json`) become advice everywhere; the report counts how often advice disagrees with the verdict.
+- [ ] Step 3: guards: positions compared within 2 px; the scenario writer told the scene's real size and the endless world; `finishLevel` given a one-second window.
+- [ ] Step 4: measure: `pnpm qa:flake` on reference and server games, the looks benchmark with the Director (about $20, ask first); a row in `benchmark/HISTORY.md`.
+- [ ] A `pushed` promise that fails on a real game: no reference game has a thing that touches without pushing, so only the passing side is tested in the browser.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).

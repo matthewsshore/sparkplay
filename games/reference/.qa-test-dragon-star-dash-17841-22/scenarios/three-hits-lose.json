@@ -1,0 +1,50 @@
+{
+  "name": "three cloud hits lose the game",
+  "steps": [
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "storm-cloud"
+      }
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "x": 60,
+        "y": 1200
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "storm-cloud"
+      }
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "x": 60,
+        "y": 1200
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "teleport",
+      "to": {
+        "entity": "storm-cloud"
+      }
+    },
+    {
+      "expect": "status",
+      "op": "==",
+      "value": "lost"
+    }
+  ]
+}

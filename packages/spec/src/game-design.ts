@@ -95,11 +95,46 @@ export const LevelPlanSchema = z.strictObject({
 });
 export type LevelPlan = z.infer<typeof LevelPlanSchema>;
 
+/**
+ * A promise in the fixed form QA checks in plain code (`packages/qa/src/scenarios/promises.ts`),
+ * so a test can't guess wrong about how our games work. Things are named by their ids.
+ * - `collect`: touching one collects it (and adds `points` to the score, when given).
+ * - `touch`: touching one costs a life, slows the hero, stops the hero, or pushes the hero away.
+ * - `stomp`: landing on one from above removes it (side-view games).
+ * - `follows`: it moves toward the hero (a pet, a chaser).
+ * - `win`: the game is won by its win rule (QA's rule check).
+ * - `lose-all-lives`: losing every life ends the game (game over, never a restart by itself).
+ * - `levels-harder`: each level is bigger or has more to do or avoid than the one before.
+ */
+export const PromiseCheckSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('collect'),
+    thing: id(),
+    points: z.int().min(1).max(1000).optional(),
+  }),
+  z.strictObject({
+    type: z.literal('touch'),
+    thing: id(),
+    effect: z.enum(['lose-life', 'slowed', 'stopped', 'pushed']),
+  }),
+  z.strictObject({ type: z.literal('stomp'), thing: id() }),
+  z.strictObject({ type: z.literal('follows'), thing: id() }),
+  z.strictObject({ type: z.literal('win') }),
+  z.strictObject({ type: z.literal('lose-all-lives') }),
+  z.strictObject({ type: z.literal('levels-harder') }),
+]);
+export type PromiseCheck = z.infer<typeof PromiseCheckSchema>;
+
 /** Something QA checks after the build: the design's promises to the kid. */
 export const PromiseSchema = z.strictObject({
   kind: z.enum(['win', 'lose', 'rule', 'layout']),
   /** One checkable sentence: "collecting 20 gold-star wins", "touching storm-cloud costs a life". */
   text: text(),
+  /**
+   * The same promise in the form QA checks in plain code, when it is one of them. A promise
+   * without it is checked by a test QA's writer makes from the sentence.
+   */
+  check: PromiseCheckSchema.optional(),
 });
 export type DesignPromise = z.infer<typeof PromiseSchema>;
 
@@ -183,9 +218,45 @@ export function designProblems(design: GameDesign): string[] {
       if (!known.has(name))
         problems.push(`levels[${i}].counts: "${name}" is not one of the things.`);
   });
+  design.promises.forEach((promise, i) => {
+    const problem = checkProblem(design, promise);
+    if (problem) problems.push(`promises[${i}].check: ${problem}`);
+  });
   if (!design.promises.some((p) => p.kind === 'win'))
     problems.push('promises: add one that says how you win.');
   return problems;
+}
+
+/** Which roles each check can name (a slime puddle that slows may be terrain). */
+const CHECK_ROLES: Record<string, readonly string[]> = {
+  collect: ['collectible', 'power-up'],
+  'touch:lose-life': ['enemy', 'hazard'],
+  touch: ['enemy', 'hazard', 'terrain', 'helper'],
+  stomp: ['enemy'],
+  follows: ['enemy', 'helper'],
+};
+
+/** What's wrong with a promise's check against the design, or undefined. */
+function checkProblem(design: GameDesign, promise: DesignPromise): string | undefined {
+  const check = promise.check;
+  if (!check) return undefined;
+  if (check.type === 'win' && promise.kind !== 'win')
+    return 'a win check belongs to a win promise.';
+  if (check.type === 'lose-all-lives' && design.rules.lose.type !== 'lives')
+    return 'the game has no lives to lose.';
+  if (check.type === 'levels-harder' && design.levels.length < 2)
+    return 'the game has only one level.';
+  if (check.type === 'stomp' && design.hero.movement !== 'platformer')
+    return 'only side-view jumping games can stomp.';
+  if (!('thing' in check)) return undefined;
+  const thing = design.things.find((t) => t.id === check.thing);
+  if (!thing) return `"${check.thing}" is not one of the things.`;
+  const roles =
+    CHECK_ROLES[check.type === 'touch' ? `touch:${check.effect}` : check.type] ??
+    CHECK_ROLES[check.type]!;
+  if (!roles.includes(thing.role))
+    return `a ${check.type} check can't name "${check.thing}", a ${thing.role} (use ${roles.join(', ')}).`;
+  return undefined;
 }
 
 /** Validates a design: its shape, then that it agrees with itself. */
