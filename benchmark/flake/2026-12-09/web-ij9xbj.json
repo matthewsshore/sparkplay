@@ -1,0 +1,297 @@
+[
+ {
+  "gameId": "web-ij9xbj",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 5 fps.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-ij9xbj/.qa-flake/screenshots/smoke.png"
+    ]
+   }
+  ],
+  "metrics": {
+   "fps": 5,
+   "bundleKb": 295,
+   "engineKb": 1613,
+   "durationMs": 32711
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 7710,
+    "note": "bundle 295 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 9746,
+    "note": "5 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6691,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4284,
+    "note": "cheats: won after 20s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4261,
+    "note": "start: 11% one colour, player 58%, things 100%; playing: 12% one colour, player 100%, things 100%; end: 28% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ij9xbj",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 5 fps.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-ij9xbj/.qa-flake/screenshots/smoke.png"
+    ]
+   }
+  ],
+  "metrics": {
+   "fps": 5,
+   "bundleKb": 295,
+   "engineKb": 1613,
+   "durationMs": 27528
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3608,
+    "note": "bundle 295 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 9561,
+    "note": "5 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6356,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4043,
+    "note": "cheats: won after 20s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3951,
+    "note": "start: 11% one colour, player 58%, things 100%; playing: 12% one colour, player 100%, things 100%; end: 28% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ij9xbj",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 4 fps.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-ij9xbj/.qa-flake/screenshots/smoke.png"
+    ]
+   }
+  ],
+  "metrics": {
+   "fps": 4,
+   "bundleKb": 295,
+   "engineKb": 1613,
+   "durationMs": 29190
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3974,
+    "note": "bundle 295 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 9768,
+    "note": "4 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6550,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4517,
+    "note": "cheats: won after 20s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4369,
+    "note": "start: 11% one colour, player 58%, things 100%; playing: 12% one colour, player 100%, things 100%; end: 28% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ij9xbj",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 5 fps.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-ij9xbj/.qa-flake/screenshots/smoke.png"
+    ]
+   }
+  ],
+  "metrics": {
+   "fps": 5,
+   "bundleKb": 295,
+   "engineKb": 1613,
+   "durationMs": 28942
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3818,
+    "note": "bundle 295 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 9594,
+    "note": "5 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6546,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4436,
+    "note": "cheats: won after 20s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4538,
+    "note": "start: 11% one colour, player 58%, things 100%; playing: 12% one colour, player 100%, things 100%; end: 28% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ij9xbj",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 5 fps.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-ij9xbj/.qa-flake/screenshots/smoke.png"
+    ]
+   }
+  ],
+  "metrics": {
+   "fps": 5,
+   "bundleKb": 295,
+   "engineKb": 1613,
+   "durationMs": 28606
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3847,
+    "note": "bundle 295 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 9806,
+    "note": "5 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6438,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4255,
+    "note": "cheats: won after 20s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4241,
+    "note": "start: 11% one colour, player 58%, things 100%; playing: 12% one colour, player 100%, things 100%; end: 28% one colour, player 100%, things 100%"
+   }
+  ]
+ }
+]
