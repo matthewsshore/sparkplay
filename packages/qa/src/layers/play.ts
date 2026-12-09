@@ -200,13 +200,19 @@ export async function scenarios(
         seconds: result.steps / 60,
         inputLog: result.inputLog,
       } as BotRun;
-      const advice = winnable && /^spec-\d+\.json(#\d+)?$/.test(file) && isWinScenario(scenario);
+      // A test QA's writer guessed from the spec is advice (Stage 2, docs/qa/stage-2-plan.md):
+      // the promises it could get wrong are checked in plain code (the rule check and
+      // promises.json), and its guesses failed working games far more often than they caught
+      // bugs. Hand-written scenarios (reference games) still fail the game.
+      const advice = /^spec-\d+\.json(#\d+)?$/.test(file);
       failures.push(
         fail(
           advice ? 'minor' : 'major',
           `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}${
             advice
-              ? ` (advice only: QA's ${rule?.pass ? 'rule check' : 'bot'} won the game the way its rules say, so this written test likely guessed wrong)`
+              ? winnable && isWinScenario(scenario)
+                ? ` (advice only: QA's ${rule?.pass ? 'rule check' : 'bot'} won the game the way its rules say, so this written test likely guessed wrong)`
+                : " (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)"
               : ''
           }`,
           `scenarios/${file}`,
@@ -403,6 +409,11 @@ export const playLayer: Layer = {
     const note = runs
       .map((r) => `seed ${r.seed}: ${r.status} after ${r.seconds.toFixed(0)}s, score ${r.score}`)
       .join('; ');
-    return { failures, note };
+    // How often a written test (advice) disagrees with the verdict: what they still catch.
+    const advice = failures.filter((f) => f.message.includes('(advice only')).length;
+    return {
+      failures,
+      note: advice ? `${note}; ${advice} written test(s) failed as advice` : note,
+    };
   },
 };

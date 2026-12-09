@@ -46,7 +46,15 @@ export function gameFacts(manifest: GameManifest): string {
   const scenes = manifest.scenes.map((s, i) => {
     const size = s.size ?? display;
     const spawned = [...new Set(s.spawns.map((sp) => sp.entity))].join(', ');
-    return `- scene ${i} "${s.id}": ${size.width} x ${size.height} world pixels; spawns ${spawned || 'nothing'}`;
+    const start = s.spawns.find(
+      (sp): sp is Extract<typeof sp, { place: 'at' }> =>
+        sp.place === 'at' && sp.entity === manifest.player,
+    );
+    const where = start ? `; the player starts at (${start.x}, ${start.y})` : '';
+    const endless = s.ground?.endless
+      ? '; endless ground: the world goes on in every direction, so there are no edges or walls to reach'
+      : '';
+    return `- scene ${i} "${s.id}": ${size.width} x ${size.height} world pixels${where}${endless}; spawns ${spawned || 'nothing'}`;
   });
   const spawns = spawnFacts(manifest);
   return [

@@ -35,11 +35,11 @@ QA builds each check from the vocabulary, so a check can't guess wrong about how
 
 As built: the structured form is an optional `check` on each promise, so old designs read as they are and the design version stays 1; `follows` moves the hero 300 px (or 70% of a chase range); `slowed` compares 0.2 s of movement on and off the thing; `pushed` compares the hero's path from on and beside the thing. Files: `packages/spec/src/game-design.ts` (the structured form), `packages/coder-agent/src/director.ts` (the Director's prompt asks for it), `packages/qa/src/scenarios/promises.ts` (new: promise to scenario steps, like `rule-check.ts`), `packages/qa/src/layers/play.ts` (run them, gating), docs for the Director and QA.
 
-### 2. Model-written scenarios become advice
+### 2. Model-written scenarios become advice: done 2026-12-09
 
 Once step 1 is in, a failing `spec-N.json` is minor (logged, shown to the coder as a hint, never fails a build). The play layer already does this for win scenarios once the rule check wins; this widens it to all of them. Hand-written scenarios (reference games) stay gating. The report counts how often an advice scenario disagrees with the verdict, so we can see what they still catch.
 
-### 3. Cheap guards from the evidence
+### 3. Cheap guards from the evidence: done 2026-12-09 (the writer is also told where the hero starts)
 
 - Position checks in any scenario compare within 2 px, never exactly.
 - The scenario writer is told the scene's real size and that the hero starts in the middle of an endless world.

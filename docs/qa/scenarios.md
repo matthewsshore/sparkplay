@@ -8,6 +8,15 @@ Scenarios live in a game's `scenarios/` folder. A file holds one scenario or a l
 Hand-written ones are named after what they check (`star-scores.json`). Scenarios the QA agent
 writes from the spec are named `spec-<n>.json`.
 
+Since Stage 2 of the reliability plan (2026-12-09), a failing `spec-<n>.json` is **advice**: a
+minor note in the report, shown to the coder with other failures, never failing a game. Its
+guesses about how a game works failed working games more often than they caught bugs; the
+promises they could get wrong are checked in plain code instead (the rule check and
+`promises.json`, below). Hand-written scenarios still fail the game. The play layer's note says
+how many written tests failed as advice. Positions (`player.x`, `player.y`) compared with `==` or
+`!=` match within 2 px, and a check right after `finishLevel` gets the same one-second window as
+after other actions.
+
 ## Promises checked in plain code
 
 A game built from a Game Director design also has `promises.json`: the design's promises that
