@@ -28,6 +28,7 @@ interface Place {
   id: string;
   label: string;
   setting: string;
+  names: readonly string[];
   world: string;
 }
 interface Picture {
@@ -75,8 +76,13 @@ const LIGHT: Record<string, string> = {
   reef: 'underwater',
 };
 const only = values.only?.split(',');
-const words = (text: string) => [...new Set(text.toLowerCase().match(/[a-z]+/g) ?? [])];
-const STOP = new Set(['a', 'an', 'the', 'in', 'on', 'of', 'with', 'up', 'big', 'sunny', 'little']);
+// Each look's words are the phrases that name its place (`names` on the place card), kept in
+// step on every run (free), so a changed card never leaves the builder matching on old words.
+for (const entry of index) {
+  const place = PLACES.find((p) => p.id === entry.id);
+  if (place) entry.words = [...place.names];
+}
+writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
 
 for (const place of PLACES.filter((p) => !only || only.includes(p.id))) {
   const dir = join(out, place.id);
@@ -123,7 +129,7 @@ for (const place of PLACES.filter((p) => !only || only.includes(p.id))) {
   });
   const entry = {
     id: place.id,
-    words: words(`${place.id} ${place.label} ${place.setting}`).filter((w) => !STOP.has(w)),
+    words: [...place.names],
   };
   const at = index.findIndex((e) => e.id === place.id);
   if (at >= 0) index[at] = entry;
