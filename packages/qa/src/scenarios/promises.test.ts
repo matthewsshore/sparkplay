@@ -182,6 +182,13 @@ describe('promises played in the game', { timeout: 180_000 }, () => {
     const [broken] = await play(noStomp, [{ type: 'stomp', thing: 'slime' }]);
     expect(broken).toMatchObject({ pass: false });
 
+    // A wall can't be stood on, so how it pushes or slows can't be tried: not a failure.
+    const [wall] = await play(copyGame('fox-forest'), [
+      { type: 'touch', thing: 'dirt', effect: 'pushed' },
+    ]);
+    expect(wall).toMatchObject({ pass: null });
+    expect(wall!.message).toMatch(/solid/);
+
     const [follows] = await play(copyGame('cat-vs-broccoli'), [
       { type: 'follows', thing: 'broccoli' },
     ]);

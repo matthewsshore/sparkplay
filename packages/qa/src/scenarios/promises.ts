@@ -96,6 +96,9 @@ export function promiseRunInput(
     : undefined;
   const chaseRange = range && 'range' in range ? range.range : undefined;
   const movement = gameRoles(manifest).movement;
+  const solid = thing
+    ? (manifest.entities[thing]?.behaviors.some((b) => b.type === 'solid') ?? false)
+    : false;
   return {
     text: promise.text,
     check,
@@ -103,6 +106,7 @@ export function promiseRunInput(
     waitSeconds: Math.max(3, gap + 2),
     sideView: movement === 'platformer' || movement === 'auto-runner' || movement === 'flying',
     pointerSteer: movement === 'tap-to-move',
+    solid,
     awayPx: Math.round(Math.min(300, chaseRange ? chaseRange * 0.7 : 300)),
     hurts: hurtingThings(manifest, all),
   };

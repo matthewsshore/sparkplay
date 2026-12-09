@@ -25,6 +25,11 @@ export interface PromiseRunInput {
   waitSeconds: number;
   /** Side-view games (jumping, running, flying): distances to a follower are measured across. */
   sideView: boolean;
+  /**
+   * The thing is solid (a wall, a crate): the hero can't stand on it, so how it slows, stops or
+   * pushes the hero can't be tried by putting the hero there.
+   */
+  solid: boolean;
   /** Tap-to-move games are steered with the finger (a held pointer ahead of the hero). */
   pointerSteer: boolean;
   /** How far to move away from a thing that follows (its chase range allows). */
@@ -129,6 +134,11 @@ export function runPromise(input: PromiseRunInput): PromiseRunResult {
     }
 
     case 'touch': {
+      if (check.effect !== 'lose-life' && input.solid)
+        return result(
+          null,
+          `A ${thing} is solid: the hero can't stand on one, so whether it ${check.effect === 'pushed' ? 'pushes' : check.effect === 'slowed' ? 'slows' : 'stops'} the hero couldn't be tried.`,
+        );
       if (check.effect === 'slowed' || check.effect === 'stopped') {
         // How far the hero moves in a fifth of a second without the thing, then on it, along
         // one axis and both ways (the best of the two), so a wall or the edge on one side

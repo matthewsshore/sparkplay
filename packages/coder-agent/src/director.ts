@@ -115,7 +115,7 @@ How to design:
 - Write customRules only for what the blocks can't do, each as one plain instruction.
 - Promises are what QA will test: at least how you win, how you lose (if you can), and each custom rule, each as one checkable sentence. When a promise is one of these, also give its check, which QA tests in plain code (one thing per check: write two promises for two things):
   - {"type": "collect", "thing", "points"?}: touching one collects it (and adds points to the score).
-  - {"type": "touch", "thing", "effect": "lose-life"|"slowed"|"stopped"|"pushed"}: touching one costs a life (an enemy or hazard), slows the hero, stops the hero, or pushes the hero away.
+  - {"type": "touch", "thing", "effect": "lose-life"|"slowed"|"stopped"|"pushed"}: touching one costs a life (an enemy or hazard), slows the hero (sticky slime), stops the hero for a moment (a freeze trap), or knocks the hero back (a bumper). A wall or crate that just blocks the way is none of these: no check for it.
   - {"type": "stomp", "thing"}: landing on an enemy from above removes it (side-view jumping games only).
   - {"type": "follows", "thing"}: an enemy or helper moves toward the hero (a chaser, a pet).
   - {"type": "win"}: the win promise (QA plays the win rule).
