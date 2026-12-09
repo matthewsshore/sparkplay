@@ -1,0 +1,347 @@
+[
+ {
+  "gameId": "web-eyfsnv",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 3 fps. Drawing is what holds it back: the game code itself keeps up.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/screenshots/smoke.png"
+    ]
+   },
+   {
+    "layer": "play",
+    "severity": "minor",
+    "message": "Scenario \"the unicorn stays close behind the hedgehog as it moves around\" failed at step 6: Expected player.x > 4280, got 4277.5. (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)",
+    "suspectedArea": "scenarios/spec-3.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/replays/scenario-spec-3-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 3,
+   "bundleKb": 297,
+   "engineKb": 1613,
+   "durationMs": 39700
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6336,
+    "note": "bundle 297 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 12261,
+    "note": "3 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 10740,
+    "note": "seed 1: playing after 90s, score 0; seed 2: playing after 90s, score 0; 1 written test(s) failed as advice"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5467,
+    "note": "cheats: won after 18s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4548,
+    "note": "start: 5% one colour, player 100%, things 100%; playing: 4% one colour, player 88%, things 100%; end: 46% one colour, player 0%, things 3%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-eyfsnv",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 3 fps. Drawing is what holds it back: the game code itself keeps up.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/screenshots/smoke.png"
+    ]
+   },
+   {
+    "layer": "play",
+    "severity": "minor",
+    "message": "Scenario \"the unicorn stays close behind the hedgehog as it moves around\" failed at step 6: Expected player.x > 4280, got 4277.5. (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)",
+    "suspectedArea": "scenarios/spec-3.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/replays/scenario-spec-3-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 3,
+   "bundleKb": 297,
+   "engineKb": 1613,
+   "durationMs": 38319
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3848,
+    "note": "bundle 297 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 12289,
+    "note": "3 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 11561,
+    "note": "seed 1: playing after 90s, score 0; seed 2: playing after 90s, score 0; 1 written test(s) failed as advice"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6037,
+    "note": "cheats: won after 18s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4572,
+    "note": "start: 5% one colour, player 100%, things 100%; playing: 4% one colour, player 88%, things 100%; end: 46% one colour, player 0%, things 3%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-eyfsnv",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 3 fps. Drawing is what holds it back: the game code itself keeps up.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/screenshots/smoke.png"
+    ]
+   },
+   {
+    "layer": "play",
+    "severity": "minor",
+    "message": "Scenario \"the unicorn stays close behind the hedgehog as it moves around\" failed at step 6: Expected player.x > 4280, got 4277.5. (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)",
+    "suspectedArea": "scenarios/spec-3.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/replays/scenario-spec-3-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 3,
+   "bundleKb": 297,
+   "engineKb": 1613,
+   "durationMs": 37859
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3750,
+    "note": "bundle 297 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 12321,
+    "note": "3 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 11220,
+    "note": "seed 1: playing after 90s, score 0; seed 2: playing after 90s, score 0; 1 written test(s) failed as advice"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5808,
+    "note": "cheats: won after 18s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4743,
+    "note": "start: 5% one colour, player 100%, things 100%; playing: 4% one colour, player 88%, things 100%; end: 46% one colour, player 0%, things 3%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-eyfsnv",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 3 fps. Drawing is what holds it back: the game code itself keeps up.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/screenshots/smoke.png"
+    ]
+   },
+   {
+    "layer": "play",
+    "severity": "minor",
+    "message": "Scenario \"the unicorn stays close behind the hedgehog as it moves around\" failed at step 6: Expected player.x > 4280, got 4277.5. (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)",
+    "suspectedArea": "scenarios/spec-3.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/replays/scenario-spec-3-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 3,
+   "bundleKb": 297,
+   "engineKb": 1613,
+   "durationMs": 38509
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4053,
+    "note": "bundle 297 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 12482,
+    "note": "3 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 11873,
+    "note": "seed 1: playing after 90s, score 0; seed 2: playing after 90s, score 0; 1 written test(s) failed as advice"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5628,
+    "note": "cheats: won after 18s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4442,
+    "note": "start: 5% one colour, player 100%, things 100%; playing: 4% one colour, player 88%, things 100%; end: 46% one colour, player 0%, things 3%"
+   }
+  ]
+ },
+ {
+  "gameId": "web-eyfsnv",
+  "version": 1,
+  "pass": true,
+  "failures": [
+   {
+    "layer": "smoke",
+    "severity": "minor",
+    "message": "Low frame rate: 3 fps. Drawing is what holds it back: the game code itself keeps up.",
+    "suspectedArea": "rendering",
+    "screenshots": [
+     "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/screenshots/smoke.png"
+    ]
+   },
+   {
+    "layer": "play",
+    "severity": "minor",
+    "message": "Scenario \"the unicorn stays close behind the hedgehog as it moves around\" failed at step 6: Expected player.x > 4280, got 4277.5. (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)",
+    "suspectedArea": "scenarios/spec-3.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/web-eyfsnv/.qa-flake/replays/scenario-spec-3-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 3,
+   "bundleKb": 297,
+   "engineKb": 1613,
+   "durationMs": 37687
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3793,
+    "note": "bundle 297 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 12757,
+    "note": "3 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 11274,
+    "note": "seed 1: playing after 90s, score 0; seed 2: playing after 90s, score 0; 1 written test(s) failed as advice"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5398,
+    "note": "cheats: won after 18s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4452,
+    "note": "start: 5% one colour, player 100%, things 100%; playing: 4% one colour, player 88%, things 100%; end: 46% one colour, player 0%, things 3%"
+   }
+  ]
+ }
+]

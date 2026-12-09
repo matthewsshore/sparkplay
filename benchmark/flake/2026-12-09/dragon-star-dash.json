@@ -1,0 +1,247 @@
+[
+ {
+  "gameId": "dragon-star-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 27,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13857
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3810,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5934,
+    "note": "27 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1455,
+    "note": "seed 1: lost after 13s, score 14; seed 2: won after 58s, score 50"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1102,
+    "note": "cheats: won after 53s; seed 1: lost after 13s, seed 3: lost after 12s, seed 4: lost after 12s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1553,
+    "note": "start: 89% one colour, player 100%, things 98%; playing: 92% one colour, player 100%, things 90%; end: 67% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "dragon-star-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 27,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13309
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3515,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5770,
+    "note": "27 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1362,
+    "note": "seed 1: lost after 13s, score 14; seed 2: won after 58s, score 50"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1113,
+    "note": "cheats: won after 53s; seed 1: lost after 13s, seed 3: lost after 12s, seed 4: lost after 12s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1548,
+    "note": "start: 89% one colour, player 100%, things 98%; playing: 92% one colour, player 100%, things 90%; end: 67% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "dragon-star-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 27,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13375
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3578,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5853,
+    "note": "27 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1308,
+    "note": "seed 1: lost after 13s, score 14; seed 2: won after 58s, score 50"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1053,
+    "note": "cheats: won after 53s; seed 1: lost after 13s, seed 3: lost after 12s, seed 4: lost after 12s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1582,
+    "note": "start: 89% one colour, player 100%, things 98%; playing: 92% one colour, player 100%, things 90%; end: 67% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "dragon-star-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 25,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13828
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3890,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5847,
+    "note": "25 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1415,
+    "note": "seed 1: lost after 13s, score 14; seed 2: won after 58s, score 50"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1106,
+    "note": "cheats: won after 53s; seed 1: lost after 13s, seed 3: lost after 12s, seed 4: lost after 12s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1568,
+    "note": "start: 89% one colour, player 100%, things 98%; playing: 92% one colour, player 100%, things 90%; end: 67% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "dragon-star-dash",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 27,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13589
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3814,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5927,
+    "note": "27 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1275,
+    "note": "seed 1: lost after 13s, score 14; seed 2: won after 58s, score 50"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1152,
+    "note": "cheats: won after 53s; seed 1: lost after 13s, seed 3: lost after 12s, seed 4: lost after 12s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1420,
+    "note": "start: 89% one colour, player 100%, things 98%; playing: 92% one colour, player 100%, things 90%; end: 67% one colour, player 100%, things 100%"
+   }
+  ]
+ }
+]
