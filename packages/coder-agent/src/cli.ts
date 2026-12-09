@@ -4,16 +4,20 @@
  *
  * `pnpm coder --edit <game folder> --request "<edit>" [--spec <edited spec.json>]`
  *
+ * `pnpm coder --attempt <games/generated/.builds/<id>/attempt-N> [--id <id>]`: rebuild a kept
+ * attempt's game exactly and run QA on it again (free).
+ *
  * Runs the build loop on one Game Spec: the coder writes the game, QA checks it in a sandbox,
  * failures go back to the coder (at most 3 attempts). Prints one line per attempt and the
  * build result as JSON. With --edit, patches a launched game instead (edit mode). Needs SPARKPLAY_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY (or an `ant auth login` profile).
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { validateGameManifest, validateGameSpec, type GameManifest } from '@sparkplay/spec';
 import { buildGameFromSpec, sandboxQaRunner, type AttemptLog } from './build-loop.js';
 import { editGame } from './edit.js';
+import { rewriteAttempt } from './attempt-code.js';
 import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
 import { defaultSandbox } from './sandbox.js';
 
@@ -28,6 +32,7 @@ const { values } = parseArgs({
     edit: { type: 'string' },
     peek: { type: 'string' },
     request: { type: 'string' },
+    attempt: { type: 'string' },
   },
   strict: true,
 });
@@ -62,6 +67,31 @@ if (values.edit) {
     process.exit(result.ok ? 0 : 1);
   } catch (error) {
     stop(error);
+  }
+}
+
+if (values.attempt) {
+  // A kept build attempt, rebuilt exactly as it was and run through QA again (free: the
+  // vision judge, which needs a model, isn't run).
+  const attemptDir = resolve(values.attempt);
+  const id = values.id ?? `replay-${basename(dirname(attemptDir))}-${basename(attemptDir)}`;
+  try {
+    const written = rewriteAttempt(attemptDir, { id });
+    const workDir = join(dirname(written.dir), '.builds', id, 'qa');
+    mkdirSync(workDir, { recursive: true });
+    const result = await sandboxQaRunner()(written.dir, workDir);
+    if (result.report)
+      writeFileSync(join(workDir, 'report.json'), `${JSON.stringify(result.report, null, 2)}\n`);
+    for (const f of result.report?.failures ?? [])
+      console.error(`${f.severity} [${f.layer}] ${f.message.slice(0, 160)}`);
+    console.error(
+      `${result.report?.pass ? 'PASS' : 'FAIL'}  ${written.dir}  report: ${join(workDir, 'report.json')}` +
+        (result.problem ? `  [${result.problem.slice(0, 120)}]` : ''),
+    );
+    process.exit(result.report?.pass ? 0 : 1);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
   }
 }
 

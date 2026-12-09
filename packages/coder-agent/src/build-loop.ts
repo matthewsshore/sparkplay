@@ -42,6 +42,7 @@ import {
   type MadeModel,
 } from './models.js';
 import { readyWorldLook, type WorldArt } from './world-look.js';
+import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
 import {
   qaFixRequestText,
@@ -354,6 +355,19 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       }
       const workDir = join(buildDir, `attempt-${attempt}`);
       mkdirSync(workDir, { recursive: true });
+      // The game this attempt built, so a failure can be rebuilt and replayed later.
+      const checked = rescuing ? [] : (options.specScenarios ?? true) ? scenarios : undefined;
+      saveAttemptCode(workDir, {
+        manifest: last.manifest,
+        ...(last.scripts !== undefined && { scripts: last.scripts }),
+        ...(checked && { scenarios: checked }),
+        write: {
+          ...(options.mode === 'sneak-peek' && { sneakPeek: true }),
+          ...(options.made && { made: options.made }),
+          ...(look && { look }),
+          ...(land && { land: land.file }),
+        },
+      });
       const result = await qa(gameDir, workDir);
       report = result.report;
       // Layer 5's vision judge runs here, outside the sandbox (it needs a model), on the
@@ -414,6 +428,13 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         writeFileSync(join(workDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     } else {
       report = undefined;
+      // Not a valid game: keep what the coder answered, to see why.
+      const answer = lastAnswer(last.messages);
+      if (answer !== undefined)
+        saveAttemptCode(join(buildDir, `attempt-${attempt}`), {
+          answer,
+          ...(last.scripts !== undefined && { scripts: last.scripts }),
+        });
     }
     // The looks attempt broke something, or looks worse: keep the earlier, working game.
     if (

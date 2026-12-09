@@ -40,6 +40,7 @@ describe('pnpm export-games', () => {
     put(join(repo, 'games/generated/web-abc/public/models/hero.glb'));
     put(join(repo, 'games/generated/spike/src/manifest.json'));
     put(join(repo, 'games/generated/.builds/web-abc/attempt-1/report.json'), '{"pass":false}');
+    put(join(repo, 'games/generated/.builds/web-abc/attempt-1/code/scripts.ts'), 'export {}');
     put(join(repo, 'games/generated/.builds/web-abc/attempt-1/build-test/index.js'));
     put(join(repo, 'games/generated/.builds/web-abc/attempt-1/screenshots/start.png'));
     put(join(dataDir, 'bundles/g1/b1/source/manifest.json'), '{"title":"Bee"}');
@@ -72,6 +73,7 @@ describe('pnpm export-games', () => {
     expect(existsSync(join(out, 'generated/web-abc/public/models/hero.glb'))).toBe(false);
     expect(existsSync(join(out, 'generated/spike'))).toBe(false);
     expect(existsSync(join(out, 'attempts/web-abc/attempt-1/report.json'))).toBe(true);
+    expect(existsSync(join(out, 'attempts/web-abc/attempt-1/code/scripts.ts'))).toBe(true);
     expect(existsSync(join(out, 'attempts/web-abc/attempt-1/build-test'))).toBe(false);
     expect(existsSync(join(out, 'attempts/web-abc/attempt-1/screenshots'))).toBe(false);
     expect(existsSync(join(out, 'bundles/g1/b1/source/manifest.json'))).toBe(true);

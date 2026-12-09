@@ -28,6 +28,14 @@ export {
 } from './prompt.js';
 export { gameId, writeGame, type WrittenGame } from './writer.js';
 export {
+  lastAnswer,
+  loadAttemptCode,
+  rewriteAttempt,
+  saveAttemptCode,
+  type AttemptCode,
+  type AttemptWrite,
+} from './attempt-code.js';
+export {
   defaultSandbox,
   NetnsSandbox,
   ProcessSandbox,

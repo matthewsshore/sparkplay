@@ -13,6 +13,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { QaFailure, QaReport } from '@sparkplay/qa';
 import { GameSpecSchema, type GameDesign, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type QaRunner } from './build-loop.js';
+import { loadAttemptCode, rewriteAttempt } from './attempt-code.js';
 import { repoRoot } from './manual.js';
 import { FakeModelClient } from '@sparkplay/model';
 import { MAX_QA_FAILURES, qaFixRequestText } from './prompt.js';
@@ -200,6 +201,34 @@ describe('buildGameFromSpec', () => {
     expect(result.attempts[0]!.qa).toBeUndefined();
     expect(result.attempts[0]!.coder.errors.length).toBeGreaterThan(0);
     expect(qa.runs).toHaveLength(1);
+  });
+
+  it("keeps each attempt's game code, so a failure can be rebuilt exactly and replayed", async () => {
+    const model = new FakeModelClient((_, call) => (call < 3 ? badAnswer : goodAnswer));
+    const qa = fakeQa([report([failure('The hero falls through the floor')]), report([])]);
+    const root = tempRoot();
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa,
+      root,
+      system: 'm',
+      specScenarios: false,
+    });
+    const builds = join(root, '.builds', result.gameId);
+    // An invalid answer keeps what the coder said; a game keeps its manifest and scripts.
+    expect(loadAttemptCode(join(builds, 'attempt-1')).answer).toContain('Oops');
+    const kept = loadAttemptCode(join(builds, 'attempt-2'));
+    expect(kept.manifest?.title).toBe((JSON.parse(manifest) as GameManifest).title);
+    expect(kept.scripts).toBe(scripts);
+    expect(kept.write).toEqual({});
+    // Rebuilt, it is the same game QA saw.
+    const again = rewriteAttempt(join(builds, 'attempt-2'), { id: 'again', root });
+    for (const file of ['manifest.json', 'scripts.ts', 'main.ts'])
+      expect(readFileSync(join(again.dir, 'src', file), 'utf8')).toBe(
+        readFileSync(join(qa.runs[0]!, 'src', file), 'utf8'),
+      );
+    expect(() => rewriteAttempt(join(builds, 'attempt-1'), { id: 'x', root })).toThrow(/answer/);
   });
 
   it('treats a QA crash as a failed attempt', async () => {
