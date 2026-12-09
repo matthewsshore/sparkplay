@@ -31,3 +31,5 @@ benchmark/tripo/**/models/
 sparkplay-games-*.tar.gz
 benchmark/real-games/
 .qa-flake/
+# Mutation and play tests copy reference games here while they run
+games/reference/.qa-test-*/
