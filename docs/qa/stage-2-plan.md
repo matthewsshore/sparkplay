@@ -45,7 +45,7 @@ Once step 1 is in, a failing `spec-N.json` is minor (logged, shown to the coder 
 - The scenario writer is told the scene's real size and that the hero starts in the middle of an endless world.
 - `finishLevel` gets the same one-second window as other actions before the next level is checked.
 
-### 4. Measure
+### 4. Measure: done 2026-12-09 (`benchmark/REPORT-stage-2.md`: 14 of 15 built, 12 first try, $14.00; no flakiness)
 
 Rerun `pnpm qa:flake` on the reference games and the server's games, and the looks benchmark (about $20); compare with `benchmark/BASELINE.md` in `benchmark/HISTORY.md`.
 

@@ -14,18 +14,20 @@ Sources: the looks benchmark with the Director (`LOOKS.md`, `looks/2026-12-09-di
 
 ## The numbers
 
-| Measure                                        | Baseline (2026-12-08)              | Stage 2 (2026-12-09)                        |
-| ---------------------------------------------- | ---------------------------------- | ------------------------------------------- |
-| Pass rate (full idea, no rescue)               | 10 of 15 (67%)                     | **14 of 15 (93%)**                          |
-| Passed on the first attempt                    | 7 of 15 (47%)                      | **12 of 15 (80%)**                          |
-| Rescue rate                                    | 5 of 15 would need one             | 1 of 15                                     |
-| False failures (QA wrong about a working game) | 2 of the 5 failed ideas            | 1 of 1 failed idea, **fixed after the run** |
-| Flakiness                                      | none (145 runs, 18 games)          | (being measured)                            |
-| Mean looks (0-10)                              | 5.1                                | 5.1 (the same 15 ideas)                     |
-| Attempts                                       | 39 for 15 ideas                    | 32 for 15 ideas                             |
-| Cost                                           | $18.73 ($1.25 an idea; $1.87/pass) | **$14.00** ($0.93 an idea; $1.00/pass)      |
+| Measure                                        | Baseline (2026-12-08)              | Stage 2 (2026-12-09)                                     |
+| ---------------------------------------------- | ---------------------------------- | -------------------------------------------------------- |
+| Pass rate (full idea, no rescue)               | 10 of 15 (67%)                     | **14 of 15 (93%)**                                       |
+| Passed on the first attempt                    | 7 of 15 (47%)                      | **12 of 15 (80%)**                                       |
+| Rescue rate                                    | 5 of 15 would need one             | 1 of 15                                                  |
+| False failures (QA wrong about a working game) | 2 of the 5 failed ideas            | 1 of 1 failed idea, **fixed after the run**              |
+| Flakiness                                      | none (145 runs, 18 games)          | **none**: 90 runs, 18 games, the same verdict every time |
+| Mean looks (0-10)                              | 5.1                                | 5.1 (the same 15 ideas)                                  |
+| Attempts                                       | 39 for 15 ideas                    | 32 for 15 ideas                                          |
+| Cost                                           | $18.73 ($1.25 an idea; $1.87/pass) | **$14.00** ($0.93 an idea; $1.00/pass)                   |
 
 The model and the ideas are the same, and model runs vary, so one run is not proof. But every failure the baseline blamed on QA or on us is gone, and the cost fell with the wasted attempts.
+
+The flakiness run covered 8 reference games, 5 local web builds and 5 server games, 5 runs each. Two old local builds (web-hiuasl, web-ooqt6u, from 2026-11-24) fail every run on the page lockdown tag they were built without, as in the baseline. web-eyfsnv, which failed every baseline run on a model-written test, now passes every run: that test is advice now.
 
 ## The one failure
 
