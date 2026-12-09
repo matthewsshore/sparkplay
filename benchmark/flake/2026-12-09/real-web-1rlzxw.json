@@ -1,0 +1,247 @@
+[
+ {
+  "gameId": "real-web-1rlzxw",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 37,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 14850
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3996,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6099,
+    "note": "37 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1700,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1370,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1679,
+    "note": "start: 4% one colour, player 100%, things 100%; playing: 6% one colour, player 97%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-1rlzxw",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 36,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 15282
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4060,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6133,
+    "note": "36 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1845,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1527,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1715,
+    "note": "start: 4% one colour, player 100%, things 100%; playing: 6% one colour, player 97%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-1rlzxw",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 33,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 15019
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3695,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6199,
+    "note": "33 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1893,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1465,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1765,
+    "note": "start: 4% one colour, player 100%, things 100%; playing: 6% one colour, player 97%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-1rlzxw",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 37,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 15582
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3813,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6235,
+    "note": "37 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1949,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1498,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 2085,
+    "note": "start: 4% one colour, player 100%, things 100%; playing: 6% one colour, player 97%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-1rlzxw",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 36,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 14849
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3774,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6017,
+    "note": "36 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1832,
+    "note": "seed 1: playing after 90s, score 5; seed 2: playing after 90s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1346,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1878,
+    "note": "start: 4% one colour, player 100%, things 100%; playing: 6% one colour, player 97%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ }
+]

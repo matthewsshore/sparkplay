@@ -1,0 +1,182 @@
+[
+ {
+  "gameId": "real-web-m4lvho",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after the cat loses its last life, the game restarts at level 1 with 5 lives\" failed at step 27: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-2.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-m4lvho/.qa-flake/replays/scenario-spec-2-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 60,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 13617
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4129,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5583,
+    "note": "60 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1392,
+    "note": "seed 1: lost after 16s, score 0; seed 2: playing after 90s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1128,
+    "note": "cheats: won after 0s; seed 1: lost after 16s, seed 3: lost after 16s, seed 4: lost after 16s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1383,
+    "note": "start: 57% one colour, player 100%, things 96%; playing: 64% one colour, player 99%, things 5%; end: 49% one colour, player -, things 67%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-m4lvho",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after the cat loses its last life, the game restarts at level 1 with 5 lives\" failed at step 27: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-2.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-m4lvho/.qa-flake/replays/scenario-spec-2-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 60,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 13498
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4127,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5526,
+    "note": "60 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1411,
+    "note": "seed 1: lost after 16s, score 0; seed 2: playing after 90s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1124,
+    "note": "cheats: won after 0s; seed 1: lost after 16s, seed 3: lost after 16s, seed 4: lost after 16s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1308,
+    "note": "start: 57% one colour, player 100%, things 96%; playing: 64% one colour, player 99%, things 5%; end: 49% one colour, player -, things 67%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-m4lvho",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after the cat loses its last life, the game restarts at level 1 with 5 lives\" failed at step 27: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-2.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-m4lvho/.qa-flake/replays/scenario-spec-2-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 60,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 13508
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4016,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5545,
+    "note": "60 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1453,
+    "note": "seed 1: lost after 16s, score 0; seed 2: playing after 90s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1149,
+    "note": "cheats: won after 0s; seed 1: lost after 16s, seed 3: lost after 16s, seed 4: lost after 16s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1343,
+    "note": "start: 57% one colour, player 100%, things 96%; playing: 64% one colour, player 99%, things 5%; end: 49% one colour, player -, things 67%"
+   }
+  ]
+ }
+]

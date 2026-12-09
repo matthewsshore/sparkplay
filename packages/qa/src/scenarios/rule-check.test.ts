@@ -119,7 +119,7 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
     steps: [{ expect: 'lives', op: '==', value: 9 }],
   };
 
-  it('a winnable game: wrong win guesses become advice; other tests still count', async () => {
+  it("a winnable game: every written test is advice; the game's own tests still count", async () => {
     const ctx = blankWith({ 'spec-1.json': [wrongGuess, notAWinTest], 'own.json': [wrongGuess] });
     const session = await openGame(ctx, browser);
     try {
@@ -128,9 +128,10 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
       // The spec's wrong win guess: noted, not blocking.
       const spec = of('two stars win').find((f) => f.message.includes('advice only'));
       expect(spec?.severity).toBe('minor');
-      // The game's own scenario, and a spec test of another rule: still major.
+      // The game's own scenario: still major. A written test of another rule: advice too
+      // (Stage 2: promises QA can check are checked in plain code, promises.json).
       expect(of('two stars win').filter((f) => f.severity === 'major')).toHaveLength(1);
-      expect(of('lives start at 9')[0]?.severity).toBe('major');
+      expect(of('lives start at 9')[0]?.severity).toBe('minor');
       // No rule-check failure: collecting 5 stars wins.
       expect(of("doesn't end the way its rules say")).toEqual([]);
       const rule = JSON.parse(readFileSync(join(ctx.workDir, 'rule-check.json'), 'utf8')) as {
@@ -142,7 +143,7 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
     }
   });
 
-  it("a game that can't be won as its rules say fails the rule check, and nothing becomes advice", async () => {
+  it("a game that can't be won as its rules say fails the rule check; the written guess stays advice", async () => {
     // Five stars in the level, but the rule asks for 99.
     const ctx = blankWith({ 'spec-1.json': [wrongGuess] }, 99);
     const session = await openGame(ctx, browser);
@@ -151,7 +152,10 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
       const rule = failures.find((f) => f.message.includes("doesn't end the way its rules say"));
       expect(rule?.severity).toBe('major');
       expect(rule?.message).toMatch(/Collected 5 of 99 star, and no more appeared/);
-      expect(failures.find((f) => f.message.includes('two stars win'))?.severity).toBe('major');
+      const guess = failures.find((f) => f.message.includes('two stars win'));
+      expect(guess?.severity).toBe('minor');
+      // Not told the rule check won (it didn't).
+      expect(guess?.message).not.toMatch(/won the game the way its rules say/);
     } finally {
       await session.close();
     }

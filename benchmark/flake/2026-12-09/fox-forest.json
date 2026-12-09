@@ -1,0 +1,247 @@
+[
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 24,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 14107
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3864,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5876,
+    "note": "24 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1632,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1193,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1538,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 25,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13972
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3756,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6011,
+    "note": "25 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1525,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1156,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1524,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 24,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 14306
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3844,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6089,
+    "note": "24 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1546,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1061,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1765,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 24,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 14280
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3481,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6075,
+    "note": "24 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1877,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1235,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1610,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "fox-forest",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 23,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 14403
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3569,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6244,
+    "note": "23 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1691,
+    "note": "seed 1: playing after 90s, score 15; seed 2: playing after 90s, score 3"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1245,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1651,
+    "note": "start: 71% one colour, player 100%, things 100%; playing: 72% one colour, player 100%, things 100%; end: 50% one colour, player -, things 100%"
+   }
+  ]
+ }
+]

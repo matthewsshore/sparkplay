@@ -1,0 +1,277 @@
+[
+ {
+  "gameId": "web-ooqt6u",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3340
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3337,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ooqt6u",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3053
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3052,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ooqt6u",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3646
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3644,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ooqt6u",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 2863
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 2862,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-ooqt6u",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3317
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3316,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ }
+]

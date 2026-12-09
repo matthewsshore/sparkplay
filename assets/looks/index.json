@@ -1,7 +1,18 @@
 [
   {
     "id": "reef",
-    "words": ["reef", "under", "sea", "coral"],
+    "words": [
+      "reef",
+      "coral",
+      "under the sea",
+      "under the ocean",
+      "under water",
+      "underwater",
+      "undersea",
+      "sea floor",
+      "ocean floor",
+      "bottom of the sea"
+    ],
     "look": {
       "light": "underwater",
       "colors": {
@@ -12,7 +23,7 @@
   },
   {
     "id": "town",
-    "words": ["town"],
+    "words": ["town", "city", "village"],
     "look": {
       "light": "day",
       "colors": {
@@ -23,7 +34,7 @@
   },
   {
     "id": "forest",
-    "words": ["forest"],
+    "words": ["forest", "woods"],
     "look": {
       "light": "day",
       "colors": {
@@ -34,7 +45,7 @@
   },
   {
     "id": "jungle",
-    "words": ["jungle", "green"],
+    "words": ["jungle", "rainforest"],
     "look": {
       "light": "day",
       "colors": {
@@ -45,7 +56,7 @@
   },
   {
     "id": "castle",
-    "words": ["castle"],
+    "words": ["castle", "palace"],
     "look": {
       "light": "day",
       "colors": {
@@ -56,7 +67,7 @@
   },
   {
     "id": "snow",
-    "words": ["snow", "snowy", "land"],
+    "words": ["snow", "snowy", "ice land", "icy", "frozen", "winter", "arctic", "north pole"],
     "look": {
       "light": "day",
       "colors": {
@@ -67,7 +78,7 @@
   },
   {
     "id": "beach",
-    "words": ["beach"],
+    "words": ["beach", "seaside", "sandy shore"],
     "look": {
       "light": "day",
       "colors": {
@@ -78,7 +89,7 @@
   },
   {
     "id": "meadow",
-    "words": ["meadow", "flower"],
+    "words": ["meadow", "flower field", "field of flowers"],
     "look": {
       "light": "day",
       "colors": {
@@ -89,7 +100,7 @@
   },
   {
     "id": "space",
-    "words": ["space", "outer", "planets"],
+    "words": ["space", "outer space", "planets", "galaxy"],
     "look": {
       "light": "space",
       "colors": {
@@ -100,7 +111,7 @@
   },
   {
     "id": "sky",
-    "words": ["sky", "clouds", "high"],
+    "words": ["sky", "clouds", "cloud land"],
     "look": {
       "light": "day",
       "colors": {
@@ -111,7 +122,7 @@
   },
   {
     "id": "space-station",
-    "words": ["space", "station"],
+    "words": ["space station", "space base"],
     "look": {
       "light": "space",
       "colors": {

@@ -113,7 +113,15 @@ How to design:
 - Plan each level: where things go (trails and clusters, never neat rows), a clear start with nothing to collect or dodge within about 120 pixels of the hero, scenery near the edges, sensible counts, and kind difficulty for the kid's age (easy for 5-7).
 - Things that keep appearing need a rules.spawning entry; make sure the win can actually be reached (enough things to collect, a reachable goal).
 - Write customRules only for what the blocks can't do, each as one plain instruction.
-- Promises are what QA will test: at least how you win, how you lose (if you can), and each custom rule, each as one checkable sentence.
+- Promises are what QA will test: at least how you win, how you lose (if you can), and each custom rule, each as one checkable sentence. When a promise is one of these, also give its check, which QA tests in plain code (one thing per check: write two promises for two things):
+  - {"type": "collect", "thing", "points"?}: touching one collects it (and adds points to the score).
+  - {"type": "touch", "thing", "effect": "lose-life"|"slowed"|"stopped"|"pushed"}: touching one costs a life (an enemy or hazard), slows the hero (sticky slime), stops the hero for a moment (a freeze trap), or knocks the hero back (a bumper). A wall or crate that just blocks the way is none of these: no check for it.
+  - {"type": "stomp", "thing"}: landing on an enemy from above removes it (side-view jumping games only).
+  - {"type": "follows", "thing"}: an enemy or helper moves toward the hero (a chaser, a pet).
+  - {"type": "win"}: the win promise (QA plays the win rule).
+  - {"type": "lose-all-lives"}: losing every life ends the game.
+  - {"type": "levels-harder"}: each level is bigger or has more to do or avoid than the one before (2+ levels).
+  Only give a check that says exactly what the sentence says; leave it out otherwise.
 
 When to ask instead: only when the kid must decide something that changes the game a lot and no sensible default exists (for example, the plan names no hero at all). Ask one to three short, friendly questions a 6-year-old understands, each with two or three tap choices of one to four words. Never ask for names, places they live, schools or anything personal. Don't ask about things you can decide yourself.
 
@@ -127,7 +135,7 @@ The design's exact format (anything else is rejected):
 - ids: kebab-case words ("gold-star"), never the hero's id for a thing.
 - rules: {win, lose, spawning: [{thing, everySeconds, max}]}; win and lose use the plan's shapes, with targets naming thing ids.
 - levels: 1 to 5 of {name, layout (up to 500 characters), counts: {thing id: number}, difficulty: "easy"|"medium"|"hard", win? (this level's own win)}.
-- customRules: up to 3 strings. promises: 1 to 6 of {kind: "win"|"lose"|"rule"|"layout", text}. notPossible: up to 5 of {idea, instead}.
+- customRules: up to 3 strings. promises: 1 to 6 of {kind: "win"|"lose"|"rule"|"layout", text, check? (above)}. notPossible: up to 5 of {idea, instead}.
 
 Answer with one \`\`\`json block: {"design": <the Game Design>} or {"questions": [{"question": "...", "choices": ["...", "..."], "about": "..."}]}.`;
 

@@ -100,6 +100,53 @@ describe('scenario runner', { timeout: 120_000 }, () => {
     }
   });
 
+  it('a written test (spec-N) that fails is advice; a hand-written one fails the game', async () => {
+    const wrong = { name: 'wrong on purpose', steps: [{ expect: 'lives', op: '==', value: 9 }] };
+    const ctx = withScenarios('dragon-star-dash', [wrong]);
+    writeFileSync(join(ctx.gameDir, 'scenarios', 'spec-1.json'), JSON.stringify(wrong));
+    const session = await openGame(ctx, browser);
+    try {
+      const failures = await scenarios(ctx, session.page);
+      expect(failures.map((f) => [f.severity, f.suspectedArea])).toEqual([
+        ['minor', 'scenarios/spec-1.json'],
+        ['major', 'scenarios/test.json'],
+      ]);
+      expect(failures[0]!.message).toMatch(/advice only/);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('compares positions within 2 px', async () => {
+    const ctx = withScenarios('blank', [
+      {
+        name: 'near enough',
+        steps: [
+          { do: 'teleport', to: { x: 300, y: 300 } },
+          { save: 'player.x', as: 'x' },
+          { expect: 'player.x', op: '==', value: '$x' },
+          { expect: 'player.x', op: '!=', value: 400 },
+        ],
+      },
+      {
+        name: 'too far',
+        steps: [
+          { do: 'teleport', to: { x: 300, y: 300 } },
+          { do: 'wait', seconds: 0.1 },
+          { expect: 'player.x', op: '==', value: 310 },
+        ],
+      },
+    ]);
+    const session = await openGame(ctx, browser);
+    try {
+      const messages = (await scenarios(ctx, session.page)).map((f) => f.message);
+      expect(messages.filter((m) => m.includes('near enough'))).toEqual([]);
+      expect(messages.find((m) => m.includes('too far'))).toMatch(/Expected player\.x == 310/);
+    } finally {
+      await session.close();
+    }
+  });
+
   it('gives a check right after an action up to a second for the game to react', async () => {
     // A hurt or a pickup can land a few frames after a touch: game time stands in for that here.
     const ctx = withScenarios('blank', [

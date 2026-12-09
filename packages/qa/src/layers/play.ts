@@ -19,6 +19,13 @@ import {
   type RuleCheckResult,
 } from '../scenarios/rule-check.js';
 import type { Scenario } from '../scenarios/schema.js';
+import {
+  levelsHarder,
+  loadPromises,
+  promiseRunInput,
+  type PromiseResult,
+} from '../scenarios/promises.js';
+import { runPromise } from '../scenarios/run-promise.js';
 import { spawnGaps } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
@@ -177,6 +184,7 @@ export async function scenarios(
       );
     }
   }
+  failures.push(...(await promises(context, page, rule)));
   const botWon = (context.botRuns ?? []).some(
     (r) => r.status === 'won' || (r.status === 'peek-over' && r.peekEndReason === 'level-done'),
   );
@@ -192,13 +200,19 @@ export async function scenarios(
         seconds: result.steps / 60,
         inputLog: result.inputLog,
       } as BotRun;
-      const advice = winnable && /^spec-\d+\.json(#\d+)?$/.test(file) && isWinScenario(scenario);
+      // A test QA's writer guessed from the spec is advice (Stage 2, docs/qa/stage-2-plan.md):
+      // the promises it could get wrong are checked in plain code (the rule check and
+      // promises.json), and its guesses failed working games far more often than they caught
+      // bugs. Hand-written scenarios (reference games) still fail the game.
+      const advice = /^spec-\d+\.json(#\d+)?$/.test(file);
       failures.push(
         fail(
           advice ? 'minor' : 'major',
           `Scenario "${scenario.name}" failed at step ${String(result.failedStep)}: ${result.message ?? ''}${
             advice
-              ? ` (advice only: QA's ${rule?.pass ? 'rule check' : 'bot'} won the game the way its rules say, so this written test likely guessed wrong)`
+              ? winnable && isWinScenario(scenario)
+                ? ` (advice only: QA's ${rule?.pass ? 'rule check' : 'bot'} won the game the way its rules say, so this written test likely guessed wrong)`
+                : " (advice only: a test QA's writer guessed from the spec, worth a look but not a failure)"
               : ''
           }`,
           `scenarios/${file}`,
@@ -217,6 +231,86 @@ export async function scenarios(
   );
   return failures;
 }
+
+/**
+ * Layer 3c, the design's promises in their fixed form (`promises.json`, written by the build
+ * loop from the Game Director's design), each played in plain code. A promise seen broken is a
+ * major failure naming it; one that couldn't be tried (the thing never came, the game ended
+ * first) is only noted in `promises.json` in the work folder, never a failure.
+ */
+export async function promises(
+  context: QaContext,
+  page: import('playwright').Page,
+  rule: RuleCheckResult | undefined,
+): Promise<QaFailure[]> {
+  const manifest = context.manifest;
+  const loaded = loadPromises(context.gameDir);
+  const failures: QaFailure[] = [];
+  if (loaded.error)
+    failures.push(
+      fail(
+        'major',
+        `promises.json can't be read: ${loaded.error}`,
+        'promises.json (the build loop)',
+      ),
+    );
+  if (!manifest || loaded.promises.length === 0) return failures;
+  const results: PromiseResult[] = [];
+  for (const promise of loaded.promises) {
+    const check = promise.check;
+    if (check.type === 'win') {
+      // The rule check plays the win rule; its failure is already reported.
+      results.push({
+        ...promise,
+        pass: rule ? rule.pass : null,
+        message: rule?.message ?? 'The win is about defeating or score: the bots judge it.',
+      });
+      continue;
+    }
+    if (check.type === 'levels-harder') {
+      const found = levelsHarder(manifest);
+      results.push({ ...promise, ...found });
+      if (found.pass === false)
+        failures.push(
+          fail(
+            'major',
+            `The design promised "${promise.text}", but ${lower(found.message)}`,
+            'src/manifest.json (scenes)',
+          ),
+        );
+      continue;
+    }
+    const input = promiseRunInput(promise, manifest, loaded.promises);
+    if (!input) continue;
+    const run = await page.evaluate(runPromise, input);
+    results.push({ ...promise, ...run });
+    if (run.pass === false) {
+      const asRun = { seed: run.seed, seconds: run.steps / 60, inputLog: run.inputLog } as BotRun;
+      failures.push(
+        fail(
+          'major',
+          `The design promised "${promise.text}", but ${lower(run.message)}`,
+          'src/manifest.json (entities, rules) and src/scripts.ts',
+          saveReplay(context, asRun, `promise-${results.length}`),
+        ),
+      );
+    }
+  }
+  writeFileSync(
+    join(context.workDir, 'promises.json'),
+    JSON.stringify(
+      results.map((r) => ({
+        ...r,
+        inputLog: r.inputLog ? `${r.inputLog.length} entries` : undefined,
+      })),
+      null,
+      2,
+    ),
+  );
+  return failures;
+}
+
+const lower = (message: string) => message.charAt(0).toLowerCase() + message.slice(1);
 
 export async function playBots(context: QaContext, browser?: Browser): Promise<QaFailure[]> {
   const manifest = context.manifest;
@@ -315,6 +409,11 @@ export const playLayer: Layer = {
     const note = runs
       .map((r) => `seed ${r.seed}: ${r.status} after ${r.seconds.toFixed(0)}s, score ${r.score}`)
       .join('; ');
-    return { failures, note };
+    // How often a written test (advice) disagrees with the verdict: what they still catch.
+    const advice = failures.filter((f) => f.message.includes('(advice only')).length;
+    return {
+      failures,
+      note: advice ? `${note}; ${advice} written test(s) failed as advice` : note,
+    };
   },
 };

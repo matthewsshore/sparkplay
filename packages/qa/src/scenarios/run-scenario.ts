@@ -57,7 +57,17 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
         return (s as unknown as Record<string, unknown>)[kind];
     }
   };
-  const compare = (actual: unknown, op: string, expected: unknown): boolean => {
+  // Positions are compared within 2 px for == and !=: a hero standing still can settle by a
+  // pixel, and an exact match was a false failure on a real game.
+  const NEAR = 2;
+  const compare = (actual: unknown, op: string, expected: unknown, quantity = ''): boolean => {
+    if (
+      (quantity === 'player.x' || quantity === 'player.y') &&
+      typeof actual === 'number' &&
+      typeof expected === 'number' &&
+      (op === '==' || op === '!=')
+    )
+      return Math.abs(actual - expected) <= NEAR === (op === '==');
     switch (op) {
       case '==':
         return actual === expected;
@@ -195,7 +205,14 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
   // come true. A check that is already true passes at once; one that stays false still fails.
   // Waits clear it.
   const REACT_FRAMES = 60;
-  const ACTIONS: ReadonlySet<string> = new Set(['teleport', 'tap', 'input', 'cheat']);
+  // Finishing a level counts too: the next level starts over a few frames.
+  const ACTIONS: ReadonlySet<string> = new Set([
+    'teleport',
+    'tap',
+    'input',
+    'cheat',
+    'finishLevel',
+  ]);
   let reacting = false;
   for (let i = 0; i < scenario.steps.length; i++) {
     // The game already ended (won sooner than the scenario counted, say: the hero started on a
@@ -215,11 +232,15 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
       if ('expect' in step && !('do' in step)) {
         let actual = read(step.expect);
         const expected = resolve(step.value);
-        for (let n = 0; reacting && n < REACT_FRAMES && !compare(actual, step.op, expected); n++) {
+        for (
+          let n = 0;
+          reacting && n < REACT_FRAMES && !compare(actual, step.op, expected, step.expect);
+          n++
+        ) {
           spark.step(1);
           actual = read(step.expect);
         }
-        if (!compare(actual, step.op, expected)) {
+        if (!compare(actual, step.op, expected, step.expect)) {
           return done(
             false,
             i,
@@ -298,7 +319,7 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
           let ok = false;
           for (let n = 0; n < limit && !ok; n++) {
             spark.step(1);
-            ok = compare(read(step.expect), step.op, resolve(step.value));
+            ok = compare(read(step.expect), step.op, resolve(step.value), step.expect);
           }
           if (!ok) {
             return done(

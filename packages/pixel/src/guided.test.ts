@@ -13,6 +13,7 @@ import {
   withGuided,
   withPlaceLook,
   petOf,
+  PLACES,
   type GuidedAnswers,
 } from './guided.js';
 import { checkReadiness } from './readiness.js';
@@ -298,5 +299,39 @@ describe('guided cards', () => {
     expect(withPlaceLook({ place: { pick: ['forest'] } }, { collect: 'x', things: [] })).toEqual({
       place: { pick: ['forest'] },
     });
+  });
+});
+
+describe('place names', () => {
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+  const inARow = (text: string, phrase: string) =>
+    ` ${words(text).join(' ')} `.includes(` ${words(phrase).join(' ')} `);
+
+  it("names each place in its own setting, and the builder's ready looks use the same names", () => {
+    const index = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../../assets/looks/index.json'), 'utf8'),
+    ) as { id: string; words: string[] }[];
+    for (const place of PLACES) {
+      expect(
+        place.names.some((name) => inARow(place.setting, name)),
+        place.id,
+      ).toBe(true);
+      expect(index.find((e) => e.id === place.id)?.words, place.id).toEqual(place.names);
+    }
+  });
+
+  it('never names a place with a word any setting can have', () => {
+    const generic = ['under', 'land', 'high', 'green', 'outer', 'big', 'sunny', 'little', 'deep'];
+    for (const place of PLACES) {
+      for (const name of place.names) {
+        expect(words(name).length === 1 && generic.includes(name), `${place.id}: ${name}`).toBe(
+          false,
+        );
+      }
+    }
   });
 });

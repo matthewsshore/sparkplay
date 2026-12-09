@@ -22,7 +22,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 /** Runs one SQL query and returns its rows. */
 export type Query = (sql: string) => Promise<Record<string, unknown>[]>;
@@ -76,7 +76,8 @@ function copyReports(from: string, to: string): number {
       const path = join(dir, name);
       if (statSync(path).isDirectory()) {
         if (!SKIPPED_DIRS.has(name) && !/^build/.test(name)) walk(path);
-      } else if (name.endsWith('.json')) {
+      } else if (name.endsWith('.json') || basename(dir) === 'code') {
+        // Reports, and each attempt's game code (`attempt-N/code/`: manifest, scripts, answer).
         const target = join(to, relative(from, path));
         mkdirSync(join(target, '..'), { recursive: true });
         cpSync(path, target);

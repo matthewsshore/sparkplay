@@ -1,0 +1,182 @@
+[
+ {
+  "gameId": "real-web-vs1keg",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after losing the last life the game restarts at level 1 with 5 lives\" failed at step 15: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-4.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-vs1keg/.qa-flake/replays/scenario-spec-4-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 59,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 13261
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3739,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5645,
+    "note": "59 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1294,
+    "note": "seed 1: lost after 13s, score 0; seed 2: lost after 13s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1197,
+    "note": "cheats: won after 0s; seed 1: lost after 13s, seed 3: lost after 13s, seed 4: lost after 13s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1385,
+    "note": "start: 46% one colour, player 100%, things 83%; playing: 41% one colour, player 99%, things 100%; end: 43% one colour, player -, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-vs1keg",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after losing the last life the game restarts at level 1 with 5 lives\" failed at step 15: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-4.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-vs1keg/.qa-flake/replays/scenario-spec-4-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 56,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 14241
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4278,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5970,
+    "note": "56 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1433,
+    "note": "seed 1: lost after 13s, score 0; seed 2: lost after 13s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1158,
+    "note": "cheats: won after 0s; seed 1: lost after 13s, seed 3: lost after 13s, seed 4: lost after 13s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1400,
+    "note": "start: 46% one colour, player 100%, things 83%; playing: 41% one colour, player 97%, things 100%; end: 43% one colour, player -, things 97%"
+   }
+  ]
+ },
+ {
+  "gameId": "real-web-vs1keg",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "play",
+    "severity": "major",
+    "message": "Scenario \"after losing the last life the game restarts at level 1 with 5 lives\" failed at step 15: sceneIndex never became == 0 within 15 s (it is 1).",
+    "suspectedArea": "scenarios/spec-4.json",
+    "replay": {
+     "seed": 1,
+     "inputLog": "/home/user/sparkplay/games/generated/real-web-vs1keg/.qa-flake/replays/scenario-spec-4-json.json"
+    }
+   }
+  ],
+  "metrics": {
+   "fps": 53,
+   "bundleKb": 242,
+   "engineKb": 1613,
+   "durationMs": 14538
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4183,
+    "note": "bundle 242 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 6038,
+    "note": "53 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": false,
+    "durationMs": 1479,
+    "note": "seed 1: lost after 13s, score 0; seed 2: lost after 13s, score 0"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1291,
+    "note": "cheats: won after 0s; seed 1: lost after 13s, seed 3: lost after 13s, seed 4: lost after 13s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1545,
+    "note": "start: 46% one colour, player 100%, things 83%; playing: 41% one colour, player 100%, things 100%; end: 43% one colour, player -, things 97%"
+   }
+  ]
+ }
+]

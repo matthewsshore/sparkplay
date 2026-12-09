@@ -62,6 +62,14 @@ describe('scenario writer prompt', () => {
     expect(facts).toContain('Rules:');
     // No hook or script details.
     expect(facts).not.toContain('script');
+    // The scene's real size, where the hero starts, and an endless world said plainly.
+    expect(facts).toMatch(
+      /scene 0 "[a-z-]+": \d+ x \d+ world pixels; the player starts at \(\d+, \d+\)/,
+    );
+    expect(facts).not.toContain('endless');
+    const endless = structuredClone(manifest);
+    endless.scenes[0]!.ground = { endless: {} } as never;
+    expect(gameFacts(endless)).toContain('endless ground: the world goes on in every direction');
     const request = scenarioRequestText(spec, manifest);
     expect(request).toContain('<game_spec>');
     expect(request).toContain('<game_facts>');

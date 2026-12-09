@@ -454,12 +454,27 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [x] First sort of the failures on disk (`benchmark/FAILURES.md`): no flakiness in 130 runs; 5 real bugs, 2 false failures, 2 unclear (rocket peek, slow one-family world).
 - [x] First export from the server (2026-12-08): 2 built games, 5 builds; sorted in `benchmark/FAILURES.md`. Two whole launches were lost to the restart-at-level-1 false failure (fixed 12-03); the same message sent twice shows up in a real conversation.
 - [x] The export also takes every build attempt's QA report and scenarios (`games/generated/.builds/web-*`).
-- [ ] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games (they don't load without their 3D art).
+- [x] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games: steady; both failed launches fail only the restart-at-level-1 test (`benchmark/FAILURES.md`).
 - [ ] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both).
 - [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
 - [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
-- [ ] `pnpm bench` on a fixed set (9 looks ideas + the earlier 10, growing to 30) with pass or rescue, attempts, failure layer, looks, time and cost per idea, and a row per run in `benchmark/HISTORY.md` (paid: about $30; Matt's OK first).
-- [ ] `benchmark/BASELINE.md` and `benchmark/REPORT-stage-1.md`; Matt reads them before Stage 2.
+- [x] The baseline benchmark: `pnpm bench:looks --director` on all 15 ideas (the app's way of building; the 10-idea set uses sneak peeks the app no longer builds): 10 of 15 built, 2 false failures, $18.73; a row in `benchmark/HISTORY.md`.
+- [x] `benchmark/BASELINE.md` and `benchmark/REPORT-stage-1.md` written; Matt reads them before Stage 2.
+- [x] Fix the ready-world matcher (`readyWorldLook`): single words misfired ("under a glowing moon" got the reef, "candy land" the snow world; wasted all of owl-night's attempts). Done 2026-12-09: each place card names its place (`names` in `packages/pixel/src/guided.ts`: "under the sea", "underwater", never "under", "land" or "high"); a phrase counts when its words are in a row, the longest wins ("space station" over "space"), then the first named ("a castle in the forest" is the castle); a setting asking for night or sunset gets no daylight ready look and is drawn for what it asks. `pnpm world-looks` keeps `assets/looks/index.json` in step (free), and a test fails if they differ.
+- [x] Keep each build attempt's game code (not just its QA report), so unclear failures can be replayed. Done 2026-12-09: `attempt-N/code/` keeps the manifest, scripts, the scenarios QA used and how the game was written (made models, look, land), or the coder's answer for an invalid one (`packages/coder-agent/src/attempt-code.ts`); `pnpm coder --attempt <dir>` rebuilds it exactly and reruns QA; the export includes it.
+- [ ] A fix attempt that breaks the build (a TypeScript error) shouldn't cost the last attempt: keep the last attempt that built and passed more checks.
+- [ ] Looks fell from 5.8 to 5.0 on the same 9 games since 2026-11-22: find out why.
+
+### Reliability plan, Stage 2: QA stops guessing (Matt approved 2026-12-09; `docs/qa/stage-2-plan.md`)
+
+- [x] Step 1, promises in a fixed vocabulary (2026-12-09): a design promise can carry a `check` (`PromiseCheckSchema` in `packages/spec/src/game-design.ts`: collect with points, touch costs a life / slows / stops / pushes, stomp, follows, win, lose-all-lives, levels-harder), checked against the design's things and roles; the Director's prompt asks for them. The build loop writes them to `<game>/promises.json` and QA plays each in plain code (`packages/qa/src/scenarios/promises.ts`, `run-promise.ts`): broken is a major failure naming the promise; couldn't try (the thing never came, the game ended) is only noted in the work folder's `promises.json`. Promises with a check get no model-written test. Replays: the fixed wizard-slimes, rocket peek and ninja-cat games keep their promises; with the bug put back (no slow, no stomp) each fails. The rocket peek's slow works (24 px against 35), so its old "stopped dead" failure was the scenario's guess. `qa:reference` passes on all 8.
+- [x] Step 2 (2026-12-09): a failing model-written scenario (`spec-N.json`) is advice everywhere (minor, shown to the coder, never fails a game; `packages/qa/src/layers/play.ts`); hand-written ones still gate. The play layer's note counts written tests that failed as advice.
+- [x] Step 3 (2026-12-09): `player.x`/`player.y` compared within 2 px for `==` and `!=`; the writer is told each scene's size, where the hero starts and when the world is endless; a check right after `finishLevel` gets a one-second window (`run-scenario.ts`, `writer.ts`).
+- [x] Step 4, measured (2026-12-09; `benchmark/REPORT-stage-2.md`): the looks benchmark with the Director built 14 of 15 (baseline 10), 12 on the first try (7), $14.00 ($18.73), looks unchanged at 5.1; the one failure (station-hamster) was QA testing a wall's push from inside the wall, fixed in 08f681b (its last attempt now passes). Flakiness: none in 90 runs on 18 games.
+- [ ] Promise checks for things that appear later or only in later levels: dragon-stars' grumpy-bird and castle-tower weren't there within 3 s, so the check gave up (couldn't try). Wait for the spawn, or go to that level.
+- [ ] lose-all-lives "couldn't try" in station-hamster and mouse-cheese ("touching didn't cost one"): find why touching the danger didn't cost a life in the check when the game's lives work.
+- [ ] Written tests still guess controls and timing (arrow keys in a drag game, a 3 s wait for a later seagull): advice only now, but tell the writer the game's controls and when things appear.
+- [ ] A `pushed` promise that fails on a real game: no reference game has a thing that touches without pushing, so only the passing side is tested in the browser.
 
 ### Repo
 

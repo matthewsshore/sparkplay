@@ -8,6 +8,38 @@ Scenarios live in a game's `scenarios/` folder. A file holds one scenario or a l
 Hand-written ones are named after what they check (`star-scores.json`). Scenarios the QA agent
 writes from the spec are named `spec-<n>.json`.
 
+Since Stage 2 of the reliability plan (2026-12-09), a failing `spec-<n>.json` is **advice**: a
+minor note in the report, shown to the coder with other failures, never failing a game. Its
+guesses about how a game works failed working games more often than they caught bugs; the
+promises they could get wrong are checked in plain code instead (the rule check and
+`promises.json`, below). Hand-written scenarios still fail the game. The play layer's note says
+how many written tests failed as advice. Positions (`player.x`, `player.y`) compared with `==` or
+`!=` match within 2 px, and a check right after `finishLevel` gets the same one-second window as
+after other actions.
+
+## Promises checked in plain code
+
+A game built from a Game Director design also has `promises.json`: the design's promises that
+carry a `check` in the fixed vocabulary (`PromiseCheckSchema`, `packages/spec/src/game-design.ts`).
+QA plays each one in plain code (`packages/qa/src/scenarios/run-promise.ts`), never from a
+written guess:
+
+| Check                        | How QA plays it                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `collect` (with `points`)    | Moves the hero onto one: it must be collected within 1 s, and add `points` per copy taken          |
+| `touch` `lose-life`          | After the start grace, not invincible, stays on one for 1 s: lives must fall by exactly one        |
+| `touch` `slowed` / `stopped` | How far the hero moves in 0.2 s on one against off it, both ways along an axis: at most 75% / 15%  |
+| `touch` `pushed`             | The hero's path for 1 s from on one against from just beside it: at least 24 px apart              |
+| `stomp`                      | Drops the hero onto one from above (side view): it must be removed within 1.5 s                    |
+| `follows`                    | Moves the hero 300 px away (inside a chase range): it must come at least 30 px nearer in 2 s       |
+| `win`                        | The rule check (above)                                                                             |
+| `lose-all-lives`             | Loses every life on what hurts: the game must end (game over, never carry on by itself)            |
+| `levels-harder`              | Reads the manifest: each level is bigger or has more dangers, things, platforms or a higher target |
+
+A promise seen broken is a major failure naming its sentence, with a replay. One that couldn't be
+tried (the thing never appeared, the hero couldn't move, the game ended first) is only noted in the
+work folder's `promises.json`. Promises without a check get a written scenario as before.
+
 ## Format
 
 ```json

@@ -383,6 +383,26 @@ describe("a world's look from the kid's picture", () => {
     expect(readyWorldLook(setting('a sunny forest'))).toBeDefined();
   });
 
+  it('matches a ready look only on words that name its place', () => {
+    const setting = (value: string) => ({ flavor: { setting: { value } } });
+    const place = (value: string) => readyWorldLook(setting(value))?.backdrop.split(/[\\/]/).at(-2);
+    // The ready looks in the repo, with the settings that picked the wrong one in real builds.
+    expect(place('a coral reef under the sea')).toBe('reef');
+    expect(place('deep underwater')).toBe('reef');
+    expect(place('candy land')).toBeUndefined();
+    expect(place('a green field')).toBeUndefined();
+    expect(place('high in the clouds')).toBe('sky');
+    expect(place('a big space station')).toBe('space-station');
+    expect(place('outer space with planets')).toBe('space');
+    expect(place('a castle in the forest')).toBe('castle');
+    expect(place('a snowy land')).toBe('snow');
+    // Drawn in daylight: a setting asking for night or sunset is drawn for what it asks.
+    expect(place('a dark forest at night under a glowing moon')).toBeUndefined();
+    expect(place('a beach at sunset')).toBeUndefined();
+    // Space is dark already.
+    expect(place('space at night')).toBe('space');
+  });
+
   it("makes the world's land: the picture drawn as a diorama, then made into a model", async () => {
     const outDir = temp();
     const asked: { prompt: string; from?: string }[] = [];

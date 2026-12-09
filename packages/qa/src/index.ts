@@ -14,6 +14,16 @@ export {
   typecheckGame,
 } from './layers/static.js';
 export { loadScenarios, parseScenario } from './scenarios/load.js';
+export {
+  levelSizes,
+  levelsHarder,
+  loadPromises,
+  PROMISES_FILE,
+  promiseRunInput,
+  savePromises,
+  type CheckedPromise,
+  type PromiseResult,
+} from './scenarios/promises.js';
 export type { Scenario, Step } from './scenarios/schema.js';
 export {
   gameFacts,

@@ -1,0 +1,247 @@
+[
+ {
+  "gameId": "cat-vs-broccoli",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 47,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 12528
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3490,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5500,
+    "note": "47 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1269,
+    "note": "seed 1: lost after 32s, score 30; seed 2: won after 60s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1030,
+    "note": "cheats: won after 60s; seed 1: lost after 32s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1237,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 97% one colour, player 100%, things 97%; end: 73% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "cat-vs-broccoli",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 47,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13364
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3685,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5631,
+    "note": "47 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1485,
+    "note": "seed 1: lost after 32s, score 30; seed 2: won after 60s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1234,
+    "note": "cheats: won after 60s; seed 1: lost after 32s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1328,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 97% one colour, player 100%, things 97%; end: 73% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "cat-vs-broccoli",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 43,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13765
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3806,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5824,
+    "note": "43 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1540,
+    "note": "seed 1: lost after 32s, score 30; seed 2: won after 60s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1146,
+    "note": "cheats: won after 60s; seed 1: lost after 32s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1448,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 97% one colour, player 100%, things 97%; end: 73% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "cat-vs-broccoli",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 45,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13438
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3736,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5785,
+    "note": "45 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1401,
+    "note": "seed 1: lost after 32s, score 30; seed 2: won after 60s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1058,
+    "note": "cheats: won after 60s; seed 1: lost after 32s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1456,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 97% one colour, player 100%, things 97%; end: 73% one colour, player 100%, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "cat-vs-broccoli",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 41,
+   "bundleKb": 245,
+   "engineKb": 1613,
+   "durationMs": 13182
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3684,
+    "note": "bundle 245 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5509,
+    "note": "41 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1489,
+    "note": "seed 1: lost after 32s, score 30; seed 2: won after 60s, score 5"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1150,
+    "note": "cheats: won after 60s; seed 1: lost after 32s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1348,
+    "note": "start: 94% one colour, player 100%, things 89%; playing: 97% one colour, player 100%, things 97%; end: 73% one colour, player 100%, things 100%"
+   }
+  ]
+ }
+]

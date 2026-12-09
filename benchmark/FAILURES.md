@@ -47,3 +47,15 @@ Also seen:
 - **The same message sent twice:** in Animal Block's conversation two of the kid's messages arrived twice and Pixel answered both. A real app bug (open offer: ignore a duplicate sent within a few seconds).
 - **One QA false failure cost a kid 6 attempts, 2 whole launches and $4.68, and made the rescue simplify a game that worked.** The fix is in; Stage 2's rule (model-written scenarios never fail a build) would have stopped it.
 - The export holds only each build's last QA report, and no 3D art, so today's QA can't replay these games yet: the next export has every attempt's report, and `--with-models` adds the art.
+
+### With every attempt and the 3D art (second export, 2026-12-08)
+
+13 attempts in 5 builds; 10 failed. Every failing attempt's blocking failures:
+
+| Failure                                                                                                           | Attempts            | Kind                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| "after the last life the game restarts at level 1 with 5 lives" (the scene or the lives never reset on their own) | 8 of 10             | **False failure**: our games show Play again (fixed 2026-12-03)                                                     |
+| "finish the level, expect level 2" right after `finishLevel` (got level 1)                                        | 3                   | **Unclear**: a level change that took a moment, read at once, or a real break in that attempt; its code wasn't kept |
+| "touching a veggie costs a life": lives still 5 right after the touch                                             | 1 (three scenarios) | **Unclear, likely real**: that attempt's code wasn't kept                                                           |
+
+**Today's QA on the five games** (`pnpm qa:flake --runs 3`, the games' own saved scenarios): no verdict changed. Both of Animal Block's failed launches fail **only** the restart test; every other check passes. Without that one wrong test, the kid's full game would have passed on the first launch, instead of two failed launches ($4.68, about 30 minutes) and a rescue that simplified a game that worked. The Cat game, the rescued Animal Block and its background edit all pass.

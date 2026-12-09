@@ -38,4 +38,34 @@ describe('game design', () => {
         'promises: add one that says how you win.',
       ]);
   });
+
+  it('checks promise checks against the design', () => {
+    const d = example();
+    expect(validateGameDesign(d).ok).toBe(true);
+    const withCheck = (check: unknown, kind = 'rule') => ({
+      ...d,
+      promises: [...d.promises, { kind, text: 'A promise.', check }],
+    });
+    const errors = (check: unknown, kind?: string) => {
+      const r = validateGameDesign(withCheck(check, kind));
+      return r.ok ? [] : r.errors;
+    };
+    expect(errors({ type: 'collect', thing: 'star', points: 1 })).toEqual([]);
+    expect(errors({ type: 'touch', thing: 'bird', effect: 'slowed' })).toEqual([]);
+    expect(errors({ type: 'follows', thing: 'bird' })).toEqual([]);
+    expect(errors({ type: 'collect', thing: 'moon' }).join()).toMatch(/"moon" is not one/);
+    expect(errors({ type: 'touch', thing: 'tree', effect: 'lose-life' }).join()).toMatch(
+      /can't name "tree", a scenery/,
+    );
+    expect(errors({ type: 'collect', thing: 'bird' }).join()).toMatch(/can't name "bird"/);
+    // Stomping is for side-view jumping games; this dragon flies top-down.
+    expect(errors({ type: 'stomp', thing: 'bird' }).join()).toMatch(/side-view/);
+    expect(errors({ type: 'levels-harder' }).join()).toMatch(/only one level/);
+    expect(errors({ type: 'win' }).join()).toMatch(/win promise/);
+    expect(errors({ type: 'win' }, 'win')).toEqual([]);
+    expect(errors({ type: 'teleport' }).join()).toMatch(/type/i);
+    // Old designs (no checks) still read.
+    const old = { ...d, promises: d.promises.map(({ kind, text }) => ({ kind, text })) };
+    expect(validateGameDesign(old).ok).toBe(true);
+  });
 });

@@ -1,0 +1,277 @@
+[
+ {
+  "gameId": "web-hiuasl",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3026
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3022,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-hiuasl",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3507
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3506,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-hiuasl",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3183
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3181,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-hiuasl",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3343
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3342,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ },
+ {
+  "gameId": "web-hiuasl",
+  "version": 1,
+  "pass": false,
+  "failures": [
+   {
+    "layer": "static",
+    "severity": "blocker",
+    "message": "index.html must carry the game Content-Security-Policy meta tag unchanged (network lockdown).",
+    "suspectedArea": "index.html"
+   }
+  ],
+  "metrics": {
+   "fps": 0,
+   "bundleKb": 0,
+   "durationMs": 3164
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": false,
+    "durationMs": 3162,
+    "note": "bundle 0 KB gzip"
+   },
+   {
+    "layer": "smoke",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "play",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "fairness",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   },
+   {
+    "layer": "spec-match",
+    "ran": false,
+    "pass": false,
+    "durationMs": 0,
+    "note": "skipped after a blocker"
+   }
+  ]
+ }
+]

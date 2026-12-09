@@ -88,11 +88,26 @@
   "promises": [
     {
       "kind": "win",
-      "text": "Collecting 20 star wins the game."
+      "text": "Collecting 20 star wins the game.",
+      "check": {
+        "type": "win"
+      }
     },
     {
       "kind": "lose",
-      "text": "Touching storm-cloud or bird costs a life; losing 3 lives ends the game."
+      "text": "Touching storm-cloud costs a life.",
+      "check": {
+        "type": "touch",
+        "thing": "storm-cloud",
+        "effect": "lose-life"
+      }
+    },
+    {
+      "kind": "lose",
+      "text": "Losing all 3 lives ends the game.",
+      "check": {
+        "type": "lose-all-lives"
+      }
     },
     {
       "kind": "rule",

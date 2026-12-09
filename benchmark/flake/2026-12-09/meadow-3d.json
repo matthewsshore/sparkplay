@@ -1,0 +1,247 @@
+[
+ {
+  "gameId": "meadow-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 42,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 14116
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 4051,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5815,
+    "note": "42 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1487,
+    "note": "seed 1: playing after 90s, score 8; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1249,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1514,
+    "note": "start: 7% one colour, player 100%, things 100%; playing: 7% one colour, player 100%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "meadow-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 45,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 13935
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3549,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5810,
+    "note": "45 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1698,
+    "note": "seed 1: playing after 90s, score 8; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1304,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1572,
+    "note": "start: 7% one colour, player 100%, things 100%; playing: 7% one colour, player 100%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "meadow-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 45,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 13435
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3386,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5881,
+    "note": "45 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1534,
+    "note": "seed 1: playing after 90s, score 8; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1109,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1525,
+    "note": "start: 7% one colour, player 100%, things 100%; playing: 7% one colour, player 100%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "meadow-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 46,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 13368
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3690,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5668,
+    "note": "46 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1514,
+    "note": "seed 1: playing after 90s, score 8; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1146,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1350,
+    "note": "start: 7% one colour, player 100%, things 100%; playing: 7% one colour, player 100%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ },
+ {
+  "gameId": "meadow-3d",
+  "version": 1,
+  "pass": true,
+  "failures": [],
+  "metrics": {
+   "fps": 49,
+   "bundleKb": 241,
+   "engineKb": 1613,
+   "durationMs": 12978
+  },
+  "layers": [
+   {
+    "layer": "static",
+    "ran": true,
+    "pass": true,
+    "durationMs": 3424,
+    "note": "bundle 241 KB gzip (+ ground physics 1613 KB)"
+   },
+   {
+    "layer": "smoke",
+    "ran": true,
+    "pass": true,
+    "durationMs": 5624,
+    "note": "49 fps"
+   },
+   {
+    "layer": "play",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1394,
+    "note": "seed 1: playing after 90s, score 8; seed 2: playing after 90s, score 8"
+   },
+   {
+    "layer": "fairness",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1092,
+    "note": "cheats: won after 0s; seed 1: playing after 90s, seed 3: playing after 30s, seed 4: playing after 30s"
+   },
+   {
+    "layer": "spec-match",
+    "ran": true,
+    "pass": true,
+    "durationMs": 1442,
+    "note": "start: 7% one colour, player 100%, things 100%; playing: 7% one colour, player 100%, things 100%; end: 18% one colour, player -, things 100%"
+   }
+  ]
+ }
+]

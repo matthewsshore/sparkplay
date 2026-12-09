@@ -733,8 +733,40 @@ export function withLook(manifest: GameManifest, look: LookFromPicture | undefin
 export const READY_LOOKS_DIR = join(repoRoot, 'assets', 'looks');
 
 /**
- * The ready world's look for a plan, from its setting's words (a game in "a sunny forest" gets
- * the forest's look), or undefined when no ready look fits.
+ * The kind of light a setting asks for, from its words ("at night", "at sunset"), or undefined
+ * when it names none. A ready look is drawn in one light, so a setting asking for another isn't it.
+ */
+const LIGHT_WORDS: Record<string, string> = {
+  night: 'night',
+  nighttime: 'night',
+  midnight: 'night',
+  dark: 'night',
+  moon: 'night',
+  moonlight: 'night',
+  moonlit: 'night',
+  starry: 'night',
+  sunset: 'golden',
+  sunrise: 'golden',
+  dusk: 'golden',
+  dawn: 'golden',
+  evening: 'golden',
+};
+
+/** Where a phrase's words appear in a row in `words`, or -1. */
+function phraseAt(words: readonly string[], phrase: readonly string[]): number {
+  for (let i = 0; i + phrase.length <= words.length; i++) {
+    if (phrase.every((w, j) => words[i + j] === w)) return i;
+  }
+  return -1;
+}
+
+/**
+ * The ready look (made with `pnpm world-looks`) of the place a setting is, if it is one of them.
+ * Each look lists the phrases that name its place ("forest", "under the sea", "space station");
+ * a phrase counts when all its words appear in a row in the setting. The look naming the most
+ * words wins ("space station" over "space"), then the one named first ("a castle in the forest"
+ * is the castle). A setting asking for a light the look wasn't drawn in ("a forest at night")
+ * gets no ready look, so the game is drawn for what the kid asked.
  */
 export function readyWorldLook(
   spec: { flavor?: { setting?: { value: string } | undefined } } | undefined,
@@ -743,18 +775,28 @@ export function readyWorldLook(
   const setting = spec?.flavor?.setting?.value;
   const indexFile = join(dir, 'index.json');
   if (!setting || !existsSync(indexFile)) return undefined;
-  const words = new Set(wordsOf(setting));
+  const words = wordsOf(setting);
   const looks = JSON.parse(readFileSync(indexFile, 'utf8')) as {
     id: string;
     words: string[];
     look?: LookFromPicture;
   }[];
-  let best: { id: string; score: number; look?: LookFromPicture | undefined } | undefined;
+  let best:
+    { id: string; score: number; at: number; look?: LookFromPicture | undefined } | undefined;
   for (const look of looks) {
-    const score = look.words.filter((w) => words.has(w)).length;
-    if (score > 0 && (!best || score > best.score)) best = { id: look.id, score, look: look.look };
+    for (const phrase of look.words.map(wordsOf)) {
+      const at = phrase.length ? phraseAt(words, phrase) : -1;
+      if (at < 0) continue;
+      const score = phrase.length;
+      if (!best || score > best.score || (score === best.score && at < best.at)) {
+        best = { id: look.id, score, at, look: look.look };
+      }
+    }
   }
   if (!best) return undefined;
+  const asked = words.map((w) => LIGHT_WORDS[w]).find(Boolean);
+  const light = best.look?.light ?? 'day';
+  if (asked && asked !== light && !(asked === 'night' && light === 'space')) return undefined;
   const art = {
     backdrop: join(dir, best.id, 'backdrop.jpg'),
     ground: join(dir, best.id, 'ground.jpg'),
