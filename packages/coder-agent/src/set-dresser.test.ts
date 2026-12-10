@@ -151,6 +151,19 @@ describe("the dresser's answer to the looks judge", () => {
       density: 1.6,
       extra: ['rock', 'log'],
     });
+    // Only things asked for: not the floor, a colour, a word from a model's name that isn't
+    // the thing, or what a note says to replace or why.
+    expect(
+      tuneFromNotes(
+        world,
+        [
+          'Make the red ground look like grass, not plain block tiles.',
+          'Add a straight row of fences so a third of the screen is not blank.',
+          'Scatter mushrooms instead of plain green blobs.',
+        ],
+        library,
+      )?.extra,
+    ).toEqual(['fence', 'mushroom']);
     expect(tuneFromNotes(world, ['Too cluttered: trees hide the hero.'], library)?.density).toBe(
       0.6,
     );

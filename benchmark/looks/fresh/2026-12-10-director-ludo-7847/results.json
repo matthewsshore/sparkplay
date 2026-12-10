@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-10",
+  "variant": "with the Game Director",
+  "entries": [
+    {
+      "id": "camel-desert",
+      "idea": "a camel walking in the desert finding water bottles, watch out for cactus, from behind the camel",
+      "title": "Camel Water Hunt",
+      "outcome": "pass",
+      "score": 7,
+      "notes": [
+        "Scatter the water bottles in winding trails and small clusters between the dunes and rocks instead of a tight block of rows in the middle",
+        "Swap the plain box-shaped red pillars for rock, boulder or cliff slots so they read as desert rock formations",
+        "Add a few more desert scenery pieces (bushes, logs, a small campfire or barrel camp) in the open sand near the edges to fill the empty floor"
+      ],
+      "characters": "3 of 3",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 1,
+      "costUsd": 0.5429172,
+      "image": "camel-desert.jpg"
+    },
+    {
+      "id": "tractor-farm",
+      "idea": "drive a little tractor on a farm and pick up all the pumpkins before the crows get them, from above",
+      "title": "Tractor Pumpkin Rush",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Fill the big flat yellow-olive area on the right with farm scenery (fences, bushes, crop rows, a few trees) so it doesn't look like an empty slope.",
+        "Add the red barn the kid asked for as a 'building' or 'house' slot near the field edge, instead of relying on giant red crates.",
+        "Replace the plain orange ovals with recognizable farm props (barrels, crates in small clusters, a 'crop' patch) and scatter a few around the field edges."
+      ],
+      "characters": "3 of 3",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.6232298,
+      "image": "tractor-farm.jpg"
+    },
+    {
+      "id": "skater-city",
+      "idea": "a kid on a skateboard in the city jumping over trash cans and getting coins, side view",
+      "title": "City Skate Jump",
+      "outcome": "fail",
+      "score": 4,
+      "notes": [
+        "Line both sides of the street with building, house and city models so it looks like shops on a city street, not a stone path in the mountains.",
+        "Swap the boulders and big cobblestone blocks for street scenery like fences, bins, barrels, crates and trees along a sidewalk edge.",
+        "Bring the camera closer to Skye from the side so the hero, trash cans and coin arcs are bigger and easier to see."
+      ],
+      "characters": "3 of 3",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.6555644
+    },
+    {
+      "id": "toy-robot",
+      "idea": "a toy robot in a messy bedroom collecting batteries and the wind up mice chase him. from behind the robot",
+      "title": "Robot Battery Hunt",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Replace the sandy desert dunes behind the floor with bedroom walls so it reads as an indoor bedroom, not an outdoor deck.",
+        "Add bedroom furniture and toy clutter as scenery around the edges (bookshelf, dresser, desk, chair, cupboard, building blocks, drum, gift boxes) so it feels like a messy kid's room instead of a crate yard.",
+        "Name the collectible slot 'battery' so the library can find a battery model instead of plain green cubes, and scatter them in loose trails rather than tidy rows."
+      ],
+      "characters": "2 of 3",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.526937,
+      "image": "toy-robot.jpg"
+    },
+    {
+      "id": "candy-bear",
+      "idea": "gummy bear in candy land collecting lollipops",
+      "title": "Gummy Bear Lollipop Hunt",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Color the pale gray checker floor in bright candy colors (pink, mint, lemon stripes) so the world reads as candy land instead of a washed-out tile floor.",
+        "Swap the tan castle walls and arches for candy-themed scenery, like big round hills tinted as gumdrops and brightly striped pillars as candy canes, so the place matches the spec.",
+        "Brighten the lighting and the pale lavender sky and hills so the scene feels bright and shiny rather than misty and gray."
+      ],
+      "characters": "3 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.5388962,
+      "image": "candy-bear.jpg"
+    },
+    {
+      "id": "cave-diver",
+      "idea": "a diver swimming in an underwater cave finding pearls, jellyfish sting you, from the side",
+      "title": "Pearl Cave Dive",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Replace the olive green blocks, cones and big spheres along the bottom with library 'rock', 'boulder' and 'stone' models so the cave floor looks like real rocks instead of placeholder shapes.",
+        "Make the pearls white or pale pink with a soft glow; the dark navy balls blend into the blue water and read more like bombs than pearls.",
+        "Add 3D 'plant' and 'crystal' scenery and a few shells along the floor so the playable layer matches the colourful reef backdrop."
+      ],
+      "characters": "4 of 4",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.8512074000000001,
+      "image": "cave-diver.jpg"
+    },
+    {
+      "id": "bee-garden",
+      "idea": "bee flying around a flower garden collecting nectar and the spiders try to catch you, from above",
+      "title": "Buzzy's Nectar Hunt",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Fill the open middle of the lawn with small clusters of daisy, sunflower and tulip scenery so it feels like a full flower garden, not a plain grass field.",
+        "Scale down or lower the giant teal-and-orange plants along the edges; from above they read as big jagged shards rather than flowers.",
+        "Add a winding path and a few bushes or hedges between the nectar flowers to give the garden more structure."
+      ],
+      "characters": "3 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.5855195999999999,
+      "image": "bee-garden.jpg"
+    }
+  ]
+}

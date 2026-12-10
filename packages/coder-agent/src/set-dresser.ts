@@ -18,10 +18,12 @@
  */
 import type { GameDesign, GameManifest, Scene, Spawn } from '@sparkplay/spec';
 import {
+  COLOR_WORDS,
+  GENERIC_TERRAIN_WORDS,
   isTheThing,
   loadLibrary,
   MADE_PACK,
-  nameWordsOf,
+  mainWordOf,
   pickModels,
   wordsOf,
   type ModelLibrary,
@@ -269,6 +271,8 @@ const NO_TUNE: DressingTune = { density: 1, extra: [] };
 const TOO_FULL = /crowd|clutter|too many|too much|busy|messy|overlap|hides?\b|hidden|in the way/i;
 /** The most scenery kinds the judge's notes add. */
 const MAX_EXTRA = 3;
+/** Where a looks note's ask ends and its reason or contrast begins. */
+const REASON = /\b(?:so|instead of|rather than)\b|,\s*not\b/i;
 
 /**
  * The dresser's answer to a looks verdict below the bar, in plain code: fewer decorations when
@@ -285,15 +289,23 @@ export function tuneFromNotes(
   const sideView = display?.view === '3d' && !display.theme && !walksAround(manifest);
   if (!dressesWalkAround(manifest) && !sideView) return undefined;
   const text = notes.join(' ');
+  // Only what a scenery model is (its main word: "fence", not "straight" from fence-straight or
+  // "red" from mushroom-red; tags are left out, as "keep", "space" and "frame" are everyday
+  // words too), and never the level's own structure (ground, walls, platforms), which notes
+  // name when they talk about the floor.
   const scenery = new Set(
     library.packs.flatMap((p) =>
       p.catalog.models
         .filter((m) => m.kinds.includes('terrain') && !m.kinds.includes('hero'))
-        .flatMap((m) => nameWordsOf(m, p.id)),
+        .map((m) => mainWordOf(m, p.id))
+        .filter((w): w is string => !!w && !GENERIC_TERRAIN_WORDS.has(w) && !COLOR_WORDS.has(w)),
     ),
   );
   const have = new Set(Object.keys(manifest.assets).flatMap(wordsOf));
-  const extra = [...new Set(wordsOf(text))]
+  // What a note asks for comes before its reason or contrast ("add rocks so a third of the
+  // screen isn't blank", "rainbow stripes, not plain tiles"): only that part names things.
+  const asked = notes.map((n) => n.split(REASON)[0] ?? '').join(' ');
+  const extra = [...new Set(wordsOf(asked))]
     .filter((w) => w.length > 2 && scenery.has(w) && !have.has(w))
     .slice(0, MAX_EXTRA);
   return { density: TOO_FULL.test(text) ? 0.6 : 1.6, extra };

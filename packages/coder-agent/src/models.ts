@@ -16,7 +16,7 @@ import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
 
 /** Plain colours: they describe a thing but never say what it is (gold, silver, bronze do: coins). */
-const COLOR_WORDS = new Set([
+export const COLOR_WORDS: ReadonlySet<string> = new Set([
   'red',
   'orange',
   'yellow',
@@ -222,7 +222,7 @@ export function isTheThing(slot: string, ref: string, library: ModelLibrary): bo
  * terrain slot isn't matched on these, so it gets the kit piece that fits the place instead of
  * the same grass block in the snow, the castle and space.
  */
-const GENERIC_TERRAIN_WORDS = new Set([
+export const GENERIC_TERRAIN_WORDS: ReadonlySet<string> = new Set([
   'ground',
   'floor',
   'land',

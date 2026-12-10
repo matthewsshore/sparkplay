@@ -11,6 +11,7 @@ import {
 import { attachBackdrop, pickBackdrop } from './backdrops.js';
 import { repoRoot } from './manual.js';
 import { withSpecView } from './models.js';
+import { writeGame } from './writer.js';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
 const sideOn = (): GameManifest =>
@@ -78,5 +79,30 @@ describe('backdrops for side-view games', () => {
     const out = join(dir, 'public', 'models', 'kenney-castle');
     for (const file of ['tower-square.glb', 'wall.glb', 'Textures/colormap.png', 'License.txt'])
       expect(existsSync(join(out, file)), file).toBe(true);
+  });
+
+  it("copies the place's own scenery models even when no fixed backdrop is set", () => {
+    // A game dressed from a picture has a picture backdrop, so `display.backdrop` is unset,
+    // but the set dresser still gives it scenery models that must ship with the game.
+    const root = mkdtempSync(join(tmpdir(), 'scenery-write-'));
+    temps.push(root);
+    const m = sideOn();
+    const manifest: GameManifest = {
+      ...m,
+      display: {
+        ...m.display,
+        view: '3d',
+        scenery: [
+          { model: 'kenney-nature/tree-palm', size: 'large' },
+          { model: 'kenney-nature/mushroom-red', size: 'medium' },
+        ],
+      },
+    };
+    delete manifest.display!.backdrop;
+    const game = writeGame(manifest, undefined, { id: 'scenery', root });
+    for (const model of ['tree-palm', 'mushroom-red'])
+      expect(existsSync(join(game.dir, 'public/models/kenney-nature', `${model}.glb`)), model).toBe(
+        true,
+      );
   });
 });

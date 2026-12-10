@@ -88,9 +88,16 @@ export function writeGame(
   // A themed 3D launch gets its world's pieces (floor, walls, furniture).
   if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
     attachTheme(manifest.display.theme, dir);
-  // A 3D side-view launch gets its backdrop's models (trees, towers, palms...).
-  if (manifest.display?.view === '3d' && manifest.display.backdrop && !options.sneakPeek)
-    attachBackdrop(manifest.display.backdrop, dir, undefined, manifest.display.scenery);
+  // A 3D side-view launch gets its backdrop's models (trees, towers, palms...): the place's own
+  // scenery when the platform set it (even with no fixed backdrop: a picture's backdrop), else
+  // the fixed backdrop's pieces.
+  const scenery = manifest.display?.scenery;
+  if (
+    manifest.display?.view === '3d' &&
+    (manifest.display.backdrop || scenery?.length) &&
+    !options.sneakPeek
+  )
+    attachBackdrop(manifest.display.backdrop ?? 'sky', dir, undefined, scenery);
   const lookPack = look ? attachWorldLook(manifest, dir, look, models) : {};
   // The world's land model, when the game is laid out on it (`withGround`).
   const landPack: Record<string, string> = {};
