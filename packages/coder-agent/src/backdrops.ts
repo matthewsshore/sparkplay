@@ -8,6 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   BACKDROP_PIECES,
+  type BackdropScenery,
   type GameBackdrop,
   type GameManifest,
   type GameSpec,
@@ -67,12 +68,14 @@ export function placeOf(manifest: GameManifest, spec?: GameSpec): GameBackdrop |
 
 /**
  * Copies a backdrop's models (and their packs' shared texture and license) into a launch as
- * `public/models/<pack>/...`, where the SDK loads them. Missing files are skipped.
+ * `public/models/<pack>/...`, where the SDK loads them: the place's own models
+ * (`display.scenery`) when it has them. Missing files are skipped.
  */
 export function attachBackdrop(
   id: GameBackdrop,
   gameDir: string,
   dir: string = MODEL_PACKS_DIR,
+  scenery?: readonly BackdropScenery[],
 ): void {
   const copy = (from: string, to: string) => {
     if (!existsSync(from)) return;
@@ -80,7 +83,8 @@ export function attachBackdrop(
     copyFileSync(from, to);
   };
   const packs = new Set<string>();
-  for (const ref of BACKDROP_PIECES[id]) {
+  const refs = scenery?.length ? scenery.map((s) => s.model) : BACKDROP_PIECES[id];
+  for (const ref of refs) {
     const [pack, model] = ref.split('/') as [string, string];
     packs.add(pack);
     copy(

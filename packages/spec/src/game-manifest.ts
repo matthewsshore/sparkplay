@@ -681,6 +681,13 @@ export const GAME_MOODS = [
 ] as const;
 export type GameMood = (typeof GAME_MOODS)[number];
 
+/** One of the place's models for a side-view backdrop: `pack/model` and how big it is. */
+export const BackdropScenerySchema = z.strictObject({
+  model: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/),
+  size: z.enum(['small', 'medium', 'large']),
+});
+export type BackdropScenery = z.infer<typeof BackdropScenerySchema>;
+
 /** The models each backdrop uses (`pack/model`, from assets/packs); the builder copies them. */
 export const BACKDROP_PIECES: Record<GameBackdrop, readonly string[]> = {
   forest: [
@@ -750,6 +757,13 @@ export const DisplaySchema = z.strictObject({
   theme: z.enum(GAME_THEMES).optional(),
   /** 3D side-view games: scenery behind the level (trees, towers, clouds). */
   backdrop: z.enum(GAME_BACKDROPS).optional(),
+  /**
+   * 3D side-view games: the place's own models drawn as the backdrop's rows instead of the
+   * backdrop's (a desert's cacti and palms, a farm's barn and fences), set by the platform from
+   * the game's place (never written by the coder). The backdrop still gives clouds, planets or
+   * stars.
+   */
+  scenery: z.array(BackdropScenerySchema).min(1).max(6).optional(),
   /** 3D games: the look that ties everything together (see GAME_MOODS). */
   mood: z.enum(GAME_MOODS).optional(),
   /** 3D games: drawn as chunky pixel art (low resolution, sharp pixels). */

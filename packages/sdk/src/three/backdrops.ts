@@ -9,7 +9,7 @@
  * Units here are the 3D scene's (a world pixel is UNIT); the level is the plane z = 0, the
  * ground is y = -height, and things behind the level have negative z.
  */
-import { BACKDROP_PIECES, type GameBackdrop } from '@sparkplay/spec';
+import { BACKDROP_PIECES, type BackdropScenery, type GameBackdrop } from '@sparkplay/spec';
 import { hashString } from '../assets/placeholders.js';
 
 interface Row {
@@ -195,9 +195,39 @@ function pick(rand: () => number, list: [string, number][]): string {
 
 const PLANET_COLORS = ['#f4a259', '#8ecae6', '#e76f51', '#c77dff', '#90be6d'];
 
-/** Every model ref a backdrop's layout uses (all must be in BACKDROP_PIECES). */
-export function backdropRefs(id: GameBackdrop): string[] {
-  return [...new Set(BACKDROPS[id].rows.flatMap((r) => r.pieces.map(([ref]) => ref)))];
+/**
+ * Rows from the place's own models (`display.scenery`): small things in a low row just behind
+ * the level, then medium ones, then large ones, and the large ones (or else the medium) again
+ * far back and taller. A kind of size that's missing leaves its row out.
+ */
+export function sceneryRows(scenery: readonly BackdropScenery[]): Row[] {
+  const of = (size: BackdropScenery['size']): [string, number][] =>
+    scenery.filter((s) => s.size === size).map((s) => [s.model, 1]);
+  const small = of('small');
+  const medium = of('medium');
+  const large = of('large');
+  const rows: Row[] = [];
+  if (small.length) rows.push({ z: -6, height: [0.08, 0.13], gap: [0.12, 0.25], pieces: small });
+  // A height is the model's, as a share of the view: a medium rock drawn as tall as a palm
+  // becomes a cliff (seen in a desert, 2026-12-10), so each size keeps to its own row.
+  if (medium.length) rows.push({ z: -8, height: [0.14, 0.24], gap: [0.12, 0.24], pieces: medium });
+  if (large.length) {
+    rows.push({ z: -11, height: [0.3, 0.5], gap: [0.14, 0.26], pieces: large });
+    rows.push({ z: -22, height: [0.45, 0.7], gap: [0.16, 0.3], pieces: large });
+  } else if (medium.length)
+    rows.push({ z: -22, height: [0.2, 0.32], gap: [0.16, 0.3], pieces: medium });
+  return rows;
+}
+
+/** A backdrop with its rows from the place's own models when it has them. */
+function backdropOf(id: GameBackdrop, scenery?: readonly BackdropScenery[]): Backdrop {
+  const def = BACKDROPS[id];
+  return scenery?.length ? { ...def, rows: sceneryRows(scenery) } : def;
+}
+
+/** Every model ref a backdrop's layout uses (BACKDROP_PIECES, or the place's own models). */
+export function backdropRefs(id: GameBackdrop, scenery?: readonly BackdropScenery[]): string[] {
+  return [...new Set(backdropOf(id, scenery).rows.flatMap((r) => r.pieces.map(([ref]) => ref)))];
 }
 
 export { BACKDROP_PIECES };
@@ -211,8 +241,9 @@ export function layoutBackdrop(
   width: number,
   height: number,
   seed: string,
+  scenery?: readonly BackdropScenery[],
 ): BackdropItem[] {
-  const def = BACKDROPS[id];
+  const def = backdropOf(id, scenery);
   const rand = seeded(hashString(`backdrop:${id}:${seed}`));
   const items: BackdropItem[] = [];
   const ground = -height;

@@ -202,6 +202,22 @@ export function modelWords(model: ModelEntry, pack?: string): string[] {
 }
 
 /**
+ * Whether a picked model is the thing itself, not a stand-in reached through a loose tag (the
+ * crate is tagged for a desk, a dresser and a cupboard): a pack model's own name says the
+ * slot's thing ("tree-palm" for a palm tree, "flower" for a sunflower), and a made model was
+ * made for it. One stand-in the coder placed is fine; the set dresser repeats only the thing
+ * itself.
+ */
+export function isTheThing(slot: string, ref: string, library: ModelLibrary): boolean {
+  const [pack, id] = ref.split('/') as [string, string];
+  if (pack === MADE_PACK) return true;
+  const model = library.packs.find((p) => p.id === pack)?.catalog.models.find((m) => m.id === id);
+  if (!model) return false;
+  const names = nameWordsOf(model, pack).filter((w) => !COLOR_WORDS.has(w));
+  return wordsOf(slot).some((w) => names.some((n) => w === n || (n.length >= 4 && w.endsWith(n))));
+}
+
+/**
  * Words that say a thing is ground without saying what kind ("ground", "floor", "wall"): a
  * terrain slot isn't matched on these, so it gets the kit piece that fits the place instead of
  * the same grass block in the snow, the castle and space.

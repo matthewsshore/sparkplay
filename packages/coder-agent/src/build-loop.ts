@@ -45,6 +45,7 @@ import {
 import { readyWorldLook, type WorldArt } from './world-look.js';
 import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
+import { withSetDressing, withSideScenery } from './set-dresser.js';
 import {
   qaFixRequestText,
   simplerNote,
@@ -310,10 +311,20 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       },
     };
     if (last.ok && last.manifest) {
-      last.manifest = withGround(
-        withLandscape(withDesignLook(withSpecView(last.manifest, options.spec), options.design)),
-        land,
-        look?.scenery,
+      // Laid out on the made land when there is one; otherwise dressed from its place.
+      // A side-view game's backdrop is made of its place's own things.
+      last.manifest = withSideScenery(
+        withSetDressing(
+          withGround(
+            withLandscape(
+              withDesignLook(withSpecView(last.manifest, options.spec), options.design),
+            ),
+            land,
+            look?.scenery,
+          ),
+          options.design,
+        ),
+        options.design,
       );
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {

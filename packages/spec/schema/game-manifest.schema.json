@@ -61,6 +61,33 @@
             "sky"
           ]
         },
+        "scenery": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\/[a-z0-9-]+$"
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "small",
+                  "medium",
+                  "large"
+                ]
+              }
+            },
+            "required": [
+              "model",
+              "size"
+            ],
+            "additionalProperties": false
+          }
+        },
         "mood": {
           "type": "string",
           "enum": [

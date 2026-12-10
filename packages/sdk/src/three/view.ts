@@ -637,15 +637,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   }
 
   // A backdrop (side-view games): its models load with the others; any that fail are left out.
+  const scenery = manifest.display?.scenery;
+  // The place's own models make a backdrop even when no fixed backdrop was picked (sky's clouds).
   const backdropId =
     !ground &&
     !options.sketch &&
     (GAME_BACKDROPS as readonly string[]).includes(manifest.display?.backdrop ?? '')
       ? (manifest.display!.backdrop as GameBackdrop)
-      : undefined;
+      : !ground && !options.sketch && scenery?.length
+        ? 'sky'
+        : undefined;
   const backdropParts = new Map<string, THREE.Object3D>();
   if (backdropId)
-    for (const ref of backdropRefs(backdropId))
+    for (const ref of backdropRefs(backdropId, scenery))
       loading.push(
         loader.loadAsync(`models/${ref}.glb`).then(
           (gltf) => {
@@ -1006,7 +1010,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const addBackdrop = (sw: number, sh: number) => {
     if (!backdropId) return;
     const def = BACKDROPS[backdropId];
-    const items = layoutBackdrop(backdropId, sw * UNIT, sh * UNIT, manifest.title ?? 'level');
+    const items = layoutBackdrop(
+      backdropId,
+      sw * UNIT,
+      sh * UNIT,
+      manifest.title ?? 'level',
+      scenery,
+    );
     const byRef = new Map<string, THREE.Matrix4[]>();
     const box = new THREE.Box3();
     const heights = new Map<string, number>();

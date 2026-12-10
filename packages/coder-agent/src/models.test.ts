@@ -11,6 +11,7 @@ import {
   pickMood,
   withDesignLook,
   withLandscape,
+  isTheThing,
   loadLibrary,
   MODEL_PACKS_DIR,
   pickModels,
@@ -424,5 +425,20 @@ describe('3D model picks', () => {
     // The Director's mood wins over the words.
     const design = { look: { view: '3d', camera: 'behind', mood: 'spooky', ground: 'grass' } };
     expect(withDesignLook(three, design as never).display?.mood).toBe('spooky');
+  });
+});
+
+describe('the thing itself or a stand-in', () => {
+  const library = loadLibrary();
+  it("is the thing when the model's own name says it, not when only a tag does", () => {
+    expect(isTheThing('palm-tree', 'kenney-nature/tree-palm', library)).toBe(true);
+    expect(isTheThing('bush', 'kenney-nature/plant-bush-large', library)).toBe(true);
+    expect(isTheThing('sunflower', 'kenney-nature/flower-yellow-a', library)).toBe(true);
+    expect(isTheThing('crate', 'kenney-platformer-3d/crate', library)).toBe(true);
+    expect(isTheThing('made-thing', 'made/whatever', library)).toBe(true);
+    // The crate is tagged for a dresser; a pile of toy blocks isn't a bush.
+    expect(isTheThing('dresser', 'kenney-platformer-3d/crate', library)).toBe(false);
+    expect(isTheThing('toy-block-pile', 'kenney-nature/plant-bush-large', library)).toBe(false);
+    expect(isTheThing('yellow-thing', 'kenney-nature/flower-yellow-a', library)).toBe(false);
   });
 });

@@ -173,6 +173,7 @@ export {
   type PreparedLand,
   type SceneryThing,
 } from './ground-layout.js';
+export { placeKit, withSetDressing, withSideScenery, type KitThing } from './set-dresser.js';
 export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
 export { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 export { buildFromTemplate, TEMPLATES, templateGame, type TemplateResult } from './template.js';

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BACKDROP_PIECES, GAME_BACKDROPS } from '@sparkplay/spec';
-import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
+import { BACKDROPS, backdropRefs, layoutBackdrop, sceneryRows } from './backdrops.js';
 
 const repo = join(import.meta.dirname, '../../../..');
 
@@ -47,5 +47,28 @@ describe('backdrops', () => {
     expect(walls.every((w) => w.kind === 'model' && w.turn === 0)).toBe(true);
     const sky = layoutBackdrop('sky', 40, 20, 'x');
     expect(sky.every((i) => i.kind === 'cloud')).toBe(true);
+  });
+});
+
+describe("a backdrop from the place's own models", () => {
+  const desert = [
+    { model: 'kenney-nature/cactus-tall', size: 'medium' as const },
+    { model: 'kenney-nature/tree-palm', size: 'large' as const },
+    { model: 'kenney-nature/flower-red-a', size: 'small' as const },
+  ];
+  it('makes its rows of them: small things near, large ones far back', () => {
+    const rows = sceneryRows(desert);
+    expect(rows.map((r) => r.z)).toEqual([-6, -8, -11, -22]);
+    expect(rows[0]!.pieces).toEqual([['kenney-nature/flower-red-a', 1]]);
+    expect(rows[1]!.pieces).toEqual([['kenney-nature/cactus-tall', 1]]);
+    expect(rows[3]!.pieces).toEqual([['kenney-nature/tree-palm', 1]]);
+    // A medium thing is never drawn as tall as a large one.
+    expect(rows[1]!.height[1]).toBeLessThan(rows[2]!.height[0]);
+    // A volcano got the jungle's palms; a desert now gets its own (and the sky's clouds).
+    expect(backdropRefs('jungle', desert).sort()).toEqual(desert.map((d) => d.model).sort());
+    const items = layoutBackdrop('sky', 100, 50, 'level', desert);
+    const models = new Set(items.flatMap((i) => (i.kind === 'model' ? [i.ref] : [])));
+    expect([...models].sort()).toEqual(desert.map((d) => d.model).sort());
+    expect(items.some((i) => i.kind === 'cloud')).toBe(true);
   });
 });

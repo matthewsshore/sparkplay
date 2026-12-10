@@ -16,6 +16,7 @@ import {
 } from '@sparkplay/spec';
 import type { QaRunner } from './build-loop.js';
 import { prepareLand, withGround } from './ground-layout.js';
+import { withSetDressing, withSideScenery } from './set-dresser.js';
 import { repoRoot } from './manual.js';
 import { withLandscape, type MadeModel } from './models.js';
 import type { WorldArt } from './world-look.js';
@@ -70,7 +71,9 @@ export async function buildFromTemplate(options: {
 }): Promise<TemplateResult> {
   const { template, manifest: base, scripts } = templateGame(options.spec);
   const land = options.look?.land ? await prepareLand(options.look.land) : undefined;
-  const manifest = withGround(withLandscape(base), land, options.look?.scenery);
+  const manifest = withSideScenery(
+    withSetDressing(withGround(withLandscape(base), land, options.look?.scenery)),
+  );
   const gameDir = writeGame(manifest, scripts, {
     id: options.id,
     root: options.root,
