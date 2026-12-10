@@ -17,7 +17,15 @@
  * generated levels keep their own dressing.
  */
 import type { GameDesign, GameManifest, Scene, Spawn } from '@sparkplay/spec';
-import { isTheThing, loadLibrary, MADE_PACK, pickModels, type ModelLibrary } from './models.js';
+import {
+  isTheThing,
+  loadLibrary,
+  MADE_PACK,
+  nameWordsOf,
+  pickModels,
+  wordsOf,
+  type ModelLibrary,
+} from './models.js';
 import { walksAround } from './themes.js';
 import { SCENERY_SIZES } from './ground-layout.js';
 
@@ -70,10 +78,15 @@ export function placeKit(
   manifest: GameManifest,
   design: GameDesign | undefined,
   library: ModelLibrary = loadLibrary(),
+  extra: readonly string[] = [],
 ): { manifest: GameManifest; kit: KitThing[] } {
   const assets = { ...manifest.assets };
   const entities = { ...manifest.entities };
-  for (const thing of design?.things ?? []) {
+  const things = [
+    ...(design?.things ?? []),
+    ...extra.map((id) => ({ id, role: 'scenery', size: 'medium' as const })),
+  ];
+  for (const thing of things) {
     if (thing.role !== 'scenery' || thing.id in entities || thing.id in assets) continue;
     const pixels = SCENERY_SIZES[thing.size].pixels;
     assets[thing.id] = { kind: 'terrain', placeholder: { shape: 'circle', color: '#7aa860' } };
@@ -132,6 +145,7 @@ function dressScene(
   scene: Scene,
   kit: readonly KitThing[],
   random: () => number,
+  density = 1,
 ): Scene {
   const width = scene.size?.width ?? manifest.display?.width ?? 720;
   const height = scene.size?.height ?? manifest.display?.height ?? 1280;
@@ -145,9 +159,12 @@ function dressScene(
     }
     if (isDecoration(manifest, spawn.entity)) decorations += spawn.place === 'at' ? 1 : spawn.count;
   }
-  const target = Math.min(
-    DRESSING.max,
-    Math.max(DRESSING.min, Math.round((width * height) / AREA_PER_DECORATION)),
+  const target = Math.round(
+    density *
+      Math.min(
+        DRESSING.max,
+        Math.max(DRESSING.min, Math.round((width * height) / AREA_PER_DECORATION)),
+      ),
   );
   const room = Math.min(target - decorations, MAX_SPAWNS - scene.spawns.length);
   if (room <= 0) return scene;
@@ -213,19 +230,73 @@ export function withSetDressing(
   manifest: GameManifest,
   design?: GameDesign,
   library?: ModelLibrary,
+  tune: DressingTune = NO_TUNE,
 ): GameManifest {
-  if (manifest.display?.view !== '3d' || manifest.display.theme || !walksAround(manifest))
-    return manifest;
-  if (!manifest.scenes.some(dressable)) return manifest;
-  const { manifest: withKit, kit } = placeKit(manifest, design, library);
+  if (!dressesWalkAround(manifest)) return manifest;
+  const { manifest: withKit, kit } = placeKit(manifest, design, library, tune.extra);
   if (kit.length === 0) return manifest;
   const random = seeded(`${manifest.title ?? ''}|${kit.map((k) => k.entity).join(',')}`);
   return {
     ...withKit,
     scenes: withKit.scenes.map((scene) =>
-      dressable(scene) ? dressScene(withKit, scene, kit, random) : scene,
+      dressable(scene) ? dressScene(withKit, scene, kit, random, tune.density) : scene,
     ),
   };
+}
+
+/** Whether the set dresser dresses this game's walk-around worlds. */
+function dressesWalkAround(manifest: GameManifest): boolean {
+  return (
+    manifest.display?.view === '3d' &&
+    !manifest.display.theme &&
+    walksAround(manifest) &&
+    manifest.scenes.some(dressable)
+  );
+}
+
+/**
+ * How the looks attempt asks the dresser to change a world (looks step 2e): `density` scales
+ * how many decorations each scene gets (1 is the usual), `extra` names more scenery things
+ * (words the model library has, from the looks judge's notes).
+ */
+export interface DressingTune {
+  density: number;
+  extra: string[];
+}
+const NO_TUNE: DressingTune = { density: 1, extra: [] };
+
+/** Notes that say a world is too full: fewer decorations. */
+const TOO_FULL = /crowd|clutter|too many|too much|busy|messy|overlap|hides?\b|hidden|in the way/i;
+/** The most scenery kinds the judge's notes add. */
+const MAX_EXTRA = 3;
+
+/**
+ * The dresser's answer to a looks verdict below the bar, in plain code: fewer decorations when
+ * the notes say the world is too full, otherwise more (bare, empty, plain are the usual notes),
+ * plus the scenery things the notes name that the library has a model of. Undefined when the
+ * dresser can't dress this game (then the coder gets the looks attempt).
+ */
+export function tuneFromNotes(
+  manifest: GameManifest,
+  notes: readonly string[],
+  library: ModelLibrary = loadLibrary(),
+): DressingTune | undefined {
+  const display = manifest.display;
+  const sideView = display?.view === '3d' && !display.theme && !walksAround(manifest);
+  if (!dressesWalkAround(manifest) && !sideView) return undefined;
+  const text = notes.join(' ');
+  const scenery = new Set(
+    library.packs.flatMap((p) =>
+      p.catalog.models
+        .filter((m) => m.kinds.includes('terrain') && !m.kinds.includes('hero'))
+        .flatMap((m) => nameWordsOf(m, p.id)),
+    ),
+  );
+  const have = new Set(Object.keys(manifest.assets).flatMap(wordsOf));
+  const extra = [...new Set(wordsOf(text))]
+    .filter((w) => w.length > 2 && scenery.has(w) && !have.has(w))
+    .slice(0, MAX_EXTRA);
+  return { density: TOO_FULL.test(text) ? 0.6 : 1.6, extra };
 }
 
 /** The most kinds of the place's own things a side-view backdrop shows. */
@@ -242,11 +313,12 @@ export function withSideScenery(
   manifest: GameManifest,
   design?: GameDesign,
   library: ModelLibrary = loadLibrary(),
+  tune: DressingTune = NO_TUNE,
 ): GameManifest {
   const display = manifest.display;
   if (display?.view !== '3d' || display.theme || display.scenery || walksAround(manifest))
     return manifest;
-  const { manifest: withKit, kit } = placeKit(manifest, design, library);
+  const { manifest: withKit, kit } = placeKit(manifest, design, library, tune.extra);
   const picks = pickModels(withKit, library);
   const seen = new Set<string>();
   const scenery = kit

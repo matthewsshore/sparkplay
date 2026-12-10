@@ -45,7 +45,12 @@ import {
 import { readyWorldLook, type WorldArt } from './world-look.js';
 import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
-import { withSetDressing, withSideScenery } from './set-dresser.js';
+import {
+  tuneFromNotes,
+  withSetDressing,
+  withSideScenery,
+  type DressingTune,
+} from './set-dresser.js';
 import {
   qaFixRequestText,
   simplerNote,
@@ -103,6 +108,8 @@ export interface AttemptLog {
    * Set on a looks attempt that broke the game: the build kept the earlier, working attempt.
    */
   keptEarlier?: boolean;
+  /** Set on a looks attempt the set dresser made (no coder call): how it re-dressed. */
+  dressing?: DressingTune;
 }
 
 export interface BuildResult {
@@ -241,8 +248,37 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   let scenarios: Scenario[] | undefined;
   const looksCheck = (options.looksCheck ?? true) && options.mode !== 'sneak-peek';
   /** The working attempt kept while a looks attempt runs, and what the looks attempt is asked. */
-  let kept: { coder: CoderResult; report: QaReport; looks: number } | undefined;
+  let kept:
+    { coder: CoderResult; report: QaReport; looks: number; written?: GameManifest } | undefined;
   let looksRequest: string | undefined;
+  /**
+   * The looks attempt done by the set dresser (looks step 2e): the kept game re-dressed in
+   * plain code from the judge's notes, with no coder call. Unset when it can't dress the game.
+   */
+  let tune: DressingTune | undefined;
+  /** The coder's manifest as written, before the platform's layout and dressing. */
+  let written: GameManifest | undefined;
+  /**
+   * What the platform does to the coder's manifest: the plan's view and look, landscape, laid
+   * out on the made land when there is one, otherwise dressed from its place (walk-around
+   * worlds) or given a backdrop of its place's own things (side view).
+   */
+  const layout = (manifest: GameManifest, dressing?: DressingTune) =>
+    withSideScenery(
+      withSetDressing(
+        withGround(
+          withLandscape(withDesignLook(withSpecView(manifest, options.spec), options.design)),
+          land,
+          look?.scenery,
+        ),
+        options.design,
+        undefined,
+        dressing,
+      ),
+      options.design,
+      undefined,
+      dressing,
+    );
   /** The rescue: once the normal attempts are used up and the game still fails. */
   let rescuing = false;
   let failedWith: string[] | undefined;
@@ -268,33 +304,45 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             ? 'fix-qa'
             : 'fix-invalid';
     const coderStart = performance.now();
-    last = await generateGame({
-      spec: options.spec,
-      model: options.model,
-      system,
-      ...(options.mode && { mode: options.mode }),
-      ...(options.design && { design: options.design }),
-      ...(options.approvedPeek && {
-        approvedPeek: options.approvedPeek,
-        check: (manifest: GameManifest) =>
-          lockedChanges(options.approvedPeek!.manifest, manifest).map(
-            (problem) => `Keep the approved sneak peek: ${problem}`,
-          ),
-      }),
-      ...(last && {
-        continueWith: {
-          messages: last.messages,
-          request:
-            request === 'simplify' && report
-              ? simplifyRequestText(report)
-              : request === 'improve-looks' && looksRequest
-                ? looksRequest
-                : request === 'fix-qa' && report
-                  ? qaFixRequestText(report)
-                  : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
-        },
-      }),
-    });
+    const redress = request === 'improve-looks' && kept?.written ? tune : undefined;
+    last =
+      redress && kept?.written
+        ? {
+            ...kept.coder,
+            manifest: kept.written,
+            calls: 0,
+            usage: emptyUsage(),
+            costUsd: 0,
+            models: [],
+            errors: [],
+          }
+        : await generateGame({
+            spec: options.spec,
+            model: options.model,
+            system,
+            ...(options.mode && { mode: options.mode }),
+            ...(options.design && { design: options.design }),
+            ...(options.approvedPeek && {
+              approvedPeek: options.approvedPeek,
+              check: (manifest: GameManifest) =>
+                lockedChanges(options.approvedPeek!.manifest, manifest).map(
+                  (problem) => `Keep the approved sneak peek: ${problem}`,
+                ),
+            }),
+            ...(last && {
+              continueWith: {
+                messages: last.messages,
+                request:
+                  request === 'simplify' && report
+                    ? simplifyRequestText(report)
+                    : request === 'improve-looks' && looksRequest
+                      ? looksRequest
+                      : request === 'fix-qa' && report
+                        ? qaFixRequestText(report)
+                        : 'Your answer still had problems. Start again from the spec and answer with the complete files.',
+              },
+            }),
+          });
     usage = addUsage(usage, last.usage);
     costUsd += last.costUsd;
     const log: AttemptLog = {
@@ -309,23 +357,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         durationMs: Math.round(performance.now() - coderStart),
         errors: last.errors,
       },
+      ...(redress && { dressing: redress }),
     };
     if (last.ok && last.manifest) {
-      // Laid out on the made land when there is one; otherwise dressed from its place.
-      // A side-view game's backdrop is made of its place's own things.
-      last.manifest = withSideScenery(
-        withSetDressing(
-          withGround(
-            withLandscape(
-              withDesignLook(withSpecView(last.manifest, options.spec), options.design),
-            ),
-            land,
-            look?.scenery,
-          ),
-          options.design,
-        ),
-        options.design,
-      );
+      written = last.manifest;
+      last.manifest = layout(last.manifest, redress);
       lastValid = last;
       gameDir = writeGame(last.manifest, last.scripts, {
         id,
@@ -440,7 +476,15 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         request !== 'improve-looks' &&
         wantsLooksRetry(looks)
       ) {
-        kept = { coder: last, report, looks: looks.score };
+        kept = { coder: last, report, looks: looks.score, ...(written && { written }) };
+        // The dresser answers first when it can dress this game; the coder otherwise.
+        tune = tuneFromNotes(last.manifest, looks.notes);
+        // A tune that changes nothing (a side view with nothing new to add) is no attempt.
+        if (
+          tune &&
+          (!written || JSON.stringify(layout(written, tune)) === JSON.stringify(last.manifest))
+        )
+          tune = undefined;
         looksRequest = looksFixRequestText(
           looks,
           factNotes(last.manifest, looksFacts(last.manifest, gameDir)),

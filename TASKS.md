@@ -489,7 +489,7 @@ The bar: a mean looks score of 7 on any game a kid asks for (now 5.2-5.5 with th
 - [x] 2d. Side-view dressing (done 2026-12-10, `withSideScenery`; `display.scenery`, `sceneryRows` in `packages/sdk/src/three/backdrops.ts`): backdrop rows built from the kit's models (up to 6, at least two kinds, one not small), each size in its own row, instead of the 8 fixed backdrops; checked on a desert meadow (palms, cacti, rocks, flowers). Not yet measured in a benchmark.
 - [ ] 2c-next. Pieces from the place's art set: the kit picks the thing by name but from any pack (a space-station table and crates in a haunted house, haunted-cat 2026-12-10); prefer the pack that fits the place, and leave a thing out when only a far-off set has it.
 - [ ] 2c-next. Night looks too dark to see the world (haunted-cat's dressed floor is nearly black, 2026-12-10): check the night recipe's light against the visibility rule on a walk-around game.
-- [ ] 2e. The looks attempt tunes the dresser (more, fewer, other kit things) instead of asking the coder.
+- [x] 2e. The looks attempt tunes the dresser (done 2026-12-10, `tuneFromNotes` in `set-dresser.ts`): a working 3D walk-around or side-view game below the bar is re-dressed in plain code with no coder call: 1.6 times the decorations (0.6 when the notes say crowded, cluttered or hidden), plus up to 3 scenery things the notes name that the library has a model of; kept only if it looks no worse (`AttemptLog.dressing`). A tune that changes nothing, and every other game, still gets the coder's looks attempt.
 - [ ] 2f. Measure: `pnpm bench:looks --director --maker ludo`, both sets; HISTORY rows and a report.
 
 ### Repo

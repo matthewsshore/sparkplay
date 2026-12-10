@@ -2,8 +2,10 @@
  * The looks check for launches. QA's vision judge scores how good a game looks (0-10: place,
  * characters, scenery, arrangement, polish) in the same call that checks the screens work,
  * and plain code counts what the platform gave the game (models, scenery, a world theme). A
- * launch that works but looks bare gets one extra attempt (beyond the fix attempts) with notes; if that attempt
- * breaks anything, the build keeps the working version. Looks never fail a game.
+ * launch that works but looks bare gets one extra attempt (beyond the fix attempts): the set
+ * dresser re-dresses it in plain code from the notes when it can (3D walk-around and side-view
+ * games, `tuneFromNotes`), otherwise the coder gets the notes. If that attempt breaks anything
+ * or looks worse, the build keeps the working version. Looks never fail a game.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

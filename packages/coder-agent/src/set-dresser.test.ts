@@ -9,7 +9,7 @@ import {
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { loadLibrary } from './models.js';
-import { placeKit, withSetDressing, withSideScenery } from './set-dresser.js';
+import { placeKit, tuneFromNotes, withSetDressing, withSideScenery } from './set-dresser.js';
 
 const library = loadLibrary();
 /** A top-down reference game, drawn in 3D (seen from behind the hero). */
@@ -141,5 +141,29 @@ describe("a side-view game's backdrop", () => {
     expect(withSideScenery(after, desert(), library)).toBe(after);
     const around = walkAround();
     expect(withSideScenery(around, desert(), library)).toBe(around);
+  });
+});
+
+describe("the dresser's answer to the looks judge", () => {
+  it('adds more when bare, fewer when crowded, and the scenery the notes name', () => {
+    const world = walkAround();
+    expect(tuneFromNotes(world, ['Bare world: add rocks, logs and a unicorn.'], library)).toEqual({
+      density: 1.6,
+      extra: ['rock', 'log'],
+    });
+    expect(tuneFromNotes(world, ['Too cluttered: trees hide the hero.'], library)?.density).toBe(
+      0.6,
+    );
+    // Fewer means fewer than the usual dressing, from the coder's own world.
+    const usual = withSetDressing(world, desert(), library);
+    const fewer = withSetDressing(world, desert(), library, { density: 0.6, extra: [] });
+    const more = withSetDressing(world, desert(), library, { density: 1.6, extra: ['log'] });
+    expect(added(world, fewer).length).toBeLessThan(added(world, usual).length);
+    expect(added(world, more).length).toBeGreaterThan(added(world, usual).length);
+    expect(added(world, more).some((s) => s.entity === 'log')).toBe(true);
+  });
+  it('leaves games it cannot dress to the coder', () => {
+    const flat = { ...walkAround(), display: { view: '2d' as const } };
+    expect(tuneFromNotes(flat, ['Bare.'], library)).toBeUndefined();
   });
 });

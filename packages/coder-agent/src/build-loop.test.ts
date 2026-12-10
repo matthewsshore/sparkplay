@@ -431,6 +431,43 @@ describe('looks check in the build loop', () => {
     expect(qaModel.requests[0]!.system).toContain('LOOKS');
   });
 
+  it('re-dresses a 3D walk-around world in plain code instead of asking the coder', async () => {
+    // A walk-around game seen in 3D: the set dresser can dress it (looks step 2e).
+    const around = JSON.parse(read('games/reference/bunny-garden-dash/src/manifest.json')) as {
+      display?: object;
+    };
+    around.display = { ...around.display, view: '3d' };
+    const answer = `\`\`\`json\n${JSON.stringify(around)}\n\`\`\`\n`;
+    const model = new FakeModelClient(() => answer);
+    const qaModel = new FakeModelClient((_, call) =>
+      verdict(call === 0 ? 4 : 6, ['The garden looks empty: add rocks and logs along the edges.']),
+    );
+    const root = tempRoot();
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qaModel,
+      qa: shotQa([report([])]),
+      root,
+      system: 'm',
+      specScenarios: false,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts.map((a) => a.request)).toEqual(['build', 'improve-looks']);
+    // No coder call: the dresser added more, and the things the judge named.
+    expect(model.requests).toHaveLength(1);
+    expect(result.attempts[1]!.coder.calls).toBe(0);
+    expect(result.attempts[1]!.dressing).toEqual({ density: 1.6, extra: ['rock', 'log'] });
+    expect(result.attempts[1]!.keptEarlier).toBeUndefined();
+    const spawns = (attempt: number) => {
+      const m = loadAttemptCode(
+        join(root, '.builds', result.gameId, `attempt-${attempt}`),
+      ).manifest!;
+      return m.scenes[0]!.spawns.length;
+    };
+    expect(spawns(2)).toBeGreaterThan(spawns(1));
+  });
+
   it('keeps the working game when the looks attempt breaks it or looks worse', async () => {
     const broke = await build(
       judge(3),
