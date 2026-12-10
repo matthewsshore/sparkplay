@@ -35,7 +35,7 @@ This report measures step 2 with the same settings as step 1: `pnpm bench:looks 
    - The writer only copied backdrop models when the game had a fixed backdrop. A game dressed from a ready world's picture has none, so the model was never copied, and the game hit a missing file (404).
    - QA failed the attempt, and the build kept the earlier version, so no kid got a broken game. But the attempt was wasted.
    - Fixed in `writer.ts`: scenery models are copied whenever the game has scenery. A new test in `backdrops.test.ts` fails without the fix.
-   - Re-checked for free on the saved games (`pnpm coder --attempt`): 7 of the 8 failing attempts re-checked so far pass QA's code checks (a replay leaves out the vision judge).
+   - Re-checked for free on the saved games (`pnpm coder --attempt`): the 8 failing attempts now pass QA's code checks (a replay leaves out the vision judge).
 2. **The words taken from the judge's notes were often junk. Narrowed.**
    - It took any word in a model's name, so it picked "red" (mushroom-red), "straight" (fence-straight), "low", "ground", "wall", "block", and "screen" (from "a third of the screen is blank").
    - It now takes only a scenery model's main word, never a color or the level's own structure, and only from what a note asks for (not the part after "so", "instead of", "rather than" or ", not").
