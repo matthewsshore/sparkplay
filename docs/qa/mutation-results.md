@@ -1,6 +1,6 @@
 # Mutation testing results
 
-Run on 2026-12-09 with `pnpm qa:mutation`: QA caught **36 of 36 (100%)** broken games. Phase 0 target: 95%.
+Run on 2026-12-10 with `pnpm qa:mutation`: QA caught **36 of 36 (100%)** broken games. Phase 0 target: 95%.
 
 | Expected layer | Caught  |
 | -------------- | ------- |
@@ -30,10 +30,10 @@ Run on 2026-12-09 with `pnpm qa:mutation`: QA caught **36 of 36 (100%)** broken 
 | aliased-math: Math copied into a variable to dodge the rules | cat-vs-broccoli   | static         | caught (static)     | Games must be deterministic: don't copy Math, Date, crypto, window or document into a variable; use context.rng and context.time.            |
 | no-create-game: main.ts never starts the game                | robo-rush         | smoke          | caught (static)     | src/main.ts must import assets from './asset-pack.json' and pass them to createGame.                                                         |
 | crash-at-start: main.ts throws before starting               | bunny-garden-dash | smoke          | caught (smoke)      | The game didn't start within 15 s. First error: Uncaught: boom                                                                               |
-| crash-in-update: script throws every update                  | dragon-star-dash  | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "broken" at step 1 (seed 3755860795): update broke (150 times)                                |
-| crash-on-start: script throws when the scene starts          | fox-forest        | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "broken" at step 0 (seed 2926423723): start broke (3 times)                                   |
+| crash-in-update: script throws every update                  | dragon-star-dash  | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "broken" at step 1 (seed 4102778737): update broke (150 times)                                |
+| crash-on-start: script throws when the scene starts          | fox-forest        | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "broken" at step 0 (seed 3844112769): start broke (3 times)                                   |
 | frozen-player: player movement speed set to 0                | bunny-garden-dash | smoke          | caught (smoke)      | The game doesn't respond to input: holding right, up and space changed nothing.                                                              |
-| bad-api-call: script calls the SDK with bad values           | cat-vs-broccoli   | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "bad" at step 60 (seed 4212476560): addScore: points must be a whole number from -1000 to 100 |
+| bad-api-call: script calls the SDK with bad values           | cat-vs-broccoli   | smoke          | caught (smoke)      | Error while playing: Sparkplay error in script "bad" at step 60 (seed 4065543517): addScore: points must be a whole number from -1000 to 100 |
 | spawn-flood: script spawns 20 entities every step            | dragon-star-dash  | play           | caught (play)       | 3009 entities at once: something spawns out of control.                                                                                      |
 | crash-on-collect: script throws when a star is collected     | dragon-star-dash  | play           | caught (smoke)      | Error while playing: Sparkplay error in script "brokenCollect" at step 1 (seed 4242): collect broke (2 times)                                |
 | crash-on-odd-input: script throws only for down+left         | dragon-star-dash  | play           | caught (play)       | Error under random input: Sparkplay error in script "odd" at step 787 (seed 1000): odd (50 times)                                            |
