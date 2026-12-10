@@ -47,6 +47,20 @@ describe('3D model picks', () => {
     expect(wordsOf('cactus octopus iris glass')).toEqual(['cactus', 'octopus', 'iris', 'glass']);
   });
 
+  it('dresses a decoration with any model but a character (a barrel, a pumpkin, a banner)', () => {
+    const picks = pickModels(
+      withSlots({ barrel: 'terrain', pumpkin: 'terrain', banner: 'terrain', goldfish: 'terrain' }),
+      library,
+    );
+    expect(picks).toMatchObject({
+      barrel: 'kenney-space/barrel',
+      pumpkin: 'kenney-nature/crop-pumpkin',
+      banner: 'kenney-castle/flag-banner-long',
+    });
+    // A creature isn't a decoration.
+    expect(picks.goldfish).toBeUndefined();
+  });
+
   it('answers to what a model is: its own name, not only its tags (camel-desert, 2026-12-10)', () => {
     expect(
       pickModels(
@@ -67,7 +81,7 @@ describe('3D model picks', () => {
       // The log, not the platform that only lists "log" among its tags.
       'dry-log': 'kenney-nature/log',
       // A rock, not a cliff block that also is one.
-      rock: 'kenney-castle/rocks-large',
+      rock: 'kenney-nature/rock-large-a',
       'pine-tree': 'kenney-nature/tree-pine-default-a',
     });
   });
@@ -377,10 +391,11 @@ describe('3D model picks', () => {
       street: 'kenney-platformer-3d/brick',
       ground: 'kenney-platformer-3d/block-grass',
     });
-    // Scenery filed as terrain that isn't named as ground keeps its shape (not a wall).
+    // Scenery filed as terrain that isn't named as ground is never a wall: a pumpkin is a
+    // pumpkin, and a pond with no model keeps its shape.
     const props = withSlots({ pumpkin: 'terrain', pond: 'terrain' });
     props.display = { view: '3d', backdrop: 'castle' };
-    expect(pickModels(props, library)).toEqual({});
+    expect(pickModels(props, library)).toEqual({ pumpkin: 'kenney-nature/crop-pumpkin' });
   });
 
   it('picks a mood from the place first, then the story; bright by default', () => {

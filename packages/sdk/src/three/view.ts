@@ -36,6 +36,7 @@ import {
   drawFloor,
   FLOOR_TILE_PX,
   floorStyle,
+  horizonColor,
   shade,
   wallColor,
   type FloorStyle,
@@ -934,13 +935,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    */
   const addHorizon = (sw: number, sh: number, style: FloorStyle, floor: string) => {
     // The far hills take the world's ground color (green hills at night or in space looked wrong).
-    const base = film
-      ? shade(worldLook.grass, -0.05)
-      : style === 'grass'
-        ? '#5f9e4f'
-        : style === 'ice'
-          ? '#e6f0fb'
-          : shade(floor, -0.15);
+    const base = horizonColor({
+      style,
+      floor,
+      grass: worldLook.grass,
+      grassFromLook: manifest.display?.look?.colors?.grass !== undefined,
+      film,
+    });
     const cx = (sw * UNIT) / 2;
     const cz = (sh * UNIT) / 2;
     const reach = Math.max(sw, sh) * UNIT;

@@ -111,6 +111,7 @@ How to design:
 - Keep the kid's ideas: their hero, place, goal, dangers and extras. Make the smallest changes needed to make it work, and say in notPossible what can't be done and what you did instead.
 - Name every id for what it is, using words the model library knows when one fits ("fox", "gold-coin", "tree"), so it gets a real model.
 - Plan each level: where things go (trails and clusters, never neat rows), a clear start with nothing to collect or dodge within about 120 pixels of the hero, scenery near the edges, sensible counts, and kind difficulty for the kid's age (easy for 5-7).
+- Scenery makes the place: give 3 to 5 scenery things (role "scenery") that a kid would know the place by at a glance, of mixed sizes (a large landmark, medium plants or props, small details): cacti, palm trees and rocks in a desert; a barn, fences and hay in a farm; shelves, a bed and toys in a bedroom. They only decorate; the platform spreads them over the world.
 - Things that keep appearing need a rules.spawning entry; make sure the win can actually be reached (enough things to collect, a reachable goal).
 - Write customRules only for what the blocks can't do, each as one plain instruction.
 - Promises are what QA will test: at least how you win, how you lose (if you can), and each custom rule, each as one checkable sentence. When a promise is one of these, also give its check, which QA tests in plain code (one thing per check: write two promises for two things):

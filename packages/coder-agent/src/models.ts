@@ -318,22 +318,29 @@ export function pickModels(
     );
     let best: ModelRef | undefined;
     let bestScore = 0;
+    // A decoration (terrain nothing does anything with) only has to look right: any model but a
+    // character fits (a barrel, a pumpkin, flowers, a banner filed as things to collect).
+    const decoration =
+      def.kind === 'terrain' &&
+      users.length > 0 &&
+      users.every(([, e]) => e.behaviors.length === 0);
     for (const { ref, pack, model } of all) {
-      if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
-        continue;
+      const fits = model.kinds.includes(def.kind) || (decoration && !model.kinds.includes('hero'));
+      if (!fits || (isCharacter(ref) && usedCharacters.has(ref))) continue;
       if (pack === MADE_PACK && !madeModelFits(model.words, words, heads, model.whole)) continue;
       const answers = modelWords(model, pack);
       const matches =
         answers.filter((w) => words.has(w)).length + answers.filter((w) => heads.has(w)).length;
       if (matches === 0) continue;
       // In order: whole words matched; then the theme's kits (a themed game's things look like
-      // they belong); then a model whose own name is the thing over one that only lists it among
+      // they belong); then a model made for this world or game; then a model whose own name is the thing over one that only lists it among
       // loose tags (a "dry-log" is the log, not the platform tagged "log"); then a pack the game
       // already uses.
       const named = heads.has(mainWordOf(model, pack) ?? '');
       const score =
         matches * 10 +
         (themePacks.has(pack) ? 4 : 0) +
+        (pack === MADE_PACK ? 3 : 0) +
         (named ? 2 : 0) +
         (usedPacks.has(pack) ? 1 : 0);
       if (score > bestScore) {

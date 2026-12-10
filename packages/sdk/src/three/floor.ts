@@ -312,3 +312,23 @@ export function wallColor(style: FloorStyle, floor: string): string {
       return shade(floor, -0.35);
   }
 }
+
+/**
+ * The far hills' color round a walk-around floor: the floor's own (sand hills round a desert,
+ * white round ice), unless the world's look gives its ground a color (read from the kid's
+ * picture) or the floor is grass, where the look's grass is the light's. A desert used to get
+ * the day light's green hills (camel-desert, 2026-12-10).
+ */
+export function horizonColor(options: {
+  style: FloorStyle;
+  floor: string;
+  /** The world look's grass color, and whether the look set it (not just its light's). */
+  grass: string;
+  grassFromLook: boolean;
+  film: boolean;
+}): string {
+  if (options.grassFromLook) return shade(options.grass, -0.05);
+  if (options.style === 'grass') return options.film ? shade(options.grass, -0.05) : '#5f9e4f';
+  if (options.style === 'ice') return '#e6f0fb';
+  return shade(options.floor, -0.15);
+}
