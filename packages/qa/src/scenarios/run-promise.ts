@@ -36,6 +36,13 @@ export interface PromiseRunInput {
   awayPx: number;
   /** For `lose-all-lives`: the things that cost a life. */
   hurts: string[];
+  /** The level the thing first appears in (0 = the first; `firstLevel` in `promises.ts`). */
+  level: number;
+  /**
+   * For a thing that first appears in a later level: how QA's rule check won the levels before
+   * it (seed 1), replayed at every start so the check begins where the thing is.
+   */
+  route?: { steps: number; inputLog: InputLogEntry[] } | undefined;
 }
 
 export interface PromiseRunResult {
@@ -55,14 +62,29 @@ export function runPromise(input: PromiseRunInput): PromiseRunResult {
     spark.sendInput({});
     return { pass, message, seed, steps: state().step, inputLog: spark.getInputLog() };
   };
+  const playing = () => state().status === 'playing';
   const start = () => {
     spark.setTimeScale(0);
     spark.restart(seed);
     spark.sendInput({});
+    if (input.route) {
+      // The same game, seed and inputs reach the same level (games are deterministic).
+      const byStep = new Map(input.route.inputLog.map((e) => [e.step, e]));
+      for (let n = 1; n <= input.route.steps && playing(); n++) {
+        const entry = byStep.get(n);
+        if (entry) {
+          spark.sendInput({ actions: entry.actions, pointer: entry.pointer ?? null });
+          if (entry.cheats?.invincible !== undefined)
+            spark.setCheat('invincible', entry.cheats.invincible);
+          if (entry.teleport) spark.teleport(entry.teleport.x, entry.teleport.y);
+        }
+        spark.step(1);
+      }
+      spark.sendInput({});
+    }
     spark.setCheat('invincible', true);
     spark.step(1);
   };
-  const playing = () => state().status === 'playing';
   const hero = () => state().player;
   const byId = (id: number) => state().entities.find((e) => e.id === id);
   const nearest = (names: readonly string[]) => {
@@ -88,14 +110,50 @@ export function runPromise(input: PromiseRunInput): PromiseRunResult {
     for (let n = 0; state().invulnerable && playing() && n < 300; n++) spark.step(1);
     return !state().invulnerable;
   };
+  /**
+   * Holds the hero on a copy of one of `names` (not invincible) for a second of contact, moving
+   * with it, and waiting (invincible) for one to come back when they all go away, like panels
+   * that blink off. Stops when a life is lost. Returns the frames of contact.
+   */
+  const CONTACT = 60;
+  const touchFor = (names: readonly string[], first: { id: number }) => {
+    const before = state().lives ?? 0;
+    let id = first.id;
+    let contact = 0;
+    spark.setCheat('invincible', false);
+    while (contact < CONTACT && (state().lives ?? 0) >= before && playing()) {
+      let now = byId(id) ?? nearest(names);
+      if (!now) {
+        spark.setCheat('invincible', true);
+        now = waitFor(names);
+        spark.setCheat('invincible', false);
+        if (!now) break;
+      }
+      if (now.id !== id || contact % 6 === 0) spark.teleport(now.x, now.y);
+      id = now.id;
+      spark.step(1);
+      contact++;
+    }
+    spark.setCheat('invincible', true);
+    return contact;
+  };
   const thing = 'thing' in check ? check.thing : '';
+  const levelWords = input.level > 0 ? ` of level ${input.level + 1} starting` : '';
   const noCopy = () =>
-    result(null, `No ${thing} appeared within ${input.waitSeconds} s, so this couldn't be tried.`);
+    result(
+      null,
+      `No ${thing} appeared within ${input.waitSeconds} s${levelWords}, so this couldn't be tried.`,
+    );
   const ended = () => result(null, `The game ended ("${state().status}") before this was tried.`);
   const across = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     input.sideView ? Math.abs(a.x - b.x) : Math.hypot(a.x - b.x, a.y - b.y);
 
   start();
+  if (input.level > 0 && (state().sceneIndex !== input.level || !playing()))
+    return result(
+      null,
+      `${thing ? `A ${thing}` : 'What costs a life'} first appears in level ${input.level + 1}, and replaying the way there ended in level ${state().sceneIndex + 1} ("${state().status}"), so this couldn't be tried.`,
+    );
   if (!hero()) return result(null, "The game has no hero to move, so this couldn't be tried.");
 
   switch (check.type) {
@@ -257,16 +315,16 @@ export function runPromise(input: PromiseRunInput): PromiseRunResult {
       const lives = state().lives;
       if (lives === null)
         return result(false, `The game has no lives, so touching a ${thing} can't cost one.`);
-      spark.setCheat('invincible', false);
-      // Stay on it (it may move) for a second.
-      for (let n = 0; n < 60 && (state().lives ?? 0) >= lives && playing(); n++) {
-        const now = byId(copy.id) ?? nearest([thing]);
-        if (!now) break;
-        if (n % 6 === 0) spark.teleport(now.x, now.y);
-        spark.step(1);
-      }
-      spark.setCheat('invincible', true);
+      // Stay on it (it may move, or blink off and back) for a second of contact.
+      const contact = touchFor([thing], copy);
       const after = state().lives ?? 0;
+      if (after === lives && contact < CONTACT)
+        return playing()
+          ? result(
+              null,
+              `Every ${thing} went away while the hero was on one and none came back, so this couldn't be tried.`,
+            )
+          : ended();
       if (after === lives)
         return result(
           false,
@@ -342,14 +400,7 @@ export function runPromise(input: PromiseRunInput): PromiseRunResult {
             : ended();
         if (!waitGrace()) break;
         const before = state().lives ?? 0;
-        spark.setCheat('invincible', false);
-        for (let n = 0; n < 60 && (state().lives ?? 0) >= before && playing(); n++) {
-          const now = byId(copy.id) ?? nearest(input.hurts);
-          if (!now) break;
-          if (n % 6 === 0) spark.teleport(now.x, now.y);
-          spark.step(1);
-        }
-        spark.setCheat('invincible', true);
+        touchFor(input.hurts, copy);
         if ((state().lives ?? 0) >= before && playing())
           return result(
             null,

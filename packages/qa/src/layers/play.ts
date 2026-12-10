@@ -12,10 +12,12 @@ import { openGame } from '../browser-session.js';
 import { loadScenarios } from '../scenarios/load.js';
 import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
 import {
+  levelChecks,
   ruleCheckFor,
   ruleCheckResult,
   ruleCheckScenario,
   runnable,
+  type LevelCheck,
   type RuleCheckResult,
 } from '../scenarios/rule-check.js';
 import type { Scenario } from '../scenarios/schema.js';
@@ -25,7 +27,7 @@ import {
   promiseRunInput,
   type PromiseResult,
 } from '../scenarios/promises.js';
-import { runPromise } from '../scenarios/run-promise.js';
+import { runPromise, type PromiseRunInput } from '../scenarios/run-promise.js';
 import { spawnGaps } from '../scenarios/spawn-waits.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
@@ -255,6 +257,20 @@ export async function promises(
       ),
     );
   if (!manifest || loaded.promises.length === 0) return failures;
+  // A thing that first appears in a later level is tried there: the rule check's way through
+  // the levels before it is recorded once per level and replayed at each start of the check.
+  const gaps = spawnGaps(manifest);
+  const routes = new Map<number, PromiseRunInput['route'] | string>();
+  const recordRoute = async (level: number): Promise<PromiseRunInput['route'] | string> => {
+    const before = levelChecks(manifest, gaps).slice(0, level);
+    const blocked = before.indexOf(null);
+    if (blocked !== -1)
+      return `QA can't finish level ${blocked + 1} by itself (its win is about defeating or score)`;
+    const check = { name: '', levels: before as LevelCheck[], complete: false };
+    const run = await page.evaluate(runScenario, ruleCheckScenario(check, manifest, gaps));
+    if (!run.pass) return `QA couldn't get there: ${lower(run.message ?? 'the levels before it')}`;
+    return { steps: run.steps, inputLog: run.inputLog };
+  };
   const results: PromiseResult[] = [];
   for (const promise of loaded.promises) {
     const check = promise.check;
@@ -282,6 +298,20 @@ export async function promises(
     }
     const input = promiseRunInput(promise, manifest, loaded.promises);
     if (!input) continue;
+    if (input.level > 0) {
+      if (!routes.has(input.level)) routes.set(input.level, await recordRoute(input.level));
+      const route = routes.get(input.level);
+      if (typeof route === 'string') {
+        const what = 'thing' in check ? `A ${check.thing}` : 'What costs a life';
+        results.push({
+          ...promise,
+          pass: null,
+          message: `${what} first appears in level ${input.level + 1}, and ${route}, so this couldn't be tried.`,
+        });
+        continue;
+      }
+      input.route = route;
+    }
     const run = await page.evaluate(runPromise, input);
     results.push({ ...promise, ...run });
     if (run.pass === false) {
