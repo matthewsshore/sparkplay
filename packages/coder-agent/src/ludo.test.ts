@@ -10,6 +10,7 @@ function fakeLudo(
     failDownloads?: number;
     failJob?: string;
     failTimes?: number;
+    failMessage?: string;
     dropPolls?: number;
   } = {},
 ) {
@@ -50,7 +51,7 @@ function fakeLudo(
     if (n < 2) return json({ id, status: 'running' });
     const kind = kinds.get(id)!;
     if (options.failJob === kind && failsLeft-- > 0)
-      return json({ id, status: 'failed', error: { message: 'no' } });
+      return json({ id, status: 'failed', error: { message: options.failMessage ?? 'no' } });
     return json({
       id,
       status: 'succeeded',
@@ -115,6 +116,46 @@ describe('making a model with Ludo', () => {
     });
     expect(made.file).toBe(join(out, 'purple-mermaid.glb'));
     expect(made.credits).toBe(15 + 1 + 4 * 0.5);
+  });
+
+  it("keeps an animal hero without animations when Ludo can't animate its skeleton", async () => {
+    const ludo = fakeLudo({
+      failJob: 'walk_forward',
+      failMessage:
+        '3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs)',
+    });
+    let combined: ReturnType<typeof read> | undefined;
+    const made = await makeLudoModel({
+      picture: Buffer.from('png'),
+      id: 'mouse',
+      outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
+      fetch: ludo.fetch,
+      pollMs: 0,
+      combine: (files, file) => {
+        combined = read(files);
+        writeFileSync(file, 'glb');
+        return Promise.resolve();
+      },
+    });
+    expect(combined).toEqual({ model: 'model', animations: {} });
+    expect(made.credits).toBe(15 + 1);
+  });
+
+  it('still fails when an animation fails for another reason', async () => {
+    const ludo = fakeLudo({ failJob: 'walk_forward' });
+    await expect(
+      makeLudoModel({
+        picture: Buffer.from('png'),
+        id: 'mouse',
+        outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
+        fetch: ludo.fetch,
+        pollMs: 0,
+        combine: (_files, file) => {
+          writeFileSync(file, 'glb');
+          return Promise.resolve();
+        },
+      }),
+    ).rejects.toThrow(/walk_forward|failed/);
   });
 
   it('makes a thing as a cheap unrigged prop', async () => {

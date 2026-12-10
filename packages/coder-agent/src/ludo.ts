@@ -49,6 +49,9 @@ interface Job {
   error?: { message?: string };
 }
 
+/** Ludo's answer when a model's rig isn't a humanoid one its animation presets fit (2026-12-10). */
+export const NOT_HUMANOID = /humanoid skeleton|model is not supported/i;
+
 /** Ludo ran a job and it failed or was cancelled (worth one more try, as a new job). */
 class LudoJobFailed extends Error {}
 
@@ -164,9 +167,10 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     });
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(url(made, 'model_url'), files.model);
+    let animated = animations;
     if (animations.length) {
       const model = readFileSync(files.model).toString('base64');
-      await Promise.all(
+      const tried = await Promise.allSettled(
         animations.map(async (name) => {
           log(name);
           const result = await job('/assets/3d-model/animate-preset', {
@@ -180,6 +184,14 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
           await download(animation?.glb_url ?? url(result, 'glb_url'), files.animations[name]);
         }),
       );
+      const failed = tried.filter((t) => t.status === 'rejected').map((t) => t.reason as Error);
+      if (failed.length && failed.every((e) => NOT_HUMANOID.test(e.message))) {
+        // An animal (a mouse, a dinosaur): Ludo's presets only fit a two-legged skeleton. The
+        // model is kept, still: the game moves and turns it, which beats a stand-in from the packs.
+        log(`not animated (${failed[0]!.message.slice(0, 80)}); kept without animations`);
+        files.animations = {};
+        animated = [];
+      } else if (failed.length) throw failed[0]!;
     }
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
@@ -187,7 +199,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     const credits =
       LUDO_CREDITS[quality] +
       (rigged ? LUDO_CREDITS.rig : 0) +
-      animations.length * LUDO_CREDITS.animation;
+      animated.length * LUDO_CREDITS.animation;
     return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
   } finally {
     rmSync(work, { recursive: true, force: true });
