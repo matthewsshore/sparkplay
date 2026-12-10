@@ -38,7 +38,7 @@ steady enough for a bar of 7 to mean something.
 ## What holds the score at 5
 
 The judge's notes, across these runs, are the same as before the maker: the wrong scenery for the
-place (or none: 6-7 games in each run have 0 scenery things), a plain ground, the edges of a box
+place (or none: 3 to 7 games per run have no scenery at all; scenery comes up in 11-14 of 15 games' notes, box edges in 7-11), a plain ground, the edges of a box
 arena, empty space, and stand-in models. These are about how the world is dressed, not about any
 one model, which is why the maker only moves the score a little. That is step 2 of the plan: a
 set dresser in code that dresses every 3D world from its place and its things, the same way for
