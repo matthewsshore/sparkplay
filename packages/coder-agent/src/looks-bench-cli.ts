@@ -1,5 +1,8 @@
 /**
- * `pnpm bench:looks [--only id,id] [--parallel 3] [--model <id>]`
+ * `pnpm bench:looks [--only id,id] [--parallel 3] [--model <id>] [--director] [--fresh]`
+ *
+ * `--fresh` builds the fresh ideas instead (`benchmark/looks/fresh-ideas.json`, games the builder
+ * was never tuned on) into `benchmark/looks/fresh/<date>/` and `benchmark/LOOKS-FRESH.md`.
  *
  * Builds the looks benchmark's kid ideas as 3D launches and writes the gallery
  * (benchmark/LOOKS.md and benchmark/looks/<date>/: pictures and results.json). Needs
@@ -34,11 +37,15 @@ const { values } = parseArgs({
     model: { type: 'string', default: DEFAULT_MODEL },
     /** Design each game with the Game Director first (stage 1). */
     director: { type: 'boolean', default: false },
+    /** The fresh ideas, kept apart: a looks gain must hold on games it wasn't tuned to. */
+    fresh: { type: 'boolean', default: false },
   },
   strict: true,
 });
 
-const all = loadLooksIdeas();
+const runsDir = values.fresh ? join(LOOKS_DIR, 'fresh') : LOOKS_DIR;
+const gallery = values.fresh ? 'benchmark/LOOKS-FRESH.md' : 'benchmark/LOOKS.md';
+const all = loadLooksIdeas(join(LOOKS_DIR, values.fresh ? 'fresh-ideas.json' : 'ideas.json'));
 const only = values.only?.split(',');
 const ideas = only ? all.filter((i) => only.includes(i.id)) : all;
 if (ideas.length === 0) {
@@ -48,10 +55,10 @@ if (ideas.length === 0) {
 const example = GameSpecSchema.parse(
   JSON.parse(readFileSync(join(repoRoot, 'packages/spec/examples/dragon-star-dash.json'), 'utf8')),
 );
-const previous = looksRuns().at(-1);
+const previous = looksRuns(runsDir).at(-1);
 const date = new Date().toISOString().slice(0, 10);
 const folder = `${date}${values.director ? '-director' : ''}${previous?.date === date ? `-${Date.now() % 100000}` : ''}`;
-const dir = join(LOOKS_DIR, folder);
+const dir = join(runsDir, folder);
 const line = (r: IdeaResult) =>
   `${r.outcome.padEnd(8)} ${r.id.padEnd(18)} looks ${String(r.launch?.looks?.score ?? '-').padEnd(3)} $${r.costUsd.toFixed(2)}  ${(r.durationMs / 1000).toFixed(0)}s  ${r.launch?.firstFailure ?? r.error ?? ''}`.slice(
     0,
@@ -115,8 +122,11 @@ const run: LooksRun = {
   ),
 };
 writeFileSync(join(dir, 'results.json'), `${JSON.stringify(run, null, 2)}\n`);
-writeFileSync(join(repoRoot, 'benchmark/LOOKS.md'), looksMarkdown(run, folder, previous));
+writeFileSync(
+  join(repoRoot, gallery),
+  looksMarkdown(run, values.fresh ? `fresh/${folder}` : folder, previous),
+);
 const scored = run.entries.flatMap((e) => (e.score === null ? [] : [e.score]));
 console.log(
-  `Built ${run.entries.filter((e) => e.outcome === 'pass').length} of ${run.entries.length}; mean looks ${scored.length ? (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(1) : '-'}; total $${run.entries.reduce((n, e) => n + e.costUsd, 0).toFixed(2)}. Gallery: benchmark/LOOKS.md`,
+  `Built ${run.entries.filter((e) => e.outcome === 'pass').length} of ${run.entries.length}; mean looks ${scored.length ? (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(1) : '-'}; total $${run.entries.reduce((n, e) => n + e.costUsd, 0).toFixed(2)}. Gallery: ${gallery}`,
 );

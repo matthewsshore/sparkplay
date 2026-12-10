@@ -25,6 +25,7 @@
     "coder": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/cli.js",
     "bench": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/bench-cli.js",
     "bench:looks": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/looks-bench-cli.js",
+    "looks:steady": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/looks-steady-cli.js",
     "picture-match": "pnpm --silent --filter \"@sparkplay/coder-agent...\" build && NODE_USE_ENV_PROXY=1 node packages/coder-agent/dist/picture-match-cli.js",
     "look-gallery": "pnpm --silent --filter \"@sparkplay/spec\" build && node scripts/look-gallery.ts",
     "pixel:sim": "pnpm --silent --filter \"@sparkplay/pixel...\" build && node packages/pixel/dist/sim-cli.js",

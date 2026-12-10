@@ -216,6 +216,11 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   for (const name of readdirSync(buildDir))
     if (/^attempt-\d+$/.test(name)) rmSync(join(buildDir, name), { recursive: true, force: true });
   const logPath = join(buildDir, 'build-log.json');
+  // What the build was asked for, so its judges can be run again on it (`looks-steadiness`).
+  writeFileSync(join(buildDir, 'spec.json'), `${JSON.stringify(options.spec, null, 2)}\n`);
+  if (options.design)
+    writeFileSync(join(buildDir, 'design.json'), `${JSON.stringify(options.design, null, 2)}\n`);
+  else rmSync(join(buildDir, 'design.json'), { force: true });
   const qa = options.qa ?? sandboxQaRunner();
   // The world's look: the kid's own world's, else the ready world's for the plan's place.
   const look = options.look ?? readyWorldLook(options.spec);

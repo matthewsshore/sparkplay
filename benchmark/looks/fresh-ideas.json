@@ -1,0 +1,125 @@
+{
+  "about": "Fresh looks ideas (2026-12-10), kept apart from ideas.json: used only to measure, never looked at while changing the builder, so a looks gain has to hold on games it wasn't tuned to. Places and kinds of game that ideas.json doesn't have.",
+  "ideas": [
+    {
+      "id": "camel-desert",
+      "text": "a camel walking in the desert finding water bottles, watch out for cactus, from behind the camel",
+      "age": 7,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "tractor-farm",
+      "text": "drive a little tractor on a farm and pick up all the pumpkins before the crows get them, from above",
+      "age": 6,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "skater-city",
+      "text": "a kid on a skateboard in the city jumping over trash cans and getting coins, side view",
+      "age": 10,
+      "genre": "auto-runner",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "volcano-lizard",
+      "text": "lizard climbing up a volcano jumping on rocks, dont touch the lava, get to the top",
+      "age": 9,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "toy-robot",
+      "text": "a toy robot in a messy bedroom collecting batteries and the wind up mice chase him. from behind the robot",
+      "age": 8,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "candy-bear",
+      "text": "gummy bear in candy land collecting lollipops",
+      "age": 5,
+      "genre": "top-down",
+      "detail": "vague",
+      "expect": "build"
+    },
+    {
+      "id": "cave-diver",
+      "text": "a diver swimming in an underwater cave finding pearls, jellyfish sting you, from the side",
+      "age": 10,
+      "genre": "flying",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "frog-swamp",
+      "text": "frog hopping on lily pads in a swamp eating flies, if you fall in the water you lose a life, side view",
+      "age": 7,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "bee-garden",
+      "text": "bee flying around a flower garden collecting nectar and the spiders try to catch you, from above",
+      "age": 6,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "pirate-ship",
+      "text": "a pirate parrot on a big ship collecting gold coins and dodging cannonballs, from behind the parrot",
+      "age": 9,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "haunted-cat",
+      "text": "black cat in a haunted house finding keys to open the doors, bats fly around, 3 lives, from above",
+      "age": 11,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "goat-mountain",
+      "text": "a mountain goat jumping up snowy cliffs grabbing apples, side view",
+      "age": 8,
+      "genre": "platformer",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "lion-savanna",
+      "text": "lion cub running in the savanna collecting meat and jumping over rocks, from the side",
+      "age": 6,
+      "genre": "auto-runner",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "ice-cave-yeti",
+      "text": "a friendly yeti in an ice cave sliding around getting snowflakes while icicles fall down. from behind the yeti",
+      "age": 9,
+      "genre": "top-down",
+      "detail": "detailed",
+      "expect": "build"
+    },
+    {
+      "id": "balloon-sky",
+      "text": "a hot air balloon floating in the sky catching birds eggs and avoiding storm clouds and planes, side view",
+      "age": 8,
+      "genre": "flying",
+      "detail": "detailed",
+      "expect": "build"
+    }
+  ]
+}
