@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-10",
+  "variant": "with the Game Director",
+  "entries": [
+    {
+      "id": "station-hamster",
+      "idea": "hamster in a ball rolling around a big space station collecting seeds, tilt the phone, I want to see it from above like a map",
+      "title": "Hamster Ball Space Station",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Add round windows full of stars along the station walls so it reads as a space station, not just a patterned floor.",
+        "Swap the busy blue-and-gold scale pattern for calmer metal floor tiles so seeds and the hamster stand out more.",
+        "Line the halls with consoles, computers and crates near the walls, and make Nibbles and his ball a bit bigger so he is easy to spot."
+      ],
+      "characters": "3 of 4",
+      "scenery": 7,
+      "theme": "space-station",
+      "attempts": 2,
+      "costUsd": 0.5999188000000001,
+      "image": "station-hamster.jpg",
+      "match": 3,
+      "matchWhy": "The game keeps the blue, white and gold space-station palette and has a few sci-fi crates and pillars, but it is a flat tiled floor with none of the domes, glowing globe tower, tube corridors, plants, lounge, or starry sky with planets."
+    },
+    {
+      "id": "ghost-maze",
+      "idea": "A little ghost in a spooky castle maze collecting candy while other ghosts chase you. 3 lives. Seen from above",
+      "title": "Boo's Candy Castle",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Line the maze walls with castle scenery: banners, pillars, barrels, pumpkins and small flame/campfire lights, so it feels like a spooky castle and not an open courtyard.",
+        "Switch the bright yellow daylight to dim purple light with warm glowing candles, to match the 'soft purple shadows and glowing candles' style.",
+        "Name the chaser slot 'blob' so the silly ghost gets a real model instead of a plain grey sphere, and add more wall segments so the floor reads as a maze."
+      ],
+      "characters": "3 of 4",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 1.5416972,
+      "image": "ghost-maze.jpg",
+      "match": 1,
+      "matchWhy": "The game is a flat cobblestone floor with crates, wall blocks and candies, and it has none of the castle, towers, mountains, waterfall, river, bridge, well, trees or grass from the kid's colorful fairytale picture; only the stone path texture is faintly similar."
+    },
+    {
+      "id": "mouse-cheese",
+      "idea": "mouse gets cheese in a big kitchen and the cat chases you, from behind the mouse",
+      "title": "Cheese Chase Kitchen",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Surround the wooden floor with kitchen walls and a counter, cupboard and shelf so it reads as a kitchen, not a platform floating in green hills.",
+        "Swap some of the tall red frames for named table, chair, cupboard and dresser slots so the library can supply real kitchen furniture.",
+        "Move or shorten the tall frames near the camera path so they stop covering the mouse and cat from the behind camera."
+      ],
+      "characters": "2 of 3",
+      "scenery": 7,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.8001450000000001,
+      "image": "mouse-cheese.jpg"
+    },
+    {
+      "id": "puppy-bones",
+      "idea": "puppy in a park finding bones, behind the puppy",
+      "title": "Puppy Bone Hunt",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Make the pond a flat, wide blue patch on the ground instead of a tall blue pillar.",
+        "Replace the floating star, cone and block shapes with slots named 'flower', 'tulip', 'daisy' or 'bush' so the flower beds look like real flowers.",
+        "Hide bones in small clusters behind bushes and trees instead of two neat rows down the middle."
+      ],
+      "characters": "4 of 4",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.690965,
+      "image": "puppy-bones.jpg"
+    },
+    {
+      "id": "crab-beach",
+      "idea": "crab on the beach picking up shells and avoiding seagulls, behind the crab",
+      "title": "Crab Shell Scuttle",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Swap the pine trees for palm trees so the place reads as a sunny beach, not a forest.",
+        "Replace the tall blue block wall at the back with a low, flat strip of ocean water so the gentle waves look like sea.",
+        "Add a few beach props (rocks, crabs, logs, a 'beach' model) in loose clusters near the edges, and soften the black border walls."
+      ],
+      "characters": "3 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 1.4732754000000001,
+      "image": "crab-beach.jpg",
+      "match": 3,
+      "matchWhy": "The game keeps a sandy beach floor, some gray rocks, crates, benches and seashell pickups, but it is a flat walled corridor with a blue block wall instead of the open shoreline, sea, dock, boat, palm trees, cliffs, waterfall and lighthouse, and its pine trees and plain low-poly look don't match the lush, glossy tropical picture."
+    },
+    {
+      "id": "fish-ocean",
+      "idea": "a fish in the ocean eating little fish and swimming away from the shark, from above",
+      "title": "Finn's Ocean Snack Dash",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Give the scene an underwater feel: tint the light and fog blue-green so the sandy floor reads as sea bottom, not a desert.",
+        "Swap the brown brick-like blocks for rocks, boulders and crystals clustered together like reefs, and add bush or shrub slots as swaying seaweed.",
+        "Fill the open middle sand with small clusters of rocks and stones so the seabed feels full and natural."
+      ],
+      "characters": "3 of 3",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.097832,
+      "image": "fish-ocean.jpg",
+      "match": 3,
+      "matchWhy": "The game keeps a sandy seafloor with a few rocks, crystal-like plants and fish, but it is a flat top-down box arena that loses the bright coral reef, arches, cave with the glowing shell, sunken ship, sun rays and the colorful blue-pink-purple palette."
+    },
+    {
+      "id": "fox-flag",
+      "idea": "a fox that jumps on platforms in a forest to get to the flag, from the side",
+      "title": "Fox Forest Hop",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Add 3D trees, tree stumps and logs on and behind the platforms so the forest is part of the world, not only the painted backdrop.",
+        "Name the thorny-bush hazard slot 'thorns' or 'bush' so it gets a real model instead of the tall pyramid shape.",
+        "Lower the camera or add leafy branches and trees higher up to fill the large empty sky in the top half of the screen."
+      ],
+      "characters": "4 of 5",
+      "scenery": 1,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 2.8976354000000004,
+      "image": "fox-flag.jpg",
+      "match": 2,
+      "matchWhy": "The game is just floating grass-textured blocks and a pyramid in front of a painted mountain backdrop, with none of the picture's path, bridge, stream, waterfall, hobbit house, tower, cave, log or mushrooms, though the sky and greens feel slightly similar."
+    },
+    {
+      "id": "knight-castle",
+      "idea": "a knight that jumps over lava to save the castle and get the key, side view",
+      "title": "Lava Leap Knight",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Make the lava pits big and bright across the path so the glowing gaps are clearly visible in every screen.",
+        "Put a castle, gate, towers and banners near the end of the path, plus a few flags along the way, so the 'leading up to a castle' setting shows in the level itself.",
+        "Fill the wide empty cobblestone floor with scenery like rocks, boulders, barrels and a campfire placed in small clusters near the edges."
+      ],
+      "characters": "5 of 5",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 2.2744514,
+      "image": "knight-castle.jpg",
+      "match": 4,
+      "matchWhy": "The game uses the picture's mountain, cliffs and one domed gazebo as a flat backdrop, with a matching cobblestone path texture, but the castle, well, bridge, waterfalls, fences and flowers are missing, and the land is just a floating stone runway with blocks and boulders."
+    },
+    {
+      "id": "monkey-bananas",
+      "idea": "monkey jumping on trees in the jungle getting bananas, watch out for snakes, from the side",
+      "title": "Banana Treetop Jump",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Make the platforms read as treetops: put tree, palm or oak trunks under each grass slab, and add branch or log pieces as ledges between them.",
+        "Fill the foreground jungle floor with bush, shrub, flower, mushroom and rock scenery so it isn't a bare green field below the slabs.",
+        "Hang a few vines or branches and place bananas in little trails along the jumps so the upper half of the screen feels part of the jungle, not just the backdrop picture."
+      ],
+      "characters": "3 of 3",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 2.0387959999999996,
+      "image": "monkey-bananas.jpg",
+      "match": 2,
+      "matchWhy": "The game's playable world is just flat green grass blocks and platforms against a backdrop taken from the picture, with none of the dirt path, cave, rope bridge, river, treehouse or ruins brought into 3D."
+    },
+    {
+      "id": "snow-penguin",
+      "idea": "a penguin sliding on ice jumping over snowmen and grabbing fish, get to the igloo, side view",
+      "title": "Penguin Slide Home",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Name the collectible slot 'fish' so the library can supply a real fish model instead of the blue diamond.",
+        "Replace the neat row of identical purple crystals along the bottom with a varied mix of snowy pine trees, snow piles, ice rocks and boulders at different sizes and spacings.",
+        "Add a few snowy props (evergreen trees, ice crystals, a flag near the igloo) on and beside the track so the playing area feels like a frozen field, not a plain block path."
+      ],
+      "characters": "3 of 4",
+      "scenery": 1,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.8183666,
+      "image": "snow-penguin.jpg",
+      "match": 4,
+      "matchWhy": "The backdrop echoes the picture's snowy mountain, waterfall, pine trees and icy river, but the playable game is a flat row of white snow blocks over purple crystals, and it has none of the cabin, wooden bridge, stone arch, watchtower or mine."
+    },
+    {
+      "id": "dino-run",
+      "idea": "A dinosaur running through the jungle that jumps over logs and collects eggs. Reach the nest. From the side",
+      "title": "Dino Egg Dash",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Add jungle scenery along the path, like palm trees, bushes, ferns (shrub), boulders and mushrooms, so the ground isn't just bare grass tiles.",
+        "Name the hazard slot 'log' so the library gives a real log model instead of the tall green grass-textured slab.",
+        "Fill the empty lower third of the screen with grass, flowers and bushes in front of the path, or frame the camera lower so the run fills the screen."
+      ],
+      "characters": "4 of 4",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.0239422,
+      "image": "dino-run.jpg",
+      "match": 3,
+      "matchWhy": "Only the flat painted backdrop carries the picture's waterfall, cliffs, arch and trees; the playable world is a flat strip of green grass blocks with none of the dirt path, cave, river, rope bridge, treehouse, ruins, rocks or flowers, though the bright greens and blue sky roughly match the palette."
+    },
+    {
+      "id": "unicorn-rainbow",
+      "idea": "Unicorn that runs on a rainbow in the clouds and collects hearts and jumps over grumpy clouds, from the side",
+      "title": "Rainbow Unicorn Run",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Paint the running track in bright rainbow stripes (red to purple) instead of the plain pale gray block, so it reads as the rainbow the kid asked for.",
+        "Fill the empty lower third with fluffy cloud puffs, sparkles, stars and flowers along and below the track, or lower the camera so the blank floor takes up less of the screen.",
+        "Put the grumpy clouds right on the rainbow path as frowning gray clouds the unicorn must jump over, not as plain ovals floating high in the sky."
+      ],
+      "characters": "3 of 3",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 2.4201456,
+      "image": "unicorn-rainbow.jpg",
+      "match": 4,
+      "matchWhy": "The backdrop is a painted floating-island scene with the castle, waterfalls and rope bridge, but the playable world is only a flat grey cloud/stone strip with some blob platforms, with no grassy path, cottage, windmill, portal or wooden bridge to walk on."
+    },
+    {
+      "id": "dragon-stars",
+      "idea": "i want a dragon that flys over a castle and gets stars, from the side",
+      "title": "Dragon Castle Stars",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Name the hazard slot 'tower' (or 'castle') so a real castle tower model loads instead of the plain gray box.",
+        "Build the foreground ground from 'wall', 'brick' or 'castle' pieces instead of cloud-textured blocks, so the dragon is flying over a castle, not over clouds.",
+        "Add castle scenery along the foreground walls, like a few 'banner' and 'flag' pieces plus a 'pillar' or 'column', to fill the empty lower half."
+      ],
+      "characters": "4 of 5",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.7439156,
+      "image": "dragon-stars.jpg",
+      "match": 5,
+      "matchWhy": "The backdrop shows the picture's floating islands, castle, waterfalls and rope bridge, but the playable world is only flat cloud-textured blocks and gray pillars, with no grassy paths, cottage, windmill, balloon or portal."
+    },
+    {
+      "id": "owl-night",
+      "idea": "An owl that flies in a forest at night and catches fireflies. If it bumps into a tree it loses a feather. Side view",
+      "title": "Owl's Firefly Flight",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Scatter small star models across the empty top of the night sky, and swap the big flat beige blobs for darker hills so it feels like night.",
+        "Name the hanging hazard slots 'branch' or 'tree' so they read as forest branches, not floating orange planks.",
+        "Add a second row of pine and oak trees behind the main ones, plus a few logs and rocks on the ground, to make the forest feel deeper and fuller."
+      ],
+      "characters": "3 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.7763916000000001,
+      "image": "owl-night.jpg"
+    },
+    {
+      "id": "rocket-asteroids",
+      "idea": "rocket in space dodge rocks and grab stars, from the side",
+      "title": "Rocket Star Dash",
+      "outcome": "pass",
+      "score": 7,
+      "notes": [
+        "Remove the gray stone-tile floor strip at the bottom, or swap it for a lunar or crater surface, so it reads as deep space and not a room floor.",
+        "Make Zoomy's rocket model noticeably bigger; it is tiny next to the stars and rocks and easy to lose.",
+        "Add a few floating 3D scenery pieces in the play layer, such as a satellite, a comet and a small planet, so the space around the star trails feels fuller."
+      ],
+      "characters": "3 of 3",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 1,
+      "costUsd": 0.37405360000000004,
+      "image": "rocket-asteroids.jpg",
+      "match": 5,
+      "matchWhy": "The game uses the kid's picture as a flat backdrop, so the dome, planet and tube bridge show up, but the playable 3D part is just plain grey boulders, low-poly brown rocks and a tiled floor, with none of the paths, crystals, waterfalls or floating islands built as real 3D land."
+    }
+  ]
+}
