@@ -1,0 +1,280 @@
+{
+  "date": "2026-12-10",
+  "variant": "with the Game Director",
+  "entries": [
+    {
+      "id": "camel-desert",
+      "idea": "a camel walking in the desert finding water bottles, watch out for cactus, from behind the camel",
+      "title": "Camel Water Hunt",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Name the hazard slot 'cactus' so the library's cactus model replaces the plain green pyramids.",
+        "Swap the pine trees and green grassy hills for desert scenery: sand-coloured hills or dunes, boulders, rocks and a few palm trees around the edges.",
+        "Spread the water bottles across the open sand instead of one long straight line, and add a few rocks or a bonfire camp to fill the empty middle."
+      ],
+      "characters": "0 of 3",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.6682946,
+      "image": "camel-desert.jpg"
+    },
+    {
+      "id": "tractor-farm",
+      "idea": "drive a little tractor on a farm and pick up all the pumpkins before the crows get them, from above",
+      "title": "Tractor Pumpkin Patch",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Put a big red barn (a slot named 'farm' or 'house') and a few 'barrel' and 'crate' stacks near the field edge so it reads as a farm, not just a lawn.",
+        "Line the pumpkin field with 'fence' pieces and add 'bush', 'flower' and 'sunflower' clusters to fill the bare grass in the middle and lower half.",
+        "Place some scenery ('tree', 'fence', 'cow' or 'chicken') on the plain light-green hills, which fill a third of the start screen with nothing."
+      ],
+      "characters": "3 of 3",
+      "scenery": 8,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.0372338,
+      "image": "tractor-farm.jpg"
+    },
+    {
+      "id": "skater-city",
+      "idea": "a kid on a skateboard in the city jumping over trash cans and getting coins, side view",
+      "title": "Skate City Coin Rush",
+      "outcome": "fail",
+      "score": 4,
+      "notes": [
+        "Line the street with city scenery from the library ('building', 'house', 'city') plus a few benches, fences and trees, so it reads as sunny city streets instead of mountain countryside.",
+        "Name the hazard slot 'bin' so the trash cans get a real model instead of plain green boxes.",
+        "Put the hero on a 'skateboard' model so Skye is clearly skating, not running."
+      ],
+      "characters": "2 of 3",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.5571616000000001
+    },
+    {
+      "id": "volcano-lizard",
+      "idea": "lizard climbing up a volcano jumping on rocks, dont touch the lava, get to the top",
+      "title": "Lizard Lava Climb",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Move the giant palm tree away from the camera into the far background so it stops covering the middle of the screen and the climb.",
+        "Replace the neat rows of small pine trees in the foreground with clusters of boulders, rocks, crystals and flames along the slopes so it feels like a volcano, not a tree farm.",
+        "Add a big mountain backdrop and dark smoke clouds behind the platforms so the volcano being climbed is actually visible."
+      ],
+      "characters": "4 of 6",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 4,
+      "costUsd": 3.7574116,
+      "image": "volcano-lizard.jpg"
+    },
+    {
+      "id": "toy-robot",
+      "idea": "a toy robot in a messy bedroom collecting batteries and the wind up mice chase him. from behind the robot",
+      "title": "Robot Battery Hunt",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Name the hero slot 'robot' and the collectible slot 'battery' so Bolt and the batteries get real models instead of a blue ball and green cubes",
+        "Replace the green hills around the floor with bedroom walls, and add bedroom scenery like a bookshelf, desk, chair, dresser and toy blocks instead of crystals",
+        "Scatter the batteries in loose trails between the toys rather than the neat rows of cubes"
+      ],
+      "characters": "0 of 3",
+      "scenery": 8,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.7587618,
+      "image": "toy-robot.jpg"
+    },
+    {
+      "id": "candy-bear",
+      "idea": "gummy bear in candy land collecting lollipops",
+      "title": "Gummy Bear's Lollipop Hop",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Recolor the grass-and-dirt ground blocks and floating platforms in frosting pinks and whites so the world reads as candy land instead of a plain grassy field.",
+        "Fill the empty upper half of the screen with more floating platforms and arcs of lollipops to hop between, plus extra candy-coloured scenery like mushroom, flower and crystal models in pinks and purples.",
+        "Name the sour gumdrop slot 'blob' and the syrup puddle slot 'slime' so the library can give them real models instead of the plain green triangle shape."
+      ],
+      "characters": "2 of 5",
+      "scenery": 7,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.7829890000000002,
+      "image": "candy-bear.jpg"
+    },
+    {
+      "id": "cave-diver",
+      "idea": "a diver swimming in an underwater cave finding pearls, jellyfish sting you, from the side",
+      "title": "Pearl Cave Dive",
+      "outcome": "pass",
+      "score": 7,
+      "notes": [
+        "Add dark rock walls, a cave ceiling and a few glowing crystal clusters near the edges so it reads as an underwater cave, not an open reef.",
+        "Give the jellyfish a bright pink or purple see-through tint and a gentle bob so they stand out from the green seaweed as stingers.",
+        "Put the foreground boulders and crystals along the sea floor only, and fill the pale foggy band at the bottom with seaweed and rocks."
+      ],
+      "characters": "3 of 3",
+      "scenery": 2,
+      "theme": null,
+      "attempts": 1,
+      "costUsd": 0.3794176,
+      "image": "cave-diver.jpg",
+      "match": 6,
+      "matchWhy": "The game keeps the reef's rock arch, colorful corals, kelp, light rays and fish school, though as a painted backdrop. It drops the sandy path, shipwreck, glowing shell cave and brain coral, and its foreground has simple, washed-out blobby props that look quite different from the vivid picture."
+    },
+    {
+      "id": "frog-swamp",
+      "idea": "frog hopping on lily pads in a swamp eating flies, if you fall in the water you lose a life, side view",
+      "title": "Lily Pad Hop",
+      "outcome": "fail",
+      "score": 4,
+      "notes": [
+        "Name the hero slot 'frog' so the library gives a frog instead of the astronaut-looking model.",
+        "Make the platforms flat round green lily-pad discs instead of gray square tiles with orange borders.",
+        "Fill the swamp with logs, bushes, shrubs and rocks along the water, and swap the palm trees for oak or pine trees so it feels misty and swampy rather than tropical."
+      ],
+      "characters": "1 of 3",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.152068
+    },
+    {
+      "id": "bee-garden",
+      "idea": "bee flying around a flower garden collecting nectar and the spiders try to catch you, from above",
+      "title": "Buzzy's Nectar Hunt",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Make the flowers much bigger and mix the kinds (daisy, sunflower, tulip, rose) so the garden reads as a flower garden from above.",
+        "Add garden scenery like bushes, hedges, a wooden fence and a few trees, and swap the teal crystals and brick blocks for them; pull the big light-green hill walls back so they don't cover half the start screen.",
+        "Name the spider slot 'bug' so the library can find a creepy-crawly model instead of plain purple spheres."
+      ],
+      "characters": "3 of 4",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.7234548,
+      "image": "bee-garden.jpg"
+    },
+    {
+      "id": "pirate-ship",
+      "idea": "a pirate parrot on a big ship collecting gold coins and dodging cannonballs, from behind the parrot",
+      "title": "Parrot's Pirate Gold",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Replace the green hills and grass around the ship with blue sea water and maybe a distant island, so it feels like a ship on a sunny sea.",
+        "Remove or move the big green blobs in the foreground; they cover the bottom third of the start screen.",
+        "Add pirate-ship scenery along the deck edges, such as barrels, a cannon, a treasure chest and a flag on a mast, in place of the blue bins and metal railings."
+      ],
+      "characters": "2 of 3",
+      "scenery": 3,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.0377428,
+      "image": "pirate-ship.jpg"
+    },
+    {
+      "id": "haunted-cat",
+      "idea": "black cat in a haunted house finding keys to open the doors, bats fly around, 3 lives, from above",
+      "title": "Midnight's Haunted House",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Wrap each room in tall walls so the teal void that fills the right half of every screen is hidden; the house should fill the view.",
+        "Add haunted-house scenery along the walls: bookshelf, dresser, chair, table, a fireplace and candle flames, so it reads as a spooky house and not a crate storeroom.",
+        "Name the collectible slot 'key' so the library can supply a real key model instead of glowing blue cubes."
+      ],
+      "characters": "3 of 5",
+      "scenery": 6,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.991595,
+      "image": "haunted-cat.jpg"
+    },
+    {
+      "id": "goat-mountain",
+      "idea": "a mountain goat jumping up snowy cliffs grabbing apples, side view",
+      "title": "Goat Cliff Climb",
+      "outcome": "pass",
+      "score": 4,
+      "notes": [
+        "Place 3D pine and evergreen trees, boulders and rocks along the ledges so the cliff feels like a real snowy mountain, not plain white slabs.",
+        "Name the apple collectible slot 'fruit' so the library can find a real fruit model instead of green barrel shapes, which clash with the red apple icon in the HUD.",
+        "Give the ledges a rocky or cliff look and a darker edge colour so they stand out from the white snow ground and sky."
+      ],
+      "characters": "3 of 4",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 1.0584770000000001,
+      "image": "goat-mountain.jpg",
+      "match": 3,
+      "matchWhy": "The game is plain white snowy slabs and grey wedges in front of a painted snowy backdrop. It has none of the picture's river, bridge, cabin, tower, ruins or mine, so only the general snowy blue-and-white feel matches."
+    },
+    {
+      "id": "lion-savanna",
+      "idea": "lion cub running in the savanna collecting meat and jumping over rocks, from the side",
+      "title": "Lion Cub Savanna Run",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Recolor the ground and grass to golden yellow, and swap the pine trees for wide flat-topped trees with clumps of tall bush and shrub so it reads as a savanna instead of a green forest.",
+        "Fill the empty upper half of the screen with distant hills and mountains, with a few boulders and rocks behind the path.",
+        "Make the rock hazards bigger and easier to spot on the path; the small gray rock is hard to see next to the meat and the cub."
+      ],
+      "characters": "2 of 3",
+      "scenery": 5,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.990253,
+      "image": "lion-savanna.jpg"
+    },
+    {
+      "id": "ice-cave-yeti",
+      "idea": "a friendly yeti in an ice cave sliding around getting snowflakes while icicles fall down. from behind the yeti",
+      "title": "Yeti Snowflake Slide",
+      "outcome": "pass",
+      "score": 5,
+      "notes": [
+        "Replace the green grassy hills around the arena with ice or snow walls and a cave ceiling (use 'cave', 'ice', 'frozen' or 'snow' slots) so it reads as a sparkly blue ice cave instead of an outdoor meadow.",
+        "Recolour or swap the orange rock pillars for icy blue 'ice' or 'crystal' pillars so the whole place feels frozen and sparkly.",
+        "Add frozen scenery clusters near the walls ('crystals', 'snow', 'ice' rocks) to fill the bare floor edges and make the cave feel full."
+      ],
+      "characters": "3 of 3",
+      "scenery": 4,
+      "theme": null,
+      "attempts": 3,
+      "costUsd": 1.4296742,
+      "image": "ice-cave-yeti.jpg"
+    },
+    {
+      "id": "balloon-sky",
+      "idea": "a hot air balloon floating in the sky catching birds eggs and avoiding storm clouds and planes, side view",
+      "title": "Balloon Egg Catch",
+      "outcome": "pass",
+      "score": 6,
+      "notes": [
+        "Build Puffy from a few shapes (red sphere with yellow stripe bands plus a small brown box basket hanging below) so it reads as a hot air balloon, not a plain red ball",
+        "Remove the neat row of cloud-textured eggs, blocks and stars along the bottom and replace it with rolling green fields, a few trees and a farm or house so the 'sky above green fields' setting shows",
+        "Name the storm cloud slot 'cloud' and tint it dark gray so the hazards look like grumbly clouds instead of black balls"
+      ],
+      "characters": "3 of 6",
+      "scenery": 0,
+      "theme": null,
+      "attempts": 2,
+      "costUsd": 0.8659388000000001,
+      "image": "balloon-sky.jpg",
+      "match": 4,
+      "matchWhy": "The game shows floating islands, waterfalls, a rope bridge and a castle, but only in a flat painted backdrop; the playable space is simple gray ovals and cloud blocks with no grassy path, cottage, windmill, portal or balloon to explore, though the sky-blue and white cloud palette matches well."
+    }
+  ]
+}
