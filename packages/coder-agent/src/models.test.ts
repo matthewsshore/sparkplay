@@ -43,6 +43,33 @@ describe('3D model picks', () => {
   it('splits names into singular words', () => {
     expect(wordsOf('gold-coins')).toEqual(['gold', 'coin']);
     expect(wordsOf('Lava_Knight')).toEqual(['lava', 'knight']);
+    // Not plurals: these keep their last letter.
+    expect(wordsOf('cactus octopus iris glass')).toEqual(['cactus', 'octopus', 'iris', 'glass']);
+  });
+
+  it('answers to what a model is: its own name, not only its tags (camel-desert, 2026-12-10)', () => {
+    expect(
+      pickModels(
+        withSlots({
+          cactus: 'hazard',
+          'palm-tree': 'terrain',
+          'dry-log': 'terrain',
+          rock: 'terrain',
+          'pine-tree': 'terrain',
+        }),
+        library,
+      ),
+    ).toMatchObject({
+      // "cactus" became "cactu" on the slot side only, so it never matched.
+      cactus: 'kenney-nature/cactus-tall',
+      // Kenney's palm is tagged "palm beach island jungle": its name says it's a tree.
+      'palm-tree': 'kenney-nature/tree-palm',
+      // The log, not the platform that only lists "log" among its tags.
+      'dry-log': 'kenney-nature/log',
+      // A rock, not a cliff block that also is one.
+      rock: 'kenney-castle/rocks-large',
+      'pine-tree': 'kenney-nature/tree-pine-default-a',
+    });
   });
 
   it('matches slots by kind and name across packs', () => {
@@ -131,7 +158,8 @@ describe('3D model picks', () => {
     manifest.entities.cat!.behaviors = [{ type: 'chase' }];
     expect(pickModels(manifest, library)).toEqual({
       cat: 'kenney-cube-pets/animal-cat',
-      table: 'kenney-platformer-3d/crate',
+      // A table, not a crate (its name says so).
+      table: 'kenney-space-station/table-display-planet',
     });
   });
 

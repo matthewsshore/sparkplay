@@ -138,7 +138,7 @@ export function libraryWords(library: ModelLibrary = loadLibrary()): string[] {
   return [
     ...new Set(
       library.packs
-        .flatMap((p) => p.catalog.models.flatMap((m) => m.words))
+        .flatMap((p) => p.catalog.models.flatMap((m) => modelWords(m, p.id)))
         .filter((w) => !COLOR_WORDS.has(w)),
     ),
   ].sort();
@@ -146,11 +146,59 @@ export function libraryWords(library: ModelLibrary = loadLibrary()): string[] {
 
 /** Lowercase words in a name, with simple plurals made singular ("gold-coins" -> gold, coin). */
 export function wordsOf(name: string): string[] {
-  return name
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+  return (
+    name
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      // "cactus", "octopus", "iris" and "glass" aren't plurals.
+      .map((w) => (w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w))
+  );
+}
+
+/** Parts of a pack model's file name that don't say what it is ("tree-pine-default-a"). */
+const NAME_FILLER = new Set([
+  'default',
+  'a',
+  'b',
+  'c',
+  'd',
+  'large',
+  'small',
+  'tall',
+  'short',
+  'wide',
+  'big',
+  'little',
+  'round',
+  'square',
+  'character',
+]);
+
+/**
+ * What a pack model is: the words of its own file name (`tree-palm` is a palm tree), which a
+ * catalog's tags don't always repeat. A made model's name (`made-piece-2`) says nothing.
+ */
+export function nameWordsOf(model: ModelEntry, pack?: string): string[] {
+  if (pack === MADE_PACK) return [];
+  return wordsOf(model.id).filter((w) => !NAME_FILLER.has(w) && !/^\d+$/.test(w));
+}
+
+/**
+ * What a model is, in one word: a pack model's name puts the thing first (`tree-palm`,
+ * `rocks-large`, `stairs-stone`, `cactus-tall`); a made model is named the way a kid says it,
+ * the thing last ("lollipop tree").
+ */
+export function mainWordOf(model: ModelEntry, pack?: string): string | undefined {
+  return pack === MADE_PACK ? model.words.at(-1) : nameWordsOf(model, pack)[0];
+}
+
+/**
+ * Every word a model answers to: its tags and its own name, made singular the same way as the
+ * names they're matched against (so "flames" and "flame" meet, and "cactus" stays a cactus).
+ */
+export function modelWords(model: ModelEntry, pack?: string): string[] {
+  return [...new Set([...model.words.flatMap(wordsOf), ...nameWordsOf(model, pack)])];
 }
 
 /**
@@ -274,13 +322,20 @@ export function pickModels(
       if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
         continue;
       if (pack === MADE_PACK && !madeModelFits(model.words, words, heads, model.whole)) continue;
+      const answers = modelWords(model, pack);
       const matches =
-        model.words.filter((w) => words.has(w)).length +
-        model.words.filter((w) => heads.has(w)).length;
+        answers.filter((w) => words.has(w)).length + answers.filter((w) => heads.has(w)).length;
       if (matches === 0) continue;
-      // Ties go to the theme's kits, then to a pack the game already uses (never past a better
-      // match: a whole extra word always wins).
-      const score = matches + (themePacks.has(pack) ? 0.75 : usedPacks.has(pack) ? 0.5 : 0);
+      // In order: whole words matched; then the theme's kits (a themed game's things look like
+      // they belong); then a model whose own name is the thing over one that only lists it among
+      // loose tags (a "dry-log" is the log, not the platform tagged "log"); then a pack the game
+      // already uses.
+      const named = heads.has(mainWordOf(model, pack) ?? '');
+      const score =
+        matches * 10 +
+        (themePacks.has(pack) ? 4 : 0) +
+        (named ? 2 : 0) +
+        (usedPacks.has(pack) ? 1 : 0);
       if (score > bestScore) {
         best = ref;
         bestScore = score;

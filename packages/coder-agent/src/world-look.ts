@@ -25,7 +25,14 @@ import {
   LOOK_LIGHTS,
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
+import {
+  MADE_PACK,
+  loadLibrary,
+  modelWords,
+  wordsOf,
+  type MadeModel,
+  type ModelLibrary,
+} from './models.js';
 import { walksAround } from './themes.js';
 import { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 import type { SceneryThing } from './ground-layout.js';
@@ -468,7 +475,12 @@ export function packsHave(library: ModelLibrary, thing: WorldThing): boolean {
   const words = wordsOf(thing.name);
   return (
     words.length > 0 &&
-    library.packs.some((p) => p.catalog.models.some((m) => words.every((w) => m.words.includes(w))))
+    library.packs.some((p) =>
+      p.catalog.models.some((m) => {
+        const answers = modelWords(m, p.id);
+        return words.every((w) => answers.includes(w));
+      }),
+    )
   );
 }
 
@@ -481,7 +493,7 @@ export function packsFit(library: ModelLibrary, name: string): boolean {
   const head = wordsOf(name).at(-1);
   return (
     head !== undefined &&
-    library.packs.some((p) => p.catalog.models.some((m) => m.words.includes(head)))
+    library.packs.some((p) => p.catalog.models.some((m) => modelWords(m, p.id).includes(head)))
   );
 }
 

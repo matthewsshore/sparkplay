@@ -479,6 +479,17 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [ ] Animal heroes are kept without animations (Ludo's presets need a two-legged skeleton): the mouse, dinosaur, unicorn and owl in the 2026-12-10 looks run. Find animations for four-legged and winged heroes (Ludo's animal presets, Tripo, or a simple hop and bob in the SDK) so they don't just slide.
 - [ ] A `pushed` promise that fails on a real game: no reference game has a thing that touches without pushing, so only the passing side is tested in the browser.
 
+### Looks to 7: the set dresser (Matt approved step 2, 2026-12-10; `benchmark/REPORT-looks-step-1.md`)
+
+The bar: a mean looks score of 7 on any game a kid asks for (now 5.2-5.5 with the maker, 4.8-5.1 without). The judge's notes are mostly how the world is dressed: wrong scenery for the place, stand-in models, plain ground, box-arena edges, empty space. Plain code dresses every 3D world from its place, the same way for every game.
+
+- [x] 2a. The model matcher answers to what things are (done 2026-12-10). Three general bugs behind many "wrong scenery" and "stand-in" notes (camel-desert, 2026-12-10): the plural rule turns "cactus" into "cactu" on the slot side only, so a cactus, octopus or walrus never matches; a model's own name doesn't count ("palm-tree" got the castle's oak, since Kenney's palm is tagged "palm beach island jungle"); and a loose tag counts as much as what a model is (a "dry-log" got the platform tagged log, not the log). Measure on every built game's slots (free). Fixed in `packages/coder-agent/src/models.ts`: words are made singular the same way on both sides (and "-us", "-is" words kept); a pack model also answers to its own name (`modelWords`); picks are ranked by whole words, then the theme's kit, then a model whose main word is the thing (`mainWordOf`: a pack name's first word, a made model's last), then a pack the game uses. On the 70 3D games built so far, 64 of 498 picks change: rocks are rocks (not bricks or cliff blocks, 20), palms and pines are palms and pines (15), logs and bridges are logs and bridges (9), chairs and tables (5), the cactus, the castle's tower and fence (not space-station parts); none is clearly worse.
+- [ ] 2b. The place kit: the design's scenery things and its place, resolved through the matcher (made with the 3D maker when one is set), and ground that fits (the design's desert sand reaches the scene; today the far hills stay green).
+- [ ] 2c. Walk-around dressing: the kit spread over free floor (away from the start, the pieces and the paths between them), and the arena's edge dressed with the kit instead of low box walls and green hills.
+- [ ] 2d. Side-view dressing: backdrop rows built from the kit for any place, instead of 7 fixed backdrops (a desert got pines, a volcano palms).
+- [ ] 2e. The looks attempt tunes the dresser (more, fewer, other kit things) instead of asking the coder.
+- [ ] 2f. Measure: `pnpm bench:looks --director --maker ludo`, both sets; HISTORY rows and a report.
+
 ### Repo
 
 - [x] CI on GitHub: `.github/workflows/check.yml` runs `pnpm check` and `pnpm qa:reference` on every pull request and push to main (no API keys; tests use fake models).
