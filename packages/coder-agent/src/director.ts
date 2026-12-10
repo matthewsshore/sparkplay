@@ -119,6 +119,7 @@ How to design:
   - {"type": "stomp", "thing"}: landing on an enemy from above removes it (side-view jumping games only).
   - {"type": "follows", "thing"}: an enemy or helper moves toward the hero (a chaser, a pet).
   - {"type": "win"}: the win promise (QA plays the win rule).
+  - {"type": "outrun", "thing"}: the hero is faster than this chasing or moving enemy or danger, so it can get away.
   - {"type": "lose-all-lives"}: losing every life ends the game.
   - {"type": "levels-harder"}: each level is bigger or has more to do or avoid than the one before (2+ levels).
   Only give a check that says exactly what the sentence says; leave it out otherwise.

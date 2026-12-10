@@ -17,6 +17,15 @@ import {
   type GameManifest,
   type PromiseCheck,
 } from '@sparkplay/spec';
+import {
+  AUTO_RUNNER_DEFAULTS,
+  CHASE_DEFAULT_SPEED,
+  FLYING_DEFAULTS,
+  PATROL_DEFAULT_SPEED,
+  PLATFORMER_DEFAULTS,
+  TAP_TO_MOVE_DEFAULTS,
+  TOP_DOWN_DEFAULTS,
+} from '@sparkplay/sdk/headless';
 import { z } from 'zod';
 import { gameRoles } from '../game-roles.js';
 import type { PromiseRunInput } from './run-promise.js';
@@ -110,7 +119,7 @@ export function firstLevel(manifest: GameManifest, ...things: string[]): number 
 
 /**
  * What the page needs to play a promise, or undefined for one checked without playing (`win`
- * is the rule check's, `levels-harder` reads the manifest).
+ * is the rule check's, `levels-harder` and `outrun` read the manifest).
  */
 export function promiseRunInput(
   promise: CheckedPromise,
@@ -118,7 +127,8 @@ export function promiseRunInput(
   all: readonly CheckedPromise[] = [promise],
 ): PromiseRunInput | undefined {
   const check = promise.check;
-  if (check.type === 'win' || check.type === 'levels-harder') return undefined;
+  if (check.type === 'win' || check.type === 'levels-harder' || check.type === 'outrun')
+    return undefined;
   const thing = 'thing' in check ? check.thing : undefined;
   const gap = thing ? (spawnGaps(manifest).get(thing) ?? 0) : 0;
   const range = thing
@@ -218,4 +228,55 @@ export function levelsHarder(manifest: GameManifest): { pass: boolean | null; me
       };
   }
   return { pass: true, message: 'Each level is bigger or has more to do or avoid than the last.' };
+}
+
+/** How fast each kind of hero moves when the manifest doesn't say (the SDK's defaults). */
+const HERO_SPEEDS: Record<string, number> = {
+  platformer: PLATFORMER_DEFAULTS.speed,
+  'top-down': TOP_DOWN_DEFAULTS.speed,
+  flying: FLYING_DEFAULTS.speed,
+  'auto-runner': AUTO_RUNNER_DEFAULTS.speed,
+  'tap-to-move': TAP_TO_MOVE_DEFAULTS.speed,
+};
+
+/**
+ * `outrun`: the hero is faster than the thing, by the speeds the manifest states (or the SDK's
+ * defaults). Read, not played: playing it means guessing a clear path on the map, which is what
+ * the model-written "outrun the chaser" tests got wrong.
+ */
+export function outrun(
+  manifest: GameManifest,
+  thing: string,
+): { pass: boolean | null; message: string } {
+  const move = manifest.entities[manifest.player]?.behaviors.find((b) => b.type in HERO_SPEEDS);
+  if (!move) return { pass: null, message: "The hero has no movement, so this couldn't be tried." };
+  const heroSpeed = ('speed' in move ? move.speed : undefined) ?? HERO_SPEEDS[move.type]!;
+  const it = manifest.entities[thing];
+  if (!it) return { pass: null, message: `The game has no ${thing}, so this couldn't be tried.` };
+  let speed = 0;
+  let how = '';
+  for (const b of it.behaviors) {
+    if (b.type === 'chase') {
+      speed = Math.max(speed, b.speed ?? CHASE_DEFAULT_SPEED);
+      how = 'chases';
+    } else if (b.type === 'patrol' && !how) {
+      speed = b.speed ?? PATROL_DEFAULT_SPEED;
+      how = 'patrols';
+    }
+  }
+  // No chase or patrol: if it moves, the game's scripts move it, at a speed QA can't read.
+  if (!how)
+    return {
+      pass: null,
+      message: `A ${thing} doesn't chase or patrol, so how fast it goes is up to the game's scripts and couldn't be read.`,
+    };
+  return heroSpeed > speed
+    ? {
+        pass: true,
+        message: `The hero moves at ${heroSpeed}; a ${thing} ${how} at ${speed}.`,
+      }
+    : {
+        pass: false,
+        message: `a ${thing} ${how} at ${speed}, as fast as or faster than the hero (${heroSpeed}), so the hero can't get away.`,
+      };
 }

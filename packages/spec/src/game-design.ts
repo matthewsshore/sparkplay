@@ -119,6 +119,8 @@ export const PromiseCheckSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('stomp'), thing: id() }),
   z.strictObject({ type: z.literal('follows'), thing: id() }),
+  /** The hero is faster than this enemy or danger, so it can get away (QA reads both speeds). */
+  z.strictObject({ type: z.literal('outrun'), thing: id() }),
   z.strictObject({ type: z.literal('win') }),
   z.strictObject({ type: z.literal('lose-all-lives') }),
   z.strictObject({ type: z.literal('levels-harder') }),
@@ -234,6 +236,7 @@ const CHECK_ROLES: Record<string, readonly string[]> = {
   touch: ['enemy', 'hazard', 'terrain', 'helper'],
   stomp: ['enemy'],
   follows: ['enemy', 'helper'],
+  outrun: ['enemy', 'hazard'],
 };
 
 /** What's wrong with a promise's check against the design, or undefined. */

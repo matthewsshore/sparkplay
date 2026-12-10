@@ -32,6 +32,10 @@ export const SCENARIO_WRITER_ROLE = `You are the Sparkplay QA agent. A kid descr
 
 Test what the spec promises, not how the game happens to be built. Use the game facts only for names (entity ids, scenes) and sizes. Prefer checks a kid would notice. Don't test things the spec leaves open (exact points, speeds, layouts) except loosely (with > or <). When waiting for a new copy of something a spawner makes, wait longer than its spawn time (the game facts list them).
 
+You can't see the map. Walls, water and other solid things (the game facts list them) block the hero, so never test that the hero gets somewhere, or gets away from something, by moving for a while: whether the hero can outrun a chaser is checked by QA from the speeds, not by a scenario. To check that the controls move the hero, start from where the player starts (no teleport) and only check that its position changed. Never teleport the hero onto or right beside a solid thing and then move it toward that thing.
+
+The game's scripts can add warnings and delays the facts don't show (a shadow before a swoop, a pause before a door opens). When a test waits for something the spec says happens after a while, wait at least twice as long as the spec says, and at least 5 seconds.
+
 When the last life is lost the game is over (its status becomes "lost") and the kid taps "Play again" to start over: the platform restarts it, not the game. So a promise like "after the last life the game restarts at level 1 with 5 lives" is tested as: the game is lost when the last life goes. Never write a scenario that waits for the game to restart, refill lives or go back to the first level by itself after it is lost.
 
 Answer with ${MIN_SCENARIOS} to ${MAX_SCENARIOS} scenarios as one \`\`\`json block holding a list, and nothing else in code blocks. Before the block, write one short line per scenario saying which spec promise it checks.`;
@@ -57,6 +61,9 @@ export function gameFacts(manifest: GameManifest): string {
     return `- scene ${i} "${s.id}": ${size.width} x ${size.height} world pixels${where}${endless}; spawns ${spawned || 'nothing'}`;
   });
   const spawns = spawnFacts(manifest);
+  const solids = Object.entries(manifest.entities)
+    .filter(([id, e]) => id !== manifest.player && e.behaviors.some((b) => b.type === 'solid'))
+    .map(([id]) => id);
   return [
     `Title: ${manifest.title}`,
     `Screen: ${display.width} x ${display.height} pixels. Controls: ${manifest.controls ?? 'default'}.`,
@@ -67,6 +74,9 @@ export function gameFacts(manifest: GameManifest): string {
     ...scenes,
     ...(spawns.length
       ? ['Spawners (new copies arrive this often: wait at least this long for one):', ...spawns]
+      : []),
+    ...(solids.length
+      ? [`Solid things (they block the hero; where they stand is not listed): ${solids.join(', ')}`]
       : []),
   ].join('\n');
 }

@@ -24,17 +24,18 @@ carry a `check` in the fixed vocabulary (`PromiseCheckSchema`, `packages/spec/sr
 QA plays each one in plain code (`packages/qa/src/scenarios/run-promise.ts`), never from a
 written guess:
 
-| Check                        | How QA plays it                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| `collect` (with `points`)    | Moves the hero onto one: it must be collected within 1 s, and add `points` per copy taken          |
-| `touch` `lose-life`          | After the start grace, not invincible, stays on one for 1 s: lives must fall by exactly one        |
-| `touch` `slowed` / `stopped` | How far the hero moves in 0.2 s on one against off it, both ways along an axis: at most 75% / 15%  |
-| `touch` `pushed`             | The hero's path for 1 s from on one against from just beside it: at least 24 px apart              |
-| `stomp`                      | Drops the hero onto one from above (side view): it must be removed within 1.5 s                    |
-| `follows`                    | Moves the hero 300 px away (inside a chase range): it must come at least 30 px nearer in 2 s       |
-| `win`                        | The rule check (above)                                                                             |
-| `lose-all-lives`             | Loses every life on what hurts: the game must end (game over, never carry on by itself)            |
-| `levels-harder`              | Reads the manifest: each level is bigger or has more dangers, things, platforms or a higher target |
+| Check                        | How QA plays it                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collect` (with `points`)    | Moves the hero onto one: it must be collected within 1 s, and add `points` per copy taken                                                                     |
+| `touch` `lose-life`          | After the start grace, not invincible, stays on one for 1 s: lives must fall by exactly one                                                                   |
+| `touch` `slowed` / `stopped` | How far the hero moves in 0.2 s on one against off it, both ways along an axis: at most 75% / 15%                                                             |
+| `touch` `pushed`             | The hero's path for 1 s from on one against from just beside it: at least 24 px apart                                                                         |
+| `stomp`                      | Drops the hero onto one from above (side view): it must be removed within 1.5 s                                                                               |
+| `follows`                    | Moves the hero 300 px away (inside a chase range): it must come at least 30 px nearer in 2 s                                                                  |
+| `outrun`                     | Reads the manifest: the hero's speed is above the thing's chase or patrol speed (SDK defaults when left out); a thing moved only by scripts is "couldn't try" |
+| `win`                        | The rule check (above)                                                                                                                                        |
+| `lose-all-lives`             | Loses every life on what hurts: the game must end (game over, never carry on by itself)                                                                       |
+| `levels-harder`              | Reads the manifest: each level is bigger or has more dangers, things, platforms or a higher target                                                            |
 
 A promise seen broken is a major failure naming its sentence, with a replay. One that couldn't be
 tried (the thing never appeared, the hero couldn't move, the game ended first) is only noted in the

@@ -53,6 +53,8 @@ describe('game design', () => {
     expect(errors({ type: 'collect', thing: 'star', points: 1 })).toEqual([]);
     expect(errors({ type: 'touch', thing: 'bird', effect: 'slowed' })).toEqual([]);
     expect(errors({ type: 'follows', thing: 'bird' })).toEqual([]);
+    expect(errors({ type: 'outrun', thing: 'bird' })).toEqual([]);
+    expect(errors({ type: 'outrun', thing: 'star' }).join()).toMatch(/can't name "star"/);
     expect(errors({ type: 'collect', thing: 'moon' }).join()).toMatch(/"moon" is not one/);
     expect(errors({ type: 'touch', thing: 'tree', effect: 'lose-life' }).join()).toMatch(
       /can't name "tree", a scenery/,

@@ -70,6 +70,13 @@ describe('scenario writer prompt', () => {
     const endless = structuredClone(manifest);
     endless.scenes[0]!.ground = { endless: {} } as never;
     expect(gameFacts(endless)).toContain('endless ground: the world goes on in every direction');
+    // Solid things are named (so the writer doesn't push the hero into them), the hero never.
+    expect(facts).not.toContain('Solid things');
+    const walled = structuredClone(manifest);
+    walled.entities['wall'] = { behaviors: [{ type: 'solid' }] } as never;
+    expect(gameFacts(walled)).toContain(
+      'Solid things (they block the hero; where they stand is not listed): wall',
+    );
     const request = scenarioRequestText(spec, manifest);
     expect(request).toContain('<game_spec>');
     expect(request).toContain('<game_facts>');
@@ -77,6 +84,12 @@ describe('scenario writer prompt', () => {
 });
 
 describe('the writer and game over', () => {
+  it("doesn't guess the map or a script's timing", () => {
+    expect(SCENARIO_WRITER_ROLE).toContain("You can't see the map");
+    expect(SCENARIO_WRITER_ROLE).toContain('checked by QA from the speeds');
+    expect(SCENARIO_WRITER_ROLE).toContain('at least twice as long as the spec says');
+  });
+
   it('tests losing the last life as game over: the kid taps Play again, the game never restarts itself', () => {
     expect(SCENARIO_WRITER_ROLE).toContain('Play again');
     expect(SCENARIO_WRITER_ROLE).toMatch(

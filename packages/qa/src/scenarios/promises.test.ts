@@ -14,6 +14,7 @@ import {
   levelSizes,
   levelsHarder,
   loadPromises,
+  outrun,
   promiseRunInput,
   savePromises,
   type CheckedPromise,
@@ -89,6 +90,29 @@ describe('promise files', () => {
     // Not placed by any level (a script makes it): counted from the first.
     expect(firstLevel(m, 'rainbow')).toBe(0);
     expect(firstLevel(manifestOf('dragon-star-dash'), 'storm-cloud')).toBe(0);
+  });
+});
+
+describe('outrun', () => {
+  it("reads the hero's and the thing's speeds from the manifest", () => {
+    const m = manifestOf('cat-vs-broccoli');
+    // The cat walks at 280, the broccoli chases at 110.
+    expect(outrun(m, 'broccoli')).toMatchObject({ pass: true });
+    expect(outrun(m, 'broccoli').message).toMatch(/280.*chases at 110/);
+    const fast = structuredClone(m);
+    fast.entities['broccoli']!.behaviors = [{ type: 'chase', speed: 300 }] as never;
+    expect(outrun(fast, 'broccoli')).toMatchObject({ pass: false });
+    // The SDK's default when the manifest leaves a speed out (a chaser's is 120).
+    const defaults = structuredClone(m);
+    defaults.entities['broccoli']!.behaviors = [{ type: 'chase' }] as never;
+    expect(outrun(defaults, 'broccoli').message).toMatch(/chases at 120/);
+    // Patrols count too; a thing the game doesn't have can't be tried.
+    expect(outrun(manifestOf('fox-forest'), 'slime')).toMatchObject({ pass: true });
+    expect(outrun(m, 'dragon')).toMatchObject({ pass: null });
+    // Moved only by scripts (no chase or patrol): its speed can't be read, so no pass.
+    const scripted = structuredClone(m);
+    scripted.entities['broccoli']!.behaviors = [{ type: 'hazard', effect: 'lose-life' }] as never;
+    expect(outrun(scripted, 'broccoli')).toMatchObject({ pass: null });
   });
 });
 

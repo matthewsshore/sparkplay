@@ -24,6 +24,7 @@ import type { Scenario } from '../scenarios/schema.js';
 import {
   levelsHarder,
   loadPromises,
+  outrun,
   promiseRunInput,
   type PromiseResult,
 } from '../scenarios/promises.js';
@@ -283,15 +284,18 @@ export async function promises(
       });
       continue;
     }
-    if (check.type === 'levels-harder') {
-      const found = levelsHarder(manifest);
+    if (check.type === 'levels-harder' || check.type === 'outrun') {
+      const found =
+        check.type === 'outrun' ? outrun(manifest, check.thing) : levelsHarder(manifest);
       results.push({ ...promise, ...found });
       if (found.pass === false)
         failures.push(
           fail(
             'major',
             `The design promised "${promise.text}", but ${lower(found.message)}`,
-            'src/manifest.json (scenes)',
+            check.type === 'outrun'
+              ? 'src/manifest.json (entities: speeds)'
+              : 'src/manifest.json (scenes)',
           ),
         );
       continue;
