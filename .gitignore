@@ -33,3 +33,7 @@ benchmark/real-games/
 .qa-flake/
 # Mutation and play tests copy reference games here while they run
 games/reference/.qa-test-*/
+
+# The looks benchmark's made models (large GLBs; pnpm bench:looks --maker ludo)
+benchmark/looks/made/
+benchmark/looks/library/

@@ -9,6 +9,7 @@ import { buildGameFromSpec, type BuildResult, type QaRunner } from './build-loop
 import { directGame } from './director.js';
 import { draftSpec } from './drafter.js';
 import type { LooksFacts } from './looks.js';
+import type { MadeModel } from './models.js';
 import { repoRoot } from './manual.js';
 import { trackCost, type ModelClient } from '@sparkplay/model';
 
@@ -100,6 +101,8 @@ export interface IdeaResult {
   draftCostUsd: number;
   /** With `director`: the Game Director's design step (no kid to ask, so it designs at once). */
   director?: { ok: boolean; calls: number; costUsd: number; error?: string };
+  /** With `makeModels`: how many of the design's hero and pieces got a made model. */
+  made?: number;
   costUsd: number;
   durationMs: number;
   error?: string;
@@ -120,6 +123,11 @@ export interface BenchOptions {
   example?: GameSpec;
   /** Run the Game Director between the drafter and the builder, and build from its design. */
   director?: boolean;
+  /**
+   * Makes the design's hero and pieces with a 3D maker before the build, as the web app does
+   * (`makeDesignModels`); only with `director` (it needs a design).
+   */
+  makeModels?: (design: GameDesign, spec: GameSpec, id: string) => Promise<MadeModel[]>;
   onResult?: (result: IdeaResult) => void;
   /** Passed through to the build loop (tests turn these off). */
   specScenarios?: boolean;
@@ -203,9 +211,14 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
       };
       if (directed.kind === 'design') design = directed.design;
     }
+    const made =
+      design && options.makeModels
+        ? await options.makeModels(design, draft.spec, idea.id)
+        : undefined;
     const common = {
       spec: draft.spec,
       ...(design && { design }),
+      ...(made && { made }),
       model: options.model,
       ...(options.qaModel && { qaModel: options.qaModel }),
       ...(options.qa && { qa: options.qa }),
@@ -246,6 +259,7 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
     return finish({
       outcome: ok ? 'pass' : 'fail',
       ...(director && { director }),
+      ...(made && { made: made.length }),
       ...(title && { title }),
       ...(peek && { peek }),
       ...(launch && { launch }),

@@ -27,7 +27,10 @@ import {
 } from './looks-bench.js';
 import { repoRoot } from './manual.js';
 import { gamePicture, judgePictureMatch } from './picture-match.js';
-import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE } from '@sparkplay/model';
+import { DEFAULT_MODEL, modelClient, NO_CREDENTIALS_MESSAGE, openaiImage } from '@sparkplay/model';
+import { styleText } from '@sparkplay/spec';
+import { makeDesignModels } from './design-models.js';
+import { makeLudoModel } from './ludo.js';
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -39,10 +42,20 @@ const { values } = parseArgs({
     director: { type: 'boolean', default: false },
     /** The fresh ideas, kept apart: a looks gain must hold on games it wasn't tuned to. */
     fresh: { type: 'boolean', default: false },
+    /**
+     * `ludo`: make the design's hero and pieces with Ludo first, as the app does with
+     * `SPARKPLAY_CHARACTERS=ludo`, so the score is what a kid gets (needs `--director`;
+     * about 15-40 Ludo credits and a few OpenAI pictures per game).
+     */
+    maker: { type: 'string' },
   },
   strict: true,
 });
 
+if (values.maker !== undefined && (values.maker !== 'ludo' || !values.director)) {
+  console.error('--maker takes ludo, and needs --director (the pieces come from the design).');
+  process.exit(2);
+}
 const runsDir = values.fresh ? join(LOOKS_DIR, 'fresh') : LOOKS_DIR;
 const gallery = values.fresh ? 'benchmark/LOOKS-FRESH.md' : 'benchmark/LOOKS.md';
 const all = loadLooksIdeas(join(LOOKS_DIR, values.fresh ? 'fresh-ideas.json' : 'ideas.json'));
@@ -57,7 +70,7 @@ const example = GameSpecSchema.parse(
 );
 const previous = looksRuns(runsDir).at(-1);
 const date = new Date().toISOString().slice(0, 10);
-const folder = `${date}${values.director ? '-director' : ''}${previous?.date === date ? `-${Date.now() % 100000}` : ''}`;
+const folder = `${date}${values.director ? '-director' : ''}${values.maker ? `-${values.maker}` : ''}${previous?.date === date ? `-${Date.now() % 100000}` : ''}`;
 const dir = join(runsDir, folder);
 const line = (r: IdeaResult) =>
   `${r.outcome.padEnd(8)} ${r.id.padEnd(18)} looks ${String(r.launch?.looks?.score ?? '-').padEnd(3)} $${r.costUsd.toFixed(2)}  ${(r.durationMs / 1000).toFixed(0)}s  ${r.launch?.firstFailure ?? r.error ?? ''}`.slice(
@@ -75,6 +88,21 @@ try {
     parallel: Number(values.parallel),
     example,
     director: values.director,
+    ...(values.maker && {
+      makeModels: (design, spec, id) =>
+        makeDesignModels({
+          design,
+          outDir: join(LOOKS_DIR, 'made', id),
+          // Shared across runs, as the app's library is across kids.
+          library: { dir: join(LOOKS_DIR, 'library') },
+          draw: openaiImage,
+          style: styleText(spec.flavor.artStyle?.value),
+          makeModel: async ({ picture, id: modelId, outDir, triangles, rig }) =>
+            (await makeLudoModel({ picture, id: modelId, outDir, rig, ...(!rig && { triangles }) }))
+              .file,
+          log: (l) => console.error(`[made ${id}] ${l}`),
+        }),
+    }),
     onResult: (r) => console.error(line(r)),
   });
 } catch (error) {

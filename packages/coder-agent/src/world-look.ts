@@ -281,7 +281,7 @@ async function fewAtATime<T, R>(
   return results;
 }
 
-type Draw = typeof openaiImage;
+export type Draw = typeof openaiImage;
 
 export interface WorldArt {
   backdrop: string;
