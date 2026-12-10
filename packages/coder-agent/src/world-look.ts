@@ -518,6 +518,11 @@ export async function makeWorldThings(options: {
   limit?: number;
   pieces?: readonly WorldThing[];
   family?: boolean;
+  /**
+   * Names never taken from the packs (made unless an earlier world made them): the game's hero,
+   * where a loose stand-in (a green alien tagged "frog") is the first thing a kid notices.
+   */
+  ownMade?: readonly string[];
   /** Draw the things together on sheets of nine (`thing-sheet.ts`) instead of one by one. */
   sheet?: boolean;
   /** The game's art style (`styleText`); the house style by default. */
@@ -552,7 +557,8 @@ export async function makeWorldThings(options: {
   const results: (MadeThing | undefined)[] = jobs.map(({ thing }) => {
     const reused = fromWorldLibrary(options.library, thing);
     if (reused) return { name: thing.name, file: reused, from: 'library' };
-    if (!options.family && packsHave(packs, thing)) return { name: thing.name, from: 'packs' };
+    if (!options.family && !options.ownMade?.includes(thing.name) && packsHave(packs, thing))
+      return { name: thing.name, from: 'packs' };
     return undefined;
   });
   const todo = jobs.filter((_, i) => !results[i]);

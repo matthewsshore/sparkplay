@@ -69,6 +69,25 @@ describe('making the models a design needs', () => {
     ]);
   });
 
+  it('makes the hero even when a pack has a loose stand-in (a green alien tagged frog)', async () => {
+    const design = starDragon();
+    const made: string[] = [];
+    const models = await makeDesignModels({
+      design: { ...design, hero: { ...design.hero, id: 'frog', description: 'A green frog' } },
+      outDir: temp(),
+      library: { dir: temp() },
+      draw,
+      makeModel: ({ id, outDir }) => {
+        made.push(id);
+        const file = join(outDir, `${id}.glb`);
+        writeFileSync(file, 'GLB');
+        return Promise.resolve(file);
+      },
+    });
+    expect(made).toContain('piece-1');
+    expect(models[0]).toMatchObject({ id: 'made-hero', player: true });
+  });
+
   it("leaves out what the maker couldn't make (the build uses a pack model for it)", async () => {
     const models = await makeDesignModels({
       design: unusual(),

@@ -54,6 +54,8 @@ export async function makeDesignModels(options: {
     outDir: options.outDir,
     library: options.library,
     draw: options.draw,
+    // The kid's hero is always their own (as in the app), never a pack stand-in.
+    ownMade: [pieces[0]!.name],
     // The hero is the first piece (`piece-1`): it is rigged; the rest are props.
     makeModel: (input) => options.makeModel({ ...input, rig: input.id === 'piece-1' }),
     ...(options.style && { style: options.style }),
