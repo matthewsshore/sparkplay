@@ -341,7 +341,8 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   never touches the level, so build the level as usual; it fills the sky above it.
   When the place has its own scenery the model kits have (the design's scenery things, or
   decorations you drew: terrain with no behaviors), the platform builds the backdrop's rows
-  from those instead (`display.scenery`); leave `display.scenery` out, the platform sets it.
+  from those instead (`display.scenery`), and they stand in front of a world's picture too
+  when the first background layer is one; leave `display.scenery` out, the platform sets it.
 - Walk-around 3D worlds are dressed by the platform too: decorations of the place's scenery
   are added along the side and far edges of each scene, clear of the start and of everything
   you placed (nothing you placed moves). Still place the scenery that matters to the game.

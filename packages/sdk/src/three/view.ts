@@ -1006,8 +1006,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     });
   };
 
-  /** The backdrop behind a side-view level: rows of models, clouds, planets, stars. */
-  const addBackdrop = (sw: number, sh: number) => {
+  /** The widest a backdrop piece is drawn, as a share of its row's height for it. */
+  const BACKDROP_MAX_WIDTH = 1.4;
+  /**
+   * The backdrop behind a side-view level: rows of models, clouds, planets, stars. In front of
+   * a far painting (`modelsOnly`) only the place's model rows are drawn: the picture has the sky.
+   */
+  const addBackdrop = (sw: number, sh: number, modelsOnly = false) => {
     if (!backdropId) return;
     const def = BACKDROPS[backdropId];
     const items = layoutBackdrop(
@@ -1016,24 +1021,34 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       sh * UNIT,
       manifest.title ?? 'level',
       scenery,
+      // What the camera shows of the level (a side view zooms in on the action).
+      Math.min(sh, height * frameShare) * UNIT,
     );
     const byRef = new Map<string, THREE.Matrix4[]>();
     const box = new THREE.Box3();
-    const heights = new Map<string, number>();
+    const sizes = new Map<string, THREE.Vector3>();
     const cloudMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff' });
     const puff = new THREE.SphereGeometry(1, 14, 10);
     for (const item of items) {
       if (item.kind === 'model') {
         const root = backdropParts.get(item.ref);
         if (!root) continue;
-        if (!heights.has(item.ref))
-          heights.set(item.ref, box.setFromObject(root).getSize(new THREE.Vector3()).y || 1);
-        const scale = item.height / heights.get(item.ref)!;
+        if (!sizes.has(item.ref))
+          sizes.set(item.ref, box.setFromObject(root).getSize(new THREE.Vector3()));
+        const size = sizes.get(item.ref)!;
+        // Its height, unless that makes it too wide: a long flat rock drawn as tall as a bush
+        // becomes a wall across the backdrop.
+        const scale = Math.min(
+          item.height / (size.y || 1),
+          (item.height * BACKDROP_MAX_WIDTH) / (Math.max(size.x, size.z) || 1),
+        );
         const m = new THREE.Matrix4()
           .makeTranslation(item.x, item.y, item.z)
           .multiply(new THREE.Matrix4().makeRotationY(item.turn))
           .multiply(new THREE.Matrix4().makeScale(scale, scale, scale));
         byRef.set(item.ref, [...(byRef.get(item.ref) ?? []), m]);
+      } else if (modelsOnly) {
+        continue;
       } else if (item.kind === 'cloud') {
         // A cloud: a few white puffs in a row, flatter than they are wide.
         const cloud = new THREE.Group();
@@ -1068,7 +1083,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       }
     }
     for (const [ref, copies] of byRef) addInstanced(backdropParts.get(ref)!, copies, false);
-    if (def.stars) {
+    if (def.stars && !modelsOnly) {
       const positions: number[] = [];
       let a = 99;
       const rand = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -1523,6 +1538,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const { painting: far } = backgroundPictures(layers, (slot) => pictures.has(slot), false);
     if (far) {
       addPainting(pictures.get(far.slot)!, far.parallax);
+      // The place's own things (`display.scenery`) still stand in rows between the level and
+      // the painting, so the level isn't a bare strip in front of a picture.
+      if (scenery?.length) addBackdrop(sw, sh, true);
       return;
     }
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves

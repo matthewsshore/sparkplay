@@ -235,6 +235,8 @@ export { BACKDROP_PIECES };
 /**
  * The backdrop for a level `width` x `height` (scene units): the same seed always gives the
  * same scenery. Rows run past both ends of the level so scrolling never reaches their edge.
+ * Sizes are a share of `shown`, the height the camera shows (less than the level's when a
+ * side view zooms in on the action), so a piece looks the same size on screen in every level.
  */
 export function layoutBackdrop(
   id: GameBackdrop,
@@ -242,6 +244,7 @@ export function layoutBackdrop(
   height: number,
   seed: string,
   scenery?: readonly BackdropScenery[],
+  shown: number = height,
 ): BackdropItem[] {
   const def = backdropOf(id, scenery);
   const rand = seeded(hashString(`backdrop:${id}:${seed}`));
@@ -249,10 +252,10 @@ export function layoutBackdrop(
   const ground = -height;
   for (const row of def.rows) {
     // Farther rows reach further to the sides: perspective shows more of them.
-    const reach = height * 0.6 + Math.abs(row.z) * 0.6;
+    const reach = shown * 0.6 + Math.abs(row.z) * 0.6;
     for (let x = -reach; x < width + reach;) {
-      const h = between(rand, row.height) * height;
-      const y = row.float ? ground + height * between(rand, [0.45, 0.9]) : ground;
+      const h = between(rand, row.height) * shown;
+      const y = row.float ? ground + shown * between(rand, [0.45, 0.9]) : ground;
       items.push({
         kind: 'model',
         ref: pick(rand, row.pieces),
@@ -263,24 +266,24 @@ export function layoutBackdrop(
         turn: row.face ? 0 : rand() * Math.PI * 2,
       });
       // Pieces that face the camera sit edge to edge (their width is about 0.76 of their height).
-      x += (row.face ? h * 0.76 : h * 0.6) + between(rand, row.gap) * height;
+      x += (row.face ? h * 0.76 : h * 0.6) + between(rand, row.gap) * shown;
     }
   }
   for (let i = 0; i < def.clouds; i++)
     items.push({
       kind: 'cloud',
-      x: -height * 0.5 + rand() * (width + height),
-      y: ground + height * between(rand, [0.62, 0.95]),
+      x: -shown * 0.5 + rand() * (width + shown),
+      y: ground + shown * between(rand, [0.62, 0.95]),
       z: -16 - rand() * 18,
-      size: height * between(rand, [0.05, 0.09]),
+      size: shown * between(rand, [0.05, 0.09]),
     });
   for (let i = 0; i < def.planets; i++)
     items.push({
       kind: 'planet',
       x: rand() * width,
-      y: ground + height * between(rand, [0.55, 0.9]),
+      y: ground + shown * between(rand, [0.55, 0.9]),
       z: -40 - rand() * 20,
-      size: height * between(rand, [0.08, 0.16]),
+      size: shown * between(rand, [0.08, 0.16]),
       color: PLANET_COLORS[Math.floor(rand() * PLANET_COLORS.length)]!,
       ring: rand() < 0.4,
     });

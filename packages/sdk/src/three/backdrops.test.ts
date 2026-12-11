@@ -71,4 +71,16 @@ describe("a backdrop from the place's own models", () => {
     expect([...models].sort()).toEqual(desert.map((d) => d.model).sort());
     expect(items.some((i) => i.kind === 'cloud')).toBe(true);
   });
+  it('sizes pieces by what the camera shows, not by the whole level', () => {
+    // A side view that zooms in to half the level's height draws each piece half as tall, so
+    // it looks the same size on screen; the pieces still stand on the level's ground.
+    const tallest = (items: ReturnType<typeof layoutBackdrop>) =>
+      Math.max(...items.flatMap((i) => (i.kind === 'model' ? [i.height] : [])));
+    const whole = layoutBackdrop('sky', 100, 50, 'level', desert);
+    const zoomed = layoutBackdrop('sky', 100, 50, 'level', desert, 25);
+    // The tallest row is 0.45-0.7 of the height it's sized by.
+    expect(tallest(whole)).toBeGreaterThan(25 * 0.7);
+    expect(tallest(zoomed)).toBeLessThanOrEqual(25 * 0.7);
+    for (const item of zoomed) if (item.kind === 'model') expect(item.y).toBe(-50);
+  });
 });
