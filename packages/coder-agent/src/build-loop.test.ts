@@ -231,6 +231,117 @@ describe('buildGameFromSpec', () => {
     expect(() => rewriteAttempt(join(builds, 'attempt-1'), { id: 'x', root })).toThrow(/answer/);
   });
 
+  describe('keeps the best attempt', () => {
+    const layer = (name: QaReport['layers'][number]['layer'], pass: boolean) => ({
+      layer: name,
+      ran: true,
+      pass,
+      durationMs: 1,
+    });
+    /** Built and played, but the bot couldn't win: static and smoke passed, play failed. */
+    const played = {
+      ...report([failure('The bot could not reach the goal.', 'major')]),
+      layers: [layer('static', true), layer('smoke', true), layer('play', false)],
+    };
+    /** A fix that broke the build: a TypeScript error stops QA at the static layer. */
+    const broken = {
+      ...report([
+        {
+          layer: 'static' as const,
+          severity: 'blocker' as const,
+          message: "scripts.ts(12,3): error TS2304: Cannot find name 'zap'.",
+          suspectedArea: 'scripts.ts',
+        },
+      ]),
+      layers: [layer('static', false)],
+    };
+    /** Each answer's scripts say which call wrote them. */
+    const numbered = () =>
+      new FakeModelClient(
+        (_, call) =>
+          `Here it is.\n\n\`\`\`json\n${manifest}\n\`\`\`\n\n\`\`\`ts\n${scripts}// call ${call}\n\`\`\`\n`,
+      );
+
+    it('a fix that breaks the build does not cost the attempt that got further', async () => {
+      const qa = fakeQa([played, broken, broken]);
+      const result = await buildGameFromSpec({
+        spec,
+        model: numbered(),
+        qa,
+        root: tempRoot(),
+        system: 'm',
+        specScenarios: false,
+      });
+      expect(result.ok).toBe(false);
+      expect(result.attempts).toHaveLength(3);
+      expect(result.keptAttempt).toBe(1);
+      // The first attempt's game, report and conversation come back, not the broken last fix.
+      expect(result.scripts).toContain('// call 0');
+      expect(readFileSync(join(result.gameDir!, 'src', 'scripts.ts'), 'utf8')).toContain(
+        '// call 0',
+      );
+      expect(result.report).toBe(played);
+      expect(JSON.stringify(result.messages.at(-1)!.content)).toContain('// call 0');
+      const log = JSON.parse(readFileSync(result.logPath, 'utf8')) as { keptAttempt?: number };
+      expect(log.keptAttempt).toBe(1);
+    });
+
+    it('keeps the latest attempt that got furthest, and nothing when the last one did', async () => {
+      const later = await buildGameFromSpec({
+        spec,
+        model: numbered(),
+        qa: fakeQa([broken, played, broken]),
+        root: tempRoot(),
+        system: 'm',
+        specScenarios: false,
+      });
+      expect(later.keptAttempt).toBe(2);
+      expect(later.scripts).toContain('// call 1');
+
+      const last = await buildGameFromSpec({
+        spec,
+        model: numbered(),
+        qa: fakeQa([played, broken, played]),
+        root: tempRoot(),
+        system: 'm',
+        specScenarios: false,
+      });
+      expect(last.keptAttempt).toBeUndefined();
+      expect(last.scripts).toContain('// call 2');
+    });
+
+    it('the rescue simplifies the attempt that got furthest, not a broken last fix', async () => {
+      const model = numbered();
+      const result = await buildGameFromSpec({
+        spec,
+        model,
+        qa: fakeQa([played, broken, broken, report([])]),
+        root: tempRoot(),
+        system: 'm',
+        visionCheck: false,
+        specScenarios: false,
+        rescue: 1,
+      });
+      expect(result.ok).toBe(true);
+      expect(result.attempts.map((a) => a.request)).toEqual([
+        'build',
+        'fix-qa',
+        'fix-qa',
+        'simplify',
+      ]);
+      expect(result.failedWith).toEqual(['The bot could not reach the goal.']);
+      // The simplify request continues the first attempt's conversation.
+      const ask = model.requests[3]!.messages;
+      expect(ask).toHaveLength(3);
+      expect(JSON.stringify(ask[1]!.content)).toContain('// call 0');
+      expect(JSON.stringify(ask[2]!.content)).toContain('The bot could not reach the goal.');
+      expect(JSON.stringify(ask[2]!.content)).not.toContain('TS2304');
+      // A rescue that passed is the game returned.
+      expect(result.keptAttempt).toBeUndefined();
+      expect(result.scripts).toContain('// call 3');
+    });
+  });
+
   it('treats a QA crash as a failed attempt', async () => {
     const model = new FakeModelClient(() => goodAnswer);
     const qa: QaRunner = () =>
