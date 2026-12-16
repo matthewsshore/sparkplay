@@ -36,6 +36,20 @@ describe('Bunny Garden Dash', () => {
     expect(w.getState()).toMatchObject({ status: 'lost', loseReason: 'out-of-lives' });
   });
 
+  it('a hedgehog pushes the bunny away: one bump costs one life, not all three', () => {
+    const w = new World(manifest, { seed: 5 });
+    const hog = w.getState().entities.find((e) => e.entity === 'hedgehog')!;
+    w.teleportPlayer(hog.x, hog.y + 10);
+    w.step();
+    expect(w.getState().lives).toBe(2);
+    for (let s = 0; s < 20; s++) w.step();
+    const bunny = w.player!;
+    const now = w.getState().entities.find((e) => e.id === hog.id)!;
+    expect(Math.hypot(bunny.x - now.x, bunny.y - now.y)).toBeGreaterThan(
+      (Math.max(bunny.width, bunny.height) + Math.max(now.width, now.height)) / 2,
+    );
+  });
+
   it('the clover is a magnet power-up', () => {
     const w = new World(manifest, { seed: 5 });
     w.teleportPlayer(600, 320);

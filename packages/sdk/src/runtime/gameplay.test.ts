@@ -3,7 +3,7 @@ import type { GameManifest } from '@sparkplay/spec';
 import { loadManifest } from './manifest.js';
 import { HIT_INVULNERABLE_SECONDS } from './rules.js';
 import { arenaManifest } from './test-manifests.js';
-import { World, type ScriptFn } from './world.js';
+import { replay, World, type InputLogEntry, type ScriptFn } from './world.js';
 
 /** Builds a world from a (validated) manifest. */
 function world(manifest: GameManifest = arenaManifest(), scripts: Record<string, ScriptFn> = {}) {
@@ -19,6 +19,23 @@ function run(w: World, steps: number) {
 function moveTo(w: World, x: number, y: number) {
   w.teleportPlayer(x, y);
   return run(w, 1);
+}
+
+/**
+ * The arena with the hero walking toward the spike: walk-around (`top-down`), or side-on
+ * (`platformer`, both on the floor). The stars are out of the way.
+ */
+function heldToward(type: 'top-down' | 'platformer'): GameManifest {
+  const manifest = arenaManifest();
+  manifest.entities.hero!.behaviors = [{ type }];
+  const y = type === 'platformer' ? 1260 : 100;
+  manifest.scenes[0]!.spawns = [
+    { place: 'at', entity: 'hero', x: 100, y },
+    { place: 'at', entity: 'spike', x: 300, y },
+    { place: 'at', entity: 'star', x: 650, y: 40 },
+    { place: 'at', entity: 'star', x: 650, y: 600 },
+  ];
+  return manifest;
 }
 
 describe('collectibles', () => {
@@ -134,6 +151,85 @@ describe('hazards', () => {
     const apart = Math.hypot(hero.x - spike.x, hero.y - spike.y);
     expect(apart).toBeGreaterThan((hero.width + spike.width) / 2);
     expect(run(w, HIT_INVULNERABLE_SECONDS * 60).lives).toBe(2);
+  });
+
+  it('lets a kid who keeps holding toward a danger keep playing', () => {
+    // The explore rehearsal: holding toward a bee lost all 3 lives in about 3 s.
+    for (const type of ['top-down', 'platformer'] as const) {
+      for (const chase of [false, true]) {
+        const manifest = heldToward(type);
+        if (chase) manifest.entities.spike!.behaviors.push({ type: 'chase', speed: 150 });
+        const w = world(manifest);
+        const lives: number[] = [];
+        for (let step = 0; step < 5 * 60; step++) {
+          w.setInput(['right']);
+          lives.push(run(w, 1).lives ?? 0);
+        }
+        const hits = lives.filter((n, i) => n < (lives[i - 1] ?? 3)).length;
+        // Over 5 s: hurt at most twice, so the kid is still playing.
+        expect(hits, `${type}${chase ? ', chasing' : ''}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('bounces a side-on hero up and back from what hurt it', () => {
+    const w = world(heldToward('platformer'));
+    let state = w.getState();
+    while (state.lives === 3) {
+      w.setInput(['right']);
+      state = run(w, 1);
+    }
+    const spike = state.entities.find((e) => e.entity === 'spike')!;
+    const hit = { ...w.player! };
+    expect(hit.vy).toBeLessThan(0);
+    // Still holding right, the push wins for a moment: it ends up further back.
+    run(w, 10);
+    expect(w.player!.x).toBeLessThan(hit.x);
+    expect(spike.x - w.player!.x).toBeGreaterThan((hit.width + spike.width) / 2);
+  });
+
+  it('forgets a tap-to-move target behind the danger', () => {
+    const manifest = arenaManifest();
+    manifest.entities.hero!.behaviors = [{ type: 'tap-to-move' }];
+    const w = world(manifest);
+    w.setInput(['primary'], { x: 600, y: 100 }); // Beyond the spike at (300, 100).
+    run(w, 1);
+    w.setInput([]);
+    let state = w.getState();
+    while (state.lives === 3) state = run(w, 1);
+    run(w, 60);
+    // Pushed back and left standing, not walked straight back into the spike.
+    expect(w.player!.x).toBeLessThan(300 - 40);
+    expect(run(w, HIT_INVULNERABLE_SECONDS * 60).lives).toBe(2);
+  });
+
+  it('pushes a chaser that hurt the hero back, and it waits while the hero is safe', () => {
+    const manifest = arenaManifest();
+    manifest.entities.spike!.behaviors = [{ type: 'hazard' }, { type: 'chase', speed: 150 }];
+    const w = world(manifest);
+    run(w, 1);
+    const before = w.getState().entities.find((e) => e.entity === 'spike')!;
+    moveTo(w, before.x - 10, before.y);
+    expect(w.getState().lives).toBe(2);
+    run(w, 30);
+    const hero = w.player!;
+    const bee = w.getState().entities.find((e) => e.entity === 'spike')!;
+    // Apart, and the bee holds still (it doesn't follow the hero and sit on it).
+    expect(bee.x - hero.x).toBeGreaterThan((hero.width + bee.width) / 2 + 40);
+    expect([bee.vx, bee.vy]).toEqual([0, 0]);
+    // Once the hero can be hurt again, the bee chases again.
+    run(w, HIT_INVULNERABLE_SECONDS * 60 - 30);
+    expect(w.getState().entities.find((e) => e.entity === 'spike')!.vx).toBeLessThan(0);
+  });
+
+  it('pushes the same way every time: a replay of a hit ends in the same state', () => {
+    const inputs: InputLogEntry[] = [{ step: 1, actions: ['right'] }];
+    for (const type of ['top-down', 'platformer'] as const) {
+      const a = replay(loadManifest(heldToward(type)), { seed: 3 }, inputs, 200).getState();
+      const b = replay(loadManifest(heldToward(type)), { seed: 3 }, inputs, 200).getState();
+      expect(a).toEqual(b);
+      expect(a.lives, type).toBe(2);
+    }
   });
 
   it('loses the game when the last life is lost', () => {
