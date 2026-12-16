@@ -45,6 +45,14 @@ export {
   type SandboxRunOptions,
 } from './sandbox.js';
 export {
+  BUILD_NICENESS,
+  lowPriority,
+  workerAgent,
+  type WorkerAgent,
+  type WorkerAgentOptions,
+  type WorkerModel,
+} from './worker.js';
+export {
   qaCommand,
   runQaInSandbox,
   type SandboxQaOptions,
