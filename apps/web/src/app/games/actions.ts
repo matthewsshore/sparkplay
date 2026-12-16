@@ -76,7 +76,7 @@ export async function chatAction(form: FormData) {
     ...(version !== undefined && { promptVersion: version }),
   });
   // A hero or world the kid named that we don't have: Pixel draws it for them to pick.
-  if (!result.error) await drawWhatTheyNamed(db, kid, game);
+  if (!result.error && !result.repeat) await drawWhatTheyNamed(db, kid, game);
   // A kid who opened the chat from the picture cards ("Tell Pixel more") stays in it.
   back(game.id, result.error, text(form, 'chat') === '1' ? { chat: '1' } : {});
 }
@@ -102,8 +102,26 @@ export async function guidedAction(form: FormData) {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
-  if (!result.error) await drawWhatTheyNamed(db, kid, game);
+  if (!result.error && !result.repeat) await drawWhatTheyNamed(db, kid, game);
   back(game.id, result.error);
+}
+
+/**
+ * A journey tap the browser has already answered (a card, how many, "That's it"): saved here in
+ * the background, with no new page. The browser shows the next step at once from the same plain
+ * code (`kid/journey-screen.ts`) and reloads the page once its taps are saved.
+ */
+export async function journeyTapAction(form: FormData): Promise<{ error?: string }> {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  const action = guidedActionFrom(form);
+  if (!action || (action.kind !== 'tap' && action.kind !== 'count' && action.kind !== 'done'))
+    return { error: "Let's try that again!" };
+  const db = await getDb();
+  // Taps never reach the model; answerGuided only needs one for words.
+  const result = await answerGuided(db, kid, game, action, await getPixelModel());
+  if (result.error) return { error: result.error };
+  if (!result.repeat) await drawWhatTheyNamed(db, kid, game);
+  return {};
 }
 
 /**
@@ -144,6 +162,8 @@ export async function madeAction(form: FormData) {
         { prompt, ...(version !== undefined && { promptVersion: version }) },
       );
       if (result.error) return back(game.id, result.error);
+      // The same words sent twice by accident: they're already being drawn.
+      if (result.repeat) return back(game.id);
       // Pixel kept the words (personal details removed): draw them. Otherwise Pixel steered
       // away, and the kid is asked again with Pixel's reply.
       const answer = (await getDesign(db, game))?.state.guided?.[step];

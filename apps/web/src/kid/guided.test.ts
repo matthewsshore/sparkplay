@@ -131,9 +131,23 @@ describe('making a game with picture cards', () => {
     expect(events.map((e) => e.kind)).toContain('redirect');
   });
 
+  it('a double tap on a friend or danger keeps it picked', async () => {
+    const kid = await newKid(9);
+    const game = await createGame(db, kid, { guided: true });
+    const tap = { kind: 'tap', step: 'extras', card: 'spikes', on: true } as const;
+    const design = await play(kid, game.id, [
+      { kind: 'tap', step: 'kind', card: 'jump' },
+      tap,
+      tap,
+    ]);
+    expect(design.state.guided?.extras).toEqual({ pick: ['spikes'], open: true });
+  });
+
   it('reads actions from a form', () => {
     const form = new Map(Object.entries({ action: 'tap', step: 'hero', card: 'fox' }));
     expect(guidedActionFrom(form)).toEqual({ kind: 'tap', step: 'hero', card: 'fox' });
+    form.set('on', '0');
+    expect(guidedActionFrom(form)).toEqual({ kind: 'tap', step: 'hero', card: 'fox', on: false });
     expect(
       guidedActionFrom(
         new Map([

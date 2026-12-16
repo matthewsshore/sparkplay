@@ -20,6 +20,11 @@ export const HIT_INVULNERABLE_SECONDS = 2;
 export const KNOCKBACK_SECONDS = 0.25;
 /** How far the push carries the player past the thing that hurt it, in world pixels. */
 export const KNOCKBACK_CLEARANCE = 48;
+/**
+ * How far a chaser that hurt the player is pushed back the other way, as a share of the
+ * player's push. It then holds still until the player can be hurt again.
+ */
+export const CHASER_KNOCKBACK = 0.5;
 /** How fast a hurt player bounces up in side-on games (pixels per second). */
 export const KNOCKBACK_BOUNCE = 380;
 

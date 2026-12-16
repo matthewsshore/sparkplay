@@ -666,6 +666,26 @@ export function toggle(answers: GuidedAnswers, id: GuidedStepId, cardId: string)
 }
 
 /**
+ * The answers with a card picked (`on`) or unpicked, whatever it was before: a tap says which it
+ * wants, so the same tap sent twice (a double tap, a form sent again) can't undo itself the way
+ * {@link toggle} would. Picking a card on a pick-one step replaces the pick; unpicking it there
+ * changes nothing.
+ */
+export function setPick(
+  answers: GuidedAnswers,
+  id: GuidedStepId,
+  cardId: string,
+  on: boolean,
+): GuidedAnswers {
+  const now = picked(answers[id]);
+  const several = id === 'extras' || id === 'fun';
+  if (!several) return on ? toggle(answers, id, cardId) : answers;
+  // Already as asked: nothing changes (an unpicked card on an untouched step stays untouched).
+  if (now.includes(cardId) === on) return answers;
+  return toggle(answers, id, cardId);
+}
+
+/**
  * The step the kid answers next, or null when every step is answered. A step counts as answered
  * with words, or with cards that still fit the answers before it (a changed kind of game can
  * rule out a picked place) and are finished: friends and dangers closed with "That's it", and a

@@ -9,6 +9,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./journey": {
+      "source": "./src/journey-entry.ts",
+      "types": "./dist/journey-entry.d.ts",
+      "import": "./dist/journey-entry.js"
     }
   },
   "files": [
