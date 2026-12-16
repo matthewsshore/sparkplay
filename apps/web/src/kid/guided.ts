@@ -5,14 +5,12 @@
  */
 import { and, eq } from 'drizzle-orm';
 import {
-  guidedStep,
   KID_WORDS_MAX,
   nextJourneyStep,
   pixelTurn,
   removePersonalInfo,
   stepsFor,
   surprise,
-  toggle,
   withGuided,
   withPicture,
   withPlaceLook,
@@ -28,14 +26,12 @@ import type { Kid } from '@/family/family';
 import { measured } from '@/pixel/model';
 import { saveDesign, type Game } from './games';
 import { describe, heroForWorld, madeDrawing, readMade } from './made';
+import { tapAnswers, type JourneyTap } from './journey-screen';
 import { oneAtATime, repeatedAnswer } from './once';
 
 export type GuidedAction =
-  | { kind: 'tap'; step: GuidedStepId; card: string }
-  | { kind: 'count'; count: number }
+  | JourneyTap
   | { kind: 'surprise'; step: GuidedStepId }
-  /** "That's it" after picking friends and dangers. */
-  | { kind: 'done' }
   | { kind: 'text'; step: GuidedStepId; text: string };
 
 /** How the kid's words for a step are put to Pixel. */
@@ -69,8 +65,12 @@ export function guidedActionFrom(form: { get(name: string): unknown }): GuidedAc
   };
   const step = str('step');
   switch (str('action')) {
-    case 'tap':
-      return isStep(step) && str('card') ? { kind: 'tap', step, card: str('card') } : undefined;
+    case 'tap': {
+      if (!isStep(step) || !str('card')) return undefined;
+      // `on`: 1 to pick the card, 0 to unpick it (a tap sent twice can't undo itself).
+      const on = str('on');
+      return { kind: 'tap', step, card: str('card'), ...(on && { on: on === '1' }) };
+    }
     case 'count': {
       const count = Number(str('count'));
       return Number.isInteger(count) && count > 0 ? { kind: 'count', count } : undefined;
@@ -121,19 +121,13 @@ async function applyGuided(
   let answers: GuidedAnswers = before.guided ?? {};
 
   switch (action.kind) {
-    case 'tap': {
-      const fits = guidedStep(action.step, age, answers).cards.some((c) => c.id === action.card);
-      if (!fits || !stepsFor().includes(action.step))
-        return { error: "That card isn't here any more. Pick another!" };
-      answers = toggle(answers, action.step, action.card);
-      break;
-    }
-    case 'count': {
-      const goal = answers.goal;
-      const counts = guidedStep('goal', age, answers).counts ?? [];
-      if (!goal || !('pick' in goal) || !counts.includes(action.count))
-        return { error: 'Pick what to collect first!' };
-      answers = { ...answers, goal: { ...goal, count: action.count } };
+    case 'tap':
+    case 'count':
+    case 'done': {
+      // The same plain code the browser ran to show the next step at once.
+      const tapped = tapAnswers(answers, age, action);
+      if ('error' in tapped) return tapped;
+      answers = tapped.answers;
       break;
     }
     case 'surprise':
@@ -143,13 +137,6 @@ async function applyGuided(
         [action.step]: surprise(action.step, age, answers, options.random ?? Math.random),
       };
       break;
-    case 'done': {
-      // "That's it" closes friends and dangers (several taps).
-      const extras = answers.extras;
-      const pick = extras && 'pick' in extras ? extras.pick : [];
-      answers = { ...answers, extras: { pick: pick.length ? pick : ['none'] } };
-      break;
-    }
     case 'text': {
       const words = action.text.trim();
       if (words === '') return { error: 'Tell Pixel your idea first!' };

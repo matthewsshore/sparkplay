@@ -85,6 +85,7 @@ export {
   nextStep,
   PLACES,
   stepsFor,
+  setPick,
   surprise,
   toggle,
   withGuided,

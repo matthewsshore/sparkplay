@@ -30,7 +30,8 @@ import { defaultSteps } from './build-steps';
 import { ErrorNote } from './form';
 import { GameFrame } from './game-frame';
 import { GameThumb, type ThumbInfo } from './game-thumb';
-import { JourneyView, type JourneyScreen } from './journey-view';
+import type { JourneyState } from '@/kid/journey-screen';
+import { JourneyView } from './journey-view';
 import { MadeView, type MadeScreen } from './made-view';
 import type { MadeKind } from '@/kid/made';
 import { CardPicture } from './card-picture';
@@ -70,7 +71,7 @@ export interface GameViewProps {
     resetsOn: string;
   };
   /** Where the kid is in the journey: the open question, or the gallery for what Pixel needs. */
-  guided?: JourneyScreen;
+  guided?: { state: JourneyState; asked?: string };
   /** The kid is making their own hero or world (says it, then picks a picture). */
   made?: { what: MadeKind; screen: MadeScreen };
   /** The picture of the world the kid made, shown on the plan. */
@@ -111,7 +112,14 @@ export function GameView(props: GameViewProps) {
       />
     );
   if (game.status === 'draft' && props.guided && !props.chat && !props.failedBuild)
-    return <JourneyView gameId={game.id} screen={props.guided} error={props.error} />;
+    return (
+      <JourneyView
+        gameId={game.id}
+        state={props.guided.state}
+        {...(props.guided.asked && { asked: props.guided.asked })}
+        error={props.error}
+      />
+    );
   const planned = game.status === 'draft' && props.ready && !props.chat;
   if (planned && props.director?.question && !props.failedBuild)
     return <DirectorAsks {...props} question={props.director.question} />;

@@ -107,6 +107,24 @@ export async function guidedAction(form: FormData) {
 }
 
 /**
+ * A journey tap the browser has already answered (a card, how many, "That's it"): saved here in
+ * the background, with no new page. The browser shows the next step at once from the same plain
+ * code (`kid/journey-screen.ts`) and reloads the page once its taps are saved.
+ */
+export async function journeyTapAction(form: FormData): Promise<{ error?: string }> {
+  const { kid, game } = await requireGame(text(form, 'gameId'));
+  const action = guidedActionFrom(form);
+  if (!action || (action.kind !== 'tap' && action.kind !== 'count' && action.kind !== 'done'))
+    return { error: "Let's try that again!" };
+  const db = await getDb();
+  // Taps never reach the model; answerGuided only needs one for words.
+  const result = await answerGuided(db, kid, game, action, await getPixelModel());
+  if (result.error) return { error: result.error };
+  if (!result.repeat) await drawWhatTheyNamed(db, kid, game);
+  return {};
+}
+
+/**
  * "Make my own" hero or world: the kid's words (checked by Pixel like any words for a step, then
  * drawn), a change to the pictures, the picture they picked, starting again, or back to the cards.
  */

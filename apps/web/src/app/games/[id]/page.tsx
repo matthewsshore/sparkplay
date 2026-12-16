@@ -1,15 +1,5 @@
-import {
-  guidedStep,
-  HEROES,
-  MAKE_OWN,
-  nextJourneyStep,
-  planSummary,
-  stepsFor,
-  type GuidedStepId,
-  type PixelState,
-} from '@sparkplay/pixel';
-import type { JourneyScreen } from '@/components/journey-view';
-import type { PixelMood } from '@/components/pixel-character';
+import { HEROES, planSummary } from '@sparkplay/pixel';
+import { journeyScreen, journeyStateOf } from '@/kid/journey-screen';
 import { directorFor } from '@/kid/director';
 import { isGuidedWords } from '@/kid/guided';
 import { thumbInfo } from '@/components/game-thumb';
@@ -80,9 +70,13 @@ export default async function GamePage({
   const question = director?.questions?.[0];
   // The journey: the open question, then a gallery for each thing Pixel still needs, until the
   // plan is ready (or the kid goes back a step).
+  const journey = design ? journeyStateOf(design.state) : undefined;
   const guided =
-    game.status === 'draft' && design && (!design.readiness.ready || query.step)
-      ? journeyScreen(design.state, query.step)
+    game.status === 'draft' &&
+    journey &&
+    (!design!.readiness.ready || query.step) &&
+    journeyScreen(journey, query.step)
+      ? { state: journey, ...(query.step && { asked: query.step }) }
       : undefined;
   return (
     <GameView
@@ -149,66 +143,4 @@ function madeScreen(made: Made, messages: { from: string; text: string }[]): Mad
       ? pixelSaid.text
       : undefined;
   return { kind: 'describing', ...(reply && { reply }) };
-}
-
-/** Pixel's question for each step, when it isn't answering the kid's words. */
-const ASK: Record<string, string> = {
-  kind: 'What kind of game is it?',
-  style: 'What should it look like?',
-  goal: 'How do you win?',
-  hero: 'Who are you?',
-  place: 'What world are you in?',
-  extras: 'Anything to watch out for? Pick up to three!',
-};
-
-/**
- * Where the kid is in the journey: the open question (nothing said yet), or the gallery for the
- * next thing Pixel needs (or the step asked for with `?step=`, going back).
- */
-function journeyScreen(state: PixelState, asked?: string): JourneyScreen | undefined {
-  const answers = state.guided ?? {};
-  const kidSpoke = state.messages.some((m) => m.from === 'kid');
-  if (!kidSpoke && Object.keys(answers).length === 0)
-    return { say: state.messages[0]?.text ?? '', mood: 'hello', open: true, picked: [] };
-  const steps = stepsFor();
-  const next = nextJourneyStep(state.draft, answers);
-  const id = steps.includes(asked as GuidedStepId) ? (asked as GuidedStepId) : next?.id;
-  if (!id) return undefined;
-  const index = steps.indexOf(id);
-  const answer = answers[id];
-  const picked = answer && 'pick' in answer ? answer.pick : [];
-  const view = guidedStep(id, state.age, answers);
-  // "Make my own" is the bar under the gallery; a hero or world the kid named opens on its card.
-  const card = next?.id === id ? next.card : undefined;
-  const cards = view.cards
-    .filter((c) => c.id !== MAKE_OWN.id)
-    .sort((a, b) => Number(b.id === card) - Number(a.id === card));
-  const step = { ...view, cards };
-  const collecting =
-    id === 'goal' &&
-    answer &&
-    'pick' in answer &&
-    picked[0]?.startsWith('collect-') &&
-    !answer.count;
-  const thing = collecting
-    ? cards.find((c) => c.id === picked[0])?.label.replace(/^Collect /, '')
-    : undefined;
-  // Pixel's reply to the kid's own words leads; otherwise it asks the step's question.
-  const [kidSaid, pixelSaid] = state.messages.slice(-2);
-  const replied =
-    kidSaid?.from === 'kid' &&
-    pixelSaid?.from === 'pixel' &&
-    !asked &&
-    state.tappedAfterTurn !== state.turns;
-  const question = thing ? `How many ${thing}?` : (ASK[id] ?? view.question);
-  const mood: PixelMood = replied ? 'excited' : id === 'style' ? 'thinking' : 'listening';
-  return {
-    say: replied ? pixelSaid.text : question,
-    mood,
-    step,
-    picked,
-    ...(thing && view.counts && { counts: view.counts }),
-    ...(next?.id === id && next.named && !next.card && { named: next.named }),
-    ...(index > 0 && { previous: steps[index - 1] }),
-  };
 }
