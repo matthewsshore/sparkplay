@@ -1,6 +1,6 @@
 # ROADMAP.md: the long-running development plan
 
-Status: **proposed** (2026-12-16), waiting for Matt's review. Nothing here starts until Matt approves it. Once approved, it is added to the Decisions log in `PLANNING.md`.
+Status: **approved by Matt** (2026-12-16). Matt merges every pull request for now (gate G0); the auto-merge rule below is off until Matt turns it on.
 
 This plan lets Claude work on Sparkplay for weeks at a time without Matt in the loop for every step. It covers everything we can build ourselves, in order, and says exactly where the work has to stop and wait for a person. `PLANNING.md` stays the source of truth for the product, `TASKS.md` for individual tasks, and `AGENTS.md` for the business agents. This file says what order the work happens in, who does it, and how it is checked.
 
@@ -49,7 +49,7 @@ A worker that has been running for 24 hours with no check-in is checked by the o
 
 ### Merging
 
-Proposed (Matt to decide, gate `G0`): a worker's PR may be merged by the orchestrator when CI (`pnpm check` and `pnpm qa:reference`) passes, the orchestrator's review passes, and the package is marked **auto-merge** below. Every other PR waits for an owner. After any merge the orchestrator reminds the owners to run `deploy/update.sh` on the internal server and names any new settings.
+Off for now (Matt, 2026-12-16: Matt merges every PR). If Matt turns it on (gate `G0`), a worker's PR may be merged by the orchestrator when CI (`pnpm check` and `pnpm qa:reference`) passes, the orchestrator's review passes, and the package is marked **auto-merge** below. Every other PR waits for an owner. After any merge the orchestrator reminds the owners to run `deploy/update.sh` on the internal server and names any new settings.
 
 Never auto-merged: Pixel's prompt or safety rules, anything a child sees that is new wording about safety or money, schema changes that break saved games, new dependencies, new paid providers, anything that sends data to a new outside service, and production releases.
 
