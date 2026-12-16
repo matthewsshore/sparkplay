@@ -55,6 +55,7 @@ import {
   KNOCKBACK_BOUNCE,
   KNOCKBACK_CLEARANCE,
   KNOCKBACK_SECONDS,
+  CHASER_KNOCKBACK,
   isWinMet,
   loseReason,
   type GameStatus,
@@ -355,6 +356,11 @@ export class World {
   private invulnerableUntilStep = 0;
   /** The push away from whatever last hurt the player, while it lasts. */
   private knock: { untilStep: number; vx: number; vy: number } | undefined;
+  /** Chasers that just hurt the player: pushed back the other way, then holding back a moment. */
+  private chaserRests = new Map<
+    number,
+    { untilStep: number; pushUntilStep: number; vx: number; vy: number }
+  >();
   /** The hero's walker on a shaped ground (made on the scene's first step). */
   private walker: GroundWalker | undefined;
   private collected: Record<string, number> = {};
@@ -478,6 +484,7 @@ export class World {
     this.contacts = new Set();
     this.invulnerableUntilStep = 0;
     this.knock = undefined;
+    this.chaserRests = new Map();
     this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     if (this.scene.tiles) {
@@ -767,12 +774,23 @@ export class World {
     }
   }
 
-  /** Chasers head for the player while it is in range (patrol, if any, takes over otherwise). */
+  /**
+   * Chasers head for the player while it is in range (patrol, if any, takes over otherwise).
+   * One that just hurt the player holds back while the player is safe (see hurtPlayer).
+   */
   private runChasers(): void {
     const player = this.entities.find((e) => e.entity === this.manifest.player);
     for (const e of this.entities) {
       const chase = e === player ? undefined : this.behaviorOf(e, 'chase');
       if (!chase) continue;
+      const rest = this.chaserRests.get(e.id);
+      if (rest && this.stepCount < rest.untilStep) {
+        const pushed = this.stepCount < rest.pushUntilStep;
+        e.vx = pushed ? rest.vx : 0;
+        e.vy = pushed ? rest.vy : 0;
+        continue;
+      }
+      if (rest) this.chaserRests.delete(e.id);
       const v = chaseVelocity(chase, e, player);
       if (v) {
         e.vx = v.x;
@@ -1160,7 +1178,8 @@ export class World {
   /**
    * Returns true if the player was actually hurt. Every game hurts the same way: a life goes,
    * the player is pushed away from what hurt it (`source`) so it isn't hurt again on the spot,
-   * and it can't be hurt for a moment (`HIT_INVULNERABLE_SECONDS`) while it flashes.
+   * and it can't be hurt for a moment (`HIT_INVULNERABLE_SECONDS`) while it flashes. A chaser
+   * that hurt it holds back for that moment too, so it doesn't follow the hero and sit on it.
    */
   private hurtPlayer(effect: 'lose-life' | 'lose-game', source?: EntityState): boolean {
     const shielded = this.effectActive('shield');
@@ -1205,6 +1224,15 @@ export class World {
       KNOCKBACK_CLEARANCE;
     const speed = distance / KNOCKBACK_SECONDS;
     const steps = secondsToSteps(KNOCKBACK_SECONDS);
+    // A chaser that hurt it backs off the other way and waits while the hero is safe, so it
+    // doesn't follow the hero and sit on it (and a hero against a wall still gets room).
+    if (this.behaviorOf(source, 'chase'))
+      this.chaserRests.set(source.id, {
+        untilStep: this.invulnerableUntilStep,
+        pushUntilStep: this.stepCount + steps,
+        vx: -dx * speed * CHASER_KNOCKBACK,
+        vy: -dy * speed * CHASER_KNOCKBACK,
+      });
     if (movement === 'top-down' || movement === 'tap-to-move') {
       this.knock = { untilStep: this.stepCount + steps, vx: dx * speed, vy: dy * speed };
       // A tap target behind the danger would walk the hero straight back into it.
