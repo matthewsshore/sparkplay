@@ -76,7 +76,7 @@ export async function chatAction(form: FormData) {
     ...(version !== undefined && { promptVersion: version }),
   });
   // A hero or world the kid named that we don't have: Pixel draws it for them to pick.
-  if (!result.error) await drawWhatTheyNamed(db, kid, game);
+  if (!result.error && !result.repeat) await drawWhatTheyNamed(db, kid, game);
   // A kid who opened the chat from the picture cards ("Tell Pixel more") stays in it.
   back(game.id, result.error, text(form, 'chat') === '1' ? { chat: '1' } : {});
 }
@@ -102,7 +102,7 @@ export async function guidedAction(form: FormData) {
     prompt,
     ...(version !== undefined && { promptVersion: version }),
   });
-  if (!result.error) await drawWhatTheyNamed(db, kid, game);
+  if (!result.error && !result.repeat) await drawWhatTheyNamed(db, kid, game);
   back(game.id, result.error);
 }
 
@@ -144,6 +144,8 @@ export async function madeAction(form: FormData) {
         { prompt, ...(version !== undefined && { promptVersion: version }) },
       );
       if (result.error) return back(game.id, result.error);
+      // The same words sent twice by accident: they're already being drawn.
+      if (result.repeat) return back(game.id);
       // Pixel kept the words (personal details removed): draw them. Otherwise Pixel steered
       // away, and the kid is asked again with Pixel's reply.
       const answer = (await getDesign(db, game))?.state.guided?.[step];

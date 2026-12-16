@@ -28,6 +28,7 @@ import type { Kid } from '@/family/family';
 import { measured } from '@/pixel/model';
 import { saveDesign, type Game } from './games';
 import { describe, heroForWorld, madeDrawing, readMade } from './made';
+import { oneAtATime, repeatedAnswer } from './once';
 
 export type GuidedAction =
   | { kind: 'tap'; step: GuidedStepId; card: string }
@@ -96,8 +97,20 @@ export async function answerGuided(
   action: GuidedAction,
   model: TextModel,
   options: TurnOptions & { promptVersion?: number; random?: () => number } = {},
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; repeat?: boolean }> {
   if (game.status !== 'draft') return { error: 'This game is already built.' };
+  // One step at a time per game, so words sent twice by accident are seen as a repeat.
+  return oneAtATime(game.id, () => applyGuided(db, kid, game, action, model, options));
+}
+
+async function applyGuided(
+  db: Db,
+  kid: Kid,
+  game: Game,
+  action: GuidedAction,
+  model: TextModel,
+  options: TurnOptions & { promptVersion?: number; random?: () => number },
+): Promise<{ error?: string; repeat?: boolean }> {
   const [conversation] = await db
     .select()
     .from(conversations)
@@ -142,13 +155,17 @@ export async function answerGuided(
       if (words === '') return { error: 'Tell Pixel your idea first!' };
       if (words.length > GUIDED_TEXT_MAX)
         return { error: "That's a lot! Can you say it in fewer words?" };
+      const said = `${SAYS[action.step]} ${words}`;
+      // Sent twice by accident: Pixel already answered these words.
+      if (repeatedAnswer(before, said, conversation.updatedAt) !== undefined)
+        return { repeat: true };
       const { text } = removePersonalInfo(words);
       const withAnswer: PixelState = {
         ...before,
         guided: { ...answers, [action.step]: { text } },
       };
       const meter = measured(model);
-      const result = await pixelTurn(withAnswer, `${SAYS[action.step]} ${words}`, meter.model, {
+      const result = await pixelTurn(withAnswer, said, meter.model, {
         ...(options.prompt && { prompt: options.prompt }),
       });
       // Pixel steered away from the words (or said no): ask the step again.

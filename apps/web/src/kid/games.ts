@@ -21,6 +21,7 @@ import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
 import { directorFor } from './director';
+import { oneAtATime, repeatedAnswer } from './once';
 
 export type Game = typeof games.$inferSelect;
 export type Build = typeof builds.$inferSelect;
@@ -128,7 +129,12 @@ export async function getDesign(db: Db, game: Game): Promise<DesignView | undefi
 }
 
 export type ChatResult =
-  { reply: string; error?: undefined } | { reply?: undefined; error: string };
+  | {
+      reply: string;
+      error?: undefined;
+      /** The same message sent twice: nothing new. */ repeat?: boolean;
+    }
+  | { reply?: undefined; error: string; repeat?: undefined };
 
 /** One message to Pixel: runs the turn, saves the conversation and logs safety events. */
 export async function chat(
@@ -145,21 +151,26 @@ export async function chat(
     return { error: `That's a lot! Can you say it in fewer words?` };
   if (game.status === 'launched')
     return { error: 'This game is launched. Ask for a change instead.' };
-  const [conversation] = await db
-    .select()
-    .from(conversations)
-    .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
-  if (!conversation) return { error: 'This game has no conversation.' };
-  const before = conversation.state as PixelState;
-  const meter = measured(model);
-  const result = await pixelTurn(before, message, meter.model, {
-    ...(options.prompt && { prompt: options.prompt }),
+  return oneAtATime(game.id, async () => {
+    const [conversation] = await db
+      .select()
+      .from(conversations)
+      .where(and(eq(conversations.gameId, game.id), eq(conversations.phase, 'design')));
+    if (!conversation) return { error: 'This game has no conversation.' };
+    const before = conversation.state as PixelState;
+    // Sent twice by accident: the kid gets the answer Pixel already gave.
+    const again = repeatedAnswer(before, message, conversation.updatedAt);
+    if (again !== undefined) return { reply: again, repeat: true };
+    const meter = measured(model);
+    const result = await pixelTurn(before, message, meter.model, {
+      ...(options.prompt && { prompt: options.prompt }),
+    });
+    await saveDesign(db, kid, game, conversation.id, before, result.state, {
+      costUsd: meter.cost(),
+      promptVersion: options.promptVersion ?? null,
+    });
+    return { reply: result.reply };
   });
-  await saveDesign(db, kid, game, conversation.id, before, result.state, {
-    costUsd: meter.cost(),
-    promptVersion: options.promptVersion ?? null,
-  });
-  return { reply: result.reply };
 }
 
 /** Saves the design conversation's new state, the game's title and new safety events. */
