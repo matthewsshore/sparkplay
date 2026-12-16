@@ -8,6 +8,7 @@ import {
   HEROES,
   nextStep,
   stepsFor,
+  setPick,
   surprise,
   toggle,
   withGuided,
@@ -198,6 +199,22 @@ describe('guided cards', () => {
     expect(a.extras).toEqual({ pick: ['spikes'], open: true });
     a = toggle(a, 'extras', 'spikes');
     expect(a.extras).toEqual({ pick: [], open: true });
+  });
+
+  it('a tap that says which way it goes: the same tap twice picks once', () => {
+    let a: GuidedAnswers = {};
+    a = setPick(a, 'extras', 'spikes', true);
+    a = setPick(a, 'extras', 'spikes', true);
+    expect(a.extras).toEqual({ pick: ['spikes'], open: true });
+    a = setPick(a, 'extras', 'spikes', false);
+    a = setPick(a, 'extras', 'spikes', false);
+    expect(a.extras).toEqual({ pick: [], open: true });
+    // Nothing picked yet: unpicking leaves the step untouched.
+    expect(setPick({}, 'extras', 'spikes', false)).toEqual({});
+    // A pick-one step: picking replaces, unpicking changes nothing.
+    a = setPick(setPick({}, 'hero', 'fox', true), 'hero', 'fox', true);
+    expect(a.hero).toEqual({ pick: ['fox'] });
+    expect(setPick(a, 'hero', 'fox', false)).toBe(a);
   });
 
   it('the next step: unanswered, still picking, no longer fitting, or a collect goal without how many', () => {

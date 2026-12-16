@@ -52,6 +52,15 @@ async function signUpFamily(page: Page, email: string, kid: string, age: string)
   await page.waitForSelector(`li:has-text("${kid}")`);
 }
 
+/**
+ * Taps a journey card. Right after a tap moves to the next step, the journey ignores taps for a
+ * moment (the rest of a double tap), so a test waits for that like a kid reading the question.
+ */
+async function tap(page: Page, selector: string) {
+  await page.waitForSelector('[data-testid=journey]:not([data-settling])');
+  await page.click(selector);
+}
+
 async function say(page: Page, text: string, waitFor: string) {
   await page.fill('#message', text);
   await page.click('button[aria-label="Send"]');
@@ -98,23 +107,23 @@ describe('kid flow', () => {
     expect(
       await page.locator('[data-testid=journey] img[src="/cards/style--toy.jpg"]').count(),
     ).toBe(1);
-    await page.click('[data-testid=journey] button:has-text("Toys and clay")');
+    await tap(page, '[data-testid=journey] button:has-text("Toys and clay")');
     await page.waitForSelector('text=How do you win?');
-    await page.click('[data-testid=journey] button:has-text("Collect stars")');
+    await tap(page, '[data-testid=journey] button:has-text("Collect stars")');
     await page.waitForSelector('text=How many stars?');
-    await page.click('[data-testid=counts] button:has-text("10")');
+    await tap(page, '[data-testid=counts] button:has-text("10")');
     // The chick the kid named: the gallery opens on our chick, to check it.
     await page.waitForSelector('text=Who are you?');
     expect(await page.locator('[data-testid=journey] li >> nth=0').textContent()).toContain(
       'Chick',
     );
-    await page.click('[data-testid=journey] button:has-text("Chick")');
+    await tap(page, '[data-testid=journey] button:has-text("Chick")');
     await page.waitForSelector('text=What world are you in?');
-    await page.click('[data-testid=journey] button:has-text("Up in the clouds")');
+    await tap(page, '[data-testid=journey] button:has-text("Up in the clouds")');
     // Nobody said a danger, so Pixel asks: pick one, then "That's it".
     await page.waitForSelector('text=Anything to watch out for?');
-    await page.click('[data-testid=journey] button:has-text("Meteors")');
-    await page.click('button:has-text("That\'s it!")');
+    await tap(page, '[data-testid=journey] button:has-text("Meteors")');
+    await tap(page, 'button:has-text("That\'s it!")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain("Chick's Sky Adventure");
     // Pixel filled in the controls from the kind of game.
@@ -192,10 +201,10 @@ describe('on a computer', () => {
     await page.click('button:has-text("Create a game")');
     await page.fill('#idea', 'a flying game');
     await page.click('button[aria-label="Tell Pixel"]');
-    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    await tap(page, '[data-testid=journey] button:has-text("Cartoon")');
     await page.waitForSelector('text=How do you win?');
-    await page.click('[data-testid=journey] button:has-text("Collect stars")');
-    await page.click('[data-testid=counts] button:has-text("10")');
+    await tap(page, '[data-testid=journey] button:has-text("Collect stars")');
+    await tap(page, '[data-testid=counts] button:has-text("10")');
     // "Make my own" under the gallery: say the hero, then pick one of the pictures Pixel draws.
     await page.fill('#own-words', 'a purple cloud dragon');
     await page.click('button[aria-label="Make it"]');
@@ -212,8 +221,8 @@ describe('on a computer', () => {
     });
     await page.click('[data-testid=made] button:has(img[alt="Picture 1 of your world"])');
     await page.waitForSelector('text=Anything to watch out for?');
-    await page.click('[data-testid=journey] button:has-text("No dangers")');
-    await page.click('button:has-text("That\'s it!")');
+    await tap(page, '[data-testid=journey] button:has-text("No dangers")');
+    await tap(page, 'button:has-text("That\'s it!")');
     const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
     expect(ready).toContain('purple cloud dragon');
     expect(await page.locator('[data-testid=ready] img[alt="Your world"]').count()).toBe(1);
@@ -245,7 +254,7 @@ describe('on a computer', () => {
     await say(page, 'collect stars and dodge clouds', 'dodge clouds');
     // Back to the journey: the look, then pictures of the dragon, then the world.
     await page.goto(page.url().replace(/\?.*$/, ''));
-    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    await tap(page, '[data-testid=journey] button:has-text("Cartoon")');
     // The dragon the kid named isn't one we have ready: Pixel draws it for them to pick,
     // without asking again.
     await page.waitForSelector('[data-testid=made] img[alt="Picture 1 of your hero"]', {
@@ -253,7 +262,7 @@ describe('on a computer', () => {
     });
     await page.click('[data-testid=made] button:has(img[alt="Picture 1 of your hero"])');
     await page.waitForSelector('text=What world are you in?');
-    await page.click('[data-testid=journey] li >> nth=0 >> button');
+    await tap(page, '[data-testid=journey] li >> nth=0 >> button');
     await page.waitForSelector('[data-testid=ready]');
 
     await buildIt(page);
@@ -305,11 +314,11 @@ describe('grown-ups and admin', () => {
     await say(page, 'collect carrots', 'carrots');
     // The look, then the bunny and the world the kid named, checked on their cards.
     await page.goto(page.url().replace(/\?.*$/, ''));
-    await page.click('[data-testid=journey] button:has-text("Cartoon")');
+    await tap(page, '[data-testid=journey] button:has-text("Cartoon")');
     await page.waitForSelector('text=Who are you?');
-    await page.click('[data-testid=journey] button:has-text("Bunny")');
+    await tap(page, '[data-testid=journey] button:has-text("Bunny")');
     await page.waitForSelector('text=What world are you in?');
-    await page.click('[data-testid=journey] li >> nth=0 >> button');
+    await tap(page, '[data-testid=journey] li >> nth=0 >> button');
     await page.waitForSelector('[data-testid=ready]');
     await buildIt(page);
     await page.waitForSelector('[data-testid=launch-waiting]');
@@ -364,6 +373,95 @@ describe('grown-ups and admin', () => {
     expect(
       await (await page.waitForSelector('[data-testid=classifier-result]')).textContent(),
     ).toContain('extension');
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+});
+
+describe('journey taps answer at once', () => {
+  /**
+   * Clicks in the page and times it there until the journey shows `step` and the next frame is
+   * painted (Playwright's own round trips left out).
+   */
+  async function timedTap(page: Page, selector: string, step: string): Promise<number> {
+    await page.waitForSelector('[data-testid=journey]:not([data-settling])');
+    const target = await page.waitForSelector(selector);
+    return target.evaluate(
+      (el, want) =>
+        new Promise<number>((resolve, reject) => {
+          const start = performance.now();
+          (el as HTMLElement).click();
+          const check = () => {
+            const at = document.querySelector('[data-testid=journey]')?.getAttribute('data-step');
+            if (at === want)
+              requestAnimationFrame(() => resolve(Math.round(performance.now() - start)));
+            else if (performance.now() - start > 10_000) reject(new Error(`still on ${at}`));
+            else requestAnimationFrame(check);
+          };
+          check();
+        }),
+      step,
+    );
+  }
+
+  it('a tap shows the next step in under 100 ms while the server is busy, and a double tap keeps the pick', async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'speed@example.test', 'Max', '8');
+    await page.goto(app.url);
+    await page.click('button:has-text("Max")');
+    await page.click('button:has-text("Create a game")');
+    await page.fill('#idea', 'a chick that flies');
+    await page.click('button[aria-label="Tell Pixel"]');
+    await page.waitForSelector('[data-testid=journey][data-step=style]');
+
+    // The server is slow from here (like one checking a build): every save takes 1.5 s.
+    let saving = 0;
+    let saved = 0;
+    await page.route(/\/games\/[0-9a-f-]{36}/, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      saving += 1;
+      await new Promise((r) => setTimeout(r, 1_500));
+      await route.continue();
+      saving -= 1;
+      saved += 1;
+    });
+
+    const times = [
+      await timedTap(page, '[data-testid=journey] button:has-text("Toys and clay")', 'goal'),
+      await timedTap(page, '[data-testid=journey] button:has-text("Collect stars")', 'count'),
+      await timedTap(page, '[data-testid=counts] button:has-text("10")', 'hero'),
+    ];
+    // A double tap on a hero picks it once; the second tap doesn't pick a world.
+    await page.waitForSelector('[data-testid=journey]:not([data-settling])');
+    await page.dblclick('[data-testid=journey] button:has-text("Chick")');
+    await page.waitForSelector('[data-testid=journey][data-step=place]');
+    await page.waitForTimeout(500);
+    expect(await page.getAttribute('[data-testid=journey]', 'data-step')).toBe('place');
+    times.push(
+      await timedTap(page, '[data-testid=journey] button:has-text("Up in the clouds")', 'extras'),
+    );
+    // Friends and dangers take several taps: a double tap keeps the card picked.
+    await page.waitForSelector('[data-testid=journey]:not([data-settling])');
+    await page.dblclick('[data-testid=journey] button:has-text("Meteors")');
+    await page.waitForTimeout(700);
+    expect(
+      await page.getAttribute('[data-testid=journey] button:has-text("Meteors")', 'aria-pressed'),
+    ).toBe('true');
+    for (const ms of times) expect(ms).toBeLessThan(100);
+
+    // Every tap was saved in the background, once each (six taps; the double taps' second halves
+    // were never sent): the page as the server has it shows the same.
+    await expect.poll(() => saved, { timeout: 30_000 }).toBe(6);
+    expect(saving).toBe(0);
+    await page.unroute(/\/games\/[0-9a-f-]{36}/);
+    await page.reload();
+    await page.waitForSelector('[data-testid=journey][data-step=extras]');
+    expect(
+      await page.getAttribute('[data-testid=journey] button:has-text("Meteors")', 'aria-pressed'),
+    ).toBe('true');
+    await tap(page, 'button:has-text("That\'s it!")');
+    const ready = await (await page.waitForSelector('[data-testid=ready]')).textContent();
+    expect(ready).toContain('meteor');
     expect(errors).toEqual([]);
     await context.close();
   });

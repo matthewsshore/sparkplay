@@ -6,7 +6,8 @@
  * Sits in the root layout. A tap is answered when the page's address changes (a redirect to
  * another page), or when the layout is rendered again on the same page (each server render brings
  * a new `mark`; Next keeps the layout when only the page below changes). The tap waiting is kept
- * outside React, so it survives the page underneath being swapped.
+ * outside React, so it survives the page underneath being swapped. A tap the page answers itself
+ * (the journey's cards) calls `tapStarted` and `tapAnswered`.
  */
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -20,6 +21,31 @@ const GIVE_UP_MS = 120_000;
 let waiting: { at: number; what: string; route: string; path: string; mark: string } | undefined;
 let currentMark = '';
 let loadSent = false;
+
+/**
+ * A tap the page answers itself, without a form sent to the server (a journey card): starts its
+ * clock. `what` is made the same way as a form's (`tapName`).
+ */
+export function tapStarted(what: string, at = performance.now()): void {
+  waiting = {
+    at,
+    what,
+    route: routeOf(window.location.pathname),
+    path: window.location.pathname,
+    mark: currentMark,
+  };
+}
+
+/** The page drew its own answer to the tap: counted when the new screen is painted. */
+export function tapAnswered(): void {
+  const tap = waiting;
+  if (!tap) return;
+  waiting = undefined;
+  requestAnimationFrame(() => {
+    const ms = Math.round(performance.now() - tap.at);
+    if (ms < GIVE_UP_MS) sendActivity('tap', { ms, what: tap.what, route: tap.route });
+  });
+}
 
 export function SpeedMeter({ mark }: { mark: string }) {
   const pathname = usePathname();
