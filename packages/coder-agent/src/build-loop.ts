@@ -104,14 +104,43 @@ export interface AttemptLog {
   keptEarlier?: boolean;
 }
 
+/**
+ * How far an attempt got in QA, to compare attempts: QA layers passed (a game that doesn't
+ * type-check stops at the static layer), then fewer blockers, fewer major failures, fewer
+ * failures of any kind.
+ */
+export function qaProgress(report: QaReport): number[] {
+  const count = (severity: string) => report.failures.filter((f) => f.severity === severity).length;
+  return [
+    report.layers.filter((l) => l.ran && l.pass).length,
+    -count('blocker'),
+    -count('major'),
+    -report.failures.length,
+  ];
+}
+
+/** True when report `a` got at least as far in QA as report `b`. */
+export function atLeastAsFar(a: QaReport, b: QaReport): boolean {
+  const pa = qaProgress(a);
+  const pb = qaProgress(b);
+  for (let i = 0; i < pa.length; i++) if (pa[i] !== pb[i]) return pa[i]! > pb[i]!;
+  return true;
+}
+
 export interface BuildResult {
   ok: boolean;
   gameId: string;
-  /** The game folder of the last attempt that produced a valid manifest. */
+  /**
+   * The game folder of the last attempt that produced a valid manifest; when the build failed,
+   * it holds the attempt that got furthest in QA.
+   */
   gameDir?: string;
   manifest?: GameManifest;
   scripts?: string;
-  /** The last QA report. */
+  /**
+   * The last QA report. When the build failed, the report of the attempt that got furthest
+   * (see `keptAttempt`).
+   */
   report?: QaReport;
   attempts: AttemptLog[];
   totals: { costUsd: number; durationMs: number; usage: Usage };
@@ -124,6 +153,11 @@ export interface BuildResult {
   simplified?: string;
   /** The QA failures the full idea kept failing with (when the rescue ran), for spotting patterns. */
   failedWith?: string[];
+  /**
+   * Set when a later attempt did worse than an earlier one (a fix that broke the build): the
+   * attempt kept and returned instead of the last one.
+   */
+  keptAttempt?: number;
   /** Where the build log (attempts, cost, time) was written. */
   logPath: string;
 }
@@ -240,12 +274,38 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
   /** The rescue: once the normal attempts are used up and the game still fails. */
   let rescuing = false;
   let failedWith: string[] | undefined;
+  /**
+   * The attempt at the full idea that got furthest in QA: a fix that breaks the build (a
+   * TypeScript error, fewer checks passed) doesn't cost it.
+   */
+  let best:
+    { attempt: number; coder: CoderResult; report: QaReport; scenarios?: Scenario[] } | undefined;
+  /** Puts the best attempt back when a later one did worse (its game, report and conversation). */
+  const restoreBest = (): boolean => {
+    if (!best?.coder.manifest || (last === best.coder && report === best.report)) return false;
+    gameDir = writeGame(best.coder.manifest, best.coder.scripts, {
+      id,
+      root,
+      sneakPeek: options.mode === 'sneak-peek',
+      ...(options.made && { made: options.made }),
+      ...(look && { look }),
+      ...(land && { land: land.file }),
+    }).dir;
+    savePromises(gameDir, options.design?.promises ?? []);
+    if (best.scenarios) saveSpecScenarios(gameDir, best.scenarios);
+    last = best.coder;
+    lastValid = best.coder;
+    report = best.report;
+    return true;
+  };
   const normal = () => maxAttempts + (looksRequest ? 1 : 0);
 
   // A looks attempt is extra: it doesn't use up an attempt meant for fixing the game.
   for (let attempt = 1; attempt <= normal() + (options.rescue ?? 0) && !ok; attempt++) {
     if (!rescuing && attempt > normal()) {
-      // Every attempt failed: make it simpler (needs a game QA has seen fail).
+      // Every attempt failed: make the attempt that got furthest simpler (needs a game QA has
+      // seen fail).
+      restoreBest();
       if (!report || !lastValid) break;
       rescuing = true;
       failedWith = report.failures
@@ -433,6 +493,19 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       }
       if (report)
         writeFileSync(join(workDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+      // The full idea's furthest attempt so far (the latest one on a tie).
+      if (
+        report &&
+        !rescuing &&
+        request !== 'improve-looks' &&
+        (!best || atLeastAsFar(report, best.report))
+      )
+        best = {
+          attempt,
+          coder: last,
+          report,
+          ...(checked && { scenarios: checked }),
+        };
     } else {
       report = undefined;
       // Not a valid game: keep what the coder answered, to see why.
@@ -469,6 +542,8 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     attempts.push(log);
     options.onAttempt?.(log);
   }
+  // Still failing: return the attempt that got furthest, not a last fix that broke the build.
+  const keptAttempt = !ok && restoreBest() ? best?.attempt : undefined;
 
   const result: BuildResult = {
     ok,
@@ -491,6 +566,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
           simplerNote(lastValid?.notes ?? '') ?? 'I made a part of it simpler so it works.',
       }),
     ...(failedWith && { failedWith }),
+    ...(keptAttempt !== undefined && { keptAttempt }),
   };
   writeFileSync(
     logPath,
@@ -500,6 +576,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         title: specTitle(options.spec),
         mode: options.mode ?? 'launch',
         ok,
+        ...(keptAttempt !== undefined && { keptAttempt }),
         attempts,
         totals: result.totals,
       },
