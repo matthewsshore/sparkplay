@@ -455,7 +455,7 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [x] First export from the server (2026-12-08): 2 built games, 5 builds; sorted in `benchmark/FAILURES.md`. Two whole launches were lost to the restart-at-level-1 false failure (fixed 12-03); the same message sent twice shows up in a real conversation.
 - [x] The export also takes every build attempt's QA report and scenarios (`games/generated/.builds/web-*`).
 - [x] Export again with `--with-models` and rerun `pnpm qa:flake` on the server's games: steady; both failed launches fail only the restart-at-level-1 test (`benchmark/FAILURES.md`).
-- [ ] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both).
+- [x] Ignore a message sent twice by accident (seen in a real conversation: Pixel answered both), 2026-12-16: a game's Pixel turns run one at a time, and the same words again within 10 seconds of Pixel's answer get that answer back with no new turn (`apps/web/src/kid/once.ts`, used by `chat` and the words for a card step; no new drawing either). Test: the same message sent twice at once gets one answer (`once.test.ts`). Found on the way: a double tap on a picture card toggles it on and off again (taps are not words, so not covered).
 - [ ] Scenarios written again each run (needs a Claude key, a few cents a game), next to the frozen run.
 - [ ] Classify every failure in the export's QA reports as a real bug, a false failure or a flaky check (check and root cause in one line).
 - [x] The baseline benchmark: `pnpm bench:looks --director` on all 15 ideas (the app's way of building; the 10-idea set uses sneak peeks the app no longer builds): 10 of 15 built, 2 false failures, $18.73; a row in `benchmark/HISTORY.md`.
