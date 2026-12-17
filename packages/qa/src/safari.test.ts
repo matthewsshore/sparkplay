@@ -8,6 +8,7 @@ import { safariSmoke, smokeTest } from './layers/smoke.js';
 import { copyGame, editFile, removeCopies } from './mutation/workspace.js';
 import { launchSafari, safariMode, safariSize, SAFARI_DEVICES, webkitInstalled } from './safari.js';
 import { checkShipped } from './shipped.js';
+import { GAME_CSP } from '@sparkplay/sdk/headless';
 
 describe('Safari settings', () => {
   it('reads SPARKPLAY_QA_WEBKIT', () => {
@@ -122,13 +123,12 @@ ${SAFARI_ONLY_BUG.replace(
   });
 
   /**
-   * Known issue (TASKS.md, Reliability plan Stage 3): the SDK's lockdown CSP has connect-src
-   * 'self', which WebKit doesn't match inside the app's sandboxed (opaque-origin) frame, so a 3D
-   * game's model files are refused in Safari. The check must keep catching it until the fix lands;
-   * then this test should expect `ok: true` (and the builder can run the Safari check).
+   * Was a known issue (found 2026-12-17): the lockdown CSP's connect-src 'self' matched nothing in
+   * Safari inside the app's sandboxed frame, so 3D games couldn't load their models. The page is
+   * now served with connect-src pinned to the game's folder (packages/spec bundle-csp.ts).
    */
   it.each(['hill-3d', 'meadow-3d'])(
-    'known issue: %s production build cannot load its models in Safari (lockdown CSP)',
+    'the %s production build loads its models and draws in Safari on an iPhone and an iPad',
     async (game) => {
       const dist = join(root, 'games', 'reference', game, 'dist');
       if (!existsSync(dist)) return;
@@ -137,10 +137,43 @@ ${SAFARI_ONLY_BUG.replace(
         { display: { width: 1280, height: 720 } },
         { browser: false, webkit: safari },
       );
-      expect(check).toMatchObject({ ok: false, device: 'iPhone' });
-      expect(check.problem).toMatch(
-        /in Safari on an iPhone, has errors: Refused to connect to .*\.glb because it does not appear in the connect-src directive/,
-      );
+      expect(check.errors).toEqual([]);
+      expect(check).toMatchObject({ ok: true, safari: 'checked on iPhone and iPad' });
     },
   );
+
+  it('a hosted game can fetch its own files but nothing else on the server, in both browsers', async () => {
+    const dir = join(temp, 'fetcher');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'own.json'), '{"ok":true}');
+    // The page's CSP allows only its own script files (as a real game's does).
+    writeFileSync(
+      join(dir, 'game.js'),
+      `(async () => {
+  const own = await (await fetch('own.json')).json();
+  if (!own.ok) throw new Error('OWN FILE MISSING');
+  let leaked = false;
+  try { await fetch('/elsewhere.txt'); leaked = true; } catch {}
+  if (leaked) throw new Error('LEAKED OUTSIDE THE BUNDLE');
+  const g = document.querySelector('canvas').getContext('2d');
+  for (let i = 0; i < 30; i++) { g.fillStyle = 'hsl(' + i * 12 + ',90%,55%)'; g.fillRect(i * 10, 0, 10, 300); }
+})();
+`,
+    );
+    writeFileSync(
+      join(dir, 'index.html'),
+      `<!doctype html><head><meta http-equiv="Content-Security-Policy" content="${GAME_CSP}" /></head>
+<body style="margin:0"><canvas width="300" height="300"></canvas><script src="game.js"></script></body>`,
+    );
+    for (const options of [
+      { browser: chrome, webkit: false as const },
+      { browser: false as const, webkit: safari },
+    ]) {
+      const check = await checkShipped(dir, undefined, { ...options, timeoutMs: 4000 });
+      // It drew (its own file loaded and nothing leaked), and the outside fetch was refused.
+      expect(check.blank).toBe(false);
+      expect(check.errors.join('\n')).not.toMatch(/LEAKED|OWN FILE/);
+      expect(check.errors.join('\n')).toMatch(/elsewhere\.txt/);
+    }
+  });
 });

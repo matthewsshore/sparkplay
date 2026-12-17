@@ -47,8 +47,8 @@ chown root:root "$ENV_FILE" && chmod 600 "$ENV_FILE"
 
 echo "== Install, browser for QA, build"
 as_app "pnpm install --frozen-lockfile"
-"$REPO/packages/qa/node_modules/.bin/playwright" install-deps chromium
-as_app "cd packages/qa && pnpm exec playwright install chromium"
+"$REPO/packages/qa/node_modules/.bin/playwright" install-deps chromium webkit
+as_app "cd packages/qa && pnpm exec playwright install chromium webkit"
 as_app "pnpm build"
 as_app "node scripts/voice-model.ts --if-missing"
 as_app "mkdir -p apps/web/.data/logs"
