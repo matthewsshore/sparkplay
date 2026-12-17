@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_REPLY, pixelTurn, startConversation, type TextModel } from './pixel.js';
+import {
+  EMPTY_DRAFT,
+  FALLBACK_REPLY,
+  pixelTurn,
+  startConversation,
+  withLookNote,
+  type TextModel,
+} from './pixel.js';
 
 const fullSpec = JSON.parse(
   readFileSync(join(import.meta.dirname, '../../spec/examples/dragon-star-dash.json'), 'utf8'),
@@ -183,5 +190,35 @@ describe('Pixel conversation', () => {
     const result = await pixelTurn(startConversation(11), 'and my friends can join online', model);
     expect(result.readiness.ready).toBe(false);
     expect(result.readiness.unbuildable).toEqual(['Not possible yet: playing online with friends']);
+  });
+});
+
+describe('the look the kid asks for in chat', () => {
+  const ok = answer({ reply: 'Cool!', patch: [], safety: 'ok' });
+
+  it('is kept on the plan as a note in code, whatever the model wrote down', async () => {
+    const first = await pixelTurn(
+      startConversation(7),
+      'a cat game with a black background',
+      fake([ok]),
+    );
+    expect(first.state.draft.notes).toEqual([
+      { value: 'Look: black sky', source: 'kid', locked: false },
+    ]);
+    // A later message adds to it; a new sky color replaces the old one; one note.
+    const second = await pixelTurn(first.state, 'make it night', fake([ok]));
+    expect(second.state.draft.notes.map((n) => n.value)).toEqual(['Look: black sky, at night']);
+    const third = await pixelTurn(second.state, 'no wait, a pink sky', fake([ok]));
+    expect(third.state.draft.notes.map((n) => n.value)).toEqual(['Look: pink sky, at night']);
+  });
+
+  it('is not kept from a message Pixel turned away, nor from one with no look words', async () => {
+    const refused = await pixelTurn(
+      startConversation(9),
+      'a black sky and something scary',
+      fake([answer({ reply: "Let's pick something else!", patch: [], safety: 'refuse' })]),
+    );
+    expect(refused.state.draft.notes).toEqual([]);
+    expect(withLookNote(EMPTY_DRAFT, 'a black cat')).toBe(EMPTY_DRAFT);
   });
 });

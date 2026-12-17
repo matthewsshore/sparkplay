@@ -6,3 +6,4 @@ export * from './drift.js';
 export * from './json-patch.js';
 export * from './game-design.js';
 export * from './world.js';
+export * from './kid-look.js';

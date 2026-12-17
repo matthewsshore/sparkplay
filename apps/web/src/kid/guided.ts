@@ -25,7 +25,7 @@ import { conversations } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { measured } from '@/pixel/model';
 import { saveDesign, type Game } from './games';
-import { describe, heroForWorld, madeDrawing, readMade } from './made';
+import { askedLookWords, describe, heroForWorld, madeDrawing, readMade } from './made';
 import { tapAnswers, type JourneyTap } from './journey-screen';
 import { oneAtATime, repeatedAnswer } from './once';
 
@@ -255,7 +255,11 @@ export async function drawWhatTheyNamed(db: Db, kid: Kid, game: Game): Promise<v
   const answers: GuidedAnswers = { ...(state.guided ?? {}), [next.id]: { text: words } };
   const after: PixelState = { ...state, guided: answers };
   await saveDesign(db, kid, game, conversation.id, state, after);
-  const drawing = madeDrawing(process.env, state.draft.flavor.artStyle?.value);
+  const drawing = madeDrawing(
+    process.env,
+    state.draft.flavor.artStyle?.value,
+    askedLookWords(state.draft),
+  );
   const hero =
     kind === 'world' ? heroForWorld(game.id, state.draft.core.hero?.role?.value) : undefined;
   describe(game.id, kind, words, drawing, hero);
