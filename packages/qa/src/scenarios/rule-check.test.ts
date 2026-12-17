@@ -9,7 +9,7 @@ import { openGame } from '../browser-session.js';
 import type { QaContext } from '../layers/layer.js';
 import { isWinScenario, scenarios } from '../layers/play.js';
 import { copyGame, removeCopies } from '../mutation/workspace.js';
-import { ruleCheckFor } from './rule-check.js';
+import { JUST_PLAY_CHECK_SECONDS, ruleCheckFor, ruleCheckResult } from './rule-check.js';
 
 const blank = (): GameManifest =>
   loadManifest(
@@ -36,6 +36,40 @@ describe('rule checks from the win rule', () => {
     expect(ruleCheckFor(m, gaps)?.levels[0]).toMatchObject({ kind: 'survive', seconds: 30 });
     m.rules.win = { type: 'score', points: 10 };
     expect(ruleCheckFor(m, gaps)).toBeUndefined();
+    m.rules.win = { type: 'just-play' };
+    expect(ruleCheckFor(m, gaps)).toMatchObject({
+      name: 'the game keeps going (no winning)',
+      complete: true,
+      levels: [{ kind: 'just-play', seconds: JUST_PLAY_CHECK_SECONDS }],
+    });
+  });
+
+  it('stops at a just-play level: only a script moves on from it', () => {
+    const m = blank();
+    const first = m.scenes[0]!;
+    m.scenes = [
+      { ...first, id: 'one' },
+      { ...first, id: 'two', win: { type: 'just-play' } },
+      { ...first, id: 'three' },
+    ];
+    const check = ruleCheckFor(m, new Map())!;
+    expect(check.levels.map((l) => l.kind)).toEqual(['collect', 'just-play']);
+    expect(check.complete).toBe(false);
+    m.scenes = m.scenes.slice(0, 2);
+    expect(ruleCheckFor(m, new Map())!.complete).toBe(true);
+  });
+
+  it('says a passing just-play check kept going, not that it was won', () => {
+    const m = blank();
+    m.rules.win = { type: 'just-play' };
+    const check = ruleCheckFor(m, new Map())!;
+    const run = { pass: true, seed: 1, steps: 1200, inputLog: [] } as unknown as Parameters<
+      typeof ruleCheckResult
+    >[1];
+    expect(ruleCheckResult(check, run)).toMatchObject({
+      pass: true,
+      message: 'The game has no winning and kept going, as its rules say.',
+    });
   });
 
   it('plays each level by its own win rule, stopping before one the bots judge', () => {
@@ -156,6 +190,58 @@ describe('rule check and advice-only scenarios in the play layer', { timeout: 18
       expect(guess?.severity).toBe('minor');
       // Not told the rule check won (it didn't).
       expect(guess?.message).not.toMatch(/won the game the way its rules say/);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('a just-play game passes by keeping going, and fails when it ends by itself', async () => {
+    const justPlay = (raw: { scenes: Record<string, unknown>[] }) => {
+      (raw as unknown as { rules: { win: unknown } }).rules.win = { type: 'just-play' };
+    };
+    const keeps = blankWith({}, undefined, justPlay);
+    let session = await openGame(keeps, browser);
+    try {
+      const failures = await scenarios(keeps, session.page);
+      expect(failures.filter((f) => f.message.includes('rules say'))).toEqual([]);
+      const rule = JSON.parse(readFileSync(join(keeps.workDir, 'rule-check.json'), 'utf8')) as {
+        pass: boolean;
+        message: string;
+      };
+      expect(rule.pass).toBe(true);
+      expect(rule.message).toMatch(/kept going/);
+    } finally {
+      await session.close();
+    }
+
+    // A script that ends the game after 5 seconds: not what "just play" promises.
+    const ends = blankWith({}, undefined, (raw) => {
+      justPlay(raw);
+      (raw as unknown as { hooks: unknown[] }).hooks = [{ on: 'start', script: 'endSoon' }];
+    });
+    writeFileSync(
+      join(ends.gameDir, 'src', 'scripts.ts'),
+      "import type { ScriptFn } from '@sparkplay/sdk';\n" +
+        'export const scripts: Record<string, ScriptFn> = {\n' +
+        '  endSoon: (context) => {\n' +
+        '    context.timers.after(5, (c) => c.lose());\n' +
+        '  },\n' +
+        '};\n',
+    );
+    writeFileSync(
+      join(ends.gameDir, 'src', 'main.ts'),
+      "import { createGame } from '@sparkplay/sdk';\n" +
+        "import assets from './asset-pack.json';\n" +
+        "import manifest from './manifest.json';\n" +
+        "import { scripts } from './scripts';\n\n" +
+        "createGame({ parent: 'game', manifest, assets, scripts });\n",
+    );
+    session = await openGame(ends, browser);
+    try {
+      const failures = await scenarios(ends, session.page);
+      const rule = failures.find((f) => f.message.includes("doesn't end the way its rules say"));
+      expect(rule?.severity).toBe('major');
+      expect(rule?.message).toMatch(/no winning and should keep going, but it ended "lost"/);
     } finally {
       await session.close();
     }

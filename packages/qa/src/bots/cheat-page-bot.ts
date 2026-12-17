@@ -2,7 +2,8 @@
 /**
  * The cheats-on bot in the page (QA layer 4): invincible, teleporting to whatever the current
  * scene's win rule needs, through `window.__spark`. If even this bot can't win, the game can't
- * be won. Self-contained (Playwright sends the source to the page): no imports or helpers.
+ * be won. In a "just play" scene (no winning) it collects whatever there is and the game must
+ * simply keep going. Self-contained (Playwright sends the source to the page): no imports or helpers.
  * Same strategy as `winWithCheats` (headless), which is unit-tested against reference games.
  */
 import type { InputLogEntry } from '@sparkplay/sdk/headless';
@@ -15,6 +16,7 @@ export interface CheatPlan {
     | { type: 'reach-goal'; entity: string }
     | { type: 'survive'; seconds: number }
     | { type: 'score'; points: number }
+    | { type: 'just-play' }
   )[];
   sceneSizes: { width: number; height: number }[];
   /** Entity ids that are collectibles. */
@@ -62,7 +64,8 @@ export function runCheatWin(plan: CheatPlan): CheatRun {
           .sort((a, b) => dist(a, player) - dist(b, player))[0];
       let target: { x: number; y: number } | undefined;
       if (win.type === 'collect') target = nearest([win.entity]);
-      else if (win.type === 'score') target = nearest(plan.collectibles);
+      else if (win.type === 'score' || win.type === 'just-play')
+        target = nearest(plan.collectibles);
       else if (win.type === 'reach-goal') target = nearest([win.entity]);
       else if (win.type === 'defeat') {
         const enemy = nearest([win.entity]);

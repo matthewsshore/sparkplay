@@ -14,6 +14,7 @@ const EMOJI: Record<string, string> = {
   'icon:speed': '⚡',
   'icon:spring': '🌀',
   'icon:survive': '⏱️',
+  'icon:just-play': '🎈',
   'icon:collect-star': '⭐',
   'icon:collect-coin': '🪙',
   'icon:collect-gem': '💎',

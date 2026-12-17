@@ -21,8 +21,14 @@ describe('the plan format in the prompt', () => {
   });
 
   it('lists every kind of win and lose the schema accepts', () => {
-    for (const option of WinConditionSchema.options)
-      expect(SPEC_FORMAT).toContain(`"type": "${option.shape.type.value}"`);
+    // "Just play" (no winning) is set by the journey's card only, until listing it in Pixel's
+    // prompt passes gate G4 (Matt and Tyler, plus `pnpm pixel:safety`; TASKS.md, One flow part 4).
+    const notYetInPrompt = ['just-play'];
+    for (const option of WinConditionSchema.options) {
+      const type = option.shape.type.value;
+      if (notYetInPrompt.includes(type)) expect(SPEC_FORMAT).not.toContain(`"type": "${type}"`);
+      else expect(SPEC_FORMAT).toContain(`"type": "${type}"`);
+    }
     for (const option of LoseConditionSchema.options)
       expect(SPEC_FORMAT).toContain(`"type": "${option.shape.type.value}"`);
   });

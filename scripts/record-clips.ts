@@ -34,6 +34,7 @@ export const CLIPS: { id: string; game: string; skip?: number; seconds?: number 
   { id: 'collect-star', game: 'hill-3d', skip: 3 },
   { id: 'reach-flag', game: 'fox-forest', skip: 2 },
   { id: 'survive', game: 'cat-vs-broccoli', skip: 2 },
+  { id: 'just-play', game: 'pup-park-3d', skip: 3 },
 ];
 
 const FPS = 10;

@@ -29,6 +29,11 @@ describe('isWinMet', () => {
     expect(isWinMet({ type: 'survive', seconds: 10 }, progress({ sceneSteps: 600 }))).toBe(true);
     expect(isWinMet({ type: 'score', points: 50 }, progress({ score: 50 }))).toBe(true);
   });
+
+  it('just-play is never met: the scene goes on', () => {
+    const played = progress({ sceneSteps: 60 * 60 * 60, score: 99_999, goalReached: true });
+    expect(isWinMet({ type: 'just-play' }, played)).toBe(false);
+  });
 });
 
 describe('loseReason', () => {

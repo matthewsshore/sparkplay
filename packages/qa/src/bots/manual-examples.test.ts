@@ -31,12 +31,16 @@ describe('reference games (manifests only; scripts are no-ops here)', () => {
     // Hidden folders are the mutation tests' broken copies, made while this runs.
     .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
     .map((d) => d.name);
-  it.each(games)('%s: the cheats-on bot wins it', (game) => {
+  it.each(games)('%s: the cheats-on bot wins it (or plays on, with no winning)', (game) => {
     const manifest = loadManifest(
       JSON.parse(readFileSync(join(gamesDir, game, 'src', 'manifest.json'), 'utf8')),
     );
     const scripts = Object.fromEntries(manifest.hooks.map((h) => [h.script, () => {}]));
-    const result = winWithCheats(new World(manifest, { seed: 11, scripts }));
-    expect(result.state.status, `${game} after ${result.seconds}s`).toBe('won');
+    const justPlay = manifest.rules.win.type === 'just-play';
+    const result = winWithCheats(new World(manifest, { seed: 11, scripts }), justPlay ? 30 : 300);
+    expect(result.state.status, `${game} after ${result.seconds}s`).toBe(
+      justPlay ? 'playing' : 'won',
+    );
+    if (justPlay) expect(result.state.score, game).toBeGreaterThan(0);
   });
 });
