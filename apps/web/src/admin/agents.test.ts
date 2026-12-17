@@ -28,7 +28,7 @@ describe('company agents in the admin area', () => {
       summary: 'Second post',
     });
     store.decide(second.id, 'declined', 'admin@example.test');
-    const file = makeBrief(store, undefined, new Date('2026-11-23T12:00:00Z'));
+    const file = makeBrief(store, undefined, new Date('2026-11-23T12:00:00Z'), () => []);
     expect(file).toBe('brief-2026-11-23.md');
 
     const o = agentsOverview(store);

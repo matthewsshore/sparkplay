@@ -18,6 +18,7 @@ import type { Db } from '@/db/client';
 import { conversations, safetyEvents } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
+import { alertWellbeing } from '@/safety/wellbeing-alerts';
 import { gameAllowance, LIMITS } from './allowances';
 import { latestVersion, MAX_MESSAGE_LENGTH, type Game } from './games';
 
@@ -78,6 +79,7 @@ async function save(
         })),
       );
   });
+  alertWellbeing(events, { kidAge: kid.age });
 }
 
 export type EditChatResult =

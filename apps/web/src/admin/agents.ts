@@ -10,9 +10,12 @@ import {
   briefFacts,
   briefMarkdown,
   loadAgents,
+  weeklyBriefMarkdown,
+  weeklyFacts,
   type Agent,
   type Approval,
   type Change,
+  type OpenPr,
 } from '@sparkplay/agents';
 import { APP_DIR } from '@/db/client';
 
@@ -58,11 +61,21 @@ export function agentsOverview(store = agentStore(), dir = AGENTS_DIR): AgentsOv
   };
 }
 
-/** Makes this week's brief now (a dry run: written to the store, sent to no one). */
-export function makeBrief(store = agentStore(), repo = REPO_DIR, now = new Date()): string {
+/**
+ * Makes this week's brief now (a dry run: written to the store, sent to no one): the short brief in
+ * the roadmap's format, and the full lists next to it. `openPrs` reads GitHub unless given.
+ */
+export function makeBrief(
+  store = agentStore(),
+  repo = REPO_DIR,
+  now = new Date(),
+  openPrs?: () => OpenPr[] | undefined,
+): string {
   const facts = briefFacts({ repo, store, agents: loadAgents(join(repo, 'agents')), now });
   const file = `brief-${facts.date}.md`;
-  store.writeOutput('chief-of-staff', file, briefMarkdown(facts, true));
+  const weekly = weeklyFacts({ repo, facts, ...(openPrs && { openPrs }) });
+  store.writeOutput('chief-of-staff', file, weeklyBriefMarkdown(weekly, true));
+  store.writeOutput('chief-of-staff', `brief-${facts.date}-details.md`, briefMarkdown(facts, true));
   store.logChange({
     agent: 'chief-of-staff',
     what: 'Made the weekly brief from the admin page (not sent)',

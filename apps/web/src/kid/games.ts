@@ -20,6 +20,7 @@ import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
+import { alertWellbeing } from '@/safety/wellbeing-alerts';
 import { directorFor } from './director';
 import { oneAtATime, repeatedAnswer } from './once';
 
@@ -212,6 +213,7 @@ export async function saveDesign(
         })),
       );
   });
+  alertWellbeing(newEvents, { kidAge: kid.age });
 }
 
 export type StartBuildResult =
