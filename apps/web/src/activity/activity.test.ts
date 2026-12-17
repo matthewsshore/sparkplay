@@ -159,6 +159,28 @@ describe('kid-test report', () => {
           context: 'game',
         },
       },
+      ...[
+        { signal: 'first-frame', ms: 1800 },
+        { signal: 'first-input', ms: 2500 },
+        { signal: 'stalled', seconds: 60, level: 1, pressing: true },
+        { signal: 'early-quit', seconds: 12 },
+      ].map((data) => ({
+        kidId: kid.id,
+        gameId: game.id,
+        kind: 'play-signal',
+        data: { ...data, context: 'game', version: 'build-v2' },
+      })),
+      {
+        kidId: kid.id,
+        gameId: game.id,
+        kind: 'play-signal',
+        data: {
+          signal: 'load-failed',
+          error: 'window:TypeError',
+          context: 'game',
+          version: 'build-v1',
+        },
+      },
     ]);
     const report = await testReport(db, since);
     expect(report).not.toMatch(/Maya/);
@@ -176,6 +198,15 @@ describe('kid-test report', () => {
       '**Frame rate:** 22.5 frames a second on average, slowest second 9 (over 40s; screen 1180x820 at 2x, Apple GPU) - choppy.',
     );
     expect(report).toContain("Frame rate on the kids' devices: median 23 frames a second, 1 of 1");
+    // Play signals, per game version, worst first: v1 never loaded, v2 loaded and was quit.
+    expect(report).toContain(
+      '- Play signals: 2 games opened, 1 failed to load, 0 left while loading, 1 of 1 quit within 20 s, 1 runs stalled',
+    );
+    expect(report).toContain('## Play signals');
+    expect(report).toContain('| "Kid 1\'s Fox Run" | build-v1 | 1 | 1 (window:TypeError x1) | 0 |');
+    expect(report).toContain(
+      '| "Kid 1\'s Fox Run" | build-v2 | 1 | 0 | 0 | 1.8 s | 2.5 s | - | 1 (100%) | 1 (1) |',
+    );
   });
 
   it('starts today (Pacific time) unless told otherwise', () => {

@@ -17,6 +17,8 @@ describe('the frame meter', () => {
     }
     expect(reports).toHaveLength(1);
     expect(reports[0]!.slowest).toBe(10);
+    // The median ignores the one slow second.
+    expect(reports[0]!.median).toBe(30);
     expect(reports[0]!.fps).toBeGreaterThan(20);
     expect(reports[0]!.fps).toBeLessThan(30);
     // A hidden tab (a long gap) isn't counted as slowness.
