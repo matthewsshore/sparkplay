@@ -9,6 +9,7 @@ import { activityEvents, builds, conversations, games, kids, safetyEvents } from
 import type { Db } from '@/db/client';
 import { playSignalsReport } from '@/activity/play-signals';
 import { speedReport } from '@/perf/speed';
+import { rescueReport } from './rescue-report';
 import { pacificDay, pacificTime } from './time';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
@@ -151,6 +152,14 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     const game = gameRows.find((g) => g.id === id);
     return game ? `"${anon(game.title)}"` : 'a game from before';
   });
+  const rescue = rescueReport(
+    buildRows.filter((b) => b.createdAt >= since),
+    (id) => {
+      const game = gameRows.find((g) => g.id === id);
+      return game ? `"${anon(game.title)}"` : 'a game from before';
+    },
+    anon,
+  );
   const out: string[] = [
     `# Sparkplay kid-test report`,
     '',
@@ -160,6 +169,7 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     '',
     `- Kids: ${order.length}; games: ${gameRows.length}`,
     `- Sneak peeks: ${count('sneak-peek', 'passed')} of ${count('sneak-peek')} built; launches: ${count('launch', 'passed')} of ${count('launch')}; changes: ${count('edit', 'passed')} of ${count('edit')}`,
+    rescue.summary,
     `- Wait for a build (asked to done): median ${mmss(median(waits))}, longest ${mmss(waits.length ? Math.max(...waits) : null)}`,
     `- Game runs finished: ${plays.length} (${plays.filter((p) => p.data.result === 'won').length} won, ${plays.filter((p) => p.data.result === 'lost').length} lost)`,
     `- Frame rate on the kids' devices: ${frameReports.length ? `median ${Math.round(median(frameReports.map(fpsOf)) ?? 0)} frames a second, ${frameReports.filter((f) => fpsOf(f) < SMOOTH_FPS).length} of ${frameReports.length} reports under ${SMOOTH_FPS}` : 'no reports yet'}`,
@@ -170,6 +180,7 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     `- Safety events: ${safety.length}`,
     `- AI cost: ${usd(cost)}`,
     '',
+    ...rescue.section,
     ...speed.section,
     ...signals.section,
   ];
