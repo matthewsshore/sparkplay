@@ -25,7 +25,7 @@ import {
   LOOK_LIGHTS,
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
+import { loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import { walksAround } from './themes.js';
 import { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 import type { SceneryThing } from './ground-layout.js';
@@ -628,8 +628,11 @@ export const LOOK_FLOOR = 'world-floor';
 
 /**
  * The game drawn with its world's look: a backdrop slot first in every scene's background
- * (walk-around games: the floor first, the backdrop as the sky around it), and no hand-made
- * backdrop or theme kit (the look replaces them). 3D games only; the game code is untouched.
+ * (walk-around games: the floor first, the backdrop as the sky around it). The look adds to the
+ * hand-made dressing rather than replacing it: a side-view game keeps its backdrop kit (rows of
+ * trees, towers, palms drawn in front of the painted backdrop) and an indoor theme keeps its
+ * floor, walls and furniture (2026-12-17: stripping them dropped side-view looks from 6.7 to
+ * 5.0, `benchmark/LOOKS-DROP.md`). 3D games only; the game code is untouched.
  */
 export function withWorldLook(manifest: GameManifest): GameManifest {
   if (manifest.display?.view !== '3d') return manifest;
@@ -647,24 +650,24 @@ export function withWorldLook(manifest: GameManifest): GameManifest {
       : [{ slot: LOOK_BACKDROP, parallax: 0.15 }, ...rest];
     return { ...scene, background: background.slice(0, 5) };
   });
-  const display = { ...manifest.display };
-  delete display.backdrop;
-  delete display.theme;
-  return { ...manifest, assets, scenes, display };
+  return { ...manifest, assets, scenes };
 }
 
 /**
  * The look's pictures in a written game (`public/look/`), and the asset-pack entries that use
- * them: the backdrop (and floor) slots and, in a side-on game, every terrain slot without a
- * made model is covered with the ground (its platforms are ground to stand on). In a
- * walk-around game terrain is things standing on the floor (a river, a bush): covered with the
- * floor's own picture they'd vanish into it, so they keep their models or shapes.
+ * them: the backdrop (and floor) slots and, in a side-on game, the terrain that is plain ground
+ * (no model at all, or the place's plain ground block: `plainGround` from `attachModels`) is
+ * covered with the ground. Terrain with a model named for it (a log, a palm, a castle wall)
+ * keeps it. In a walk-around game terrain is things standing on the floor (a river, a bush):
+ * covered with the floor's own picture they'd vanish into it, so they keep their models or
+ * shapes.
  */
 export function attachWorldLook(
   manifest: GameManifest,
   gameDir: string,
   art: WorldArt,
   picked: Record<string, string>,
+  plainGround: ReadonlySet<string> = new Set(),
 ): Record<string, string> {
   const out = join(gameDir, 'public', 'look');
   mkdirSync(out, { recursive: true });
@@ -684,7 +687,7 @@ export function attachWorldLook(
   if (manifest.assets[LOOK_FLOOR]) pack[LOOK_FLOOR] = 'look/ground.jpg';
   if (walk) return pack;
   for (const [slot, def] of Object.entries(manifest.assets))
-    if (def.kind === 'terrain' && !picked[slot]?.startsWith(`models/${MADE_PACK}/`))
+    if (def.kind === 'terrain' && (!picked[slot] || plainGround.has(slot)))
       pack[slot] = 'look/ground.jpg';
   return pack;
 }

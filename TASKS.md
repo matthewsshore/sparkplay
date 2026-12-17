@@ -447,6 +447,10 @@ Measured locally first: on an idle machine a journey tap takes ~130 ms with `nex
 - [x] Scattered scenery in walk-around worlds is solid in Rapier where it's drawn (64 px tall or more; flowers and grass are walked through), made in chunks around the hero (`runtime/scatter.ts`, `ground.ts`).
 - [ ] Solid things placed in walk-around games (`solid` entities) get a height in Rapier too, so the hero can stand on a crate (now they block in the plane only).
 - [ ] Things to collect never placed inside big landmarks (a house's post could keep a coin out of reach).
+- [x] A ready look dresses the game, it doesn't strip it (roadmap D1, 2026-12-17; cause in `benchmark/LOOKS-DROP.md`): `withWorldLook` keeps the side-view backdrop kit (its rows of trees, palms, towers drawn in front of the painted backdrop, no clouds or stars over the painting) and the indoor theme (the space station's floor, walls and consoles); `attachWorldLook` covers only plain ground with the world's ground picture (no model, the place's ground block, or a grass or snow block: `plainGround` from `pickModels`), so a log, a palm, a castle wall or a plank keeps its model.
+- [ ] Measure D1: `pnpm bench:looks --director --only monkey-bananas,fox-flag,knight-castle,dino-run,dragon-stars,station-hamster` (about $7), then the full 15 (about $15) against the 5.8 target. Waits for Matt's approval.
+- [ ] Judge what kids see: QA's looks screenshot drawn at full resolution with shadows (LOOKS-DROP.md step 4).
+- [ ] Walk-around terrain that is flat by nature (water, ponds, paths) drawn as a low patch, not a tall box (LOOKS-DROP.md step 5).
 
 ### Reliability plan, Stage 1: the scoreboard (Matt, 2026-12-08; `docs/RELIABILITY-PLAN.md`)
 
