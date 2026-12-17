@@ -64,6 +64,7 @@ import {
 import {
   aroundPoint,
   endlessHeight,
+  footprintBase,
   gridPoint,
   groundFit,
   groundHeight,
@@ -73,6 +74,7 @@ import {
   type SceneSize,
 } from '../runtime/ground-shape.js';
 import { scatterSites } from '../runtime/scatter.js';
+import { standingHeight } from '../runtime/drawn-size.js';
 export { scatterPlaces } from '../runtime/scatter.js';
 import type { Ground } from '@sparkplay/spec';
 
@@ -1260,7 +1262,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   ): void => {
     const model = models.get(field.slot);
     if (!model) return;
-    const places = scatterSites(shape, size, field, index, session.world.player, within);
+    const places = scatterSites(shape, size, field, index, session.world.sceneryClear, within);
     // The model's meshes, each with its place in the model.
     model.root.updateMatrixWorld(true);
     const parts: { mesh: THREE.Mesh; matrix: THREE.Matrix4 }[] = [];
@@ -1728,8 +1730,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       } else if (ground) {
         // On the floor: the 2D footprint lies flat and the height stands up. Drawn exactly the
         // box: what you see is what collides.
-        const tall = kind === 'terrain' ? depth : Math.min(entity.width, entity.height);
-        d.object.position.set(entity.x * UNIT, (tall / 2 + liftOf(entity)) * UNIT, entity.y * UNIT);
+        // A solid thing sits on the lowest ground under it, where the hero collides with it.
+        const tall = standingHeight(kind, entity.width, entity.height);
+        const shape = session.world.scene.ground;
+        const base =
+          shape && template.behaviors.some((b) => b.type === 'solid')
+            ? footprintBase(shape, session.world.sceneSize, { ...entity, depth: entity.height })
+            : liftOf(entity);
+        d.object.position.set(entity.x * UNIT, (tall / 2 + base) * UNIT, entity.y * UNIT);
         d.object.scale.set(
           entity.width * UNIT * overlap,
           tall * UNIT,

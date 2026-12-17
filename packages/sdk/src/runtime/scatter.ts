@@ -110,3 +110,29 @@ export function sceneryPost(
   if (height < SOLID_SCENERY) return undefined;
   return { radius: (height * SCENERY_FOOTPRINT) / 2, height };
 }
+
+/**
+ * True if (x, y) is inside a solid piece of scattered scenery, or closer to one than `margin`
+ * (world pixels): a thing put there would be out of the hero's reach, stuck in a house's post or
+ * a tree's trunk. `start` is where the hero started (scenery keeps clear of it).
+ */
+export function insideScenery(
+  shape: Ground,
+  size: { width: number; height: number },
+  start: { x: number; y: number } | undefined,
+  x: number,
+  y: number,
+  margin: number,
+): boolean {
+  const fields = shape.endless?.scatter ?? shape.around?.scatter ?? [];
+  for (const [index, field] of fields.entries()) {
+    // A landmark's group spreads up to this far from its grid point; pieces grow up to 1.2 times.
+    const reach = field.size * 1.6 * 1.3 + field.size * 1.2 * SCENERY_FOOTPRINT + margin;
+    const within = { x: x - reach, y: y - reach, width: reach * 2, height: reach * 2 };
+    for (const site of scatterSites(shape, size, field, index, start, within)) {
+      const post = sceneryPost(field, site);
+      if (post && Math.hypot(site.x - x, site.y - y) < post.radius + margin) return true;
+    }
+  }
+  return false;
+}

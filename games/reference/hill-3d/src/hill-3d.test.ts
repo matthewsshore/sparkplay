@@ -1,4 +1,7 @@
-/** Hill Hike 3D: the example of a shaped ground (`scene.ground`), walked with Rapier. */
+/**
+ * Hill Hike 3D: the example of a shaped ground (`scene.ground`), walked with Rapier, and of a
+ * solid thing on it the hero can stand on (the crate beside the hill).
+ */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadGroundPhysics, loadManifest, World } from '@sparkplay/sdk/headless';
 import manifestJson from './manifest.json';
@@ -46,6 +49,27 @@ describe('Hill Hike 3D', () => {
     hold(side, ['left'], 0.4);
     const blocked = hold(side, ['up'], 4);
     expect(blocked.z ?? 0).toBeLessThan(60);
+  });
+
+  it('walks off the hilltop onto the crate beside it and stands on its top', () => {
+    const world = newGame();
+    hold(world, ['up'], 3.75);
+    const crate = world.liveEntities.find((e) => e.entity === 'crate')!;
+    const hero = hold(world, ['right'], 0.8);
+    // Over the crate (past the hill's flat top), held up by it: 2 x 64 px tall on the meadow.
+    expect(hero.x).toBeGreaterThan(crate.x - crate.width / 2);
+    expect(hero.z).toBeGreaterThan(120);
+    expect(hero.z).toBeLessThan(135);
+  });
+
+  it('bumps into the crate from the meadow, where it is drawn', () => {
+    const world = newGame();
+    hold(world, ['right'], 1);
+    const hero = hold(world, ['up'], 4);
+    const crate = world.liveEntities.find((e) => e.entity === 'crate')!;
+    expect(hero.y).toBeGreaterThan(crate.y + crate.height / 2);
+    expect(hero.y).toBeLessThan(crate.y + crate.height / 2 + hero.height / 2);
+    expect(hero.z ?? 0).toBeLessThan(5);
   });
 
   it("can't walk into the pond", () => {

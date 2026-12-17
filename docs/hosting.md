@@ -44,7 +44,7 @@ sudo -u sparkplay git clone git@github.com:matthewsshore/sparkplay.git /home/spa
 bash /home/sparkplay/sparkplay/deploy/setup.sh
 ```
 
-It takes about 10 minutes. It installs Node 24, pnpm and Chromium for QA, adds 4 GB of swap, lets the build sandbox cut off the network, turns on a firewall that allows only SSH, builds everything, starts the app on `127.0.0.1:3000` (not reachable from outside) and installs `cloudflared`.
+It takes about 10 minutes. It installs Node 24, pnpm and Chromium and WebKit (Safari) for QA, adds 4 GB of swap, lets the build sandbox cut off the network, turns on a firewall that allows only SSH, builds everything, starts the app on `127.0.0.1:3000` (not reachable from outside) and installs `cloudflared`.
 
 Then fill in the settings and restart:
 

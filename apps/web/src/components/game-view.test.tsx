@@ -295,6 +295,28 @@ describe('bundle route', () => {
     expect(await js.text()).toBe('console.log(1)');
   });
 
+  it("pins the game page's connect-src to its own build folder (Safari)", async () => {
+    writeFileSync(
+      join(root, gameId, buildId, 'dist', 'csp.html'),
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: blob:" />`,
+    );
+    const { GET } = await import('../app/bundles/[...path]/route');
+    const page = await GET(
+      new Request('http://internal:3000/', { headers: { host: 'play.example.com' } }),
+      { params: Promise.resolve({ path: [gameId, buildId, 'csp.html'] }) },
+    );
+    const folder = `play.example.com/bundles/${gameId}/${buildId}/`;
+    expect(await page.text()).toContain(
+      `default-src 'self'; connect-src http://${folder} https://${folder} data: blob:"`,
+    );
+    // A host that could break out of the page is ignored: the page keeps 'self'.
+    const odd = await GET(
+      new Request('http://x/', { headers: { 'x-forwarded-host': 'a"><script>' } }),
+      { params: Promise.resolve({ path: [gameId, buildId, 'csp.html'] }) },
+    );
+    expect(await odd.text()).toContain(`connect-src 'self' data: blob:`);
+  });
+
   it('refuses paths outside a bundle and unknown bundles', async () => {
     for (const path of [
       [gameId, buildId, '..', '..', 'secret.txt'],

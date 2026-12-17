@@ -15,6 +15,7 @@ import type { Ground } from '@sparkplay/spec';
 import {
   aroundPoint,
   endlessHeight,
+  footprintBase,
   gridPoint,
   groundHeight,
   landArea,
@@ -22,6 +23,21 @@ import {
   type SceneSize,
 } from './ground-shape.js';
 import { sceneryPost, scatterSites } from './scatter.js';
+
+/**
+ * A solid thing placed on a walk-around ground (a `solid` entity: a crate, a wall): its
+ * footprint on the floor (centered on x, y; `depth` is its box's height, which runs along the
+ * floor) and how tall it stands (`standingHeight`, the height the view draws it). It sits on the
+ * lowest ground under it (`footprintBase`), like the view draws it.
+ */
+export interface StandingBox {
+  id: number;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  tall: number;
+}
 
 type Rapier = typeof RapierModule;
 
@@ -77,6 +93,7 @@ export class GroundWalker {
     walker: { x: number; y: number; width: number; height: number },
     stepSeconds: number,
   ) {
+    this.start = { x: walker.x, y: walker.y };
     if (!rapier)
       throw new Error(
         'This game has a shaped ground: call loadGroundPhysics() and wait for it before playing.',
@@ -143,12 +160,13 @@ export class GroundWalker {
     // Endless ground: only the chunks around the hero, made as it walks (see `keepChunksAround`).
     if (ground.endless) this.keepChunksAround(walker.x, walker.y);
     // Scenery you bump into (trees, rocks, houses), near the hero (see `keepSceneryAround`).
-    this.start = { x: walker.x, y: walker.y };
     this.keepSceneryAround(walker.x, walker.y);
     // The hero: a capsule about as wide as its box.
     const radius = (Math.min(walker.width, walker.height) / 2) * 0.8 * k;
     const half = radius * 0.5;
     this.feet = half + radius;
+    this.radius = radius / k;
+    this.step = radius * 0.6;
     const start = groundHeight(ground, size, walker.x, walker.y) ?? 0;
     this.heightNow = start;
     this.body = this.world.createRigidBody(
@@ -163,7 +181,7 @@ export class GroundWalker {
     const slope = ((ground.maxSlope ?? DEFAULT_MAX_SLOPE) * Math.PI) / 180;
     this.controller.setMaxSlopeClimbAngle(slope);
     this.controller.setMinSlopeSlideAngle(slope);
-    this.controller.enableAutostep(radius * 0.6, radius * 0.4, false);
+    this.controller.enableAutostep(this.step, radius * 0.4, false);
     this.controller.enableSnapToGround(radius);
     this.controller.setSlideEnabled(true);
     this.world.step();
@@ -177,7 +195,91 @@ export class GroundWalker {
   private readonly origin: { x: number; y: number };
 
   /** Where the hero started (scattered scenery keeps clear of it). */
-  private readonly start: { x: number; y: number };
+  readonly start: { x: number; y: number };
+  /** The hero's capsule radius (world pixels). */
+  private readonly radius: number;
+  /** The highest step the hero walks up onto (physics units). */
+  private readonly step: number;
+  /** Solid things' colliders (`StandingBox`), by entity id, with the box they were made for. */
+  private readonly boxes = new Map<
+    number,
+    { box: StandingBox; collider?: RapierModule.Collider }
+  >();
+
+  /**
+   * Keeps a collider for every solid thing: made for new ones, moved with moved ones, dropped
+   * with gone ones. A thing the hero is inside when it appears (spawned on top of the hero) lets
+   * it out: it is solid once the hero has stepped clear, like the flat games' rule. Returns true
+   * if any collider changed.
+   */
+  private keepBoxes(boxes: readonly StandingBox[], hero: { x: number; y: number }): boolean {
+    const R = rapier!;
+    const k = 1 / PIXELS_PER_UNIT;
+    let changed = false;
+    const seen = new Set<number>();
+    for (const box of boxes) {
+      seen.add(box.id);
+      const had = this.boxes.get(box.id);
+      const same =
+        had &&
+        had.box.x === box.x &&
+        had.box.y === box.y &&
+        had.box.width === box.width &&
+        had.box.depth === box.depth &&
+        had.box.tall === box.tall;
+      if (same && had.collider) continue;
+      if (had?.collider) {
+        this.world.removeCollider(had.collider, false);
+        changed = true;
+      }
+      const base = footprintBase(this.ground, this.size, box);
+      const inside =
+        Math.abs(hero.x - box.x) < box.width / 2 + this.radius &&
+        Math.abs(hero.y - box.y) < box.depth / 2 + this.radius &&
+        this.heightNow < base + box.tall - this.step / k;
+      // Newly met while inside it, or still inside one it let in: not solid yet.
+      if (inside && (!had || !had.collider)) {
+        this.boxes.set(box.id, { box });
+        continue;
+      }
+      const collider = this.world.createCollider(
+        R.ColliderDesc.cuboid(
+          (box.width / 2) * k,
+          (box.tall / 2) * k,
+          (box.depth / 2) * k,
+        ).setTranslation(
+          (box.x - this.origin.x) * k,
+          (base + box.tall / 2) * k,
+          (box.y - this.origin.y) * k,
+        ),
+      );
+      this.boxes.set(box.id, { box, collider });
+      changed = true;
+    }
+    for (const [id, had] of this.boxes)
+      if (!seen.has(id)) {
+        if (had.collider) {
+          this.world.removeCollider(had.collider, false);
+          changed = true;
+        }
+        this.boxes.delete(id);
+      }
+    return changed;
+  }
+
+  /** The height the hero stands at over (x, y): the land, or the top of a solid thing there. */
+  private floorAt(x: number, y: number): number | null {
+    const land = groundHeight(this.ground, this.size, x, y);
+    if (land === null) return null;
+    let top = land;
+    for (const { box, collider } of this.boxes.values()) {
+      if (!collider) continue;
+      if (Math.abs(x - box.x) > box.width / 2 || Math.abs(y - box.y) > box.depth / 2) continue;
+      const base = footprintBase(this.ground, this.size, box);
+      top = Math.max(top, base + box.tall);
+    }
+    return top;
+  }
   /** Solid scenery's chunks, by "column,row": the colliders made for each. */
   private readonly sceneryChunks = new Map<string, RapierModule.Collider[]>();
 
@@ -291,17 +393,21 @@ export class GroundWalker {
 
   /**
    * Moves the walker from `from` toward `to` (world pixels, on the floor plane) over the
-   * ground; returns where it got to and its height. If something else moved the walker (a
-   * script), it is put back on the ground at `from` first.
+   * ground and the solid things on it (`solids`: it bumps into their sides, walks onto low ones
+   * and stands on their tops); returns where it got to and its height. If something else moved
+   * the walker (a script), it is put back on the ground (or a solid thing's top) at `from` first.
    */
   move(
     from: { x: number; y: number },
     to: { x: number; y: number },
+    solids: readonly StandingBox[] = [],
   ): { x: number; y: number; z: number } {
     const k = 1 / PIXELS_PER_UNIT;
     // Endless ground keeps up with the hero (before it moves, so it never walks off made ground).
     if (this.ground.endless) this.keepChunksAround(from.x, from.y);
     this.keepSceneryAround(from.x, from.y);
+    // New or moved colliders take part in the engine's searches after a step.
+    if (this.keepBoxes(solids, from)) this.world.step();
     const at = this.body.translation();
     const o = this.origin;
     // Standing still on the ground stays exactly where it is (the engine's rounding would nudge
@@ -311,7 +417,7 @@ export class GroundWalker {
       Math.abs(at.x - (from.x - o.x) * k) <= 1e-3 && Math.abs(at.z - (from.y - o.y) * k) <= 1e-3;
     if (still && synced && this.grounded) return { x: from.x, y: from.y, z: this.heightNow };
     if (Math.abs(at.x - (from.x - o.x) * k) > 1e-3 || Math.abs(at.z - (from.y - o.y) * k) > 1e-3) {
-      const h = groundHeight(this.ground, this.size, from.x, from.y) ?? this.heightNow;
+      const h = this.floorAt(from.x, from.y) ?? this.heightNow;
       this.body.setTranslation(
         { x: (from.x - o.x) * k, y: h * k + this.feet + 0.02, z: (from.y - o.y) * k },
         true,

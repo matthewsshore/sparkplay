@@ -42,6 +42,13 @@
     },
     "tune": {
       "kind": "music"
+    },
+    "crate": {
+      "kind": "terrain",
+      "placeholder": {
+        "shape": "rect",
+        "color": "#c08552"
+      }
     }
   },
   "entities": {
@@ -82,6 +89,18 @@
             "min": 200,
             "max": 500
           }
+        }
+      ]
+    },
+    "crate": {
+      "asset": "crate",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "behaviors": [
+        {
+          "type": "solid"
         }
       ]
     }
@@ -167,6 +186,12 @@
           "entity": "star-maker",
           "x": 360,
           "y": 640
+        },
+        {
+          "place": "at",
+          "entity": "crate",
+          "x": 548,
+          "y": 360
         }
       ],
       "intro": ["Climb the hill by its ramp!"],
