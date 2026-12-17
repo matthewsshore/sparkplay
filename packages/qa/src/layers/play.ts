@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { runBot, type BotOptions, type BotRun, type BotStyle } from '../bots/browser-bot.js';
 import { runFuzz, type FuzzRound } from '../bots/fuzz.js';
-import { openGame } from '../browser-session.js';
+import { openGame, testBuild } from '../browser-session.js';
 import { loadScenarios } from '../scenarios/load.js';
 import { runScenario, type ScenarioResult } from '../scenarios/run-scenario.js';
 import {
@@ -433,6 +433,8 @@ export async function playBots(context: QaContext, browser?: Browser): Promise<Q
 
 export const playLayer: Layer = {
   name: 'play',
+  after: ['smoke'],
+  prepare: (context) => testBuild(context),
   async run(context) {
     const failures = await playBots(context);
     const runs = context.botRuns ?? [];

@@ -168,8 +168,14 @@ export async function checkShipped(
   if ('missing' in launched)
     return { ...chrome, ok: false, problem: launched.missing, safari: launched.missing };
   try {
-    for (const device of SAFARI_DEVICES) {
-      const check = await checkIn(distDir, launched.browser, safariPage(device, manifest), options);
+    // Both devices at once (roadmap C5); the first failing one in order is reported.
+    const checks = await Promise.all(
+      SAFARI_DEVICES.map((device) =>
+        checkIn(distDir, launched.browser, safariPage(device, manifest), options),
+      ),
+    );
+    for (const [i, check] of checks.entries()) {
+      const device = SAFARI_DEVICES[i]!;
       if (!check.ok) {
         const where = onDevice(device);
         return {

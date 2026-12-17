@@ -16,7 +16,7 @@ import type { GameManifest } from '@sparkplay/spec';
 import { runBot, type BotOptions } from '../bots/browser-bot.js';
 import { runCheatWin } from '../bots/cheat-page-bot.js';
 import { screenStats, type ScreenStats } from '../bots/screen-stats.js';
-import { openGame } from '../browser-session.js';
+import { openGame, testBuild } from '../browser-session.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import { cheatPlan } from './fairness.js';
@@ -53,7 +53,16 @@ export function invisibleEntities(manifest: GameManifest): QaFailure[] {
   const win = [manifest.rules.win, ...manifest.scenes.map((s) => s.win)].flatMap((w) =>
     w && 'entity' in w ? [w.entity] : [],
   );
-  const seen = ['collectible', 'hazard', 'chase', 'patrol', 'shoot', 'power-up', 'defeatable'];
+  const seen = [
+    'collectible',
+    'hazard',
+    'chase',
+    'patrol',
+    'shoot',
+    'power-up',
+    'defeatable',
+    'follow',
+  ];
   return Object.entries(manifest.entities)
     .filter(
       ([id, e]) =>
@@ -206,6 +215,9 @@ export async function specMatch(
 
 export const specMatchLayer: Layer = {
   name: 'spec-match',
+  // Needs nothing from play or fairness, and is timed in game time: it runs alongside them.
+  after: ['smoke'],
+  prepare: (context) => testBuild(context),
   async run(context) {
     const { failures, note } = await specMatch(context);
     return { failures, note };

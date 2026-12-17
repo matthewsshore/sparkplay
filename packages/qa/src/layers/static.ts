@@ -3,7 +3,7 @@
  * the game template (vite config, CSP, asset pack wiring, dependencies), and a production
  * build (must succeed, must not contain the test API, must stay under the size limit).
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
@@ -11,6 +11,7 @@ import { gzipSync } from 'node:zlib';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { GAME_CSP } from '@sparkplay/sdk/headless';
+import { forgetBuild, qaBuildDir, recordBuild, sourceHash } from '../build-reuse.js';
 import { GAME_LINT_RULES } from '../game-lint-rules.js';
 import type { QaFailure } from '../report.js';
 import type { Layer, QaContext } from './layer.js';
@@ -145,28 +146,26 @@ export async function lintGame(gameDir: string): Promise<QaFailure[]> {
   );
 }
 
-/** Type-checks the game with its own tsconfig. */
-export function typecheckGame(gameDir: string): QaFailure[] {
-  if (!existsSync(join(gameDir, 'tsconfig.json'))) {
-    return [
-      fail(
-        'major',
-        'tsconfig.json is missing. Copy it from games/reference/blank.',
-        'tsconfig.json',
-      ),
-    ];
-  }
-  const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
-  const result = spawnSync(
-    process.execPath,
-    [tsc, '-p', 'tsconfig.json', '--noEmit', '--pretty', 'false'],
-    {
-      cwd: gameDir,
-      encoding: 'utf8',
-    },
-  );
-  if (result.status === 0) return [];
-  return result.stdout
+/** Why a game can't be type-checked at all, if so. */
+function missingTsconfig(gameDir: string): QaFailure[] {
+  if (existsSync(join(gameDir, 'tsconfig.json'))) return [];
+  return [
+    fail('major', 'tsconfig.json is missing. Copy it from games/reference/blank.', 'tsconfig.json'),
+  ];
+}
+
+const tscArgs = () => [
+  createRequire(import.meta.url).resolve('typescript/bin/tsc'),
+  '-p',
+  'tsconfig.json',
+  '--noEmit',
+  '--pretty',
+  'false',
+];
+
+/** The type errors in tsc's output. */
+function typeErrors(stdout: string): QaFailure[] {
+  return stdout
     .split('\n')
     .filter((l) => /error TS\d+/.test(l))
     .slice(0, 20)
@@ -180,9 +179,37 @@ export function typecheckGame(gameDir: string): QaFailure[] {
     });
 }
 
+/** Type-checks the game with its own tsconfig. */
+export function typecheckGame(gameDir: string): QaFailure[] {
+  const missing = missingTsconfig(gameDir);
+  if (missing.length) return missing;
+  const result = spawnSync(process.execPath, tscArgs(), { cwd: gameDir, encoding: 'utf8' });
+  return result.status === 0 ? [] : typeErrors(result.stdout);
+}
+
+/** `typecheckGame` without blocking, so the static layer can lint and build meanwhile. */
+export async function typecheckGameAsync(gameDir: string): Promise<QaFailure[]> {
+  const missing = missingTsconfig(gameDir);
+  if (missing.length) return missing;
+  const child = spawn(process.execPath, tscArgs(), {
+    cwd: gameDir,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  let stdout = '';
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+  const status = await new Promise<number | null>((done, failed) => {
+    child.on('error', failed);
+    child.on('close', done);
+  });
+  return status === 0 ? [] : typeErrors(stdout);
+}
+
 /** Builds the game for production into the work folder and checks the bundle. */
 export async function buildGame(context: QaContext): Promise<QaFailure[]> {
-  const outDir = join(context.workDir, 'build');
+  const outDir = qaBuildDir(context.workDir);
+  // Which source this build is of, read before building (so the app can reuse it: build-reuse.ts).
+  forgetBuild(context.workDir);
+  const source = sourceHash(context.gameDir);
   try {
     const { build } = await import('vite');
     await build({
@@ -201,6 +228,7 @@ export async function buildGame(context: QaContext): Promise<QaFailure[]> {
       ),
     ];
   }
+  recordBuild(context.workDir, source);
   const assets = join(outDir, 'assets');
   const js = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')) : [];
   const engine = js.filter((f) => ENGINE_CHUNK.test(f));
@@ -247,19 +275,23 @@ export async function buildGame(context: QaContext): Promise<QaFailure[]> {
 
 export const staticLayer: Layer = {
   name: 'static',
+  after: [],
   async run(context) {
-    const failures = [
-      ...checkTemplate(context.gameDir),
-      ...(await lintGame(context.gameDir)),
-      ...typecheckGame(context.gameDir),
-    ];
-    // Only build when the source is sound; a build of broken code says nothing new.
-    if (!failures.some((f) => f.severity === 'blocker'))
-      failures.push(...(await buildGame(context)));
+    // Lint and build at once. The build only counts when the source is sound (a build of broken
+    // code says nothing new), so its result and sizes are kept only then.
+    const built = { ...context, metrics: { ...context.metrics } };
+    const template = checkTemplate(context.gameDir);
+    const [lint, build] = await Promise.all([lintGame(context.gameDir), buildGame(built)]);
+    const sound = ![...template, ...lint].some((f) => f.severity === 'blocker');
+    if (sound) Object.assign(context.metrics, built.metrics);
     const engine = context.metrics.engineKb;
-    return {
-      failures,
-      note: `bundle ${context.metrics.bundleKb} KB gzip${engine ? ` (+ ground physics ${engine} KB)` : ''}`,
-    };
+    const note = `bundle ${context.metrics.bundleKb} KB gzip${engine ? ` (+ ground physics ${engine} KB)` : ''}`;
+    const result = (types: QaFailure[]) => ({
+      failures: [...template, ...lint, ...types, ...(sound ? build : [])],
+      note,
+    });
+    // The type check (the slow part, about 2 s) never finds a blocker, so the next layers need
+    // not wait for it: it runs in the background, after smoke's timed check.
+    return { ...result([]), later: async () => result(await typecheckGameAsync(context.gameDir)) };
   },
 };

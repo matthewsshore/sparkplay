@@ -3,7 +3,14 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runQa } from '../run.js';
 import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
-import { checkTemplate, lintGame, staticLayer, typecheckGame } from './static.js';
+import {
+  checkTemplate,
+  lintGame,
+  staticLayer,
+  typecheckGame,
+  typecheckGameAsync,
+} from './static.js';
+import { reusableBuild } from '../build-reuse.js';
 
 afterAll(removeCopies);
 const edit = editFile;
@@ -14,14 +21,33 @@ describe('static layer', () => {
     'passes a reference game end to end (lint, types, template, build, size)',
     { timeout: 120_000 },
     async () => {
-      const report = await runQa({
-        gameDir: copyGame(),
-        layers: [staticLayer],
-        workDir: join(tmpdir(), `qa-static-${n++}`),
-      });
+      const gameDir = copyGame();
+      const workDir = join(tmpdir(), `qa-static-${n++}`);
+      const report = await runQa({ gameDir, layers: [staticLayer], workDir });
       expect(report.failures).toEqual([]);
       expect(report.pass).toBe(true);
       expect(report.metrics.bundleKb).toBeGreaterThan(200);
+      // The app can host this production build as long as the game is unchanged.
+      expect(reusableBuild(gameDir, [workDir])).toBe(join(workDir, 'build'));
+      edit(gameDir, 'src/scripts.ts', (s) => `${s}\n// changed\n`);
+      expect(reusableBuild(gameDir, [workDir])).toBeUndefined();
+    },
+  );
+
+  it(
+    "doesn't count the build of unsound code (built alongside the lint)",
+    { timeout: 120_000 },
+    async () => {
+      const gameDir = copyGame();
+      edit(gameDir, 'src/scripts.ts', (s) => `${s}\nexport const roll = () => Math.random();\n`);
+      const report = await runQa({
+        gameDir,
+        layers: [staticLayer],
+        workDir: join(tmpdir(), `qa-static-${n++}`),
+      });
+      expect(report.pass).toBe(false);
+      expect(report.failures.every((f) => f.suspectedArea !== 'bundle')).toBe(true);
+      expect(report.metrics.bundleKb).toBe(0);
     },
   );
 
@@ -81,5 +107,12 @@ describe('static layer', () => {
       suspectedArea: expect.stringMatching(/src\/scripts\.ts:\d+/) as string,
     });
     expect(failures[0]!.message).toMatch(/not assignable to type 'number'/);
+  });
+
+  it('type-checks without blocking and finds the same errors', { timeout: 60_000 }, async () => {
+    const dir = copyGame();
+    expect(await typecheckGameAsync(dir)).toEqual([]);
+    edit(dir, 'src/scripts.ts', (s) => `${s}\nexport const oops: number = 'not a number';\n`);
+    expect(await typecheckGameAsync(dir)).toEqual(typecheckGame(dir));
   });
 });

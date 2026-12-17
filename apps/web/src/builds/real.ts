@@ -1,7 +1,8 @@
 /**
  * The real builder: the coder agent's build loop (coder -> sandboxed QA -> fix, up to 3
  * attempts) for sneak peeks and launches, and edit mode for edits. A passing game is then
- * built for production with Vite (the bundle that gets hosted). Costs real model calls, so
+ * built for production (the bundle that gets hosted): QA's own production build of it when the
+ * game is unchanged since (`reusableBuild`), else Vite. Costs real model calls, so
  * the app only uses it when `SPARKPLAY_BUILDER=real` is set and a key is present.
  *
  * The build loop, the template rescue and the shipped check run in the coder agent's build worker
@@ -12,6 +13,8 @@
  * Playwright) until a real build runs.
  */
 import { execFile } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { cp, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ModelClient } from '@sparkplay/model';
@@ -43,8 +46,11 @@ export interface RealBuilderOptions {
   model?: () => Promise<ModelClient>;
   /** The model the build worker makes (default: Claude; tests use fake models). */
   workerModel?: WorkerModel;
-  /** Builds a game folder for production into `outDir` (default: `vite build`). */
-  bundle?: (gameDir: string, outDir: string) => Promise<void>;
+  /**
+   * Builds a game folder for production into `outDir` (default: a copy of QA's production build
+   * from one of `qaWorkDirs` when it is of the game as it is now, else `vite build`).
+   */
+  bundle?: (gameDir: string, outDir: string, qaWorkDirs: readonly string[]) => Promise<void>;
   /** The repo root (for Vite); default from the coder agent. */
   repoRoot?: string;
   /**
@@ -71,8 +77,15 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
   const model = options.model;
   const bundle =
     options.bundle ??
-    (async (gameDir: string, outDir: string) => {
+    (async (gameDir: string, outDir: string, qaWorkDirs: readonly string[]) => {
       const coder = await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker');
+      // QA already built this exact game for production (its static layer): use that build.
+      const built = coder.reusableBuild(gameDir, qaWorkDirs);
+      if (built) {
+        await rm(outDir, { recursive: true, force: true });
+        await cp(built, outDir, { recursive: true });
+        return;
+      }
       const root = options.repoRoot ?? coder.repoRoot;
       const [bin, ...args] = coder.lowPriority([
         process.execPath,
@@ -218,10 +231,19 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
         return { ok: false, ...common, error: 'The game did not pass QA after every attempt.' };
       progress({ stage: 'packing', message: 'Almost ready' });
       const outDir = join(job.workDir, 'dist');
+      // Where QA ran on this build (each attempt's folder, and the template rescue's).
+      const qaWorkDirs = () => {
+        const dir = join(root, '.builds', id);
+        return existsSync(dir)
+          ? readdirSync(dir, { withFileTypes: true })
+              .filter((d) => d.isDirectory())
+              .map((d) => join(dir, d.name))
+          : [];
+      };
       // The production build, then the shipped check: the files kids get must draw a game.
       const pack = async (): Promise<string | undefined> => {
         try {
-          await bundle(game!.gameDir!, outDir);
+          await bundle(game!.gameDir!, outDir, qaWorkDirs());
         } catch (error) {
           return `The production build failed: ${(error as Error).message.split('\n')[0]!}`;
         }

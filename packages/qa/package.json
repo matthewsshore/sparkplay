@@ -9,6 +9,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./build-reuse": {
+      "source": "./src/build-reuse.ts",
+      "types": "./dist/build-reuse.d.ts",
+      "import": "./dist/build-reuse.js"
     }
   },
   "files": [

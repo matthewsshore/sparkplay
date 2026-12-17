@@ -252,5 +252,6 @@ export async function fairness(
 
 export const fairnessLayer: Layer = {
   name: 'fairness',
+  after: ['play'],
   run: (context) => fairness(context),
 };
