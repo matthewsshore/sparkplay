@@ -10,7 +10,7 @@ import { localBundleStore } from '@/builds/store';
 import { planSummary } from '@sparkplay/pixel';
 import { GameView } from '@/components/game-view';
 import { openDb, type Db } from '@/db/client';
-import { games } from '@/db/schema';
+import { games, safetyEvents } from '@/db/schema';
 import { chat, createGame, launchGame, startSneakPeek, type Game } from '@/kid/games';
 import { devPixelModel } from '@/pixel/dev-model';
 import { addKid, findOrCreateParent, recordConsent } from './family';
@@ -158,6 +158,13 @@ describe('parent dashboard data', () => {
     await chat(db, kid, game, 'my email is ari@example.com', devPixelModel());
     const week = new Date(Date.now() - 7 * 86_400_000);
     expect(await safetySummary(db, parent.id, week)).toEqual([{ kind: 'personal-info', count: 1 }]);
+    // Wellbeing flags stay out of the parent's count until the lawyer decides (G6); others count.
+    await db.insert(safetyEvents).values([
+      { kidId: kid.id, gameId: game.id, kind: 'flag', detail: 'wellbeing', turn: 2 },
+      { kidId: kid.id, gameId: game.id, kind: 'refuse', detail: 'not allowed', turn: 3 },
+    ]);
+    const kinds = await safetySummary(db, parent.id, week);
+    expect(kinds.map((k) => k.kind).sort()).toEqual(['personal-info', 'refuse']);
     const other = await peeked();
     expect(await safetySummary(db, other.parent.id, week)).toEqual([]);
     expect(await recentGames(db, other.parent.id)).toHaveLength(1);
