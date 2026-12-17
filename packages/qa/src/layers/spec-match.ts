@@ -7,7 +7,9 @@
  *   out from what's behind it.
  *
  * The checkpoints are saved (`checkpoints/*.png` + `checkpoints.json`) for the vision judge
- * (`judgeSpecMatch`), which runs outside the sandbox because it needs a model.
+ * (`judgeSpecMatch`), which runs outside the sandbox because it needs a model. The checks read
+ * QA's fast frames; the saved pictures are drawn the way a kid's device draws them (full
+ * resolution, shadows, glow), so the judge doesn't score QA's renderer.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -109,6 +111,7 @@ export async function specMatch(
     const visible = Object.entries(manifest.entities)
       .filter(([, e]) => e.asset !== undefined)
       .map(([id]) => id);
+    const threeD = manifest.display?.view === '3d';
     const shoot = async (name: string) => {
       let stats: ScreenStats = await page.evaluate(screenStats, visible);
       // A game still loading its pictures and sounds shows a blank screen for a moment (game
@@ -121,11 +124,14 @@ export async function specMatch(
         await page.waitForTimeout(300);
         stats = await page.evaluate(screenStats, visible);
       }
+      // The checks above read QA's own fast frame; the saved picture, which the vision judge
+      // and picture match score, is the same moment drawn the way a kid's device draws it (a 3D
+      // game draws plainer without a GPU; a 2D game draws the same either way).
+      const full = threeD
+        ? await page.evaluate(() => window.__spark.screenshot({ full: true }))
+        : stats.dataUrl;
       const file = join(dir, `${name}.png`);
-      writeFileSync(
-        file,
-        Buffer.from(stats.dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'),
-      );
+      writeFileSync(file, Buffer.from(full.replace(/^data:image\/png;base64,/, ''), 'base64'));
       const checkpoint: Checkpoint = {
         name,
         file,

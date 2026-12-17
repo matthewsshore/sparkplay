@@ -4,7 +4,13 @@ import { FixedStepLoop } from '../runtime/loop.js';
 import { minimalManifest } from '../runtime/test-manifests.js';
 import { replay, type ScriptFn } from '../runtime/world.js';
 import { GameSession } from '../session.js';
-import { createTestApi, installTestApi, MAX_STEPS_PER_CALL, TEST_API_VERSION } from './test-api.js';
+import {
+  createTestApi,
+  installTestApi,
+  MAX_STEPS_PER_CALL,
+  TEST_API_VERSION,
+  type ScreenshotOptions,
+} from './test-api.js';
 import { TestInput } from './test-input.js';
 
 /** Wires a world, loop and test API the same way createGame does in a test build. */
@@ -20,9 +26,11 @@ function setup(scripts: Record<string, ScriptFn> = {}) {
     session.world.step();
   };
   const loop = new FixedStepLoop(runStep);
-  const screenshot = vi.fn(() => Promise.resolve('data:image/png;base64,AAAA'));
+  const screenshot = vi.fn<(options?: ScreenshotOptions) => Promise<string>>(() =>
+    Promise.resolve('data:image/png;base64,AAAA'),
+  );
   const api = createTestApi({ session, loop, testInput, runStep, screenshot });
-  return { api, session, device, loop, manifest, scripts };
+  return { api, session, device, loop, manifest, scripts, screenshot };
 }
 
 describe('window.__spark', () => {
@@ -133,6 +141,12 @@ describe('window.__spark', () => {
 
   it('takes screenshots', async () => {
     await expect(setup().api.screenshot()).resolves.toMatch(/^data:image\/png/);
+  });
+
+  it("takes screenshots drawn the way a kid's device draws them (the looks judge's)", async () => {
+    const { api, screenshot } = setup();
+    await api.screenshot({ full: true });
+    expect(screenshot).toHaveBeenLastCalledWith({ full: true });
   });
 
   it('restarts with the same seed, or a new one', () => {

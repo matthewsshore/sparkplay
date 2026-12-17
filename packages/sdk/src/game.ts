@@ -301,7 +301,7 @@ function startGame(options: GameOptions): SparkGame {
         });
         attachInput(three.inputCanvas, (p) => three.mapPointer(p));
         return {
-          capture: () => Promise.resolve(three.capture()),
+          capture: (options) => Promise.resolve(three.capture(options)),
           destroy: () => three.destroy(),
         };
       })
@@ -341,7 +341,7 @@ function startGame(options: GameOptions): SparkGame {
       loop,
       testInput,
       runStep,
-      screenshot: () => started.then((v) => v.capture()),
+      screenshot: (options) => started.then((v) => v.capture(options)),
     });
     removeTestApi = installTestApi(window, api);
   }

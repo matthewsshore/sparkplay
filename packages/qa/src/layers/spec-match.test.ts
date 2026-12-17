@@ -7,6 +7,7 @@ import { loadManifest } from '@sparkplay/sdk/headless';
 import type { GameManifest } from '@sparkplay/spec';
 import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 import type { QaContext } from './layer.js';
+import { openGame } from '../browser-session.js';
 import { invisibleEntities, specMatch } from './spec-match.js';
 
 let browser: Browser;
@@ -70,6 +71,42 @@ describe('spec-match layer', { timeout: 120_000 }, () => {
     expect(existsSync(join(ctx.workDir, 'checkpoints.json'))).toBe(true);
     expect(result.checkpoints[0]!.playerContrast).toBeGreaterThan(0.5);
     expect(result.checkpoints[0]!.thingsContrast).toBeGreaterThan(0.5);
+  });
+
+  it("saves a 3D game's checkpoints drawn the way a kid's device draws them", async () => {
+    // QA's headless browser has no GPU, so the game draws itself at half resolution with no
+    // shadows or glow; the judge's frames are drawn with them (benchmark/LOOKS-DROP.md).
+    const ctx = context(copyGame('meadow-3d'));
+    const session = await openGame(ctx, browser);
+    try {
+      expect(session.started).toBe(true);
+      const shots = await session.page.evaluate(async () => {
+        const spark = window.__spark;
+        spark.setTimeScale(0);
+        spark.restart(1);
+        spark.step(30);
+        const state = JSON.stringify(spark.getState());
+        const fast = await spark.screenshot();
+        const full = await spark.screenshot({ full: true });
+        return {
+          fast,
+          full,
+          fastAgain: await spark.screenshot(),
+          same: JSON.stringify(spark.getState()) === state,
+        };
+      });
+      // A different picture of the same moment...
+      expect(shots.full).toMatch(/^data:image\/png/);
+      expect(shots.full).not.toBe(shots.fast);
+      // ...that changes nothing: the game and QA's own frames are as they were.
+      expect(shots.same).toBe(true);
+      expect(shots.fastAgain).toBe(shots.fast);
+    } finally {
+      await session.close();
+    }
+    const result = await specMatch(context(copyGame('meadow-3d')), browser);
+    expect(result.failures).toEqual([]);
+    for (const c of result.checkpoints) expect(existsSync(c.file)).toBe(true);
   });
 
   it('flags things drawn in the background colour', async () => {

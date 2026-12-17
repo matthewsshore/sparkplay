@@ -58,8 +58,12 @@ export interface SparkTestApi {
   teleport(x: number, y: number): void;
   /** Every input change (and cheat/teleport) so far, for replays. */
   getInputLog(): InputLogEntry[];
-  /** A PNG data URL of the current frame. */
-  screenshot(): Promise<string>;
+  /**
+   * A PNG data URL of the current frame. `full`: in a 3D game, draw it the way a phone with a
+   * GPU does (full resolution, shadows, glow, reflections) even where the browser has none
+   * (QA's headless browser draws its own frames faster and plainer). Changes nothing else.
+   */
+  screenshot(options?: ScreenshotOptions): Promise<string>;
   /** Starts the game over from the first scene, with the same seed or the one given. */
   restart(seed?: number): TestState;
 }
@@ -70,7 +74,12 @@ export interface TestApiDeps {
   testInput: TestInput;
   /** Runs one game step exactly like the game loop does (input, then world step). */
   runStep: () => void;
-  screenshot: () => Promise<string>;
+  screenshot: (options?: ScreenshotOptions) => Promise<string>;
+}
+
+export interface ScreenshotOptions {
+  /** Draw the frame the way a kid's device does: full resolution, shadows and glow. */
+  full?: boolean;
 }
 
 function fail(message: string): never {
@@ -158,7 +167,7 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
       session.world.teleportPlayer(p.x, p.y);
     },
     getInputLog: () => session.world.inputLog,
-    screenshot: () => deps.screenshot(),
+    screenshot: (options?: ScreenshotOptions) => deps.screenshot(options),
     restart(seed?: number) {
       let next = session.world.seed;
       if (seed !== undefined) {
