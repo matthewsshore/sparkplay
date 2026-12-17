@@ -112,6 +112,15 @@ describe('fake builder', () => {
     expect(pickReferenceGame(withMovement(movement, win))).toBe(game);
   });
 
+  it('picks only flat games for a flat plan ("Flat, like a drawing")', () => {
+    const flat = (movement: string, win?: object): GameSpec => {
+      const s = withMovement(movement, win);
+      return { ...s, flavor: { ...s.flavor, view: { value: '2d', source: 'kid', locked: false } } };
+    };
+    expect(pickReferenceGame(flat('top-down', { type: 'just-play' }))).toBe('bunny-garden-dash');
+    expect(pickReferenceGame(flat('platformer'))).toBe('fox-forest');
+  });
+
   it('returns the reference game build with progress, and its source', async () => {
     const root = referenceFixture();
     const stages: string[] = [];

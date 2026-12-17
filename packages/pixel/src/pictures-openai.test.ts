@@ -1,4 +1,4 @@
-import { ART_STYLES, HOUSE_STYLE, styleText } from '@sparkplay/spec';
+import { ART_STYLES, HOUSE_STYLE, styleText, styleView } from '@sparkplay/spec';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -199,6 +199,40 @@ describe('the house style', () => {
   });
 });
 
+describe('a flat game ("Flat, like a drawing")', () => {
+  it('has its hero and world drawn flat, never from behind the hero', () => {
+    const flat = styleText('flat');
+    expect(characterPrompt('a robot', undefined, flat, '2d')).toMatch(/^A full-body flat 2D game/);
+    expect(characterPrompt('a robot')).toMatch(/^A full-body 3D game/);
+    const world = ownWorldPrompt(
+      { description: 'a candy island', round: 1, count: 3, style: flat, view: '2d' },
+      '',
+    );
+    expect(world).toMatch(/^A screenshot of a flat 2D video game/);
+    expect(world).toContain(flat);
+  });
+
+  it('asks for flat views of the world', async () => {
+    const asked: string[] = [];
+    const draw: typeof openaiImage = (prompt) => {
+      asked.push(prompt);
+      return Promise.resolve(picture('flat'));
+    };
+    await ownWorldPictures(
+      { description: 'a candy island', round: 1, count: 3, view: '2d' },
+      {
+        outDir: mkdtempSync(join(tmpdir(), 'flat-world-')),
+        urlPrefix: '/made',
+        checker: new FakeModelClient(() => '{"ok": true}'),
+        draw,
+      },
+    );
+    expect(asked).toHaveLength(3);
+    expect(asked.join(' ')).not.toContain('behind the hero');
+    expect(asked[0]).toContain('Seen from the side');
+  });
+});
+
 describe('the look the kid asked for in chat', () => {
   it("is in a world's pictures", () => {
     const prompt = (look?: string) =>
@@ -213,8 +247,16 @@ describe('the look the kid asked for in chat', () => {
 describe('art styles', () => {
   it("are each one sentence for all of a game's art, or the kid's words kept friendly", () => {
     expect(styleText(undefined)).toBe(HOUSE_STYLE);
-    // Three looks; Cartoon is the bright classic platform-game look, not the house style.
-    expect(ART_STYLES.map((s) => s.id)).toEqual(['cartoon', 'toy', 'blocky']);
+    // Four looks; Cartoon is the bright classic platform-game look, not the house style; Flat is
+    // the one flat (2D) game.
+    expect(ART_STYLES.map((s) => s.id)).toEqual(['cartoon', 'toy', 'blocky', 'flat']);
+    expect(ART_STYLES.map((s) => s.view)).toEqual(['3d', '3d', '3d', '2d']);
+    expect(styleView('flat')).toBe('2d');
+    expect(styleView('Flat, like a drawing')).toBe('2d');
+    expect(styleView('cartoon')).toBe('3d');
+    expect(styleView('crayons')).toBeUndefined();
+    expect(styleView(undefined)).toBeUndefined();
+    expect(styleText('flat')).toContain('flat 2D game');
     expect(styleText('cartoon')).toContain('classic cartoon platform game');
     expect(styleText('Toys and clay')).toContain('modeling clay');
     expect(new Set(ART_STYLES.map((s) => s.prompt)).size).toBe(ART_STYLES.length);

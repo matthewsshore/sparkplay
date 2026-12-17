@@ -259,6 +259,7 @@ export async function drawWhatTheyNamed(db: Db, kid: Kid, game: Game): Promise<v
     process.env,
     state.draft.flavor.artStyle?.value,
     askedLookWords(state.draft),
+    state.draft.flavor.view?.value,
   );
   const hero =
     kind === 'world' ? heroForWorld(game.id, state.draft.core.hero?.role?.value) : undefined;

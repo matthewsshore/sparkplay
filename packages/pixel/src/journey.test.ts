@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameSpecDraft } from '@sparkplay/spec';
-import { withGuided, withPicture } from './guided.js';
+import { guidedStep, withGuided, withPicture } from './guided.js';
+import { checkReadiness } from './readiness.js';
 import {
   journeyNote,
   journeyStatus,
@@ -73,7 +74,7 @@ describe('the talk-first journey', () => {
 
   it('tells Pixel to promise pictures for a named hero or world, not to ask again', () => {
     expect(journeyNote({ id: 'style', done: false })).toContain(
-      'What should it look like: Cartoon, Toys and clay, or Blocks?',
+      'What should it look like: Cartoon, Toys and clay, Blocks, or flat like a drawing?',
     );
     expect(journeyNote({ id: 'place', done: false, named: 'a candy land' })).toMatch(
       /tell them you'll draw it.*don't ask them to say it again/,
@@ -148,5 +149,63 @@ describe('what the kid is never asked', () => {
   it('a goal tapped on a card keeps the dangers the kid named', () => {
     const kept = withGuided(robot(), { goal: { pick: ['collect-star'], count: 5 } }, 6);
     expect(kept.flavor.enemies?.value).toEqual([{ name: 'grumpy cloud', behavior: 'chase' }]);
+  });
+});
+
+describe('a flat game ("Flat, like a drawing")', () => {
+  const flatTap = { style: { pick: ['flat'] } };
+
+  it('is the last card on the look step, with its own picture', () => {
+    const cards = guidedStep('style', 9, {}).cards;
+    expect(cards.at(-1)).toEqual({
+      id: 'flat',
+      label: 'Flat, like a drawing',
+      picture: 'style:flat',
+    });
+  });
+
+  it('makes the game flat (2D), and the other looks keep it 3D', () => {
+    const flat = withGuided(robot(), flatTap, 9);
+    expect(flat.flavor.view).toEqual(kid('2d'));
+    expect(flat.flavor.artStyle).toEqual(kid('flat'));
+    const cartoon = withGuided(flat, { style: { pick: ['cartoon'] } }, 9);
+    expect(cartoon.flavor.view?.value).toBe('3d');
+    expect(withGuided(robot(), { style: { pick: ['toy'] } }, 9).flavor.view?.value).toBe('3d');
+  });
+
+  it('is seen from above like a map when it walks around (behind the hero needs 3D)', () => {
+    // Walking around picked on a card, then flat.
+    const tapped = { kind: { pick: ['explore'] }, ...flatTap };
+    const walker = withGuided(empty(), tapped, 9);
+    expect(walker.flavor.camera?.value).toBe('above');
+    // Walking around in the kid's own words.
+    expect(withGuided(robot(), flatTap, 9).flavor.camera?.value).toBe('above');
+    // A jumping game stays side-on.
+    const jumper = withGuided(empty(), { kind: { pick: ['jump'] }, ...flatTap }, 9);
+    expect(jumper.flavor.camera?.value).toBe('side');
+    // Back to a 3D look: behind the hero again.
+    const back = withGuided(walker, { ...tapped, style: { pick: ['blocky'] } }, 9);
+    expect(back.flavor.camera?.value).toBe('behind');
+    expect(back.flavor.view?.value).toBe('3d');
+  });
+
+  it('is ready to build once every step is answered', () => {
+    const answers = withPicture(withPicture(flatTap, 'hero', 'robot-2'), 'place', 'candy-1');
+    const plan = withGuided(robot(), answers, 9);
+    expect(nextJourneyStep(plan, answers)).toBeNull();
+    const readiness = checkReadiness(plan, [], answers);
+    expect(readiness.unbuildable).toEqual([]);
+    expect(readiness.ready).toBe(true);
+  });
+
+  it('a kid who asked for a flat game in their own words is not asked the look again', () => {
+    const said = { ...robot(), flavor: { ...robot().flavor, view: kid('2d' as const) } };
+    expect(nextJourneyStep(said)?.id).toBe('hero');
+    const filled = withJourneyDefaults(said);
+    expect(filled.flavor.view?.value).toBe('2d');
+    expect(filled.flavor.camera?.value).toBe('above');
+    // Pixel's own guess of a flat look still asks.
+    const guessed = { ...robot(), flavor: { ...robot().flavor, view: assumed('2d' as const) } };
+    expect(nextJourneyStep(guessed)?.id).toBe('style');
   });
 });

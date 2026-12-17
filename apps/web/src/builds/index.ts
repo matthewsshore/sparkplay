@@ -90,7 +90,7 @@ export function getBuildRunner(): Promise<BuildRunner> {
         startPieces(
           gameId,
           spec,
-          madeDrawing(process.env, spec.flavor.artStyle?.value),
+          madeDrawing(process.env, spec.flavor.artStyle?.value, undefined, spec.flavor.view?.value),
           design ?? undefined,
         );
         return madeFor(gameId);

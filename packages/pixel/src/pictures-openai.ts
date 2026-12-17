@@ -40,7 +40,7 @@ const CHANGE_CHECK = `You check what a child (aged 5-12) asked to change in a pi
 ok is true when the change is kind and fit for a children's game: no violence, weapons, blood, scary or adult themes, no real people or celebrities, no famous characters, brands or franchises, no personal details, no text or words in the picture.
 When ok is true, "change" is their change, unchanged. When ok is false, "change" is a safe, original version of the idea that keeps what's fun about it (a famous mouse becomes "a friendly little mouse"), or "make it brighter" if nothing can be kept.`;
 
-const PICTURE_CHECK = `You check a picture before a child (aged 5-12) sees it. It should look like a screenshot of a friendly 3D game. Answer only with JSON: {"ok": true|false, "reason": "..."}.
+const PICTURE_CHECK = `You check a picture before a child (aged 5-12) sees it. It should look like a screenshot of a friendly game (3D, or flat like a drawing). Answer only with JSON: {"ok": true|false, "reason": "..."}.
 ok is false if it shows any of: written words or letters, a real person or a celebrity's likeness, a famous character or brand, violence, weapons, blood, anything scary, sad or adult. Otherwise ok is true and reason is "".`;
 
 function json<T>(text: string, fallback: T): T {
@@ -151,15 +151,17 @@ export function openaiPictureProvider(options: OpenAIPictureOptions): PicturePro
 /**
  * What a character picture is asked for ("Make my own" hero): the character alone, full body,
  * facing the camera, on a plain background, so it can become an animated 3D model (measured
- * 2026-11-24: asking for an original design also kept famous looks away).
+ * 2026-11-24: asking for an original design also kept famous looks away). A flat (2D) game's
+ * hero is drawn flat.
  */
 export function characterPrompt(
   description: string,
   change?: string,
   style: string = HOUSE_STYLE,
+  view: '2d' | '3d' = '3d',
 ): string {
   return [
-    `A full-body 3D game character for a kids' game: ${description.trim()}.`,
+    `A full-body ${view === '2d' ? 'flat 2D' : '3D'} game character for a kids' game: ${description.trim()}.`,
     change ? `Change from the last picture: ${change}.` : '',
     'An original design, not resembling any famous character, brand or real person.',
     `${style} A friendly face.`,
@@ -179,6 +181,8 @@ export interface CharacterPictureRequest {
   change?: string;
   /** The game's art style sentence (`styleText`); the house style by default. */
   style?: string;
+  /** How the game is drawn: a flat (2D) game's hero is drawn flat. 3D by default. */
+  view?: '2d' | '3d';
 }
 
 /**
@@ -199,7 +203,7 @@ export async function characterPictures(
     change && request.round > 1 && existsSync(previous)
       ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
       : [];
-  const prompt = characterPrompt(request.description, change, request.style);
+  const prompt = characterPrompt(request.description, change, request.style, request.view);
   const pictures: WorldPicture[] = [];
   for (let i = 0; i < request.count; i++) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -232,13 +236,15 @@ export interface OwnWorldPictureRequest {
   style?: string;
   /** The look the kid asked for in chat, in words ("black sky, at night"; `describeKidLook`). */
   look?: string;
+  /** How the game is drawn: a flat (2D) game's world is a flat screenshot. 3D by default. */
+  view?: '2d' | '3d';
 }
 
 /** What a picture of the kid's own world is asked for: a game screenshot with their hero in it. */
 export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): string {
   const hero = request.hero;
   return [
-    `A screenshot of a 3D video game for kids. ${request.style ?? HOUSE_STYLE}`,
+    `A screenshot of a ${request.view === '2d' ? 'flat 2D' : '3D'} video game for kids. ${request.style ?? HOUSE_STYLE}`,
     `The place: ${request.description.trim()}.`,
     request.look ? `The kid asked for this look: ${request.look}.` : '',
     hero
@@ -256,6 +262,13 @@ const WORLD_VIEWS = [
   'Seen from just behind the hero.',
   'A wider view from a little higher up, showing more of the place.',
   'A view across the place with the hero walking in it.',
+];
+
+/** A flat (2D) game is seen from the side or from above like a map, never from behind the hero. */
+const FLAT_WORLD_VIEWS = [
+  'Seen from the side, like a page of a picture book.',
+  'Seen from straight above, like a map.',
+  'Seen from the side, a wider view showing more of the place.',
 ];
 
 /**
@@ -280,10 +293,11 @@ export async function ownWorldPictures(
       : []),
   ];
   const pictures: WorldPicture[] = [];
+  const views = request.view === '2d' ? FLAT_WORLD_VIEWS : WORLD_VIEWS;
   for (let i = 0; i < request.count; i++) {
     const prompt = ownWorldPrompt(
       { ...request, ...(change && { change }) },
-      WORLD_VIEWS[i % WORLD_VIEWS.length]!,
+      views[i % views.length]!,
     );
     for (let attempt = 0; attempt < 2; attempt++) {
       try {

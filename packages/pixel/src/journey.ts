@@ -33,7 +33,7 @@ export interface JourneyStep {
 /** What Pixel asks for each step (in its own words, from what the kid said). */
 export const JOURNEY_QUESTIONS: Record<JourneyStepId, string> = {
   kind: 'What kind of game is it: jumping, running, flying or exploring?',
-  style: 'What should it look like: Cartoon, Toys and clay, or Blocks?',
+  style: 'What should it look like: Cartoon, Toys and clay, Blocks, or flat like a drawing?',
   goal: 'How do you win: collect things, get to the flag, or stay safe?',
   hero: 'Who are you in the game?',
   place: 'What world are you in?',
@@ -83,7 +83,14 @@ export function journeyStatus(draft: GameSpecDraft, guided: GuidedAnswers = {}):
       case 'kind':
         return { id, done: picks(guided.kind).length > 0 || kidSaid(core.movement) };
       case 'style':
-        return { id, done: picks(guided.style).length > 0 || kidSaid(flavor.artStyle) };
+        // A kid who asked for a flat game ("like a drawing") has said how it looks.
+        return {
+          id,
+          done:
+            picks(guided.style).length > 0 ||
+            kidSaid(flavor.artStyle) ||
+            (kidSaid(flavor.view) && flavor.view?.value === '2d'),
+        };
       case 'goal': {
         // Collecting asks how many next; the other goals are answered with the tap.
         // (A tapped goal fills core.win too, so the tap decides once there is one.)
@@ -147,8 +154,9 @@ export function journeyNote(step: JourneyStep): string {
 const assumed = <T>(value: T): Field<T> => ({ value, source: 'assumed', locked: false });
 
 /**
- * Fills what the kid is never asked, from their answers: the look (3D), where it's seen from and
- * the controls (the usual ones for the kind of game, so they follow a change of kind), how you
+ * Fills what the kid is never asked, from their answers: the look (3D unless they picked flat),
+ * where it's seen from and the controls (the usual ones for the kind of game, so they follow a
+ * change of kind; a flat game is never seen from behind the hero, which needs 3D), how you
  * lose (the dangers cost a life), and the goal sentence (from how you win). What the kid chose
  * themselves is kept.
  */
@@ -157,10 +165,13 @@ export function withJourneyDefaults(draft: GameSpecDraft): GameSpecDraft {
   const flavor = { ...draft.flavor };
   flavor.view ??= assumed('3d');
   const movement = core.movement?.value;
+  if (flavor.view?.value === '2d' && flavor.camera?.value === 'behind')
+    flavor.camera = { ...flavor.camera, value: 'above' };
   if (movement) {
     // Pixel's (or an earlier default's) choice follows the kind of game; the kid's own stays,
     // unless it no longer fits (then readiness reports it).
-    if (flavor.camera?.source !== 'kid') flavor.camera = assumed(cameraFor(movement));
+    if (flavor.camera?.source !== 'kid')
+      flavor.camera = assumed(cameraFor(movement, flavor.view?.value));
     if (core.controls?.source !== 'kid') {
       const usual =
         KINDS.find((k) => k.movement === movement)?.controls ?? CONTROLS_FOR[movement]?.[0];

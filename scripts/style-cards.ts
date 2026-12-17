@@ -1,5 +1,5 @@
 /**
- * `pnpm style-cards [--only cartoon,toy]`: the picture on each look's card ("What should it look
+ * `pnpm style-cards [--only cartoon,toy,flat]`: the picture on each look's card ("What should it look
  * like?"): the same little scene (a fox on a path by a cottage) drawn in each look's own sentence
  * (`ART_STYLES` in `packages/spec`), checked like every picture kids see, into
  * `apps/web/public/cards/style--<id>.jpg`. Run after changing a look. About $0.04 a card; needs the

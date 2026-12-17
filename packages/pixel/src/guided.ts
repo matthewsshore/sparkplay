@@ -30,7 +30,8 @@ export type GuidedStepId =
   | 'goal'
   | 'extras'
   | 'view'
-  // What it looks like: Cartoon, Toys and clay or Blocks (Matt, 2026-11-25).
+  // What it looks like: Cartoon, Toys and clay, Blocks (Matt, 2026-11-25) or Flat, like a drawing
+  // (a flat 2D game, roadmap E4).
   | 'style'
   // The world's questions kids actually ask for, after the place: a pet that follows you and
   // fun things (2026-11-24: home and magic door dropped, no kid asked for them).
@@ -719,7 +720,7 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
   goal: { core: ['win', 'goal'], flavor: ['collectibles'] },
   extras: { core: ['lose'], flavor: ['hazards', 'enemies', 'powerUps'] },
   view: { core: [], flavor: ['camera'] },
-  style: { core: [], flavor: ['artStyle'] },
+  style: { core: [], flavor: ['artStyle', 'view'] },
   // The world's own answers go to the builder as notes for now (see WORLD_NOTES).
   pet: { core: [], flavor: [] },
   fun: { core: [], flavor: [] },
@@ -888,10 +889,16 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
   }
 
   // What it looks like: the picked style (every picture and model asks for it), or the kid's
-  // own words for one.
+  // own words for one. "Flat, like a drawing" makes a flat (2D) game, seen from above like a map
+  // when it walks around (behind the hero needs 3D).
   const style = ART_STYLES.find((s) => s.id === first(answers.style));
   const styleWords = style?.id ?? text(answers.style);
   if (styleWords) draft.flavor.artStyle = kid(styleWords);
+  if (style?.view === '2d') {
+    draft.flavor.view = kid('2d');
+    const seen = draft.flavor.camera;
+    if (seen?.value === 'behind') draft.flavor.camera = { ...seen, value: 'above' };
+  }
 
   // Friends and dangers (assumed for the youngest: one gentle danger and hearts).
   let extras = picked(answers.extras)
