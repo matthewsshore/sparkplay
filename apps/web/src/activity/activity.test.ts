@@ -116,6 +116,34 @@ describe('kid-test report', () => {
         createdAt: asked,
         finishedAt: new Date(asked.getTime() + 400_000),
       },
+      // Launched again, rescued as a simpler version; the full idea is tried in the background.
+      {
+        gameId: game.id,
+        kind: 'launch',
+        spec,
+        status: 'passed',
+        attempts: 5,
+        costUsd: 1.4,
+        rescue: {
+          how: 'simpler',
+          note: "Maya's fox jumps lower now",
+          failedWith: ['The fox can never reach the flag.'],
+        },
+        createdAt: new Date(asked.getTime() + 500_000),
+        finishedAt: new Date(asked.getTime() + 900_000),
+      },
+      {
+        gameId: game.id,
+        kind: 'edit',
+        spec,
+        status: 'passed',
+        background: true,
+        request: 'The full idea',
+        attempts: 2,
+        costUsd: 0.6,
+        createdAt: new Date(asked.getTime() + 900_000),
+        finishedAt: new Date(asked.getTime() + 1_200_000),
+      },
     ]);
     await db.insert(activityEvents).values([
       { kidId: kid.id, gameId: game.id, kind: 'play-start', data: { context: 'sneak-peek' } },
@@ -192,7 +220,15 @@ describe('kid-test report', () => {
     expect(report).toContain('peek lost (out-of-lives) at level 1/1, score 4, 31s');
     expect(report).toContain('heard "a fox" (2s of talking, 3.1s to write)');
     expect(report).toContain('boom (game, scene level-1, step 9, seed 42)');
-    expect(report).toMatch(/Sneak peeks: 1 of 1 built; launches: 0 of 1/);
+    expect(report).toMatch(/Sneak peeks: 1 of 1 built; launches: 1 of 2/);
+    // The rescue: which step saved the launch, and what the background build did.
+    expect(report).toContain(
+      '- Rescue: 1 of 2 launches needed it (1 simpler, 0 template), 1 failed anyway; background builds finished the full game 1 of 1 times for $0.60',
+    );
+    expect(report).toContain('## Rescue');
+    expect(report).toContain(
+      '| "Kid 1\'s Fox Run" | simpler | Kid 1\'s fox jumps lower now | full game, 2 attempts, $0.60 |',
+    );
     // How smoothly it ran on the kid's tablet: under 30 frames a second is choppy.
     expect(report).toContain(
       '**Frame rate:** 22.5 frames a second on average, slowest second 9 (over 40s; screen 1180x820 at 2x, Apple GPU) - choppy.',

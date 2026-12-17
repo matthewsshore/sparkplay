@@ -78,6 +78,9 @@ export interface BuildRescue {
   failedWith: string[];
 }
 
+/** The error a waiting background build gets when the kid's own change replaces it. */
+export const REPLACED_BY_KID = "Replaced by the kid's change.";
+
 export interface Builder {
   readonly name: 'fake' | 'real';
   build(job: BuildJob): Promise<BuildOutput>;
