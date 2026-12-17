@@ -17,6 +17,7 @@ import {
 import type { QaRunner } from './build-loop.js';
 import { prepareLand, withGround } from './ground-layout.js';
 import { repoRoot } from './manual.js';
+import { withKidLook } from './kid-look.js';
 import { withLandscape, type MadeModel } from './models.js';
 import type { WorldArt } from './world-look.js';
 import { writeGame } from './writer.js';
@@ -70,7 +71,12 @@ export async function buildFromTemplate(options: {
 }): Promise<TemplateResult> {
   const { template, manifest: base, scripts } = templateGame(options.spec);
   const land = options.look?.land ? await prepareLand(options.look.land) : undefined;
-  const manifest = withGround(withLandscape(base), land, options.look?.scenery);
+  // The kid's look words win here too: the rescue's game is still the kid's game.
+  const manifest = withGround(
+    withLandscape(withKidLook(base, options.spec)),
+    land,
+    options.look?.scenery,
+  );
   const gameDir = writeGame(manifest, scripts, {
     id: options.id,
     root: options.root,

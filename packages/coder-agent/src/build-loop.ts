@@ -43,6 +43,7 @@ import {
   type MadeModel,
 } from './models.js';
 import { readyWorldLook, type WorldArt } from './world-look.js';
+import { withKidLook } from './kid-look.js';
 import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
 import {
@@ -366,7 +367,12 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     };
     if (last.ok && last.manifest) {
       last.manifest = withGround(
-        withLandscape(withDesignLook(withSpecView(last.manifest, options.spec), options.design)),
+        withLandscape(
+          withKidLook(
+            withDesignLook(withSpecView(last.manifest, options.spec), options.design),
+            options.spec,
+          ),
+        ),
         land,
         look?.scenery,
       );

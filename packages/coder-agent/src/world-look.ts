@@ -23,6 +23,8 @@ import {
   type Look,
   type LookLight,
   LOOK_LIGHTS,
+  lookTextsOf,
+  specKidLook,
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { MADE_PACK, loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
@@ -710,7 +712,8 @@ export function lookFromPicture(
 }
 /**
  * The game drawn with its world's look (3D games): the kind of light and colors, and every
- * slot named for a glowing thing ("lamp" lights "street-lamp") made to glow.
+ * slot named for a glowing thing ("lamp" lights "street-lamp") made to glow. A light or color
+ * already in the manifest's look is the one the kid asked for in words (`withKidLook`): it wins.
  */
 export function withLook(manifest: GameManifest, look: LookFromPicture | undefined): GameManifest {
   if (!look || manifest.display?.view !== '3d') return manifest;
@@ -718,11 +721,12 @@ export function withLook(manifest: GameManifest, look: LookFromPicture | undefin
   const glowing = Object.keys(manifest.assets).filter((slot) =>
     wordsOf(slot).some((w) => words.has(w)),
   );
+  const asked = manifest.display.look;
   const display: GameManifest['display'] = {
     ...manifest.display,
     look: {
-      light: look.light,
-      colors: look.colors,
+      light: asked?.light ?? look.light,
+      colors: { ...look.colors, ...asked?.colors },
       ...(glowing.length > 0 && { glowing: glowing.slice(0, 20) }),
     } satisfies Look,
   };
@@ -765,14 +769,18 @@ function phraseAt(words: readonly string[], phrase: readonly string[]): number {
  * Each look lists the phrases that name its place ("forest", "under the sea", "space station");
  * a phrase counts when all its words appear in a row in the setting. The look naming the most
  * words wins ("space station" over "space"), then the one named first ("a castle in the forest"
- * is the castle). A setting asking for a light the look wasn't drawn in ("a forest at night")
- * gets no ready look, so the game is drawn for what the kid asked.
+ * is the castle). A setting asking for a light the look wasn't drawn in ("a forest at night"),
+ * or a plan whose kid named the sky's color or another light anywhere (`specKidLook`: the chat's
+ * look note, the goal), gets no ready look, so the game is drawn for what the kid asked.
  */
 export function readyWorldLook(
-  spec: { flavor?: { setting?: { value: string } | undefined } } | undefined,
+  spec: Parameters<typeof lookTextsOf>[0] | undefined,
   dir: string = READY_LOOKS_DIR,
 ): WorldArt | undefined {
   const setting = spec?.flavor?.setting?.value;
+  // A sky the kid named in words isn't the ready look's sky, which its picture would cover.
+  const kid = specKidLook(spec);
+  if (kid.sky) return undefined;
   const indexFile = join(dir, 'index.json');
   if (!setting || !existsSync(indexFile)) return undefined;
   const words = wordsOf(setting);
@@ -794,7 +802,10 @@ export function readyWorldLook(
     }
   }
   if (!best) return undefined;
-  const asked = words.map((w) => LIGHT_WORDS[w]).find(Boolean);
+  // The time of day the kid asked for anywhere in the plan (a place's own light, under the sea
+  // or in space, is the ready look's to match by its words).
+  const time = kid.light === 'night' || kid.light === 'golden' ? kid.light : undefined;
+  const asked = time ?? words.map((w) => LIGHT_WORDS[w]).find(Boolean);
   const light = best.look?.light ?? 'day';
   if (asked && asked !== light && !(asked === 'night' && light === 'space')) return undefined;
   const art = {

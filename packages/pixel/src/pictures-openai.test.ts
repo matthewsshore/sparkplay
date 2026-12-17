@@ -199,6 +199,17 @@ describe('the house style', () => {
   });
 });
 
+describe('the look the kid asked for in chat', () => {
+  it("is in a world's pictures", () => {
+    const prompt = (look?: string) =>
+      ownWorldPrompt({ description: 'a cat house', round: 1, count: 3, ...(look && { look }) }, '');
+    expect(prompt('black sky, at night')).toContain(
+      'The kid asked for this look: black sky, at night.',
+    );
+    expect(prompt()).not.toContain('asked for this look');
+  });
+});
+
 describe('art styles', () => {
   it("are each one sentence for all of a game's art, or the kid's words kept friendly", () => {
     expect(styleText(undefined)).toBe(HOUSE_STYLE);
