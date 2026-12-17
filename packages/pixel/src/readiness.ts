@@ -186,6 +186,8 @@ export function plain(value: unknown): string {
       return `survive ${String(v.seconds)} seconds`;
     case 'score':
       return `score ${String(v.points)} points`;
+    case 'just-play':
+      return 'just play, no winning';
     case 'lives':
       return `${String(v.lives)} lives, lose one to ${(v.loseLifeOn as string[]).join(', ')}`;
     case 'timer':
@@ -271,7 +273,12 @@ export function planSummary(draft: GameSpecDraft): PlanSummary {
     kidIdeas.push(cap(controlsText(draft)!));
   if (core.lose?.source === 'kid' && core.lose.value.type === 'lives')
     kidIdeas.push(`${cap(core.lose.value.loseLifeOn.join(', '))} cost you a life`);
-  if (core.win?.source === 'kid') kidIdeas.push(`${cap(plain(core.win.value))} to win`);
+  if (core.win?.source === 'kid')
+    kidIdeas.push(
+      core.win.value.type === 'just-play'
+        ? 'Just play, no winning'
+        : `${cap(plain(core.win.value))} to win`,
+    );
   for (const [label, field] of [
     ['Things to collect', flavor.collectibles],
     ['Hazards', flavor.hazards],

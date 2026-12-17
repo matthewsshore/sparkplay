@@ -1,0 +1,5 @@
+Sparkplay music
+
+The music loops in this folder were written by code made for Sparkplay (scripts/lib/music.ts):
+no samples or recordings of anyone else's music are used. They may be used freely in games
+made with Sparkplay.

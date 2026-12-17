@@ -1,7 +1,8 @@
 /**
  * The cheats-on bot: plays a game with invincibility and teleports to prove its win condition
  * can trigger at all (QA layer 4, "cheats-on run confirms the win triggers"). It knows every
- * win rule type, so it works on any valid manifest.
+ * win rule type, so it works on any valid manifest. A "just play" scene can't be won: the bot
+ * collects what there is until `maxSeconds`, and the game should still be playing.
  */
 import type { EntityState, World, WorldState } from '@sparkplay/sdk/headless';
 
@@ -40,7 +41,7 @@ export function winWithCheats(world: World, maxSeconds = 300): BotResult {
           state.entities.filter((e) => e.entity === win.entity),
           player,
         );
-      } else if (win.type === 'score') {
+      } else if (win.type === 'score' || win.type === 'just-play') {
         target = nearest(
           state.entities.filter((e) => has(e, 'collectible')),
           player,

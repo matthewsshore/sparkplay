@@ -1,0 +1,18 @@
+{
+  "name": "@sparkplay/game-pup-park-3d",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reference game 8 (3D walk-around, just play): no winning, coins keep appearing for points, a pup follows the hero.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:test": "vite build --mode test --outDir dist-test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  },
+  "dependencies": {
+    "@sparkplay/sdk": "workspace:*"
+  }
+}

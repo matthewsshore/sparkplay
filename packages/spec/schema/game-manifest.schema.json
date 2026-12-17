@@ -1033,6 +1033,19 @@
                 "points"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "just-play"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
             }
           ]
         }
@@ -1454,6 +1467,19 @@
                 "required": [
                   "type",
                   "points"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "just-play"
+                  }
+                },
+                "required": [
+                  "type"
                 ],
                 "additionalProperties": false
               }

@@ -124,7 +124,10 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **Win rules** are checked every step for the current scene (`scene.win`, else `rules.win`):
   `collect` (copies collected in this scene), `reach-goal` (touch the entity), `survive`,
   `score` (total score). Winning a scene loads the next one; winning the last scene wins the
-  game. `defeat` needs a `defeatable` target (stomp it or use a `blaster`).
+  game. `defeat` needs a `defeatable` target (stomp it or use a `blaster`). `just-play` has no
+  winning: the scene goes on until the kid stops (or loses, if it has lives), so give it plenty
+  to do (things to collect for the score that keep appearing, places to explore, friends). Only
+  a script's `win()` ends it with a win. It can't have a `timeLimit` (that would only lose).
 - When the game is won or lost, it stops: nothing moves and no hooks run (except `win`/`lose`
   once).
 - Score and lives carry over between scenes. Collected counts start again at 0.
@@ -264,7 +267,8 @@ The SDK draws the HUD from the manifest's rules; games don't build their own.
 - **Score** (top left): always shown.
 - **Hearts** (top right): only if `rules.lives` is set. Lost lives show as empty hearts.
 - **Goal progress** (top middle): for `collect` and `defeat` goals, the target's own picture
-  and "done / target" (e.g. 12 / 50); for `score` goals, "done / target pts".
+  and "done / target" (e.g. 12 / 50); for `score` goals, "done / target pts"; none for
+  `just-play` (the score still counts up).
 - **Countdown** (under the goal): whole seconds left of `timeLimit`, or until a `survive`
   goal is reached. In a sneak peek only one clock shows: this one or the sneak peek's, whichever
   ends first (the "SNEAK PEEK" badge stays, without its number).

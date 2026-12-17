@@ -16,7 +16,11 @@ export function pickReferenceGame(spec: GameSpec): string {
   if (movement === 'platformer') return 'fox-forest';
   if (movement === 'auto-runner') return 'robo-rush';
   if (movement === 'top-down' || movement === 'tap-to-move')
-    return win === 'survive' ? 'cat-vs-broccoli' : 'bunny-garden-dash';
+    return win === 'survive'
+      ? 'cat-vs-broccoli'
+      : win === 'just-play'
+        ? 'pup-park-3d'
+        : 'bunny-garden-dash';
   return 'blank';
 }
 

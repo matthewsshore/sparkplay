@@ -54,6 +54,9 @@ export function isWinMet(win: WinRule, progress: SceneProgress): boolean {
       return progress.sceneSteps >= secondsToSteps(win.seconds);
     case 'score':
       return progress.score >= win.points;
+    case 'just-play':
+      // No winning: the scene goes on (a script's `win()` can still end it).
+      return false;
   }
 }
 

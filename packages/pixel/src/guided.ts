@@ -84,7 +84,7 @@ interface PlaceCard extends GuidedCard {
 }
 
 interface GoalCard extends GuidedCard {
-  win: 'collect' | 'reach-goal' | 'survive';
+  win: 'collect' | 'reach-goal' | 'survive' | 'just-play';
   /** What to collect or reach. */
   target?: string;
 }
@@ -498,6 +498,13 @@ const GOALS: readonly GoalCard[] = [
     label: `Stay safe for ${SURVIVE_SECONDS} seconds`,
     picture: 'icon:survive',
     win: 'survive',
+  },
+  {
+    // No winning (roadmap E2): the game goes on, with the place's things to pick up for points.
+    id: 'just-play',
+    label: 'Just play',
+    picture: 'icon:just-play',
+    win: 'just-play',
   },
 ];
 
@@ -923,6 +930,10 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
     // Something has to be dangerous to survive.
     if (!extras.some((e) => e.type === 'hazard' || e.type === 'enemy'))
       extras = [...extras.filter((e) => e.type !== 'none'), card(EXTRAS, 'spikes')!];
+  } else if (goal?.win === 'just-play') {
+    win = { type: 'just-play' };
+    // Something to pick up along the way, for the score.
+    draft.flavor.collectibles = kid([{ name: collectTarget(place, answers.place) }]);
   }
   if (win) draft.core.win = kid(win);
   else if (text(answers.goal)) needsPixel.push('goal');
@@ -954,8 +965,15 @@ export function guidedDraft(answers: GuidedAnswers, age: number): GuidedResult {
         : win.type === 'reach-goal'
           ? `get to the ${win.target}`
           : `stay safe for ${SURVIVE_SECONDS} seconds`;
+    // "Just play": "explore in the forest, just for fun".
     draft.core.goal = kid(
-      `${kind.doing} ${place?.in ?? ''} and ${winWords}`.replace(/\s+/g, ' ').trim(),
+      (win.type === 'just-play'
+        ? `${kind.doing} ${place?.in ?? ''}, just for fun`
+        : `${kind.doing} ${place?.in ?? ''} and ${winWords}`
+      )
+        .replace(/\s+/g, ' ')
+        .replace(' ,', ',')
+        .trim(),
     );
   } else if (text(answers.goal)) {
     draft.core.goal = kid(text(answers.goal)!);

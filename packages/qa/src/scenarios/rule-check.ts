@@ -6,6 +6,8 @@
  * the game does differently from a guess (a star under the hero, spawn timings) can fail it.
  * A game with several levels is played level by level, each by its own win rule (a scene's
  * `win`, else the game's): meeting one must move to the next level, and the last must win.
+ * A "just play" level (no winning) must instead keep going: played invincibly for
+ * `JUST_PLAY_CHECK_SECONDS`, it must neither end nor move on by itself.
  *
  * A passing rule check (or a bot that won) settles whether the game can be won: the
  * model-written win scenarios then become advice, because the builder can't change those
@@ -23,7 +25,7 @@ import { spawnGaps, withSpawnWaits } from './spawn-waits.js';
 export interface LevelCheck {
   /** What it proves, in words ("reaching the flag"). */
   name: string;
-  kind: 'collect' | 'reach-goal' | 'survive';
+  kind: 'collect' | 'reach-goal' | 'survive' | 'just-play';
   entity?: string;
   count?: number;
   seconds?: number;
@@ -57,6 +59,9 @@ export interface RuleCheckResult {
 
 type WinRule = GameManifest['rules']['win'];
 
+/** How long the rule check plays a "just play" level (game seconds): it must still be going. */
+export const JUST_PLAY_CHECK_SECONDS = 20;
+
 function levelCheck(win: WinRule, wait: (entity?: string) => number): LevelCheck | undefined {
   switch (win.type) {
     case 'collect':
@@ -84,6 +89,14 @@ function levelCheck(win: WinRule, wait: (entity?: string) => number): LevelCheck
         waitSeconds: 3,
         budgetSeconds: win.seconds + 10,
       };
+    case 'just-play':
+      return {
+        name: 'playing on with no winning',
+        kind: 'just-play',
+        seconds: JUST_PLAY_CHECK_SECONDS,
+        waitSeconds: 3,
+        budgetSeconds: JUST_PLAY_CHECK_SECONDS + 5,
+      };
     default:
       return undefined;
   }
@@ -100,7 +113,8 @@ export function levelChecks(
 
 /**
  * The rule check for a manifest: each level played by its own win rule (a scene's `win`, else
- * the game's). Undefined when the first level's rule is one the bots judge (defeat, score).
+ * the game's). Undefined when the first level's rule is one the bots judge (defeat, score). It
+ * stops at a "just play" level: nothing but a script moves on from one.
  */
 export function ruleCheckFor(
   manifest: GameManifest,
@@ -108,13 +122,21 @@ export function ruleCheckFor(
 ): RuleCheck | undefined {
   const all = levelChecks(manifest, spawnGaps);
   const firstUnchecked = all.indexOf(null);
-  const levels = (firstUnchecked === -1 ? all : all.slice(0, firstUnchecked)) as LevelCheck[];
+  let levels = (firstUnchecked === -1 ? all : all.slice(0, firstUnchecked)) as LevelCheck[];
+  let complete = firstUnchecked === -1;
+  const justPlay = levels.findIndex((l) => l.kind === 'just-play');
+  if (justPlay !== -1) {
+    complete = justPlay === all.length - 1;
+    levels = levels.slice(0, justPlay + 1);
+  }
   if (levels.length === 0) return undefined;
   const name =
     manifest.scenes.length === 1
-      ? `${levels[0]!.name} wins`
+      ? levels[0]!.kind === 'just-play'
+        ? 'the game keeps going (no winning)'
+        : `${levels[0]!.name} wins`
       : levels.map((l, i) => `level ${i + 1}: ${l.name}`).join('; ');
-  return { name, levels, complete: firstUnchecked === -1 };
+  return { name, levels, complete };
 }
 
 /** The scenario with each `finishLevel` step told how every level is won. */
@@ -162,6 +184,16 @@ export function ruleCheckResult(check: RuleCheck, run: ScenarioResult): RuleChec
   const base = { name: check.name, seed: run.seed, steps: run.steps, inputLog: run.inputLog };
   if (run.undecided) return { ...base, pass: null, message: run.message ?? '' };
   if (!run.pass) return { ...base, pass: false, message: run.message ?? '' };
+  const justPlay = check.levels[check.levels.length - 1]?.kind === 'just-play';
+  if (check.complete && justPlay)
+    return {
+      ...base,
+      pass: true,
+      message:
+        check.levels.length === 1
+          ? 'The game has no winning and kept going, as its rules say.'
+          : 'Every level ended the way its rules say, and the last one (no winning) kept going.',
+    };
   return check.complete
     ? { ...base, pass: true, message: 'Every level ended the way its rules say: the game was won.' }
     : {

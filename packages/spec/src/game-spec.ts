@@ -68,6 +68,8 @@ export const WinConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('survive'), seconds: z.int().min(5).max(600) }),
   z.strictObject({ type: z.literal('defeat'), target: name(), count: z.int().min(1).max(999) }),
   z.strictObject({ type: z.literal('score'), points: z.int().min(1).max(100_000) }),
+  /** "Just play": no winning. The game goes on until the kid stops (or loses, if it can be lost). */
+  z.strictObject({ type: z.literal('just-play') }),
 ]);
 export type WinCondition = z.infer<typeof WinConditionSchema>;
 

@@ -20,7 +20,10 @@ const edit = (game: string, change: (m: GameManifest) => void) => {
 };
 
 describe('staticFairness', () => {
-  const names = readdirSync(games).filter((g) => existsSync(join(games, g, 'src/manifest.json')));
+  // Hidden folders are other tests' broken copies, made and removed while this runs.
+  const names = readdirSync(games).filter(
+    (g) => !g.startsWith('.') && existsSync(join(games, g, 'src/manifest.json')),
+  );
 
   it.each(names)('finds nothing wrong with the reference game %s', (game) => {
     const { manifest, scripts } = load(game);
