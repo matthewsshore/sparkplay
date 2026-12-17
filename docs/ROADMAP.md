@@ -40,6 +40,10 @@ Workers message the orchestrator thread at these moments, and only these:
 
 A worker that has been running for 24 hours with no check-in is checked by the orchestrator.
 
+### One place for Matt's answers (Matt, 2026-12-17)
+
+Matt answers only in the project chat. No worker asks Matt anything in its own thread, and no worker posts decision cards there. A worker sends every question to the orchestrator, which answers it when the plan already does, and otherwise puts it to Matt through the coordinator (a decision card or one short question, with a recommendation). The answer comes back to the worker through the orchestrator.
+
 ### What the orchestrator does
 
 - **On every check-in:** reviews the PR against the package's done-when and `CLAUDE.md`'s rules (determinism, lockdown, test API stripped, child safety, manual in sync, asset slots, secrets). Asks for changes, or approves the next step.
