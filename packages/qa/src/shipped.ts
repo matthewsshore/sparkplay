@@ -6,12 +6,12 @@
  * within a few seconds, with no errors. Then the same in WebKit (Safari) at iPhone and iPad sizes
  * (2026-12-17; `safari.ts`), since many kids play on an iPad. Free; about 10-40 s.
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions } from 'playwright';
-import type { GameManifest } from '@sparkplay/spec';
+import { bundleSources, pinConnectSrc, type GameManifest } from '@sparkplay/spec';
 import { phoneFor } from './browser-session.js';
 import { BLANK_COLORS, BLANK_SHARE } from './layers/spec-match.js';
 import { launchSafari, onDevice, safariPage, SAFARI_DEVICES } from './safari.js';
@@ -71,14 +71,18 @@ async function serveShipped(dir: string, width: number, height: number) {
       return;
     }
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    const html = type.startsWith('text/html');
     res.writeHead(200, {
       'content-type': type,
       'access-control-allow-origin': '*',
       'cross-origin-resource-policy': 'cross-origin',
       'x-content-type-options': 'nosniff',
-      ...(type.startsWith('text/html') && { 'content-security-policy': 'sandbox allow-scripts' }),
+      ...(html && { 'content-security-policy': 'sandbox allow-scripts' }),
     });
-    createReadStream(file).pipe(res);
+    // The page's connect-src pinned to the game's folder, as the app serves it (bundle-csp.ts).
+    if (html)
+      res.end(pinConnectSrc(readFileSync(file, 'utf8'), bundleSources(req.headers.host, '/game/')));
+    else createReadStream(file).pipe(res);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
