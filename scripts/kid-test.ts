@@ -3,14 +3,17 @@
  *
  * Reads the keys from `.env.kid-test` at the repo root (ignored by git; made for you, empty, the
  * first time), checks each key with a free request (Claude, OpenAI, Ludo, and how many kids
- * Ludo's credits cover), installs and builds (`--quick` skips that), then runs `pnpm web` with
- * everything real: real builds, Pixel on Claude, pictures by OpenAI, 3D models by Ludo.
+ * Ludo's credits cover), installs and builds (`--quick` skips that when the app is already
+ * built), then serves the production build (`pnpm web:start`, `next start`, not the slower
+ * `next dev`) with everything real: real builds, Pixel on Claude, pictures by OpenAI, 3D models by
+ * Ludo.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  buildPlan,
   KEYS_FILE,
   KEYS_TEMPLATE,
   LUDO_CREDITS_PER_KID,
@@ -109,9 +112,17 @@ const run = (args: string[]) => {
   });
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
-if (!values.quick) {
-  run(['install']);
-  run(['build']);
-}
-console.log('Starting the app with everything real: open http://localhost:3000 (Ctrl+C stops it).');
-run(['web']);
+const buildId = join(root, 'apps', 'web', '.next', 'BUILD_ID');
+const lastCommit = spawnSync('git', ['log', '-1', '--format=%ct'], { cwd: root, encoding: 'utf8' });
+const plan = buildPlan(
+  values.quick ?? false,
+  existsSync(buildId) ? statSync(buildId).mtimeMs : undefined,
+  Number(lastCommit.stdout.trim()) * 1000 || undefined,
+);
+if (plan.note) console.log(plan.note);
+if (plan.install) run(['install']);
+if (plan.build) run(['build']);
+console.log(
+  "Starting the built app with everything real: open http://localhost:3000, or this laptop's network address on port 3000 from a tablet (Ctrl+C stops it).",
+);
+run(['web:start']);

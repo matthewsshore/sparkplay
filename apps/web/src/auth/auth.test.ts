@@ -100,4 +100,12 @@ describe('dev auth', () => {
     });
     expect(cookies.lastOptions).toMatchObject({ secure: true });
   });
+
+  it('works over plain http in a kid test on a laptop', async () => {
+    const env = { NODE_ENV: 'production', SPARKPLAY_KID_TEST: '1' };
+    expect(devAuthAllowed(env)).toBe(true);
+    const cookies = jar();
+    await devAuth(db, cookies, env).signIn({ email: 'demo@example.test', displayName: 'Demo' });
+    expect(cookies.lastOptions).toMatchObject({ secure: false });
+  });
 });
