@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groundHeight } from '@sparkplay/sdk/headless';
+import { groundHeight, insideScenery } from '@sparkplay/sdk/headless';
 import { ENDLESS_SIZE, GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import {
   EXPANSE,
@@ -282,6 +282,45 @@ describe('a game laid out on its land', () => {
     expect(laid.entities['more-candy']).toBeDefined();
     // The game file stays small: no grid of heights for the endless ground.
     expect(JSON.stringify(laid).length).toBeLessThan(40_000);
+  });
+
+  it("never places a thing inside a solid piece of scenery (a house's post, a tree's trunk)", () => {
+    const small = island();
+    // Many big kinds over the ground around the land: posts all over the places things go.
+    const things = Array.from({ length: 24 }, (_, i) => ({
+      name: `house ${String.fromCharCode(97 + i)}`,
+      size: 'large' as const,
+      outsideOnly: true,
+    }));
+    for (const land of [
+      { file: small.file, ...expanse(small.ground, small.size) },
+      { file: small.file, ...endlessWorld(small.ground, small.size) },
+    ]) {
+      const many = GameManifestSchema.parse({
+        ...game(),
+        scenes: [
+          {
+            ...game().scenes[0]!,
+            spawns: [
+              ...game().scenes[0]!.spawns,
+              { place: 'scatter', entity: 'candy', count: 40 },
+              { place: 'scatter', entity: 'bee', count: 10 },
+            ],
+          },
+        ],
+      });
+      const scene = withGround(many, land, things).scenes[0]!;
+      const g = scene.ground!;
+      expect((g.endless ?? g.around)!.scatter!.length).toBeGreaterThan(10);
+      const hero = scene.spawns.find((s) => s.entity === 'robot')!;
+      const start = hero.place === 'at' ? { x: hero.x, y: hero.y } : undefined;
+      for (const s of scene.spawns)
+        if (s.place === 'at' && s.entity !== 'robot')
+          expect(
+            insideScenery(g, land.size, start, s.x, s.y, 48),
+            `${s.entity} at ${s.x},${s.y}`,
+          ).toBe(false);
+    }
   });
 
   it("drops the coder's own ground (a pond, a rock) from a land game: no plain boxes", () => {

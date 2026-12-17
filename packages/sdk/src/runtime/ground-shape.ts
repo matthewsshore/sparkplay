@@ -233,3 +233,27 @@ export function topOfGround(ground: Pick<Ground, 'heights' | 'around' | 'endless
   if (ground.endless) return Math.max(land, 150);
   return (ground.around?.data ?? []).reduce((top, h) => Math.max(top, h), land);
 }
+
+/**
+ * Where a box standing on the ground sits (its footprint centered on x, y; `depth` runs along
+ * the floor): the lowest ground under it, sampled on a small grid, so a crate on a slope sinks
+ * into it instead of floating off its low side. The ground under its middle if none is found.
+ */
+export function footprintBase(
+  ground: Pick<Ground, 'heights' | 'area' | 'around' | 'endless'>,
+  size: SceneSize,
+  box: { x: number; y: number; width: number; depth: number },
+): number {
+  let low = Infinity;
+  for (let i = 0; i <= 4; i++)
+    for (let j = 0; j <= 4; j++) {
+      const h = groundHeight(
+        ground,
+        size,
+        box.x + (i / 4 - 0.5) * box.width,
+        box.y + (j / 4 - 0.5) * box.depth,
+      );
+      if (h !== null) low = Math.min(low, h);
+    }
+  return Number.isFinite(low) ? low : (groundHeight(ground, size, box.x, box.y) ?? 0);
+}

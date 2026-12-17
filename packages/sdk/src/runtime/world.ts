@@ -29,8 +29,9 @@ import {
   type MoverState,
 } from './movement.js';
 import { moveAndCollide, type SolidBox } from './physics.js';
-import { GroundWalker } from './ground.js';
-import { boxIn } from './drawn-size.js';
+import { GroundWalker, type StandingBox } from './ground.js';
+import { boxIn, standingHeight } from './drawn-size.js';
+import { insideScenery } from './scatter.js';
 import { groundHeight, landArea } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
 import { generate } from './generate.js';
@@ -452,6 +453,15 @@ export class World {
     return this.entities;
   }
 
+  /**
+   * Where scattered scenery keeps clear of (the hero's start on a walk-around ground: the view
+   * and the physics place the same pieces from it).
+   */
+  get sceneryClear(): { x: number; y: number } | undefined {
+    const at = this.walker?.start ?? this.player;
+    return at ? { x: at.x, y: at.y } : undefined;
+  }
+
   /** Removes every entity and starts scene `index`: spawns its entities, then runs `start` hooks. */
   /** Frees memory the world holds outside JavaScript (a shaped ground's physics). */
   dispose(): void {
@@ -723,10 +733,28 @@ export class World {
       if (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move')
         player.vy = this.knock.vy;
     } else this.knock = undefined;
+    // On a shaped ground the hero walks over the land and the solid things on it in 3D
+    // (Rapier, `ground.ts`): their sides stop it and their tops hold it up. Elsewhere solids
+    // block in the plane.
+    const ground = this.scene.ground;
+    const walks = ground && (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move');
     const solids: SolidBox[] = [];
+    const standing: StandingBox[] = [];
     for (const e of this.entities) {
       const solid = e === player ? undefined : this.behaviorOf(e, 'solid');
-      if (solid)
+      if (solid && walks) {
+        const template = this.manifest.entities[e.entity];
+        const kind =
+          template?.asset === undefined ? undefined : this.manifest.assets[template.asset]?.kind;
+        standing.push({
+          id: e.id,
+          x: e.x,
+          y: e.y,
+          width: e.width,
+          depth: e.height,
+          tall: standingHeight(kind, e.width, e.height),
+        });
+      } else if (solid)
         solids.push({
           x: e.x,
           y: e.y,
@@ -743,11 +771,10 @@ export class World {
       this.sceneSize,
     );
     // On a shaped ground the hero walks over the land: up gentle slopes, not up steep ones,
-    // never off its edges (Rapier, `ground.ts`).
-    const ground = this.scene.ground;
-    if (ground && (behavior?.type === 'top-down' || behavior?.type === 'tap-to-move')) {
+    // never off its edges, onto low solid things and along their tops.
+    if (walks) {
       this.walker ??= new GroundWalker(ground, this.sceneSize, player, STEP_SECONDS);
-      const walked = this.walker.move(player, result);
+      const walked = this.walker.move(player, result, standing);
       result.x = walked.x;
       result.y = walked.y;
       player.z = walked.z;
@@ -950,6 +977,8 @@ export class World {
   private aheadOf(
     player: { x: number; y: number; vx: number; vy: number },
     around: { min: number; max: number },
+    /** Half the size of what goes there: it is kept this far clear of solid things. */
+    clear = 0,
   ): { x: number; y: number } | null {
     const moving = Math.hypot(player.vx, player.vy) > 1;
     const heading = moving ? Math.atan2(player.vy, player.vx) : 0;
@@ -963,9 +992,30 @@ export class World {
       if (x < 0 || y < 0 || x > size.width || y > size.height) continue;
       const ground = this.scene.ground;
       if (ground && groundHeight(ground, size, x, y) === null) continue;
+      if (this.insideSolid(x, y, clear)) continue;
       return { x, y };
     }
     return null;
+  }
+
+  /**
+   * True if (x, y) is inside a solid thing (a `solid` entity, or a solid piece of a walk-around
+   * world's scattered scenery: a house's post, a tree's trunk), or closer to one than `clear`:
+   * something put there would be out of the hero's reach.
+   */
+  private insideSolid(x: number, y: number, clear: number): boolean {
+    for (const e of this.entities)
+      if (
+        e.entity !== this.manifest.player &&
+        this.behaviorOf(e, 'solid') &&
+        Math.abs(x - e.x) < e.width / 2 + clear &&
+        Math.abs(y - e.y) < e.height / 2 + clear
+      )
+        return true;
+    const ground = this.scene.ground;
+    return (
+      ground !== undefined && insideScenery(ground, this.sceneSize, this.sceneryClear, x, y, clear)
+    );
   }
 
   /** Spawners make a copy every `every` seconds while fewer than `max` of theirs are alive. */
@@ -992,10 +1042,18 @@ export class World {
       }
       if (state.made.length >= (spawner.max ?? SPAWNER_DEFAULT_MAX)) continue;
       const area = spawner.area;
+      const size = this.manifest.entities[spawner.entity]?.size ?? DEFAULT_ENTITY_SIZE;
+      const box = boxIn(this.manifest, spawner.entity, { x: 0, y: 0 }, size);
+      const clear = Math.max(box.width, box.height) / 2;
       let x = area ? this.rng.range(area.x, area.x + area.width) : e.x;
       let y = area ? this.rng.range(area.y, area.y + area.height) : e.y;
+      // A few more tries for a spot in the area that isn't inside a solid thing.
+      for (let i = 0; area && !around && i < 7 && this.insideSolid(x, y, clear); i++) {
+        x = this.rng.range(area.x, area.x + area.width);
+        y = this.rng.range(area.y, area.y + area.height);
+      }
       if (around && player) {
-        const at = this.aheadOf(player, around);
+        const at = this.aheadOf(player, around, clear);
         if (!at) continue;
         ({ x, y } = at);
       }

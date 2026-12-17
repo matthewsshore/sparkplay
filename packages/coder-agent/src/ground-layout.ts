@@ -29,6 +29,7 @@ import {
   DEFAULT_MAX_SLOPE,
   REGIONS,
   gridPoint,
+  insideScenery,
   landArea,
   landHeight,
   type SceneSize,
@@ -459,6 +460,8 @@ function sceneOnLand(
     /** A model-pack model: costs `PACK_TRIANGLES`. */
     light?: boolean;
   }[],
+  /** The ground with its scattered scenery: nothing is placed inside a solid piece of it. */
+  scattered?: Ground,
 ): Scene {
   const was = scene.size ?? {
     width: manifest.display?.width ?? 720,
@@ -484,11 +487,25 @@ function sceneOnLand(
   const spread = [...inner, ...outside];
   const box = bounds(spread);
   const used: Point[] = [start];
-  const free = (p: Point, clear: number) =>
-    distance(p, start) >= clear && used.every((u) => distance(p, u) >= 56);
-  const nearestFree = (want: Point, clear: number): Point => {
+  // Scattered scenery keeps clear of the hero's start (where the game spawns it).
+  const heroAt = { x: Math.round(start.x), y: Math.round(start.y) };
+  /** Out of reach: inside a solid piece of scenery (a house's post, a tree's trunk). */
+  const stuck = (p: Point, entity: string) => {
+    if (!scattered) return false;
+    const size = manifest.entities[entity]?.size ?? { width: 64, height: 64 };
+    // Half its box in 3D (characters' boxes are up to 1.5 times bigger: sdk drawn-size.ts).
+    const margin = (Math.max(size.width, size.height) * 1.5) / 2;
+    return insideScenery(scattered, land.size, heroAt, p.x, p.y, margin);
+  };
+  const free = (p: Point, clear: number, entity: string) =>
+    distance(p, start) >= clear && used.every((u) => distance(p, u) >= 56) && !stuck(p, entity);
+  const nearestFree = (want: Point, clear: number, entity: string): Point => {
     const sorted = [...spread].sort((a, b) => distance(a, want) - distance(b, want));
-    return sorted.find((p) => free(p, clear)) ?? sorted.find((p) => free(p, 0)) ?? sorted[0]!;
+    return (
+      sorted.find((p) => free(p, clear, entity)) ??
+      sorted.find((p) => free(p, 0, entity)) ??
+      sorted[0]!
+    );
   };
   // Where a point of the old layout falls on the land, keeping the arrangement.
   const mapped = (x: number, y: number): Point => ({
@@ -524,13 +541,13 @@ function sceneOnLand(
                 distance(q, start) < clear ? -1 : Math.min(...used.map((u) => distance(q, u)));
               return gap(p) > gap(best) ? p : best;
             }, spread[0]!);
-      const p = nearestFree(want, clear);
+      const p = nearestFree(want, clear, spawn.entity);
       used.push(p);
       spawns.push({ place: 'at', entity: spawn.entity, x: Math.round(p.x), y: Math.round(p.y) });
     }
   }
   for (const entity of companions) {
-    const p = nearestFree({ x: start.x + 70, y: start.y }, 0);
+    const p = nearestFree({ x: start.x + 70, y: start.y }, 0, entity);
     used.push(p);
     spawns.push({ place: 'at', entity, x: Math.round(p.x), y: Math.round(p.y) });
   }
@@ -740,7 +757,7 @@ export function withGround(
   const scenes = manifest.scenes.map((scene) => {
     if (scene.tiles || scene.generate) return scene;
     changed = true;
-    const laid = { ...sceneOnLand(manifest, scene, land, onLand), ground };
+    const laid = { ...sceneOnLand(manifest, scene, land, onLand, ground), ground };
     if (!ahead || !laid.spawns.some((s) => s.entity === ahead.collect)) return laid;
     const hero = laid.spawns.find((s) => s.entity === manifest.player);
     const at = hero && hero.place === 'at' ? { x: hero.x, y: hero.y } : { x: 0, y: 0 };
