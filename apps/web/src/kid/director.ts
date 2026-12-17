@@ -139,7 +139,10 @@ export async function runDirector(
     ...(result.kind === 'failed' && { failed: result.errors.slice(0, 3).join('; ') }),
   };
   const after: DesignState = { ...before, director: state };
-  await saveDesign(db, kid, game, conversation.id, before, after, { costUsd: result.costUsd ?? 0 });
+  await saveDesign(db, kid, game, conversation.id, before, after, {
+    costUsd: result.costUsd ?? 0,
+    spentBy: 'director',
+  });
   return {};
 }
 

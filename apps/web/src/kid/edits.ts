@@ -19,6 +19,7 @@ import { conversations, safetyEvents } from '@/db/schema';
 import type { Kid } from '@/family/family';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { alertWellbeing } from '@/safety/wellbeing-alerts';
+import { recordSpend } from '@/spend/spend';
 import { gameAllowance, LIMITS } from './allowances';
 import { latestVersion, MAX_MESSAGE_LENGTH, type Game } from './games';
 
@@ -67,6 +68,7 @@ async function save(
         updatedAt: new Date(),
       })
       .where(eq(conversations.id, id));
+    await recordSpend(tx, 'pixel', costUsd, game.id);
     if (events.length > 0)
       await tx.insert(safetyEvents).values(
         events.map((e) => ({
