@@ -256,7 +256,15 @@ export function sketchDesign(spec: GameSpec, difficulty: 'easy' | 'medium' | 'ha
       },
     ],
     customRules: [],
-    promises: [{ kind: 'win', text: `Winning: ${core.goal.value}`.slice(0, 300) }],
+    promises: [
+      {
+        kind: 'win',
+        text: (win.type === 'just-play'
+          ? `No winning, it keeps going: ${core.goal.value}`
+          : `Winning: ${core.goal.value}`
+        ).slice(0, 300),
+      },
+    ],
     notPossible: [],
   };
   const checked = validateGameDesign(design);

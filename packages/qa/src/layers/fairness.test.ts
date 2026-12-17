@@ -6,7 +6,7 @@ import { chromium, type Browser } from 'playwright';
 import { loadManifest } from '@sparkplay/sdk/headless';
 import type { GameManifest } from '@sparkplay/spec';
 import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
-import { cheatPlan, fairness } from './fairness.js';
+import { cheatPlan, fairness, JUST_PLAY_SECONDS } from './fairness.js';
 import type { QaContext } from './layer.js';
 
 let browser: Browser;
@@ -43,6 +43,14 @@ describe('cheatPlan', () => {
     expect(plan.maxSeconds).toBe(70);
     expect(plan.collectibles).toContain('fish-snack');
   });
+
+  it('plays a just-play scene for a short while: it only has to keep going', () => {
+    const manifest = context(copyGame('dragon-star-dash')).manifest!;
+    manifest.rules.win = { type: 'just-play' };
+    const plan = cheatPlan(manifest);
+    expect(plan.wins).toEqual([{ type: 'just-play' }]);
+    expect(plan.maxSeconds).toBe(JUST_PLAY_SECONDS);
+  });
 });
 
 describe('fairness layer', { timeout: 180_000 }, () => {
@@ -50,6 +58,14 @@ describe('fairness layer', { timeout: 180_000 }, () => {
     const result = await fairness(context(copyGame('dragon-star-dash')), browser);
     expect(result.failures).toEqual([]);
     expect(result.note).toMatch(/^cheats: won/);
+  });
+
+  it('passes a just-play game that keeps going (no win needed)', async () => {
+    const dir = copyGame('dragon-star-dash');
+    editManifest(dir, (m) => (m.rules.win = { type: 'just-play' }));
+    const keeps = await fairness(context(dir), browser);
+    expect(keeps.failures.filter((f) => f.severity === 'blocker')).toEqual([]);
+    expect(keeps.note).toMatch(/^cheats: playing after 20s/);
   });
 
   it("counts winning a sneak peek's level as a win", async () => {

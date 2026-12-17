@@ -357,6 +357,11 @@ export const WinRuleSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('defeat'), entity: IdSchema, count: z.int().min(1).max(999) }),
   /** Reach this score. */
   z.strictObject({ type: z.literal('score'), points: z.int().min(1).max(100_000) }),
+  /**
+   * "Just play": no winning. The scene goes on until the player stops (or loses, with lives).
+   * Only a script's `win()` ends it with a win. Can't be combined with `rules.timeLimit`.
+   */
+  z.strictObject({ type: z.literal('just-play') }),
 ]);
 export type WinRule = z.infer<typeof WinRuleSchema>;
 
@@ -971,11 +976,20 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
       `"timeLimit" loses the game when time runs out, but the win rule is "survive". Remove one of them.`,
     );
   }
+  if (rules.timeLimit !== undefined && rules.win.type === 'just-play') {
+    add(
+      ['rules', 'timeLimit'],
+      `"timeLimit" loses the game when time runs out, but the win rule is "just-play" (no winning), so the game could only be lost. Remove "timeLimit".`,
+    );
+  }
 
   /** Checks a win rule against the entities a scene can produce. */
   const checkWin = (path: (string | number)[], win: WinRule, scene: Scene) => {
     if (win.type === 'survive' && rules.timeLimit !== undefined && path[0] === 'scenes') {
       add(path, `"survive" can't be combined with "rules.timeLimit". Remove one of them.`);
+    }
+    if (win.type === 'just-play' && rules.timeLimit !== undefined && path[0] === 'scenes') {
+      add(path, `"just-play" can't be combined with "rules.timeLimit". Remove "timeLimit".`);
     }
     if (win.type !== 'collect' && win.type !== 'reach-goal' && win.type !== 'defeat') return;
     const entity = checkEntity([...path, 'entity'], win.entity);

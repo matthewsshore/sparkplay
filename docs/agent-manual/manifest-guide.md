@@ -28,7 +28,9 @@ Rules for writing one:
    that matches the spec's movement, and `controls` matching the spec's controls.
 5. **Rules** (`rules`): `lives` if the spec has lives, `timeLimit` for a timer, and the win
    rule. Map the spec's win type: `collect` → `collect`, `reach-goal` → `reach-goal`,
-   `survive` → `survive`, `defeat` → `defeat` (target needs `defeatable`), `score` → `score`.
+   `survive` → `survive`, `defeat` → `defeat` (target needs `defeatable`), `score` → `score`,
+   `just-play` → `just-play` (no winning and no `timeLimit`: fill the world with things to do
+   and collect that keep coming; see `games/reference/pup-park-3d`).
 6. **Scenes** (`scenes`): one per level. Spawn the player once with `place: "at"`; place things
    with `spawns`, a `tiles` map or `generate`. Bigger than the screen? Add `camera`.
    Add a short `intro`.

@@ -116,6 +116,7 @@ describe('guided cards', () => {
       'collect-star',
       'reach-flag',
       'survive',
+      'just-play',
     ]);
     const castle = guidedDraft(
       {
@@ -139,6 +140,23 @@ describe('guided cards', () => {
     expect(
       guidedStep('extras', 9, { place: { pick: ['space'] } }).cards.map((c) => c.id),
     ).toContain('crabs');
+  });
+
+  it('"Just play" has no winning, and the place\'s thing to pick up for points', () => {
+    const answers: GuidedAnswers = {
+      kind: { pick: ['explore'] },
+      style: { pick: ['blocky'] },
+      hero: { pick: ['chick'] },
+      place: { pick: ['castle'] },
+      goal: { pick: ['just-play'] },
+      extras: { pick: ['none'] },
+    };
+    const { draft } = guidedDraft(answers, 9);
+    expect(draft.core.win?.value).toEqual({ type: 'just-play' });
+    expect(draft.flavor.collectibles?.value).toEqual([{ name: 'key' }]);
+    expect(draft.core.goal?.value).toMatch(/^explore .*, just for fun$/);
+    expect(draft.core.lose?.value).toEqual({ type: 'none' });
+    expect(checkReadiness(draft, [], answers).ready).toBe(true);
   });
 
   it('surviving with no dangers gets something to survive', () => {

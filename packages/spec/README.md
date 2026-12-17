@@ -24,21 +24,21 @@ Every field is wrapped like this:
 - `source`: `kid` (the kid said it) or `assumed` (Pixel filled it in).
 - `locked`: `true` once the game is launched and the field may no longer change.
 
-| Section  | Field                                            | Type                                                         | Required |
-| -------- | ------------------------------------------------ | ------------------------------------------------------------ | -------- |
-| `core`   | `hero.role`                                      | text: what the hero is and does (locked at launch)           | yes      |
-|          | `hero.name`                                      | short name                                                   |          |
-|          | `hero.look`                                      | text (editable after launch)                                 |          |
-|          | `goal`                                           | text: core action and goal in plain words                    | yes      |
-|          | `movement`                                       | `flying` `platformer` `top-down` `auto-runner` `tap-to-move` | yes      |
-|          | `controls`                                       | `tap` `swipe` `tilt` `drag` `buttons`                        | yes      |
-|          | `win`                                            | `collect` · `reach-goal` · `survive` · `defeat` · `score`    | yes      |
-|          | `lose`                                           | `lives` (with `loseLifeOn`) · `timer` · `none`               | yes      |
-| `flavor` | `title`, `setting`, `artStyle`, `music`          | text                                                         |          |
-|          | `difficulty`                                     | `easy` `medium` `hard`                                       |          |
-|          | `collectibles`, `hazards`, `enemies`, `powerUps` | lists (max 10)                                               |          |
-|          | `levels`                                         | `{ count: 1–20, progression? }`                              |          |
-| `notes`  | (list)                                           | freeform ideas, e.g. "the dragon sneezes rainbows" (max 20)  |          |
+| Section  | Field                                            | Type                                                                    | Required |
+| -------- | ------------------------------------------------ | ----------------------------------------------------------------------- | -------- |
+| `core`   | `hero.role`                                      | text: what the hero is and does (locked at launch)                      | yes      |
+|          | `hero.name`                                      | short name                                                              |          |
+|          | `hero.look`                                      | text (editable after launch)                                            |          |
+|          | `goal`                                           | text: core action and goal in plain words                               | yes      |
+|          | `movement`                                       | `flying` `platformer` `top-down` `auto-runner` `tap-to-move`            | yes      |
+|          | `controls`                                       | `tap` `swipe` `tilt` `drag` `buttons`                                   | yes      |
+|          | `win`                                            | `collect` · `reach-goal` · `survive` · `defeat` · `score` · `just-play` | yes      |
+|          | `lose`                                           | `lives` (with `loseLifeOn`) · `timer` · `none`                          | yes      |
+| `flavor` | `title`, `setting`, `artStyle`, `music`          | text                                                                    |          |
+|          | `difficulty`                                     | `easy` `medium` `hard`                                                  |          |
+|          | `collectibles`, `hazards`, `enemies`, `powerUps` | lists (max 10)                                                          |          |
+|          | `levels`                                         | `{ count: 1–20, progression? }`                                         |          |
+| `notes`  | (list)                                           | freeform ideas, e.g. "the dragon sneezes rainbows" (max 20)             |          |
 
 Enemy behaviors: `patrol` `chase` `shoot` `waves`. Power-up effects: `speed` `shield`
 `magnet` `extra-life` `double-points` `big-jump`. Enums match the SDK's planned blocks, so a

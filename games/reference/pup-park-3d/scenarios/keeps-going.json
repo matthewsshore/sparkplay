@@ -1,0 +1,10 @@
+{
+  "name": "the park keeps going: there is no winning",
+  "steps": [
+    { "do": "cheat", "invincible": true },
+    { "do": "teleport", "to": { "entity": "star" } },
+    { "expect": "score", "op": ">", "value": 0 },
+    { "do": "wait", "seconds": 30 },
+    { "expect": "status", "op": "==", "value": "playing" }
+  ]
+}

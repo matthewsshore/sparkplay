@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaReport } from '@sparkplay/qa';
-import { GameSpecSchema, MOVEMENT_BEHAVIORS, type GameSpec } from '@sparkplay/spec';
+import {
+  GameSpecSchema,
+  MOVEMENT_BEHAVIORS,
+  validateGameManifest,
+  type GameSpec,
+} from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { buildFromTemplate, TEMPLATES, templateGame } from './template.js';
 
@@ -30,6 +35,17 @@ describe('the guaranteed version', () => {
     });
     expect(walker.template).toBe('hill-3d');
     expect(walker.manifest.display?.view).toBe('3d');
+  });
+
+  it('keeps "Just play" a game with no winning and no time limit', () => {
+    const { manifest } = templateGame({
+      ...spec,
+      core: { ...spec.core, win: { value: { type: 'just-play' }, source: 'kid', locked: false } },
+    });
+    expect(manifest.rules.win).toEqual({ type: 'just-play' });
+    expect(manifest.rules.timeLimit).toBeUndefined();
+    expect(manifest.scenes.every((s) => s.win === undefined)).toBe(true);
+    expect(validateGameManifest(manifest).ok).toBe(true);
   });
 
   it("is written and checked by QA without the full idea's scenarios", async () => {

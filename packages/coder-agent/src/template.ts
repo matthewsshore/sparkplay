@@ -57,8 +57,30 @@ export function templateGame(spec: GameSpec): {
   return {
     template,
     // The reference game keeps its own view: a 2D game turned 3D has nothing to draw.
-    manifest: { ...parsed.value, title },
+    manifest: justPlay(spec)
+      ? withJustPlay({ ...parsed.value, title })
+      : { ...parsed.value, title },
     ...(existsSync(scriptsFile) && { scripts: readFileSync(scriptsFile, 'utf8') }),
+  };
+}
+
+const justPlay = (spec: GameSpec) => spec.core.win.value.type === 'just-play';
+
+/**
+ * A kid who picked "Just play" never gets a game to win: every level plays on with no winning
+ * and no time limit (which could only lose).
+ */
+export function withJustPlay(manifest: GameManifest): GameManifest {
+  const rules = { ...manifest.rules, win: { type: 'just-play' as const } };
+  delete rules.timeLimit;
+  return {
+    ...manifest,
+    rules,
+    scenes: manifest.scenes.map((scene) => {
+      const copy = { ...scene };
+      delete copy.win;
+      return copy;
+    }),
   };
 }
 

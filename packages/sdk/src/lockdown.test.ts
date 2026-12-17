@@ -110,7 +110,11 @@ describe('installLockdown', () => {
 describe('Content-Security-Policy', () => {
   it('every reference game page carries the game CSP', () => {
     const root = join(import.meta.dirname, '..', '..', '..', 'games', 'reference');
-    for (const game of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+    // Hidden folders are other tests' broken copies, made and removed while this runs.
+    const games = readdirSync(root, { withFileTypes: true }).filter(
+      (d) => d.isDirectory() && !d.name.startsWith('.'),
+    );
+    for (const game of games) {
       const html = readFileSync(join(root, game.name, 'index.html'), 'utf8');
       expect(html, game.name).toContain(`content="${GAME_CSP}"`);
     }

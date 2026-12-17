@@ -322,6 +322,18 @@ describe('reference checks', () => {
     expect(validateGameManifest(m).ok).toBe(true);
   });
 
+  it('accepts a just-play win (no winning) but not with a time limit', () => {
+    const m = dragon();
+    m.rules.win = { type: 'just-play' };
+    delete m.rules.timeLimit;
+    expect(validateGameManifest(m).ok).toBe(true);
+    m.rules.timeLimit = 60;
+    expect(errorsOf(m)).toContainEqual(expect.stringMatching(/^rules\.timeLimit: .*"just-play"/));
+    m.rules.win = { type: 'score', points: 20 };
+    m.scenes[0]!.win = { type: 'just-play' };
+    expect(errorsOf(m)).toContainEqual(expect.stringMatching(/^scenes\.0\.win: "just-play"/));
+  });
+
   it('rejects a time limit with a survive win', () => {
     const m = load('cat-vs-broccoli.json');
     m.rules.timeLimit = 60;

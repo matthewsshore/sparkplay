@@ -2,7 +2,8 @@
  * QA layer 4, win and fairness. Checks the game can be won, and isn't over in seconds:
  *
  * - static checks from the manifest (enough targets, platformer reachability, runner obstacles);
- * - a cheats-on run (invincible, teleporting to targets) must win: if it can't, nobody can;
+ * - a cheats-on run (invincible, teleporting to targets) must win: if it can't, nobody can. A
+ *   "just play" game (no winning) must instead still be going when the run ends;
  * - cheats-off bot runs on several seeds: if most are lost within seconds, or none makes any
  *   progress, the game is unfair for a kid.
  */
@@ -32,6 +33,8 @@ export const WON_BY_ITSELF_SECONDS = 3;
 export const FAIR_SEEDS = [1, 3, 4] as const;
 /** Game seconds per extra cheats-off run. */
 export const FAIR_RUN_SECONDS = 30;
+/** Game seconds the cheats-on bot plays a "just play" scene: it must still be going after them. */
+export const JUST_PLAY_SECONDS = 20;
 
 const fail = (
   severity: QaFailure['severity'],
@@ -64,6 +67,8 @@ export function cheatPlan(manifest: GameManifest, seed = 1): CheatPlan {
         return { type: w.type, seconds: w.seconds };
       case 'score':
         return { type: w.type, points: w.points };
+      case 'just-play':
+        return { type: w.type };
     }
   });
   const blaster = manifest.entities[manifest.player]?.behaviors.some((b) => b.type === 'blaster');
@@ -74,7 +79,12 @@ export function cheatPlan(manifest: GameManifest, seed = 1): CheatPlan {
   // Every scene gets time for its win, generously; survive scenes take as long as they say.
   const maxSeconds = Math.min(
     900,
-    wins.reduce((sum, w) => sum + (w.type === 'survive' ? w.seconds + 10 : 120), 0),
+    wins.reduce(
+      (sum, w) =>
+        sum +
+        (w.type === 'survive' ? w.seconds + 10 : w.type === 'just-play' ? JUST_PLAY_SECONDS : 120),
+      0,
+    ),
   );
   return {
     wins,
@@ -124,15 +134,19 @@ export async function fairness(
     if (!session.started) return { failures, note: "the game didn't start" };
     const page = session.page;
 
-    // Cheats on: the win must trigger.
+    // Cheats on: the win must trigger (or, in a "just play" scene, the game must keep going).
     const plan = cheatPlan(manifest);
     const cheat: CheatRun = await page.evaluate(runCheatWin, plan);
     // In a sneak peek, winning the level ends the peek ("level-done").
     const won =
       cheat.status === 'won' ||
       (cheat.status === 'peek-over' && cheat.peekEndReason === 'level-done');
+    const justPlay = plan.wins[cheat.scenesReached - 1]?.type === 'just-play';
     if (won) {
       // The win triggers.
+    } else if (justPlay && (cheat.status === 'playing' || cheat.status === 'peek-over')) {
+      // No winning: reaching the "just play" scene and still playing (or the peek's time ending
+      // there) is what it should do.
     } else if (cheat.status === 'peek-over') {
       // A sneak peek stops at its time limit; a peek the kid can't win in time is a weak taste,
       // not a broken game.
@@ -153,8 +167,9 @@ export async function fairness(
         manifest.scenes.length > 1
           ? ` (stuck in scene ${cheat.scenesReached} of ${manifest.scenes.length})`
           : '';
-      const why =
-        cheat.loseReason === 'time-up'
+      const why = justPlay
+        ? `it was lost (${String(cheat.loseReason)}) after ${cheat.seconds.toFixed(0)} s, though the game has no winning and the bot couldn't be hurt`
+        : cheat.loseReason === 'time-up'
           ? `time ran out after ${cheat.seconds.toFixed(0)} s: the time limit (${String(manifest.rules.timeLimit)} s) is too short for the win rule`
           : cheat.status === 'lost'
             ? `it was lost (${String(cheat.loseReason)}) after ${cheat.seconds.toFixed(0)} s`
@@ -162,7 +177,9 @@ export async function fairness(
       failures.push(
         fail(
           'blocker',
-          `Even with cheats (invincible, teleporting to each target) the game couldn't be won: ${why}${where}.`,
+          justPlay
+            ? `Even with cheats (invincible) the "just play" game didn't keep going: ${why}${where}.`
+            : `Even with cheats (invincible, teleporting to each target) the game couldn't be won: ${why}${where}.`,
           'src/manifest.json (rules.win, rules.timeLimit, spawns)',
           saveReplay(context, asRun, 'fairness-cheats'),
         ),

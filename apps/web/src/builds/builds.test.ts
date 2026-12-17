@@ -107,6 +107,7 @@ describe('fake builder', () => {
     ['top-down', undefined, 'bunny-garden-dash'],
     ['top-down', { type: 'survive', seconds: 60 }, 'cat-vs-broccoli'],
     ['tap-to-move', undefined, 'bunny-garden-dash'],
+    ['top-down', { type: 'just-play' }, 'pup-park-3d'],
   ])('picks a reference game for %s movement', (movement, win, game) => {
     expect(pickReferenceGame(withMovement(movement, win))).toBe(game);
   });

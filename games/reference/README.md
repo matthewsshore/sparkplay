@@ -16,6 +16,8 @@ Each game has `build` (production, `dist/`) and `build:test` (test build with th
 | `fox-forest`        | Platformer, tile map, one-way platforms, stompable patrol enemies, on-screen buttons  |
 | `cat-vs-broccoli`   | Top-down, waves of chasing enemies, survive timer, speed power-up, `say` script       |
 | `meadow-3d`         | 3D: Fox Forest's level drawn with Kenney Platformer Kit models (CC0, `public/models`) |
+| `hill-3d`           | 3D walk-around on a shaped ground (Rapier): a hill, a pond, a crate, a `follow` pup   |
+| `pup-park-3d`       | 3D "just play": the `just-play` win rule (no winning), coins that keep coming, a pup  |
 
 Run one with `pnpm dev --game <name>`. Each game has a headless test in `src/*.test.ts`
 that plays it with `@sparkplay/sdk/headless`.

@@ -142,6 +142,14 @@ export function runScenario(scenario: RunnableScenario): ScenarioResult {
           ? { message: `${did}: the sneak peek's time ran out first.`, undecided: true }
           : { message: `${did}: the game ended "${o}" instead of ${instead}.` };
 
+    if (level.kind === 'just-play') {
+      // No winning: played invincibly, the level must keep going (a script may still end it).
+      const o = settle(level.seconds!);
+      if (o === 'playing' || o === 'done' || o === 'peek-time') return null;
+      return {
+        message: `The game has no winning and should keep going, but it ended "${o}" within ${level.seconds} s (invincible).`,
+      };
+    }
     if (level.kind === 'survive') {
       const o = settle(level.seconds! + 3);
       return o === 'playing'
