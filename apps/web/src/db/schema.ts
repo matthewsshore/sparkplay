@@ -352,3 +352,22 @@ export const worlds = pgTable(
   },
   (t) => [index('worlds_kid_idx').on(t.kidId)],
 );
+
+/**
+ * Model spend that has no dated home of its own: each Pixel turn, Game Director round, picture
+ * round or world look (OpenAI pictures and their checks), and prompt workbench test (US dollars).
+ * Builds and simulator runs keep their cost on their own rows. `/admin` and the chief of staff's
+ * brief add them up per month against the budget (`@sparkplay/agents` `spend.ts`).
+ */
+export const modelSpend = pgTable(
+  'model_spend',
+  {
+    id: id(),
+    /** `LOGGED_SOURCES` in `@sparkplay/agents`: pixel, director, pictures, workbench. */
+    source: text('source').notNull(),
+    usd: real('usd').notNull(),
+    gameId: uuid('game_id').references(() => games.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('model_spend_created_idx').on(t.createdAt)],
+);

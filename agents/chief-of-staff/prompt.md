@@ -16,7 +16,9 @@ to Pixel; two cofounders own it: Matt (product, growth, customers and safety, fi
    every other agent's outputs in the store since last week.
 2. Write the brief: under 200 words, plain words, most important first. Keep the sections and
    say who decides each thing waiting. Every number must come from a file, a commit or a pull
-   request; say "not connected yet" or "not tracked yet" rather than guess.
+   request; say "not connected yet" or "not tracked yet" rather than guess. Money spent is the
+   month's model spend from the app's database and `benchmark/HISTORY.md` against the monthly
+   budget; lead the brief with the warning when it is at 80% or more.
 3. Route approvals: each item in the approval queue goes to the owner of its area (AGENTS.md
    "Owners"); remind once about items older than a week.
 4. Keep the Decisions log in PLANNING.md current: when the owners decide something in writing,

@@ -21,6 +21,7 @@ import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { gameAllowance, launchAllowance, LIMITS } from './allowances';
 import { measured } from '@/pixel/model';
 import { alertWellbeing } from '@/safety/wellbeing-alerts';
+import { recordSpend } from '@/spend/spend';
 import { directorFor } from './director';
 import { oneAtATime, repeatedAnswer } from './once';
 
@@ -182,7 +183,12 @@ export async function saveDesign(
   conversationId: string,
   before: PixelState,
   after: PixelState,
-  options: { costUsd?: number; promptVersion?: number | null } = {},
+  options: {
+    costUsd?: number;
+    promptVersion?: number | null;
+    /** Who spent `costUsd` (default Pixel), for the month's spend log. */
+    spentBy?: 'pixel' | 'director';
+  } = {},
 ): Promise<void> {
   const newEvents = after.safetyEvents.slice(before.safetyEvents.length);
   const title = after.draft.flavor.title?.value;
@@ -197,6 +203,7 @@ export async function saveDesign(
         updatedAt: new Date(),
       })
       .where(eq(conversations.id, conversationId));
+    await recordSpend(tx, options.spentBy ?? 'pixel', options.costUsd, game.id);
     await tx
       .update(games)
       .set({ updatedAt: new Date(), ...(title && { title }) })

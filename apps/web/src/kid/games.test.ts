@@ -8,7 +8,7 @@ import { fakeBuilder } from '@/builds/fake';
 import { BuildRunner } from '@/builds/runner';
 import { localBundleStore } from '@/builds/store';
 import { openDb, type Db } from '@/db/client';
-import { builds, conversations, games, safetyEvents } from '@/db/schema';
+import { builds, conversations, games, modelSpend, safetyEvents } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent, type Kid } from '@/family/family';
 import { choosePixelModel, measured } from '@/pixel/model';
 import type { TextModel } from '@sparkplay/pixel';
@@ -222,6 +222,10 @@ describe("a kid's games", () => {
     const [after] = await db.select().from(conversations).where(eq(conversations.gameId, game.id));
     expect(after!.promptVersion).toBeNull();
     expect(after!.costUsd).toBeCloseTo(0.02);
+    // Each priced turn is in the month's spend log, as Pixel's; the free one isn't.
+    const logged = await db.select().from(modelSpend).where(eq(modelSpend.gameId, game.id));
+    expect(logged.map((r) => r.source)).toEqual(['pixel', 'pixel']);
+    expect(logged.reduce((n, r) => n + r.usd, 0)).toBeCloseTo(0.02);
     const total = await pixelChatCost(db);
     expect(total.totalUsd).toBeGreaterThanOrEqual(0.02);
     expect(total.conversations).toBeGreaterThan(0);

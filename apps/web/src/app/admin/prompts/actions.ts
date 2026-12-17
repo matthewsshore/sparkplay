@@ -29,6 +29,7 @@ import { getDb } from '@/db/client';
 import { devPixelModel } from '@/pixel/dev-model';
 import { devEditClassifier } from '@/pixel/dev-classifier';
 import { singleton } from '@/singleton';
+import { recordSpend } from '@/spend/spend';
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -96,7 +97,8 @@ export async function testTurnAction(input: {
   model: 'dev' | 'real';
 }): Promise<TestTurn> {
   await requireAdmin();
-  const version = await getPromptVersion(await getDb(), input.versionId);
+  const db = await getDb();
+  const version = await getPromptVersion(db, input.versionId);
   const age = Math.min(12, Math.max(5, Math.round(input.age)));
   const state = input.state ?? startConversation(age);
   if (!version)
@@ -107,6 +109,8 @@ export async function testTurnAction(input: {
   const result = await pixelTurn(state, input.message.slice(0, 500), model, {
     prompt: asPixelPrompt(version.prompt),
   });
+  if ('costUsd' in model && typeof model.costUsd === 'number')
+    await recordSpend(db, 'workbench', model.costUsd);
   return {
     state: result.state,
     reply: result.reply,
@@ -224,13 +228,20 @@ export async function testClassifierAction(input: {
   if (input.model === 'real' && !hasKey()) return { error: 'No API key is set.' };
   let classify: EditClassifier;
   if (input.model === 'real') {
-    const [{ classifyEditRequest }, { AnthropicModelClient }] = await Promise.all([
+    const [{ classifyEditRequest }, { AnthropicModelClient, trackCost }] = await Promise.all([
       import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'),
       import(/* turbopackIgnore: true */ '@sparkplay/model'),
     ]);
-    const model = new AnthropicModelClient();
-    classify = (options) =>
-      classifyEditRequest({ ...options, model, ...(role && { system: role }) });
+    const model = trackCost(new AnthropicModelClient());
+    classify = async (options) => {
+      const result = await classifyEditRequest({
+        ...options,
+        model,
+        ...(role && { system: role }),
+      });
+      await recordSpend(db, 'workbench', model.costUsd);
+      return result;
+    };
   } else classify = devEditClassifier();
   const result = await classify({
     launch: example.spec,
