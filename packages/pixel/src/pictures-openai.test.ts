@@ -11,6 +11,7 @@ import {
   ownWorldPictures,
   checkChange,
   checkPicture,
+  checkPiecePicture,
   openaiPictureProvider,
 } from './pictures-openai.js';
 import { worldFromAnswers } from './world-cards.js';
@@ -57,6 +58,25 @@ describe('OpenAI pictures', () => {
     expect((await checkPicture(new FakeModelClient(() => 'hmm'), 'PNG')).ok).toBe(false);
     expect(
       (await checkPicture(new FakeModelClient(() => '{"ok": true, "reason": ""}'), 'PNG')).ok,
+    ).toBe(true);
+  });
+
+  it("checks a made piece for safety and lookalikes, with the kid's name for it", async () => {
+    const lookalike = new FakeModelClient(
+      () => '{"ok": false, "reason": "looks like a famous plumber"}',
+    );
+    expect(await checkPiecePicture(lookalike, 'PNG', 'jumping plumber')).toEqual({
+      ok: false,
+      reason: 'looks like a famous plumber',
+    });
+    expect(lookalike.requests[0]!.system).toContain('lookalike');
+    expect(lookalike.requests[0]!.system).toContain('"jumping plumber"');
+    // No answer it can read is a no; a safe one passes.
+    expect((await checkPiecePicture(new FakeModelClient(() => 'hmm'), 'PNG', 'crab')).ok).toBe(
+      false,
+    );
+    expect(
+      (await checkPiecePicture(new FakeModelClient(() => '{"ok": true}'), 'PNG', 'crab')).ok,
     ).toBe(true);
   });
 

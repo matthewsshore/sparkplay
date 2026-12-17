@@ -92,6 +92,38 @@ export async function checkPicture(
   return { ok: answer.ok === true, reason: answer.reason ?? 'the check did not answer' };
 }
 
+const PIECE_CHECK = `You check a picture of one piece for a children's game (aged 5-12) before it is made into a 3D model that every child using the app may later get: a character, creature or object drawn alone. The child called it "{name}". Answer only with JSON: {"ok": true|false, "reason": "..."}.
+ok is false if it shows any of: written words, letters or logos; a real person or a celebrity's likeness; a famous character, mascot, toy or brand, or anything made to look like one even under another name (a lookalike: the same shape, colors and costume as a well-known character); violence, weapons, blood, gore, anything scary, sad or adult. A cartoon danger (a grumpy snowman, a spiky crab) is fine. Otherwise ok is true and reason is "".`;
+
+/**
+ * Is a drawn piece (a hero, friend, danger or thing to collect) fine for a child to see and for
+ * the shared library: safe, and no lookalike of a famous character or brand? When the check
+ * can't answer, it's a no. The made path (`makeOnePiece` in the coder agent) runs it on every
+ * picture before it becomes a model.
+ */
+export async function checkPiecePicture(
+  model: ModelClient,
+  png: string,
+  name: string,
+): Promise<{ ok: boolean; reason: string }> {
+  const response = await model.generate({
+    system: PIECE_CHECK.replace('{name}', removePersonalInfo(name).text.slice(0, 80)),
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', mediaType: 'image/png', data: png },
+          { type: 'text', text: 'Check this picture.' },
+        ],
+      },
+    ],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  const answer = json<{ ok?: boolean; reason?: string }>(response.text, { ok: false });
+  return { ok: answer.ok === true, reason: answer.reason ?? 'the check did not answer' };
+}
+
 /** Views asked for, so a round's pictures differ. */
 const VIEWS = [
   'Seen from just behind the character.',

@@ -47,6 +47,12 @@ export const MADE_DIR = process.env.SPARKPLAY_MADE_DIR ?? join(APP_DIR, '.data',
 /** Pictures per round, and at most this many rounds (like world pictures). */
 export const MADE_PICTURES = 3;
 export const MAX_MADE_ROUNDS = 5;
+/**
+ * How long a build waits for what's being made for its game (the hero, the world's art, the
+ * pieces) before going on without it: `SPARKPLAY_MADE_WAIT_S`, 10 minutes by default. The
+ * pieces' own path stops waiting sooner (`PATH_DEADLINE_MS`, 6 minutes).
+ */
+export const MADE_WAIT_MS = (Number(process.env.SPARKPLAY_MADE_WAIT_S) || 600) * 1000;
 
 export type MadeKind = 'hero' | 'world';
 export type MadeStatus = 'describing' | 'drawing' | 'pictures' | 'making' | 'ready' | 'failed';
@@ -91,6 +97,10 @@ export interface MadeThingFile {
   piece?: boolean;
   /** How big the thing is (from the picture's reading): its size and copies on the land. */
   size?: ThingSize;
+  /** Made with a rig and animations (it moves: a friend, a pet, a walking danger). */
+  rigged?: boolean;
+  /** Why it wasn't made (the made path's step and reason): the build used a fallback. */
+  failed?: { step: string; reason: string };
 }
 
 /** One of a world's things as read from its picture. */
@@ -106,6 +116,8 @@ export interface GamePiece {
   name: string;
   /** What it is in the game ("a danger", "something to collect"). */
   description: string;
+  /** Its role: the moving ones (an enemy, a pet, a friend) are made rigged and animated. */
+  role?: CoderAgentModule.PieceRole;
 }
 
 /** How many of the world's things the plan names (as many as are made for it). */
@@ -214,6 +226,8 @@ export interface Drawing {
     /** The kid's world picture to match, if they made one. */
     picture?: string;
     outDir: string;
+    /** A piece made after the path's deadline (the build went on without it). */
+    onLate?: (piece: MadeThingFile) => void;
   }) => Promise<MadeThingFile[]>;
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
@@ -385,21 +399,30 @@ export function piecesOf(
   },
   design?: { things: readonly { id: string; role: string; description: string }[] },
 ): GamePiece[] {
-  const named = (list: readonly { name: string }[] | undefined, description: string) =>
-    (list ?? []).map((d) => ({ name: plainName(d.name), description }));
+  const named = (
+    list: readonly { name: string }[] | undefined,
+    description: string,
+    role: CoderAgentModule.PieceRole,
+  ) => (list ?? []).map((d) => ({ name: plainName(d.name), description, role }));
   const pet = draft.notes && petOf(draft.notes);
   // The Game Director's design names every thing in the game (a danger the kid typed may only be
   // in a note of the plan: the full run's grumpy snowmen), with its own description to draw from.
   const designed = (design?.things ?? [])
     .filter((t) => DESIGN_PIECE_ROLES.has(t.role))
-    .map((t) => ({ name: plainName(t.id.replace(/-/g, ' ')), description: t.description }));
-  const pieces = [
+    .map((t) => ({
+      name: plainName(t.id.replace(/-/g, ' ')),
+      description: t.description,
+      role: t.role as CoderAgentModule.PieceRole,
+    }));
+  const pieces: GamePiece[] = [
     ...designed,
-    ...named(draft.flavor.hazards?.value, 'a danger in the game'),
-    ...named(draft.flavor.enemies?.value, 'a danger in the game'),
-    ...named(draft.flavor.collectibles?.value, 'something to collect'),
-    ...named(draft.flavor.powerUps?.value, 'a power-up'),
-    ...(pet ? [{ name: plainName(pet), description: 'a pet that follows the hero' }] : []),
+    ...named(draft.flavor.hazards?.value, 'a danger in the game', 'hazard'),
+    ...named(draft.flavor.enemies?.value, 'a danger in the game', 'enemy'),
+    ...named(draft.flavor.collectibles?.value, 'something to collect', 'collectible'),
+    ...named(draft.flavor.powerUps?.value, 'a power-up', 'power-up'),
+    ...(pet
+      ? [{ name: plainName(pet), description: 'a pet that follows the hero', role: 'pet' as const }]
+      : []),
   ];
   return pieces.filter((p, i) => p.name && pieces.findIndex((o) => o.name === p.name) === i);
 }
@@ -436,6 +459,11 @@ export function readPieces(gameId: string): PiecesState | undefined {
 
 const piecesKey = (gameId: string) => `${gameId}:pieces`;
 
+function writePieces(gameId: string, state: PiecesState): void {
+  mkdirSync(dirOf(gameId), { recursive: true });
+  writeFileSync(piecesFile(gameId), `${JSON.stringify(state, null, 2)}\n`);
+}
+
 /**
  * Makes the plan's pieces nobody has a model for yet (a shark the kid typed as a danger: the
  * adult test's stayed a stand-in shape), in the background: matched against the shared library
@@ -453,8 +481,10 @@ export function startPieces(
   if (!make) return;
   const running = jobs();
   const key = piecesKey(gameId);
-  const before = running.get(key) ?? Promise.resolve();
-  const job = before.then(async () => {
+  const before = running.get(key);
+  const job = (async () => {
+    // After the last round of pieces, but never stuck behind one that doesn't finish.
+    if (before) await (await coderAgent()).beforeDeadline(before, Date.now() + MADE_WAIT_MS);
     const tried = new Set((readPieces(gameId)?.things ?? []).map((t) => t.name));
     const pieces = piecesOf(draft, design).filter((p) => !tried.has(p.name));
     if (pieces.length === 0) return;
@@ -465,14 +495,22 @@ export function startPieces(
       pieces,
       ...(picture && existsSync(picture) && { picture }),
       outDir: join(dirOf(gameId), 'pieces'),
+      // A piece made after the deadline: this game's next build gets it (the library has it).
+      onLate: (late) => {
+        if (!late.file) return;
+        const before = readPieces(gameId)?.things ?? [];
+        const things = before.some((t) => t.name === late.name)
+          ? before.map((t) => (t.name === late.name && !t.file ? late : t))
+          : [...before, late];
+        writePieces(gameId, { things });
+        console.log(`[made] ${late.name} was made after its build started`);
+      },
     });
     console.log(
-      `[made] the game's pieces: ${made.map((t) => `${t.name} (${t.file ? 'made' : 'packs'})`).join(', ')}`,
+      `[made] the game's pieces: ${made.map((t) => `${t.name} (${t.file ? 'made' : (t.failed?.step ?? 'packs')})`).join(', ')}`,
     );
-    mkdirSync(dirOf(gameId), { recursive: true });
-    const things = [...(readPieces(gameId)?.things ?? []), ...made];
-    writeFileSync(piecesFile(gameId), `${JSON.stringify({ things }, null, 2)}\n`);
-  });
+    writePieces(gameId, { things: [...(readPieces(gameId)?.things ?? []), ...made] });
+  })();
   const quiet = job.catch((error: unknown) => {
     console.error(`[made] ${gameId} pieces:`, error);
   });
@@ -520,11 +558,16 @@ export async function madeFor(gameId: string): Promise<{
     scenery?: CoderAgentModule.SceneryThing[];
   };
 }> {
-  await Promise.all([
-    madeJob(gameId, 'hero'),
-    madeJob(gameId, 'world'),
-    jobs().get(piecesKey(gameId)),
-  ]);
+  // A build never waits forever: what's still being made then is left out (the usual look).
+  const { beforeDeadline } = await coderAgent();
+  const waited = await beforeDeadline(
+    Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world'), jobs().get(piecesKey(gameId))]),
+    Date.now() + MADE_WAIT_MS,
+  );
+  if (!waited)
+    console.log(
+      `[made] ${gameId}: still making after ${MADE_WAIT_MS / 1000} s, the build goes on without it`,
+    );
   const models: MadeModel[] = [];
   const hero = readMade(gameId, 'hero');
   if (hero?.status === 'ready' && hero.model && existsSync(hero.model)) {
@@ -761,14 +804,15 @@ export function madeDrawing(
                   outDir: join(outDir, 'things'),
                   library: { dir: LIBRARY_DIR },
                   draw: model.openaiImage,
+                  check: await pieceCheck(env),
                   // Each thing at its budget by size when the world makes its whole family.
-                  makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
+                  makeModel: async ({ picture: p, id, outDir: dir, triangles, rig }) =>
                     (
                       await makeWith(maker, {
                         picture: p,
                         id,
                         outDir: dir,
-                        rig: false,
+                        rig,
                         ...(ONE_FAMILY && { triangles }),
                       })
                     ).file,
@@ -840,13 +884,24 @@ export function madeDrawing(
           pieces,
           picture,
           outDir,
+          onLate,
         }: {
           pieces: GamePiece[];
           picture?: string;
           outDir: string;
+          onLate?: (piece: MadeThingFile) => void;
         }) {
           const ca = await coderAgent();
-          const model = { openaiImage: (await pictureSpend()).draw };
+          const spend = await pictureSpend();
+          const asPiece = (t: CoderAgentModule.MadeThing): MadeThingFile => ({
+            name: t.name,
+            ...(t.file && { file: t.file }),
+            piece: true,
+            ...(t.rigged && { rigged: true }),
+            ...(t.failed && { failed: t.failed }),
+          });
+          // The made path: drawn, checked for safety and lookalikes, made (rigged if it
+          // moves), shared; what isn't made in time falls back and joins the library later.
           const made = await ca.makeWorldThings({
             things: [],
             pieces,
@@ -854,12 +909,14 @@ export function madeDrawing(
             ...(picture && { picture: readFileSync(picture) }),
             outDir,
             library: { dir: LIBRARY_DIR },
-            draw: model.openaiImage,
+            draw: spend.draw,
+            check: await pieceCheck(env),
             log: (line) => console.log(`[made] ${line}`),
-            makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
-              (await makeWith(maker, { picture: p, id, outDir: dir, rig: false, triangles })).file,
+            makeModel: async ({ picture: p, id, outDir: dir, triangles, rig }) =>
+              (await makeWith(maker, { picture: p, id, outDir: dir, rig, triangles })).file,
+            ...(onLate && { onLate: (t: CoderAgentModule.MadeThing) => onLate(asPiece(t)) }),
           });
-          return made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }), piece: true }));
+          return made.map(asPiece);
         },
       }),
   };
@@ -885,6 +942,18 @@ async function pictureSpend() {
 
 /** Things worlds have made, shared by every world (see `WorldLibrary`). */
 export const LIBRARY_DIR = process.env.SPARKPLAY_LIBRARY_DIR ?? join(APP_DIR, '.data', 'library');
+
+/**
+ * The made path's safety and lookalike check on each drawn piece (`checkPiecePicture`): Claude
+ * when a Claude key is set, else OpenAI's mid model, its cost in the spend log.
+ */
+async function pieceCheck(
+  env: Record<string, string | undefined>,
+): Promise<CoderAgentModule.PathMakers['check']> {
+  const pixel = await import('@sparkplay/pixel');
+  const checker = (await pictureSpend()).client(await lookReader(env));
+  return (picture, idea) => pixel.checkPiecePicture(checker, picture.toString('base64'), idea.name);
+}
 
 /** The model that reads a world's picture: Claude when a Claude key is set, else OpenAI's. */
 async function lookReader(env: Record<string, string | undefined>) {

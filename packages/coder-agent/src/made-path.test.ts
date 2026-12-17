@@ -1,0 +1,289 @@
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { openaiImage } from '@sparkplay/model';
+import { describe, expect, it } from 'vitest';
+import { repoRoot } from './manual.js';
+import {
+  fakeMakers,
+  fromWorldLibrary,
+  makePiecesInTime,
+  pieceMoves,
+  PIECE_ROLES,
+  readLibraryIndex,
+  type PathJob,
+  type PathOutcome,
+  type PieceIdea,
+} from './made-path.js';
+import { generatedModels, loadLibrary, wordsOf } from './models.js';
+import { makeWorldThings, packsHave, worldLibraryModels } from './world-look.js';
+
+const temp = () => mkdtempSync(join(tmpdir(), 'made-path-'));
+const jobsOf = (ideas: readonly PieceIdea[]): PathJob[] =>
+  ideas.map((idea, i) => ({ idea, id: `piece-${i + 1}`, triangles: 3000 }));
+
+describe('the made path', () => {
+  it('makes any piece: drawn, checked, made (rigged when it moves), and shared', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers();
+    const ideas: PieceIdea[] = [
+      { name: 'brave toaster', description: 'a toaster hero', role: 'hero' },
+      { name: 'burnt toast', description: 'an angry slice', role: 'enemy' },
+      { name: 'butter pat', description: 'to collect', role: 'collectible' },
+      { name: 'robot hamster', description: 'follows you', role: 'pet' },
+    ];
+    const made = await makePiecesInTime(jobsOf(ideas), { library, outDir: temp(), makers });
+    expect(made.map((m) => [m.name, m.from, m.rigged ?? false])).toEqual([
+      ['brave toaster', 'made', true],
+      ['burnt toast', 'made', true],
+      ['butter pat', 'made', false],
+      ['robot hamster', 'made', true],
+    ]);
+    // Each step ran once per piece, in order, and the 3D maker was asked to rig the movers.
+    expect(makers.calls.draw).toEqual(ideas.map((i) => i.name));
+    expect(makers.calls.check).toEqual(ideas.map((i) => i.name));
+    expect(makers.calls.make.map((m) => m.rig)).toEqual([true, true, false, true]);
+    // Every made piece is in the shared library, saying whether it's rigged.
+    expect(readLibraryIndex(library).map((e) => [e.name, e.rigged ?? false])).toEqual([
+      ['brave toaster', true],
+      ['burnt toast', true],
+      ['butter pat', false],
+      ['robot hamster', true],
+    ]);
+    for (const m of made) expect(m.file && existsSync(m.file)).toBe(true);
+  });
+
+  it("gives the next kid what an earlier kid's game made, for free", async () => {
+    const library = { dir: temp() };
+    const first = fakeMakers();
+    await makePiecesInTime(
+      jobsOf([
+        { name: 'burnt toast', description: 'a danger', role: 'enemy' },
+        { name: 'butter pat', description: 'to collect', role: 'collectible' },
+      ]),
+      { library, outDir: temp(), makers: first },
+    );
+    // Found by its words (plurals too), rigged when it moves.
+    expect(fromWorldLibrary(library, { name: 'Burnt toasts', role: 'enemy' })).toBeDefined();
+    expect(fromWorldLibrary(library, { name: 'butter pat' })).toBeDefined();
+    // A still model doesn't serve a piece that moves: that one is made again, with a rig.
+    expect(fromWorldLibrary(library, { name: 'butter pat', role: 'pet' })).toBeUndefined();
+    // And the build gets every library model wherever a slot names all its words.
+    expect(worldLibraryModels(library).map((m) => m.words)).toEqual([
+      ['burnt', 'toast'],
+      ['butter', 'pat'],
+    ]);
+    // Through makeWorldThings, the next game's piece comes from the library: nothing is drawn.
+    const next = fakeMakers();
+    const made = await makeWorldThings({
+      things: [],
+      pieces: [{ name: 'burnt toast', description: 'a danger', role: 'enemy' }],
+      outDir: temp(),
+      library,
+      draw: () => Promise.reject(new Error('should not draw')),
+      check: next.check,
+      makeModel: next.makeModel,
+      packs: loadLibrary(),
+    });
+    expect(made.map((m) => m.from)).toEqual(['library']);
+    expect(next.calls.make).toEqual([]);
+  });
+
+  it('never makes or shares a piece that fails the safety and lookalike check', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({ refuse: ['plumber'] });
+    const [refused, fine] = await makePiecesInTime(
+      jobsOf([
+        { name: 'jumping plumber', description: 'a hero', role: 'hero' },
+        { name: 'paint drop', description: 'to collect', role: 'collectible' },
+      ]),
+      { library, outDir: temp(), makers },
+    );
+    expect(refused).toEqual({
+      name: 'jumping plumber',
+      from: 'packs',
+      failed: { step: 'check', reason: 'looks like a famous character (plumber)' },
+    });
+    // Drawn once more before giving up; never made, never in the library.
+    expect(makers.calls.draw.filter((n) => n === 'jumping plumber')).toHaveLength(2);
+    expect(makers.calls.make.map((m) => m.name)).toEqual(['paint drop']);
+    expect(fine!.from).toBe('made');
+    expect(readLibraryIndex(library).map((e) => e.name)).toEqual(['paint drop']);
+  });
+
+  it('treats a check that cannot answer as a no', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({ fail: { check: () => true } });
+    const [outcome] = await makePiecesInTime(
+      jobsOf([{ name: 'gear flower', description: 'scenery' }]),
+      { library, outDir: temp(), makers },
+    );
+    expect(outcome!.failed?.step).toBe('check');
+    expect(makers.calls.make).toEqual([]);
+    expect(readLibraryIndex(library)).toEqual([]);
+  });
+
+  it('falls back cleanly when drawing or making fails, without stopping the rest', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({
+      fail: { draw: (n) => n === 'lava blob', make: (n) => n === 'lava cookie' },
+    });
+    const made = await makePiecesInTime(
+      jobsOf([
+        { name: 'lava blob', description: 'a danger', role: 'enemy' },
+        { name: 'lava cookie', description: 'to collect', role: 'collectible' },
+        { name: 'volcano snail', description: 'the hero', role: 'hero' },
+      ]),
+      { library, outDir: temp(), makers, atOnce: 1 },
+    );
+    expect(made.map((m) => [m.name, m.from, m.failed?.step])).toEqual([
+      ['lava blob', 'packs', 'draw'],
+      ['lava cookie', 'packs', 'make'],
+      ['volcano snail', 'made', undefined],
+    ]);
+    expect(readLibraryIndex(library).map((e) => e.name)).toEqual(['volcano snail']);
+  });
+
+  it('never makes a build wait past its deadline; a late piece still joins the library', async () => {
+    const library = { dir: temp() };
+    // The jelly tower takes far longer than the deadline; the sugar cube is quick.
+    const makers = fakeMakers({ delayMs: (n) => (n === 'jelly tower' ? 1500 : 0) });
+    const late: PathOutcome[] = [];
+    let lateDone!: () => void;
+    const lateArrived = new Promise<void>((resolve) => (lateDone = resolve));
+    const start = Date.now();
+    const made = await makePiecesInTime(
+      jobsOf([
+        { name: 'jelly tower', description: 'scenery', role: 'scenery' },
+        { name: 'sugar cube', description: 'to collect', role: 'collectible' },
+      ]),
+      {
+        library,
+        outDir: temp(),
+        makers,
+        deadlineMs: 100,
+        onLate: (outcome) => {
+          late.push(outcome);
+          lateDone();
+        },
+      },
+    );
+    expect(Date.now() - start).toBeLessThan(1200);
+    expect(made.map((m) => [m.name, m.from, m.failed?.step])).toEqual([
+      ['jelly tower', 'packs', 'deadline'],
+      ['sugar cube', 'made', undefined],
+    ]);
+    // It keeps going: once made, it's shared, and the game hears about it.
+    await lateArrived;
+    expect(late.map((m) => [m.name, m.from])).toEqual([['jelly tower', 'made']]);
+    expect(fromWorldLibrary(library, { name: 'jelly tower' })).toBeDefined();
+  });
+
+  it("doesn't start a piece once the deadline has passed", async () => {
+    const makers = fakeMakers({ delayMs: () => 150 });
+    const made = await makePiecesInTime(
+      jobsOf([
+        { name: 'crouton', description: 'to collect' },
+        { name: 'ketchup puddle', description: 'a danger', role: 'hazard' },
+      ]),
+      { library: { dir: temp() }, outDir: temp(), makers, deadlineMs: 50, atOnce: 1 },
+    );
+    expect(made.map((m) => m.failed?.step)).toEqual(['deadline', 'deadline']);
+    // The first was started (and finishes in the background); the second never was.
+    expect(makers.calls.draw).toEqual(['crouton']);
+  });
+
+  it('rigs what moves, by role or by being told', () => {
+    expect(PIECE_ROLES.filter((role) => pieceMoves({ role }))).toEqual([
+      'hero',
+      'friend',
+      'pet',
+      'helper',
+      'enemy',
+    ]);
+    expect(pieceMoves({ role: 'hazard', moves: true })).toBe(true);
+    expect(pieceMoves({})).toBe(false);
+  });
+
+  it("runs a world's pieces through the check and rigs its movers (makeWorldThings)", async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({ refuse: ['mouse'] });
+    const draw: typeof openaiImage = () =>
+      Promise.resolve({
+        data: Buffer.from('PNG').toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    const rigs: boolean[] = [];
+    const made = await makeWorldThings({
+      things: [{ name: 'gear flower', description: 'a flower of gears' }],
+      pieces: [
+        { name: 'rusty beetle', description: 'a danger', role: 'enemy' },
+        { name: 'famous mouse', description: 'a friend', role: 'friend' },
+      ],
+      picture: Buffer.from('PNG'),
+      outDir: temp(),
+      library,
+      draw,
+      check: makers.check,
+      makeModel: (input) => {
+        rigs.push(input.rig);
+        return makers.makeModel(input);
+      },
+      packs: loadLibrary(),
+    });
+    expect(made.map((m) => [m.name, m.from, m.rigged ?? false])).toEqual([
+      ['gear flower', 'made', false],
+      ['rusty beetle', 'made', true],
+      ['famous mouse', 'packs', false],
+    ]);
+    expect(rigs).toEqual([false, true]);
+    expect(readLibraryIndex(library).map((e) => e.name)).toEqual(['gear flower', 'rusty beetle']);
+  });
+});
+
+/** The benchmark of ideas with nothing in the library (`benchmark/made/ideas.json`). */
+interface MadeIdea {
+  id: string;
+  idea: string;
+  pieces: PieceIdea[];
+}
+const IDEAS = JSON.parse(
+  readFileSync(join(repoRoot, 'benchmark', 'made', 'ideas.json'), 'utf8'),
+) as MadeIdea[];
+
+describe('the made benchmark (ideas with nothing in the library)', () => {
+  it('names pieces the packs and the generated models have nothing for', () => {
+    // Nothing answers to the whole name (a "tea cat" may share its last word with the packs'
+    // cat, which is only the fallback when making fails, never the piece itself).
+    const packs = loadLibrary();
+    const generated = generatedModels().map((m) => m.words.at(-1));
+    expect(IDEAS.length).toBeGreaterThanOrEqual(20);
+    const covered = IDEAS.flatMap((idea) =>
+      idea.pieces
+        .filter((p) => packsHave(packs, p) || generated.includes(wordsOf(p.name).at(-1)))
+        .map((p) => `${idea.id}: ${p.name}`),
+    );
+    expect(covered).toEqual([]);
+    // Every kind of piece is there: heroes, movers, dangers, things to collect, places.
+    const roles = new Set(IDEAS.flatMap((i) => i.pieces.map((p) => p.role)));
+    for (const role of ['hero', 'enemy', 'hazard', 'collectible', 'scenery', 'pet'] as const)
+      expect(roles).toContain(role);
+    for (const idea of IDEAS) for (const p of idea.pieces) expect(PIECE_ROLES).toContain(p.role);
+  });
+
+  it('makes every piece of every idea with the fake makers: none a placeholder', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers();
+    for (const idea of IDEAS) {
+      const made = await makePiecesInTime(jobsOf(idea.pieces), {
+        library,
+        outDir: temp(),
+        makers,
+      });
+      expect(made.filter((m) => m.from !== 'made').map((m) => `${idea.id}: ${m.name}`)).toEqual([]);
+      // The movers are rigged.
+      expect(made.map((m) => m.rigged ?? false)).toEqual(idea.pieces.map((p) => pieceMoves(p)));
+    }
+  });
+});

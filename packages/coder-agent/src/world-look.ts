@@ -28,6 +28,17 @@ import {
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
+import {
+  beforeDeadline,
+  fromWorldLibrary,
+  makePiecesInTime,
+  PATH_DEADLINE_MS,
+  readLibraryIndex,
+  type PathMakers,
+  type PathOutcome,
+  type PieceRole,
+  type WorldLibrary,
+} from './made-path.js';
 import { walksAround } from './themes.js';
 import { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 import type { SceneryThing } from './ground-layout.js';
@@ -264,25 +275,6 @@ export function piecePrompt(
 /** The game's pieces most kids' plans name at most (dangers, things to collect, friends). */
 export const MAX_PIECES = 8;
 
-/** Runs jobs a few at a time (the picture and 3D services limit how many run at once). */
-async function fewAtATime<T, R>(
-  items: readonly T[],
-  at: number,
-  job: (item: T, i: number) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(at, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        results[i] = await job(items[i]!, i);
-      }
-    }),
-  );
-  return results;
-}
-
 type Draw = typeof openaiImage;
 
 export interface WorldArt {
@@ -401,39 +393,12 @@ export async function drawWorldArt(options: {
 }
 
 /**
- * Things worlds have made, shared by every world: `<dir>/index.json` lists each with its words,
- * and `<dir>/<id>.glb` is its model. A later world asking for a thing with the same words reuses it.
- */
-export interface WorldLibrary {
-  dir: string;
-}
-
-interface LibraryEntry {
-  id: string;
-  name: string;
-  words: string[];
-}
-
-function readIndex(library: WorldLibrary): LibraryEntry[] {
-  const file = join(library.dir, 'index.json');
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as LibraryEntry[]) : [];
-}
-
-/** The library's model for a thing, if a world already made one with the same name. */
-export function fromWorldLibrary(library: WorldLibrary, thing: WorldThing): string | undefined {
-  const words = wordsOf(thing.name).join(' ');
-  const entry = readIndex(library).find((e) => e.words.join(' ') === words);
-  const file = entry && join(library.dir, `${entry.id}.glb`);
-  return file && existsSync(file) ? file : undefined;
-}
-
-/**
  * Every model in the shared library (things earlier worlds made) as made models for a build, so
  * a game gets one wherever a slot names it (a chocolate river made for one candy world is there
  * for the next), not only the few the world's picture was read for.
  */
 export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
-  return readIndex(library)
+  return readLibraryIndex(library)
     .map((e) => ({ ...e, file: join(library.dir, `${e.id}.glb`) }))
     .filter((e) => existsSync(e.file))
     .map((e) => ({
@@ -447,19 +412,6 @@ export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
 
 /** What a world's thing can be in a game: scenery, a danger, or something to collect. */
 export const THING_KINDS = ['terrain', 'hazard', 'enemy', 'collectible'] as const;
-
-function addToLibrary(library: WorldLibrary, thing: WorldThing, file: string): string {
-  const index = readIndex(library);
-  const id = `${wordsOf(thing.name).join('-') || 'thing'}-${index.length + 1}`;
-  mkdirSync(library.dir, { recursive: true });
-  const to = join(library.dir, `${id}.glb`);
-  writeFileSync(to, readFileSync(file));
-  writeFileSync(
-    join(library.dir, 'index.json'),
-    `${JSON.stringify([...index, { id, name: thing.name, words: wordsOf(thing.name) }], null, 2)}\n`,
-  );
-  return to;
-}
 
 /**
  * True when the model packs already have the whole thing: one model answers to every word of its
@@ -487,20 +439,21 @@ export function packsFit(library: ModelLibrary, name: string): boolean {
   );
 }
 
-export interface MadeThing {
-  name: string;
-  /** The model, or undefined when the model packs already have one (the builder picks it). */
-  file?: string;
-  /** Where it came from: the packs, an earlier world, or made now. */
-  from: 'packs' | 'library' | 'made';
-}
+/** What came of a world's thing or a game's piece (see `PathOutcome`). */
+export type MadeThing = PathOutcome;
+
+/** A game's piece for `makeWorldThings`: a world's thing with its role (moving ones are rigged). */
+export type WorldPiece = WorldThing & { role?: PieceRole };
 
 /**
  * The world's things as models (up to `limit` kinds, MAX_WORLD_THINGS by default), and the game's
  * own pieces drawn to belong in it (`pieces`): earlier worlds' models first (the shared library),
- * then the model packs, and only then made now (drawn from the picture, then turned into a model).
- * With `family`, the packs are skipped: everything in the world is made in the picture's style
- * (one art family), except what earlier worlds already made.
+ * then the model packs, and only then the made path (`made-path.ts`: drawn from the picture,
+ * checked for safety and lookalikes, made into a model, rigged if it moves, shared). With
+ * `family`, the packs are skipped: everything in the world is made in the picture's style (one
+ * art family), except what earlier worlds already made. Everything is bounded by `deadlineMs`
+ * (`PATH_DEADLINE_MS` by default): what's still being made then falls back, and joins the
+ * library when it finishes (`onLate`).
  */
 export async function makeWorldThings(options: {
   things: readonly WorldThing[];
@@ -509,16 +462,16 @@ export async function makeWorldThings(options: {
   outDir: string;
   library: WorldLibrary;
   draw: Draw;
-  /** Makes one model; `triangles` is its budget by size (`THING_TRIANGLES`). */
-  makeModel: (input: {
-    picture: Buffer;
-    id: string;
-    outDir: string;
-    triangles: number;
-  }) => Promise<string>;
+  /** The safety and lookalike check on each drawn picture (a failure is never made). */
+  check: PathMakers['check'];
+  /**
+   * Makes one model; `triangles` is its budget by size (`THING_TRIANGLES`), `rig` asks for a
+   * rig and animations (a piece that moves).
+   */
+  makeModel: PathMakers['makeModel'];
   packs?: ModelLibrary;
   limit?: number;
-  pieces?: readonly WorldThing[];
+  pieces?: readonly WorldPiece[];
   family?: boolean;
   /** Draw the things together on sheets of nine (`thing-sheet.ts`) instead of one by one. */
   sheet?: boolean;
@@ -526,8 +479,13 @@ export async function makeWorldThings(options: {
   style?: string;
   /** How many are drawn and made at once (default 6). */
   atOnce?: number;
+  /** How long it all may take (default `PATH_DEADLINE_MS`). */
+  deadlineMs?: number;
+  /** A piece that finished after the deadline (it's in the library now). */
+  onLate?: (outcome: MadeThing) => void;
   log?: (line: string) => void;
 }): Promise<MadeThing[]> {
+  const until = Date.now() + (options.deadlineMs ?? PATH_DEADLINE_MS);
   const packs = options.packs ?? loadLibrary();
   mkdirSync(options.outDir, { recursive: true });
   const from = options.picture
@@ -540,37 +498,37 @@ export async function makeWorldThings(options: {
     .slice(0, MAX_PIECES);
   const jobs = [
     ...things.map((thing, i) => ({
-      thing,
+      idea: thing,
       id: `thing-${i + 1}`,
       prompt: thingPrompt(thing, options.style),
+      triangles: THING_TRIANGLES[thing.size ?? 'medium'],
     })),
     ...pieces.map((thing, i) => ({
-      thing,
+      idea: thing,
       id: `piece-${i + 1}`,
       prompt: piecePrompt(thing, from.length > 0, options.style),
+      triangles: THING_TRIANGLES.piece,
     })),
   ];
   // Earlier worlds' models first, then the packs (unless the world makes its own family).
-  const results: (MadeThing | undefined)[] = jobs.map(({ thing }) => {
-    const reused = fromWorldLibrary(options.library, thing);
-    if (reused) return { name: thing.name, file: reused, from: 'library' };
-    if (!options.family && packsHave(packs, thing)) return { name: thing.name, from: 'packs' };
+  const results: (MadeThing | undefined)[] = jobs.map(({ idea }) => {
+    const reused = fromWorldLibrary(options.library, idea);
+    if (reused) return { name: idea.name, file: reused, from: 'library' };
+    if (!options.family && packsHave(packs, idea)) return { name: idea.name, from: 'packs' };
     return undefined;
   });
   const todo = jobs.filter((_, i) => !results[i]);
-  // The pictures: one sheet per nine things (drawn together, so they match), or one each.
-  const pictures = new Map<string, Buffer>();
-  const failed = (thing: WorldThing, error: unknown) =>
-    options.log?.(`${thing.name} wasn't drawn: ${String(error)}`);
+  // With sheets, the pictures are drawn first, nine together (so they match).
+  const sheetPictures = new Map<string, Buffer>();
   if (options.sheet) {
     const sheets: (typeof todo)[] = [];
     for (let i = 0; i < todo.length; i += SHEET_SIZE) sheets.push(todo.slice(i, i + SHEET_SIZE));
-    await Promise.all(
+    const drawing = Promise.all(
       sheets.map(async (sheet, n) => {
         try {
           const drawn = await options.draw(
             sheetPrompt(
-              sheet.map((j) => ({ ...j.thing, piece: j.id.startsWith('piece') })),
+              sheet.map((j) => ({ ...j.idea, piece: j.id.startsWith('piece') })),
               options.style,
             ),
             { from, quality: 'high' },
@@ -579,41 +537,38 @@ export async function makeWorldThings(options: {
           writeFileSync(join(options.outDir, `sheet-${n + 1}.png`), png);
           const cut = await cutSheet(png, sheet.length);
           sheet.forEach((j, i) => {
-            if (cut[i]) pictures.set(j.id, cut[i]);
-            else failed(j.thing, new Error('its cell on the sheet was empty'));
+            if (cut[i]) sheetPictures.set(j.id, cut[i]);
           });
         } catch (error) {
-          for (const j of sheet) failed(j.thing, error);
+          options.log?.(`a sheet wasn't drawn: ${String(error)}`);
         }
       }),
     );
-  } else
-    await fewAtATime(todo, options.atOnce ?? 6, async ({ thing, id, prompt }) => {
-      try {
-        pictures.set(id, Buffer.from((await options.draw(prompt, { from })).data, 'base64'));
-      } catch (error) {
-        failed(thing, error);
-      }
-    });
-  const made = await fewAtATime(todo, options.atOnce ?? 6, async ({ thing, id }) => {
-    const picture = pictures.get(id);
-    // One thing that fails doesn't stop the rest: the builder uses a pack model for it.
-    if (!picture) return { name: thing.name, from: 'packs' as const };
-    try {
-      const triangles = id.startsWith('piece')
-        ? THING_TRIANGLES.piece
-        : THING_TRIANGLES[thing.size ?? 'medium'];
-      const file = await options.makeModel({ picture, id, outDir: options.outDir, triangles });
-      options.log?.(`made ${thing.name}`);
-      return {
-        name: thing.name,
-        file: addToLibrary(options.library, thing, file),
-        from: 'made' as const,
-      };
-    } catch (error) {
-      options.log?.(`${thing.name} wasn't made: ${String(error)}`);
-      return { name: thing.name, from: 'packs' as const };
-    }
+    await beforeDeadline(drawing, until);
+  }
+  const prompts = new Map(todo.map((j) => [j.id, j.prompt]));
+  const made = await makePiecesInTime(todo, {
+    library: options.library,
+    outDir: options.outDir,
+    makers: {
+      // A thing's cell on its sheet first; drawn alone when there's none (or it's drawn again
+      // because the check refused it).
+      async draw(_idea, id) {
+        const cut = sheetPictures.get(id);
+        if (cut) {
+          sheetPictures.delete(id);
+          return cut;
+        }
+        const drawn = await options.draw(prompts.get(id)!, { from });
+        return Buffer.from(drawn.data, 'base64');
+      },
+      check: options.check,
+      makeModel: options.makeModel,
+    },
+    deadlineMs: Math.max(0, until - Date.now()),
+    ...(options.atOnce !== undefined && { atOnce: options.atOnce }),
+    ...(options.onLate && { onLate: options.onLate }),
+    ...(options.log && { log: options.log }),
   });
   let next = 0;
   return results.map((r) => r ?? made[next++]!);
