@@ -16,6 +16,7 @@ describe('Meadow Hop 3D', () => {
     expect(models.map((s) => s.slot).sort()).toEqual([
       'blob',
       'branch',
+      'bunny',
       'coin',
       'dirt',
       'flag',
@@ -43,5 +44,19 @@ describe('Meadow Hop 3D', () => {
       w.step();
     }
     expect(w.getState().status).toBe('won');
+  });
+
+  it('has a pet bunny that follows the hero along the ground (the follow block)', () => {
+    const w = newGame();
+    for (let i = 0; i < 60 * 2; i++) {
+      w.setInput(['right']);
+      w.step();
+    }
+    const hero = w.player!;
+    const bunny = w.liveEntities.find((e) => e.entity === 'bunny')!;
+    expect(bunny.x).toBeLessThan(hero.x);
+    expect(hero.x - bunny.x).toBeLessThan(200);
+    // On the ground: its feet where the hero's are when it stands.
+    expect(bunny.y + bunny.height / 2).toBeCloseTo(hero.y + hero.height / 2, -1);
   });
 });

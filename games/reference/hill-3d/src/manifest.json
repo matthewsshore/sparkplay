@@ -49,6 +49,13 @@
         "shape": "rect",
         "color": "#c08552"
       }
+    },
+    "pup": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#e8a35a"
+      }
     }
   },
   "entities": {
@@ -103,6 +110,18 @@
           "type": "solid"
         }
       ]
+    },
+    "pup": {
+      "asset": "pup",
+      "size": {
+        "width": 36,
+        "height": 36
+      },
+      "behaviors": [
+        {
+          "type": "follow"
+        }
+      ]
     }
   },
   "player": "hero",
@@ -144,6 +163,12 @@
           "entity": "hero",
           "x": 360,
           "y": 1180
+        },
+        {
+          "place": "at",
+          "entity": "pup",
+          "x": 360,
+          "y": 1250
         },
         {
           "place": "at",

@@ -1,6 +1,7 @@
 /**
  * Hill Hike 3D: the example of a shaped ground (`scene.ground`), walked with Rapier, and of a
- * solid thing on it the hero can stand on (the crate beside the hill).
+ * solid thing on it the hero can stand on (the crate beside the hill), and of a pet that follows
+ * the hero (the pup, the `follow` block).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadGroundPhysics, loadManifest, World } from '@sparkplay/sdk/headless';
@@ -76,5 +77,14 @@ describe('Hill Hike 3D', () => {
     const world = newGame();
     hold(world, ['left'], 1.5);
     expect(hold(world, ['up'], 2).y).toBeGreaterThan(1060);
+  });
+
+  it('has a pup that follows the hero up the hill (the follow block)', () => {
+    const world = newGame();
+    const hero = hold(world, ['up'], 4);
+    const pup = world.liveEntities.find((e) => e.entity === 'pup')!;
+    // Behind the hero (the way it walked was up), close by.
+    expect(pup.y).toBeGreaterThan(hero.y);
+    expect(Math.hypot(pup.x - hero.x, pup.y - hero.y)).toBeLessThan(200);
   });
 });

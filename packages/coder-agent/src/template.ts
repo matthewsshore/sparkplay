@@ -16,6 +16,7 @@ import {
 } from '@sparkplay/spec';
 import type { QaRunner } from './build-loop.js';
 import { prepareLand, withGround } from './ground-layout.js';
+import { withPet } from './pet.js';
 import { repoRoot } from './manual.js';
 import { withKidLook } from './kid-look.js';
 import { withLandscape, type MadeModel } from './models.js';
@@ -73,7 +74,7 @@ export async function buildFromTemplate(options: {
   const land = options.look?.land ? await prepareLand(options.look.land) : undefined;
   // The kid's look words win here too: the rescue's game is still the kid's game.
   const manifest = withGround(
-    withLandscape(withKidLook(base, options.spec)),
+    withLandscape(withKidLook(withPet(base, options.spec), options.spec)),
     land,
     options.look?.scenery,
   );

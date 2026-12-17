@@ -18,7 +18,7 @@ import type {
   MovementStyle,
   WinCondition,
 } from '@sparkplay/spec';
-import { ART_STYLES } from '@sparkplay/spec';
+import { ART_STYLES, PET_NOTE, petOf } from '@sparkplay/spec';
 import { ageBand } from './prompt.js';
 import { MAX_FUN, WORLD_FUN, WORLD_PETS } from './world-cards.js';
 import { withJourneyDefaults } from './journey.js';
@@ -723,18 +723,15 @@ const STEP_FIELDS: Record<GuidedStepId, { core: string[]; flavor: string[] }> = 
  * answer. The pet follows the hero; fun things become the game's helpers.
  */
 const WORLD_NOTES: Record<'pet' | 'fun' | 'things', string> = {
-  pet: 'Pet that follows the hero:',
+  pet: PET_NOTE,
   fun: 'Fun things:',
   // A made world's key things (made as models for it): the level should have them.
   things: 'Things in this world (put them in the level as scenery):',
 };
 const isWorldNote = (text: string) => Object.values(WORLD_NOTES).some((p) => text.startsWith(p));
 
-/** The pet the plan's notes name ("a little fox"), if the kid picked one. */
-export function petOf(notes: readonly { value: string }[]): string | undefined {
-  const note = notes.find((n) => n.value.startsWith(WORLD_NOTES.pet));
-  return note?.value.slice(WORLD_NOTES.pet.length).trim() || undefined;
-}
+/** The pet the plan's notes name ("a little fox"), if the kid picked one (`@sparkplay/spec`). */
+export { petOf };
 
 /**
  * The plan with the cards' answers in it. Fields of steps answered with cards (or picked for a
