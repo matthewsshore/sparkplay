@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPlan,
   KEYS_TEMPLATE,
   missingKeys,
   parseKeys,
@@ -27,11 +28,21 @@ describe('pnpm kid-test', () => {
     );
     expect(env).toMatchObject({
       PATH: '/bin',
+      SPARKPLAY_KID_TEST: '1',
       SPARKPLAY_BUILDER: 'real',
       SPARKPLAY_PIXEL: 'real',
       SPARKPLAY_PICTURES: 'openai',
       SPARKPLAY_CHARACTERS: 'tripo',
       LUDO_API_KEY: 'k',
     });
+  });
+
+  it('builds unless --quick, and --quick still builds an app that was never built', () => {
+    expect(buildPlan(false, 5, 1)).toEqual({ install: true, build: true });
+    expect(buildPlan(true, 5, 1)).toEqual({ install: false, build: false });
+    expect(buildPlan(true, undefined, 1)).toMatchObject({ install: false, build: true });
+    const stale = buildPlan(true, 1, 5);
+    expect(stale.build).toBe(false);
+    expect(stale.note).toMatch(/older/);
   });
 });

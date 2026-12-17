@@ -91,6 +91,7 @@ describe('admin access', () => {
     expect(isAdmin('c@x.test', { SPARKPLAY_ADMIN_EMAILS: 'a@x.test' })).toBe(false);
     expect(isAdmin('c@x.test', { NODE_ENV: 'development' })).toBe(true);
     expect(isAdmin('c@x.test', { NODE_ENV: 'production' })).toBe(false);
+    expect(isAdmin('c@x.test', { NODE_ENV: 'production', SPARKPLAY_KID_TEST: '1' })).toBe(true);
     expect(isAdmin(undefined, { NODE_ENV: 'development' })).toBe(false);
   });
 });

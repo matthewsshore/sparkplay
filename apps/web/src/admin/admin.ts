@@ -6,7 +6,10 @@ import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql, sum } from 'driz
 import type { Db } from '@/db/client';
 import { builds, conversations, games, kids, parents, safetyEvents } from '@/db/schema';
 
-/** Admins: emails in `SPARKPLAY_ADMIN_EMAILS`. In dev with no list set, any signed-in parent. */
+/**
+ * Admins: emails in `SPARKPLAY_ADMIN_EMAILS`. In dev or a kid test on a laptop (`pnpm kid-test`)
+ * with no list set, any signed-in parent.
+ */
 export function isAdmin(
   email: string | undefined,
   env: Record<string, string | undefined> = process.env,
@@ -16,7 +19,7 @@ export function isAdmin(
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (list.length === 0) return env.NODE_ENV !== 'production';
+  if (list.length === 0) return env.NODE_ENV !== 'production' || env.SPARKPLAY_KID_TEST === '1';
   return list.includes(email.toLowerCase());
 }
 
