@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { DrawInput, Drawing } from './made';
 
 process.env.SPARKPLAY_MADE_DIR = mkdtempSync(join(tmpdir(), 'made-'));
+// A build waits at most a second for what's being made (10 minutes in the app).
+process.env.SPARKPLAY_MADE_WAIT_S = '1';
 // The shared library of things earlier worlds made: a chocolate river.
 const LIBRARY = mkdtempSync(join(tmpdir(), 'library-'));
 process.env.SPARKPLAY_LIBRARY_DIR = LIBRARY;
@@ -313,6 +315,62 @@ describe("the game's pieces nobody has a model for", () => {
     made.startPieces('no-maker', plan, { draw: () => Promise.resolve([]) });
     expect(made.readPieces('no-maker')).toBeUndefined();
   });
+
+  it("never makes a build wait forever: it goes on without what's still being made", async () => {
+    const GAME_ID = 'stuck-pieces';
+    const drawing: Drawing = {
+      draw: () => Promise.resolve([]),
+      // A 3D maker that never answers.
+      makePieces: () => new Promise(() => {}),
+    };
+    made.startPieces(
+      GAME_ID,
+      { flavor: { enemies: { value: [{ name: 'thunder bee' }] } } },
+      drawing,
+    );
+    const start = Date.now();
+    const forBuild = await made.madeFor(GAME_ID);
+    expect(Date.now() - start).toBeLessThan(3000);
+    expect(forBuild.models.filter((m) => m.id.startsWith('made-piece'))).toEqual([]);
+  });
+
+  it('a piece made after its build started is there for the next build', async () => {
+    const GAME_ID = 'late-piece';
+    let finish!: () => void;
+    const drawing: Drawing = {
+      draw: () => Promise.resolve([]),
+      makePieces: ({ pieces, outDir, onLate }) => {
+        mkdirSync(outDir, { recursive: true });
+        finish = () => {
+          const file = join(outDir, 'thunder-bee.glb');
+          writeFileSync(file, 'GLB');
+          onLate?.({ name: 'thunder bee', file, piece: true, rigged: true });
+        };
+        // The path's deadline passed: the build goes on with the fallback for now.
+        return Promise.resolve(
+          pieces.map((p) => ({
+            name: p.name,
+            piece: true,
+            failed: { step: 'deadline', reason: 'still being made' },
+          })),
+        );
+      },
+    };
+    made.startPieces(
+      GAME_ID,
+      { flavor: { enemies: { value: [{ name: 'thunder bee' }] } } },
+      drawing,
+    );
+    const first = await made.madeFor(GAME_ID);
+    expect(first.models.filter((m) => m.id.startsWith('made-piece'))).toEqual([]);
+    expect(made.readPieces(GAME_ID)?.things[0]?.failed?.step).toBe('deadline');
+    finish();
+    const next = await made.madeFor(GAME_ID);
+    expect(next.models.filter((m) => m.id.startsWith('made-piece')).map((m) => m.words)).toEqual([
+      ['thunder', 'bee'],
+    ]);
+    expect(made.readPieces(GAME_ID)?.things[0]?.rigged).toBe(true);
+  });
 });
 
 describe("a plan's pieces for the world's style", () => {
@@ -325,8 +383,8 @@ describe("a plan's pieces for the world's style", () => {
         },
       }),
     ).toEqual([
-      { name: 'lava', description: 'a danger in the game' },
-      { name: 'bee', description: 'a danger in the game' },
+      { name: 'lava', description: 'a danger in the game', role: 'hazard' },
+      { name: 'bee', description: 'a danger in the game', role: 'enemy' },
     ]);
     // And everything else the plan names, once each, without "a" in front.
     expect(
@@ -353,7 +411,7 @@ describe("a plan's pieces for the world's style", () => {
       },
     );
     expect(fromDesign).toEqual([
-      { name: 'grumpy snowman', description: 'a grumpy snowman that waddles' },
+      { name: 'grumpy snowman', description: 'a grumpy snowman that waddles', role: 'enemy' },
     ]);
     expect(made.piecesOf({ flavor: {} })).toEqual([]);
   });

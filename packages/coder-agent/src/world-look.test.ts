@@ -32,6 +32,8 @@ const reference = (game: string): GameManifest =>
     JSON.parse(readFileSync(join(repoRoot, 'games/reference', game, 'src/manifest.json'), 'utf8')),
   );
 
+/** The safety and lookalike check, passing everything (the made path's own tests try it). */
+const passes = () => Promise.resolve({ ok: true, reason: '' });
 describe("a world's look from the kid's picture", () => {
   it('takes the palette from the pixels: the top is the sky, the bottom the ground', () => {
     const size = 10;
@@ -117,6 +119,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
     });
@@ -131,6 +134,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
     });
@@ -169,6 +173,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
       limit: 4,
@@ -232,6 +237,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: out,
       library: { dir: temp() },
       draw,
+      check: passes,
       makeModel: ({ picture, id, outDir, triangles }) => {
         pictures.push(picture.length);
         budgets.push(triangles);
