@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import type { ModelClient } from '@sparkplay/model';
 import type { ShippedCheck } from '@sparkplay/qa';
 import type { GameManifest } from '@sparkplay/spec';
-import type { AttemptLog, BuildOptions, BuildResult, QaRunner } from './build-loop.js';
+import type { AttemptLog, BuildArt, BuildOptions, BuildResult, QaRunner } from './build-loop.js';
 export { repoRoot } from './manual.js';
 // QA's production build, when it is of the game as it is now (light: no QA or Playwright).
 export { reusableBuild } from '@sparkplay/qa/build-reuse';
@@ -44,7 +44,15 @@ export interface WorkerRequest {
   qaLayers?: readonly string[] | null;
   /** Send each attempt's log back as it happens. */
   onAttempt?: boolean;
+  /**
+   * The build's art is still being made here (`BuildOptions.art`): the worker waits for an
+   * `art` message (`WorkerArt`) when it needs it, and codes meanwhile.
+   */
+  art?: boolean;
 }
+
+/** What the web server sends the worker after the request: the art, once it's made. */
+export type WorkerArt = { type: 'art'; value?: BuildArt };
 
 export type WorkerReply =
   | { type: 'attempt'; log: AttemptLog }
@@ -108,11 +116,12 @@ function crossing(options: Record<string, unknown>): {
   data: Record<string, unknown>;
   qaLayers?: readonly string[] | null;
   onAttempt?: (log: AttemptLog) => void;
+  art?: PromiseLike<BuildArt>;
 } {
-  // The model and the QA model are the worker's own.
+  // The model and the QA model are the worker's own; the art follows when it's made.
   const data = { ...options };
-  const { qa, onAttempt } = data;
-  for (const key of ['model', 'qaModel', 'qa', 'onAttempt']) delete data[key];
+  const { qa, onAttempt, art } = data;
+  for (const key of ['model', 'qaModel', 'qa', 'onAttempt', 'art']) delete data[key];
   for (const [key, value] of Object.entries(data))
     if (typeof value === 'function') throw new Error(`The build worker can't take ${key}.`);
   let qaLayers: readonly string[] | null | undefined;
@@ -130,6 +139,7 @@ function crossing(options: Record<string, unknown>): {
     ...(typeof onAttempt === 'function' && {
       onAttempt: onAttempt as (log: AttemptLog) => void,
     }),
+    ...(art !== undefined && { art: art as PromiseLike<BuildArt> }),
   };
 }
 
@@ -139,7 +149,11 @@ export function workerAgent(options: WorkerAgentOptions = {}): WorkerAgent {
   const call = <T>(
     fn: WorkerFn,
     args: unknown[],
-    extra: { qaLayers?: readonly string[] | null; onAttempt?: (log: AttemptLog) => void } = {},
+    extra: {
+      qaLayers?: readonly string[] | null;
+      onAttempt?: (log: AttemptLog) => void;
+      art?: PromiseLike<BuildArt>;
+    } = {},
   ): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       const [bin, ...rest] = lowPriority(workerCommand(), niceness);
@@ -148,6 +162,9 @@ export function workerAgent(options: WorkerAgentOptions = {}): WorkerAgent {
         serialization: 'advanced',
       });
       let settled = false;
+      const sendArt = (art: WorkerArt) => {
+        if (!settled && child.connected) child.send(art);
+      };
       const settle = (action: () => void) => {
         if (settled) return;
         settled = true;
@@ -177,8 +194,15 @@ export function workerAgent(options: WorkerAgentOptions = {}): WorkerAgent {
         ...(options.model && { model: options.model }),
         ...(extra.qaLayers !== undefined && { qaLayers: extra.qaLayers }),
         ...(extra.onAttempt && { onAttempt: true }),
+        ...(extra.art && { art: true }),
       };
       child.send(request);
+      // The art goes over once it's made (none if making it failed: the usual look).
+      if (extra.art)
+        Promise.resolve(extra.art).then(
+          (value) => sendArt({ type: 'art', value }),
+          () => sendArt({ type: 'art' }),
+        );
     });
 
   const loopCall = async <T>(fn: WorkerFn, opts: object) => {

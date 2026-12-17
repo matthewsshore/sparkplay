@@ -43,6 +43,8 @@ export function fakeBuilder(options: { referenceRoot: string; delayMs?: number }
         ['packing', 'Almost ready'],
       ] as const;
       for (const [stage, message] of stages) {
+        // Like the real builder: the art made alongside "coding" is waited for before testing.
+        if (stage === 'testing') await job.art;
         job.onProgress({ stage, message, attempt: 1 });
         if (options.delayMs) await wait(options.delayMs);
       }

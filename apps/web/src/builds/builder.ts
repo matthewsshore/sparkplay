@@ -9,6 +9,12 @@
 import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameManifest, GameSpec } from '@sparkplay/spec';
 
+/** A build's art (`BuildJob.art`). Anything that failed to make is left out. */
+export interface BuildArt {
+  made?: MadeModel[];
+  look?: WorldArt;
+}
+
 export type BuildKind = 'sneak-peek' | 'launch' | 'edit';
 
 /** A game's source: what edit mode patches, and what a launch extends from a sneak peek. */
@@ -36,10 +42,12 @@ export interface BuildJob {
   request?: string;
   /** Edit: the current version. Launch: the approved sneak peek, if there was one. */
   base?: GameSource;
-  /** Models made for this game from the kid's ideas: the hero, a friend or a danger. */
-  made?: MadeModel[];
-  /** The world's look drawn from the kid's picture (backdrop and ground pictures). */
-  look?: WorldArt;
+  /**
+   * The game's art, still being made while the builder codes: models made from the kid's ideas
+   * (the hero, a friend or a danger) and the world's look drawn from the kid's picture (backdrop,
+   * ground and land). Builders wait for it only before QA, so coding and art run side by side.
+   */
+  art?: Promise<BuildArt>;
   /**
    * The background build of a rescued game's full idea (an edit): a few attempts, stopping as
    * soon as one fails the same way as the last (`builds/background.ts` caps what it spends).

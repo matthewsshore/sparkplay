@@ -62,9 +62,11 @@ export {
   buildGameFromSpec,
   sandboxQaRunner,
   type AttemptLog,
+  type BuildArt,
   type BuildOptions,
   type BuildResult,
   type QaRunner,
+  type TimelineEvent,
 } from './build-loop.js';
 export {
   checkEdit,

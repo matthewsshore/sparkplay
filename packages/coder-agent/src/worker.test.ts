@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { GameSpecSchema } from '@sparkplay/spec';
-import type { AttemptLog } from './build-loop.js';
+import type { AttemptLog, BuildArt } from './build-loop.js';
 import { repoRoot } from './manual.js';
 import { BUILD_NICENESS, lowPriority, workerAgent } from './worker.js';
 
@@ -49,6 +49,38 @@ describe('the build worker', () => {
     expect(attempts[0]!.coder.ok).toBe(false);
     expect(result.logPath.startsWith(root)).toBe(true);
   }, 60_000);
+
+  // Needs QA built (`pnpm build`): `pnpm check` runs the tests first, so a fresh checkout skips it.
+  const qaBuilt = existsSync(join(repoRoot, 'packages/qa/dist/cli.js'));
+  it.skipIf(!qaBuilt)(
+    'sends the art over once it is made, and QA waits for it',
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), 'build-worker-'));
+      roots.push(root);
+      const agent = workerAgent({ model: { module: fixtures, name: 'goodModel' } });
+      // A promise can't cross processes: the art follows the request once it's made.
+      const art = new Promise<BuildArt>((resolve) => setTimeout(() => resolve({}), 500));
+      const result = await agent.buildGameFromSpec({
+        spec,
+        root,
+        id: 'art',
+        maxAttempts: 1,
+        system: 'manual',
+        specScenarios: false,
+        visionCheck: false,
+        qa: agent.sandboxQaRunner(['static']),
+        art,
+      });
+      expect(result.timeline.map((e) => e.event)).toEqual([
+        'coding started',
+        'coding finished',
+        'art ready',
+        'QA started',
+        'QA finished',
+      ]);
+    },
+    120_000,
+  );
 
   it("passes the worker's errors back", async () => {
     const agent = workerAgent({ model: { module: fixtures, name: 'noSuchModel' } });

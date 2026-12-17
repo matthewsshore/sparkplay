@@ -17,6 +17,7 @@ import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
 import {
   REPLACED_BY_KID,
+  type BuildArt,
   type Builder,
   type BuildKind,
   type BuildProgress,
@@ -52,8 +53,9 @@ export class BuildRunner {
       /** Where progress lines go (the server log; default console.log). */
       log?: (line: string) => void;
       /**
-       * Models made for a game from the kid's ideas ("Make my own"), asked for when its build
-       * starts (it may wait for one still being made).
+       * Models made for a game from the kid's ideas ("Make my own") and the world's look, asked
+       * for when its build starts. It may wait for art still being made: the builder codes
+       * meanwhile and waits for it only before QA.
        */
       made?: (
         gameId: string,
@@ -169,25 +171,29 @@ export class BuildRunner {
     };
     try {
       const base = await baseFor(db, store, build.gameId, build.kind);
-      const { models: made, look } = (await this.options.made?.(
-        build.gameId,
-        build.spec,
-        build.design,
-      )) ?? {
-        models: [],
-      };
-      if (made.length || look)
-        log(`${tag} with ${made.length} made model(s)${look ? " and the world's look" : ''}`);
       if (build.kind === 'edit' && !base)
         return await fail('There is no launched version to edit.');
+      // The art is made alongside coding: the builder waits for it only before QA.
+      const asked = this.options.made?.(build.gameId, build.spec, build.design);
+      const art: Promise<BuildArt> | undefined = asked?.then(
+        ({ models, look }) => {
+          log(
+            `${tag} art ready: ${models.length} made model(s)${look ? " and the world's look" : ''} · ${took()}`,
+          );
+          return { ...(models.length && { made: models }), ...(look && { look }) };
+        },
+        (error: unknown) => {
+          log(`${tag} art failed, building with the usual look: ${(error as Error).message}`);
+          return {};
+        },
+      );
       const output = await builder.build({
         kind: build.kind,
         spec: build.spec,
         ...(build.design && { design: build.design }),
         ...(build.request !== null && { request: build.request }),
         ...(base && { base }),
-        ...(made.length && { made }),
-        ...(look && { look }),
+        ...(art && { art }),
         ...(build.background && { background: true }),
         workDir,
         onProgress: (progress) => {

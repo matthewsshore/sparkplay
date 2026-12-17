@@ -209,6 +209,9 @@ export async function madeAction(form: FormData) {
 export async function directorAction(form: FormData) {
   const { kid, game } = await requireGame(text(form, 'gameId'));
   const answer = text(form, 'answer');
+  // The plan is ready: its pieces nobody has a model for start being made now, while the Game
+  // Director reads it (the director's own things are added after it answers).
+  startPiecesOf(game.id, (await getDesign(await getDb(), game))?.state);
   const result = await runDirector(
     await getDb(),
     kid,
@@ -216,18 +219,21 @@ export async function directorAction(form: FormData) {
     await getDirector(),
     answer || undefined,
   );
-  // The plan is ready (or nearly): start making its pieces nobody has a model for, so they're
-  // done by the launch.
-  const state = (await getDesign(await getDb(), game))?.state as DesignState | undefined;
+  // Then the things the director's design names (`startPieces` only makes what's new).
+  startPiecesOf(game.id, (await getDesign(await getDb(), game))?.state);
+  back(game.id, result.error);
+}
+
+/** Starts making the plan's pieces nobody has a model for, so they're done by the launch. */
+function startPiecesOf(gameId: string, state: DesignState | undefined) {
   const draft = state?.draft;
   if (draft)
     startPieces(
-      game.id,
+      gameId,
       draft,
       madeDrawing(process.env, draft.flavor.artStyle?.value),
       state.director?.design,
     );
-  back(game.id, result.error);
 }
 
 export async function sneakPeekAction(form: FormData) {
