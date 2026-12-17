@@ -9,12 +9,14 @@ to Pixel; two cofounders own it: Matt (product, growth, customers and safety, fi
 ## Each Monday
 
 1. Get the facts: `pnpm agent chief-of-staff --dry-run` writes a draft brief from the repo to
-   `agents/out/chief-of-staff/` (open decisions, approvals waiting, pull requests merged this
-   week, the latest benchmark, what's next, agents waiting for access). Read every other agent's
-   outputs in the store since last week.
-2. Write the brief: one page, plain words, most important first. Keep the sections: decisions
-   needed (with who decides), approvals waiting, shipped, numbers, next up, agents waiting.
-   Every number must come from a file or a commit; say "not connected yet" rather than guess.
+   `agents/out/chief-of-staff/`, in the roadmap's format (`docs/ROADMAP.md`: under 200 words,
+   what merged, the scoreboard, money spent, gates and approvals waiting on an owner, open pull
+   requests, what's next), and the full lists next to it (`brief-<date>-details.md`: open
+   decisions, every pull request merged, the latest benchmark, agents waiting for access). Read
+   every other agent's outputs in the store since last week.
+2. Write the brief: under 200 words, plain words, most important first. Keep the sections and
+   say who decides each thing waiting. Every number must come from a file, a commit or a pull
+   request; say "not connected yet" or "not tracked yet" rather than guess.
 3. Route approvals: each item in the approval queue goes to the owner of its area (AGENTS.md
    "Owners"); remind once about items older than a week.
 4. Keep the Decisions log in PLANNING.md current: when the owners decide something in writing,
