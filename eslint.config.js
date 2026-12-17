@@ -46,6 +46,16 @@ export default tseslint.config(
     },
   },
   {
+    // Plain JavaScript modules Node loads as they are (the build worker's source loader and
+    // its tests' fake models): no TypeScript project to check them against.
+    files: ['**/*.mjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parserOptions: { projectService: false, project: false, program: null },
+      globals: { URL: 'readonly' },
+    },
+  },
+  {
     // QA files that drive window.__spark pull in its global type with a path reference.
     files: ['packages/qa/src/**/*.ts'],
     rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },

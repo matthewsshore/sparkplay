@@ -4,23 +4,30 @@
  * built for production with Vite (the bundle that gets hosted). Costs real model calls, so
  * the app only uses it when `SPARKPLAY_BUILDER=real` is set and a key is present.
  *
+ * The build loop, the template rescue and the shipped check run in the coder agent's build worker
+ * (`workerAgent`): their own process at a lower CPU priority, so a build never freezes the
+ * server's answers to kids' taps. The production build runs at the same lower priority.
+ *
  * The coder agent is loaded on first use, so the app doesn't load the build pipeline (QA,
  * Playwright) until a real build runs.
  */
 import { execFile } from 'node:child_process';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
-import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { ModelClient } from '@sparkplay/model';
+import type { WorkerAgent, WorkerModel } from '@sparkplay/coder-agent/worker';
 import type { GameManifest } from '@sparkplay/spec';
 import type { Builder, BuildOutput, BuildProgress } from './builder';
 import { saveCover } from './cover';
 
 const run = promisify(execFile);
 
-/** The parts of `@sparkplay/coder-agent` the real builder uses (injectable for tests). */
+/**
+ * The parts of `@sparkplay/coder-agent` the real builder uses: its build worker, or the module
+ * itself in tests (injectable).
+ */
 export type CoderAgent = Pick<
-  typeof CoderAgentModule,
+  WorkerAgent,
   'buildGameFromSpec' | 'editGame' | 'buildFromTemplate' | 'sandboxQaRunner'
 >;
 
@@ -30,10 +37,12 @@ export const RESCUE_ATTEMPTS = 2;
 export const BACKGROUND_ATTEMPTS = 3;
 
 export interface RealBuilderOptions {
-  /** Default: `@sparkplay/coder-agent`, loaded on first build. */
+  /** Default: the coder agent's build worker, loaded on first build. */
   agent?: () => Promise<CoderAgent>;
-  /** Default: a Claude client from `@sparkplay/model`. */
+  /** The model for an injected `agent` (the build worker makes its own: `workerModel`). */
   model?: () => Promise<ModelClient>;
+  /** The model the build worker makes (default: Claude; tests use fake models). */
+  workerModel?: WorkerModel;
   /** Builds a game folder for production into `outDir` (default: `vite build`). */
   bundle?: (gameDir: string, outDir: string) => Promise<void>;
   /** The repo root (for Vite); default from the coder agent. */
@@ -52,34 +61,34 @@ export interface ShippedResult {
 }
 
 export function realBuilder(options: RealBuilderOptions = {}): Builder {
-  const agent =
-    options.agent ??
-    (async (): Promise<CoderAgent> => import(/* turbopackIgnore: true */ '@sparkplay/coder-agent'));
-  const model =
-    options.model ??
-    (async () => {
-      const { AnthropicModelClient } = await import(/* turbopackIgnore: true */ '@sparkplay/model');
-      return new AnthropicModelClient();
-    });
+  let worker: Promise<WorkerAgent> | undefined;
+  const workerAgent = () =>
+    (worker ??= import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker').then((coder) =>
+      coder.workerAgent(options.workerModel ? { model: options.workerModel } : {}),
+    ));
+  const agent = options.agent ?? workerAgent;
+  // The build worker makes its own model; an injected agent (tests) gets the injected one.
+  const model = options.model;
   const bundle =
     options.bundle ??
     (async (gameDir: string, outDir: string) => {
-      const root =
-        options.repoRoot ??
-        (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent')).repoRoot;
-      await run(
+      const coder = await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker');
+      const root = options.repoRoot ?? coder.repoRoot;
+      const [bin, ...args] = coder.lowPriority([
         process.execPath,
-        [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', outDir, '--emptyOutDir'],
-        { cwd: gameDir, timeout: 120_000 },
-      );
+        join(root, 'node_modules/vite/bin/vite.js'),
+        'build',
+        '--outDir',
+        outDir,
+        '--emptyOutDir',
+      ]);
+      await run(bin!, args, { cwd: gameDir, timeout: 120_000 });
     });
 
   const shipped =
     options.shipped ??
-    (async (distDir: string, manifest: GameManifest): Promise<ShippedResult> => {
-      const { checkShipped } = await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent');
-      return checkShipped(distDir, manifest);
-    });
+    (async (distDir: string, manifest: GameManifest): Promise<ShippedResult> =>
+      (await workerAgent()).checkShipped(distDir, manifest));
 
   return {
     name: 'real',
@@ -87,13 +96,13 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
       const progress = (p: BuildProgress) => job.onProgress(p);
       progress({ stage: 'building', message: 'Building your game', attempt: 1 });
       const coder = await agent();
-      const client = await model();
+      const client = model && (await model());
       // Games must live inside the repo, at the same depth as the reference games: their
       // tsconfig extends the repo's base config and their build needs the repo's Vite. A
       // temp folder outside the repo can't build at all. Each build gets its own id.
       const repo =
         options.repoRoot ??
-        (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent')).repoRoot;
+        (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker')).repoRoot;
       const root = join(repo, 'games', 'generated');
       const id = `web-${basename(job.workDir).replace(/^sparkplay-build-/, '')}`.toLowerCase();
       const result =
@@ -102,7 +111,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               game: job.base!,
               request: job.request ?? '',
               spec: job.spec,
-              model: client,
+              ...(client && { model: client }),
               root,
               id,
               ...(job.made && { made: job.made }),
@@ -115,7 +124,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
           : await coder.buildGameFromSpec({
               spec: job.spec,
               ...(job.design && { design: job.design }),
-              model: client,
+              ...(client && { model: client }),
               mode: job.kind,
               ...(job.kind === 'launch' && job.base && { approvedPeek: job.base }),
               root,
