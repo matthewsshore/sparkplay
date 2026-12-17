@@ -116,6 +116,34 @@ describe('kid-test report', () => {
         createdAt: asked,
         finishedAt: new Date(asked.getTime() + 400_000),
       },
+      // Launched again, rescued as a simpler version; the full idea is tried in the background.
+      {
+        gameId: game.id,
+        kind: 'launch',
+        spec,
+        status: 'passed',
+        attempts: 5,
+        costUsd: 1.4,
+        rescue: {
+          how: 'simpler',
+          note: "Maya's fox jumps lower now",
+          failedWith: ['The fox can never reach the flag.'],
+        },
+        createdAt: new Date(asked.getTime() + 500_000),
+        finishedAt: new Date(asked.getTime() + 900_000),
+      },
+      {
+        gameId: game.id,
+        kind: 'edit',
+        spec,
+        status: 'passed',
+        background: true,
+        request: 'The full idea',
+        attempts: 2,
+        costUsd: 0.6,
+        createdAt: new Date(asked.getTime() + 900_000),
+        finishedAt: new Date(asked.getTime() + 1_200_000),
+      },
     ]);
     await db.insert(activityEvents).values([
       { kidId: kid.id, gameId: game.id, kind: 'play-start', data: { context: 'sneak-peek' } },
@@ -159,6 +187,28 @@ describe('kid-test report', () => {
           context: 'game',
         },
       },
+      ...[
+        { signal: 'first-frame', ms: 1800 },
+        { signal: 'first-input', ms: 2500 },
+        { signal: 'stalled', seconds: 60, level: 1, pressing: true },
+        { signal: 'early-quit', seconds: 12 },
+      ].map((data) => ({
+        kidId: kid.id,
+        gameId: game.id,
+        kind: 'play-signal',
+        data: { ...data, context: 'game', version: 'build-v2' },
+      })),
+      {
+        kidId: kid.id,
+        gameId: game.id,
+        kind: 'play-signal',
+        data: {
+          signal: 'load-failed',
+          error: 'window:TypeError',
+          context: 'game',
+          version: 'build-v1',
+        },
+      },
     ]);
     const report = await testReport(db, since);
     expect(report).not.toMatch(/Maya/);
@@ -170,12 +220,29 @@ describe('kid-test report', () => {
     expect(report).toContain('peek lost (out-of-lives) at level 1/1, score 4, 31s');
     expect(report).toContain('heard "a fox" (2s of talking, 3.1s to write)');
     expect(report).toContain('boom (game, scene level-1, step 9, seed 42)');
-    expect(report).toMatch(/Sneak peeks: 1 of 1 built; launches: 0 of 1/);
+    expect(report).toMatch(/Sneak peeks: 1 of 1 built; launches: 1 of 2/);
+    // The rescue: which step saved the launch, and what the background build did.
+    expect(report).toContain(
+      '- Rescue: 1 of 2 launches needed it (1 simpler, 0 template), 1 failed anyway; background builds finished the full game 1 of 1 times for $0.60',
+    );
+    expect(report).toContain('## Rescue');
+    expect(report).toContain(
+      '| "Kid 1\'s Fox Run" | simpler | Kid 1\'s fox jumps lower now | full game, 2 attempts, $0.60 |',
+    );
     // How smoothly it ran on the kid's tablet: under 30 frames a second is choppy.
     expect(report).toContain(
       '**Frame rate:** 22.5 frames a second on average, slowest second 9 (over 40s; screen 1180x820 at 2x, Apple GPU) - choppy.',
     );
     expect(report).toContain("Frame rate on the kids' devices: median 23 frames a second, 1 of 1");
+    // Play signals, per game version, worst first: v1 never loaded, v2 loaded and was quit.
+    expect(report).toContain(
+      '- Play signals: 2 games opened, 1 failed to load, 0 left while loading, 1 of 1 quit within 20 s, 1 runs stalled',
+    );
+    expect(report).toContain('## Play signals');
+    expect(report).toContain('| "Kid 1\'s Fox Run" | build-v1 | 1 | 1 (window:TypeError x1) | 0 |');
+    expect(report).toContain(
+      '| "Kid 1\'s Fox Run" | build-v2 | 1 | 0 | 0 | 1.8 s | 2.5 s | - | 1 (100%) | 1 (1) |',
+    );
   });
 
   it('starts today (Pacific time) unless told otherwise', () => {

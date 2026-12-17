@@ -13,7 +13,12 @@ describe('the shipped check: the hosted files must draw a game', () => {
   it.skipIf(!existsSync(hill))(
     'a working production build passes, served sandboxed the way the app serves it',
     async () => {
-      const check = await checkShipped(hill, { display: { width: 1280, height: 720 } });
+      // Chromium only: Safari can't load 3D models in the sandboxed frame yet (safari.test.ts).
+      const check = await checkShipped(
+        hill,
+        { display: { width: 1280, height: 720 } },
+        { webkit: false },
+      );
       expect(check.errors).toEqual([]);
       expect(check).toMatchObject({ ok: true, blank: false });
     },

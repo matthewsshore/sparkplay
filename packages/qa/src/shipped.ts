@@ -3,16 +3,18 @@
  * (no test API, minified). A game whose test build passed once shipped as a black screen. So the
  * exact files that will be hosted are opened the way the app serves them (the page sandboxed to an
  * opaque origin, inside a sandboxed frame at the phone size the kid holds) and must draw a game
- * within a few seconds, with no errors. Free; about 5-15 s.
+ * within a few seconds, with no errors. Then the same in WebKit (Safari) at iPhone and iPad sizes
+ * (2026-12-17; `safari.ts`), since many kids play on an iPad. Free; about 10-40 s.
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
-import { chromium, type Browser } from 'playwright';
-import type { GameManifest } from '@sparkplay/spec';
+import { chromium, type Browser, type BrowserContextOptions } from 'playwright';
+import { bundleSources, pinConnectSrc, type GameManifest } from '@sparkplay/spec';
 import { phoneFor } from './browser-session.js';
 import { BLANK_COLORS, BLANK_SHARE } from './layers/spec-match.js';
+import { launchSafari, onDevice, safariPage, SAFARI_DEVICES } from './safari.js';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -40,6 +42,10 @@ export interface ShippedCheck {
   problem?: string;
   /** The last screenshot (PNG). */
   screenshot?: Buffer;
+  /** The Safari device the game failed on (when it drew in Chromium but not in Safari). */
+  device?: 'iPhone' | 'iPad';
+  /** What happened in Safari: checked on which devices, or why it was skipped. */
+  safari?: string;
 }
 
 /** The page that frames the game the way the app's play page does. */
@@ -65,14 +71,18 @@ async function serveShipped(dir: string, width: number, height: number) {
       return;
     }
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    const html = type.startsWith('text/html');
     res.writeHead(200, {
       'content-type': type,
       'access-control-allow-origin': '*',
       'cross-origin-resource-policy': 'cross-origin',
       'x-content-type-options': 'nosniff',
-      ...(type.startsWith('text/html') && { 'content-security-policy': 'sandbox allow-scripts' }),
+      ...(html && { 'content-security-policy': 'sandbox allow-scripts' }),
     });
-    createReadStream(file).pipe(res);
+    // The page's connect-src pinned to the game's folder, as the app serves it (bundle-csp.ts).
+    if (html)
+      res.end(pinConnectSrc(readFileSync(file, 'utf8'), bundleSources(req.headers.host, '/game/')));
+    else createReadStream(file).pipe(res);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
@@ -108,14 +118,26 @@ async function measure(png: string): Promise<{ dominantShare: number; colors: nu
 /** Errors a game can log that don't stop it (the browser's own GPU notes). */
 const HARMLESS = [/GL Driver Message/i, /GPU stall/i, /AudioContext was not allowed/i];
 
+export interface CheckShippedOptions {
+  /** Chromium to check with (one is launched when not given), or false to skip it. */
+  browser?: Browser | false;
+  /**
+   * WebKit (Safari) to check with at iPhone and iPad sizes: a browser, or false to skip. When not
+   * given, one is launched if installed (see `safari.ts`: `SPARKPLAY_QA_WEBKIT`).
+   */
+  webkit?: Browser | false;
+  /** How long it may take to draw (models and the land load first). */
+  timeoutMs?: number;
+}
+
 /**
- * Opens the production build in `distDir` as the app would and checks it draws a game.
- * `timeoutMs`: how long it may take to draw (models and the land load first).
+ * Opens the production build in `distDir` as the app would and checks it draws a game: in
+ * Chromium at the phone size, then in WebKit (Safari) at iPhone and iPad sizes.
  */
 export async function checkShipped(
   distDir: string,
   manifest: Pick<GameManifest, 'display'> | undefined,
-  options: { browser?: Browser; timeoutMs?: number } = {},
+  options: CheckShippedOptions = {},
 ): Promise<ShippedCheck> {
   if (!existsSync(join(distDir, 'index.html')))
     return {
@@ -125,10 +147,58 @@ export async function checkShipped(
       problem: 'The production build has no index.html.',
     };
   const size = phoneFor(manifest ? { manifest: manifest as GameManifest } : {});
-  const server = await serveShipped(distDir, size.width, size.height);
-  const own = !options.browser;
-  const browser = options.browser ?? (await chromium.launch());
-  const page = await browser.newPage({ viewport: size, hasTouch: true, isMobile: true });
+  let chrome: ShippedCheck = { ok: true, blank: false, errors: [] };
+  if (options.browser !== false) {
+    const browser = options.browser ?? (await chromium.launch());
+    try {
+      chrome = await checkIn(
+        distDir,
+        browser,
+        { viewport: size, hasTouch: true, isMobile: true },
+        options,
+      );
+    } finally {
+      if (!options.browser) await browser.close();
+    }
+  }
+  if (!chrome.ok || options.webkit === false) return chrome;
+
+  const launched = options.webkit ? { browser: options.webkit } : await launchSafari();
+  if ('skipped' in launched) return { ...chrome, safari: launched.skipped };
+  if ('missing' in launched)
+    return { ...chrome, ok: false, problem: launched.missing, safari: launched.missing };
+  try {
+    for (const device of SAFARI_DEVICES) {
+      const check = await checkIn(distDir, launched.browser, safariPage(device, manifest), options);
+      if (!check.ok) {
+        const where = onDevice(device);
+        return {
+          ...check,
+          errors: check.errors.map((e) => `${where}: ${e}`),
+          problem: check.problem!.replace(
+            'The game that would be hosted',
+            `The game that would be hosted, ${where},`,
+          ),
+          device: device.name,
+        };
+      }
+    }
+    return { ...chrome, safari: `checked on ${SAFARI_DEVICES.map((d) => d.name).join(' and ')}` };
+  } finally {
+    if (!options.webkit) await launched.browser.close();
+  }
+}
+
+/** One browser at one size: the hosted files must draw a game with no errors. */
+async function checkIn(
+  distDir: string,
+  browser: Browser,
+  pageOptions: BrowserContextOptions & { viewport: { width: number; height: number } },
+  options: CheckShippedOptions,
+): Promise<ShippedCheck> {
+  const { width, height } = pageOptions.viewport;
+  const server = await serveShipped(distDir, width, height);
+  const page = await browser.newPage(pageOptions);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
   page.on('console', (m) => {
@@ -175,7 +245,6 @@ export async function checkShipped(
     };
   } finally {
     await page.close();
-    if (own) await browser.close();
     await server.close();
   }
 }

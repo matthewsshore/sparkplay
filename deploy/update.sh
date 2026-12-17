@@ -8,7 +8,9 @@ as_app() { sudo -u "$APP_USER" -H bash -lc "cd $REPO && $*"; }
 
 as_app "git fetch -q origin main && git checkout -q main && git merge -q --ff-only origin/main"
 as_app "pnpm install --frozen-lockfile"
-as_app "cd packages/qa && pnpm exec playwright install chromium"
+# WebKit: the builder also checks each game in Safari (its system libraries: `playwright install-deps webkit`, once, as root).
+"$REPO/packages/qa/node_modules/.bin/playwright" install-deps webkit >/dev/null
+as_app "cd packages/qa && pnpm exec playwright install chromium webkit"
 as_app "pnpm build"
 as_app "node scripts/voice-model.ts --if-missing"
 cp "$REPO/deploy/sparkplay.service" /etc/systemd/system/sparkplay.service

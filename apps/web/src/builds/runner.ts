@@ -15,7 +15,14 @@ import type { MadeModel, WorldArt } from '@sparkplay/coder-agent';
 import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import type { Db } from '@/db/client';
 import { builds, games, versions } from '@/db/schema';
-import type { Builder, BuildKind, BuildProgress, BuildRescue, GameSource } from './builder';
+import {
+  REPLACED_BY_KID,
+  type Builder,
+  type BuildKind,
+  type BuildProgress,
+  type BuildRescue,
+  type GameSource,
+} from './builder';
 import { bundleKey, type BundleStore } from './store';
 
 export type Build = typeof builds.$inferSelect;
@@ -302,7 +309,7 @@ export async function requestBuild(
   if (!input.background)
     await db
       .update(builds)
-      .set({ status: 'failed', error: "Replaced by the kid's change.", finishedAt: new Date() })
+      .set({ status: 'failed', error: REPLACED_BY_KID, finishedAt: new Date() })
       .where(
         and(eq(builds.gameId, game.id), eq(builds.background, true), eq(builds.status, 'queued')),
       );

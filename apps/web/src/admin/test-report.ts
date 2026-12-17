@@ -7,7 +7,9 @@
 import { and, asc, gte, inArray, or } from 'drizzle-orm';
 import { activityEvents, builds, conversations, games, kids, safetyEvents } from '@/db/schema';
 import type { Db } from '@/db/client';
+import { playSignalsReport } from '@/activity/play-signals';
 import { speedReport } from '@/perf/speed';
+import { rescueReport } from './rescue-report';
 import { pacificDay, pacificTime } from './time';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
@@ -146,6 +148,18 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     ).length;
 
   const speed = speedReport(activity);
+  const signals = playSignalsReport(activity, (id) => {
+    const game = gameRows.find((g) => g.id === id);
+    return game ? `"${anon(game.title)}"` : 'a game from before';
+  });
+  const rescue = rescueReport(
+    buildRows.filter((b) => b.createdAt >= since),
+    (id) => {
+      const game = gameRows.find((g) => g.id === id);
+      return game ? `"${anon(game.title)}"` : 'a game from before';
+    },
+    anon,
+  );
   const out: string[] = [
     `# Sparkplay kid-test report`,
     '',
@@ -155,16 +169,20 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     '',
     `- Kids: ${order.length}; games: ${gameRows.length}`,
     `- Sneak peeks: ${count('sneak-peek', 'passed')} of ${count('sneak-peek')} built; launches: ${count('launch', 'passed')} of ${count('launch')}; changes: ${count('edit', 'passed')} of ${count('edit')}`,
+    rescue.summary,
     `- Wait for a build (asked to done): median ${mmss(median(waits))}, longest ${mmss(waits.length ? Math.max(...waits) : null)}`,
     `- Game runs finished: ${plays.length} (${plays.filter((p) => p.data.result === 'won').length} won, ${plays.filter((p) => p.data.result === 'lost').length} lost)`,
     `- Frame rate on the kids' devices: ${frameReports.length ? `median ${Math.round(median(frameReports.map(fpsOf)) ?? 0)} frames a second, ${frameReports.filter((f) => fpsOf(f) < SMOOTH_FPS).length} of ${frameReports.length} reports under ${SMOOTH_FPS}` : 'no reports yet'}`,
     speed.summary,
+    signals.summary,
     `- Voice: ${voice.length} tries, ${heard} turned into words`,
     `- Errors: ${errors.filter((e) => e.kind === 'game-error').length} in games, ${errors.filter((e) => e.kind === 'app-error').length} in the app`,
     `- Safety events: ${safety.length}`,
     `- AI cost: ${usd(cost)}`,
     '',
+    ...rescue.section,
     ...speed.section,
+    ...signals.section,
   ];
 
   for (const kid of order) {

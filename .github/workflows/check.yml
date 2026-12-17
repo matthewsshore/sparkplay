@@ -18,6 +18,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # QA's Safari checks must run here (a missing WebKit fails rather than skips).
+      SPARKPLAY_QA_WEBKIT: required
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -26,8 +29,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install Chromium for Playwright
-        run: pnpm --filter @sparkplay/qa exec playwright install --with-deps chromium
+      - name: Install Chromium and WebKit (Safari) for Playwright
+        run: pnpm --filter @sparkplay/qa exec playwright install --with-deps chromium webkit
       - name: Install ffmpeg (audio tests)
         run: sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm check

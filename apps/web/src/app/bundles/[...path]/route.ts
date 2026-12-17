@@ -9,6 +9,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { getBundleStore } from '@/builds';
 import { bundleHeaders } from '@/builds/serve';
+import { bundleSources, pinConnectSrc } from '@sparkplay/spec';
 
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8',
@@ -29,7 +30,7 @@ const TYPES: Record<string, string> = {
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 const ID = /^[0-9a-f-]{36}$/i;
 
-export async function GET(_request: Request, context: { params: Promise<{ path: string[] }> }) {
+export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const [gameId, buildId, ...rest] = path;
   const notFound = () => new Response('Not found', { status: 404 });
@@ -44,7 +45,12 @@ export async function GET(_request: Request, context: { params: Promise<{ path: 
   if (!file.startsWith(resolve(root) + sep) || !existsSync(file) || !statSync(file).isFile())
     return notFound();
   const ext = file.split('.').pop()!.toLowerCase();
-  return new Response(readFileSync(file), {
-    headers: bundleHeaders(TYPES[ext] ?? 'application/octet-stream'),
-  });
+  const headers = bundleHeaders(TYPES[ext] ?? 'application/octet-stream');
+  if (ext !== 'html') return new Response(readFileSync(file), { headers });
+  // Safari: the page's connect-src pinned to this build's folder (packages/spec bundle-csp.ts).
+  const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host'))
+    ?.split(',')[0]
+    ?.trim();
+  const sources = bundleSources(host, `/bundles/${gameId}/${buildId}/`);
+  return new Response(pinConnectSrc(readFileSync(file, 'utf8'), sources), { headers });
 }

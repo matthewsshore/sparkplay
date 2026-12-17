@@ -58,6 +58,7 @@ async function run(request: WorkerRequest): Promise<unknown> {
     }
     case 'checkShipped': {
       const [distDir, manifest] = request.args as Parameters<typeof agent.checkShipped>;
+      // Chromium, then Safari (WebKit) at iPhone and iPad sizes when WebKit is installed.
       return agent.checkShipped(distDir, manifest);
     }
     case 'priority': {
