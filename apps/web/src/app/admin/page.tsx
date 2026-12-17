@@ -15,6 +15,8 @@ import {
 import { requireAdmin } from '@/admin/server';
 import { GuBadge, GuCard, guButtonClass, type GuTone } from '@/components/gu/ui';
 import { getDb } from '@/db/client';
+import { BUDGET_WARN_AT, SPEND_LABELS, SPEND_SOURCES } from '@sparkplay/agents';
+import { spendThisMonth } from '@/spend/spend';
 
 const RANGES = [
   ['7', 'Last 7 days'],
@@ -57,7 +59,7 @@ export default async function AdminOverview({
   const since = range === 'all' ? undefined : daysAgo(Number(range));
   const db = await getDb();
   const month = new Date().toISOString().slice(0, 7);
-  const [stats, queue, builds, costs, chats, edits, family, repeated] = await Promise.all([
+  const [stats, queue, builds, costs, chats, edits, family, repeated, spend] = await Promise.all([
     kpis(db, since),
     safetyQueue(db, { limit: 5 }),
     recentBuilds(db, { limit: 6 }),
@@ -66,7 +68,13 @@ export default async function AdminOverview({
     pixelChatCost(db, 'edit'),
     familyCosts(db, month),
     repeatedFailures(db),
+    spendThisMonth(db),
   ]);
+  const percent = Math.round(spend.share * 100);
+  const spendRows = SPEND_SOURCES.filter((k) => (spend.bySource[k] ?? 0) > 0).map((k) => ({
+    label: SPEND_LABELS[k],
+    usd: spend.bySource[k]!,
+  }));
   const tiles = [
     ['Active families', String(stats.activeFamilies), 'Parents who gave consent'],
     ['Games launched', String(stats.gamesLaunched), `Sneak peeks built: ${stats.sneakPeeksBuilt}`],
@@ -116,6 +124,46 @@ export default async function AdminOverview({
           </li>
         ))}
       </ul>
+
+      <GuCard
+        title="Model spend this month"
+        action={
+          <GuBadge
+            tone={spend.warning ? 'red' : spend.share >= BUDGET_WARN_AT / 2 ? 'amber' : 'green'}
+          >
+            {`${percent}% of ${usd(spend.budgetUsd)}`}
+          </GuBadge>
+        }
+      >
+        <div data-testid="model-spend" className="flex flex-col gap-3">
+          {spend.warning && (
+            <p role="alert" className="rounded-gu bg-[#fde8e6] p-3 font-bold text-gu-red">
+              Warning: {percent}% of this month&apos;s model budget is spent (the alert is at{' '}
+              {Math.round(BUDGET_WARN_AT * 100)}%).
+            </p>
+          )}
+          <p>
+            <span className="font-gu-display text-3xl font-semibold">{usd(spend.totalUsd)}</span>{' '}
+            <span className="text-gu-muted">
+              of the {usd(spend.budgetUsd)} budget for {spend.month} (UTC)
+            </span>
+          </p>
+          {spendRows.length > 0 && (
+            <ul className="flex flex-wrap gap-x-6 gap-y-1">
+              {spendRows.map((r) => (
+                <li key={r.label}>
+                  <span className="font-bold">{r.label}</span> {usd(r.usd)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-sm text-gu-muted">
+            Claude and OpenAI: builds, background builds, Pixel, the Game Director, pictures and the
+            prompt workbench from this server, plus benchmark runs in benchmark/HISTORY.md. Budget
+            from SPARKPLAY_MONTHLY_BUDGET_USD. Not counted: agent sessions and 3D maker credits.
+          </p>
+        </div>
+      </GuCard>
 
       <GuCard
         title="The same QA failure in several games"

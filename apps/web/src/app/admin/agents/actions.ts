@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { agentStore, makeBrief } from '@/admin/agents';
 import { requireAdmin } from '@/admin/server';
+import { getDb } from '@/db/client';
+import { appSpend } from '@/spend/spend';
 
 const back = (query = '') => {
   revalidatePath('/admin/agents');
@@ -26,6 +28,13 @@ export async function decideApprovalAction(form: FormData) {
 
 export async function makeBriefAction() {
   await requireAdmin();
-  makeBrief();
+  const now = new Date();
+  makeBrief(
+    undefined,
+    undefined,
+    now,
+    undefined,
+    await appSpend(await getDb(), now.toISOString().slice(0, 7)),
+  );
   back('#brief');
 }

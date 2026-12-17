@@ -30,6 +30,7 @@ import {
 import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
+import type { ModelClient } from '@sparkplay/model';
 import { petOf, type WorldPicture } from '@sparkplay/pixel';
 import {
   describeKidLook,
@@ -38,7 +39,8 @@ import {
   styleView,
   type GameSpecDraft,
 } from '@sparkplay/spec';
-import { APP_DIR } from '@/db/client';
+import { APP_DIR, getDb } from '@/db/client';
+import { recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
 import { singleton } from '@/singleton';
 
 export const MADE_DIR = process.env.SPARKPLAY_MADE_DIR ?? join(APP_DIR, '.data', 'made');
@@ -660,11 +662,18 @@ export function madeDrawing(
       const pixel = await import('@sparkplay/pixel');
       const model = await import('@sparkplay/model');
       // Claude checks pictures when it can (the model Pixel uses with kids).
-      const checker =
+      const spend = await pictureSpend();
+      const checker = spend.client(
         env.SPARKPLAY_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY
           ? new model.AnthropicModelClient()
-          : new model.OpenAIModelClient('gpt-6.1-terra');
-      const options = { outDir: input.outDir, urlPrefix: input.urlPrefix, checker };
+          : new model.OpenAIModelClient('gpt-6.1-terra'),
+      );
+      const options = {
+        outDir: input.outDir,
+        urlPrefix: input.urlPrefix,
+        checker,
+        draw: spend.draw,
+      };
       if (input.kind === 'hero')
         return pixel.characterPictures({ ...input, style, ...(flat && { view: '2d' }) }, options);
       return pixel.ownWorldPictures(
@@ -690,7 +699,8 @@ export function madeDrawing(
       async readLook({ picture, words }: { picture: string; words: string }) {
         const ca = await coderAgent();
         // As many kinds as the 3D maker can afford to make (Ludo: a world's 25-50 kinds).
-        const look = await ca.readWorldLook(await lookReader(env), readFileSync(picture), words, {
+        const reader = (await pictureSpend()).client(await lookReader(env));
+        const look = await ca.readWorldLook(reader, readFileSync(picture), words, {
           // (Otherwise enough to fill an expansive world: the first few are made, the rest
           // scatter where the model packs or earlier worlds have them.)
           kinds: maker && ONE_FAMILY ? ca.WORLD_KINDS[maker] : ca.EXPANSE_KINDS,
@@ -725,7 +735,7 @@ export function madeDrawing(
           outDir: string;
         }) {
           const ca = await coderAgent();
-          const model = await import('@sparkplay/model');
+          const model = { openaiImage: (await pictureSpend()).draw };
           const image = readFileSync(picture);
           const [art, made, land] = await Promise.all([
             ca.drawWorldArt({
@@ -836,7 +846,7 @@ export function madeDrawing(
           outDir: string;
         }) {
           const ca = await coderAgent();
-          const model = await import('@sparkplay/model');
+          const model = { openaiImage: (await pictureSpend()).draw };
           const made = await ca.makeWorldThings({
             things: [],
             pieces,
@@ -852,6 +862,24 @@ export function madeDrawing(
           return made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }), piece: true }));
         },
       }),
+  };
+}
+
+/**
+ * OpenAI drawing and the picture checks with each call's cost written to the spend log (as
+ * "pictures"), so the month's spend counts every picture, world look and piece drawn.
+ */
+async function pictureSpend() {
+  const model = await import('@sparkplay/model');
+  const record = (usd: number) => recordSpendLater(getDb, 'pictures', usd);
+  return {
+    draw: spendingDraw(
+      model.openaiImage,
+      record,
+      model.costOf,
+      (_prompt, options) => options?.model ?? model.OPENAI_IMAGE_MODEL,
+    ),
+    client: (client: ModelClient) => spendingClient(client, record, model.costOf),
   };
 }
 

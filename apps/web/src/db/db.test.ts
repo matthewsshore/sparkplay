@@ -70,6 +70,7 @@ describe('database', () => {
       'conversations',
       'games',
       'kids',
+      'model_spend',
       'parents',
       'prompt_runs',
       'prompt_versions',

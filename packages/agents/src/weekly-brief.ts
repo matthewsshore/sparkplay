@@ -10,6 +10,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BriefFacts } from './chief-of-staff.js';
+import {
+  benchmarkSpend,
+  monthlyBudgetUsd,
+  monthOf,
+  monthSpend,
+  spendLines,
+  type MonthSpend,
+  type SpendSource,
+} from './spend.js';
 
 export const BRIEF_WORD_LIMIT = 200;
 
@@ -47,8 +56,11 @@ export interface WeeklyFacts {
   since: string;
   merged: BriefFacts['shipped'];
   scoreboard: ScoreRow[];
-  /** Benchmark runs in `benchmark/HISTORY.md` dated in the week, and the monthly budget (gate G1). */
-  spent: { benchmarksUsd: number; runs: number; budgetPerMonthUsd?: number };
+  /**
+   * Benchmark runs in `benchmark/HISTORY.md` dated in the week, the monthly budget, and the
+   * month's model spend against it (the app's logged spend plus benchmarks; `spend.ts`).
+   */
+  spent: { benchmarksUsd: number; runs: number; budgetPerMonthUsd?: number; month?: MonthSpend };
   gates: Gate[];
   approvals: BriefFacts['approvals'];
   /** Undefined when GitHub couldn't be read. */
@@ -189,12 +201,17 @@ export function weeklyFacts(options: {
   repo: string;
   facts: BriefFacts;
   openPrs?: () => OpenPr[] | undefined;
+  /** The app's spend this month by source (`readAppSpend`); undefined when it couldn't be read. */
+  appSpend?: Partial<Record<SpendSource, number>>;
+  env?: Record<string, string | undefined>;
 }): WeeklyFacts {
   const { repo, facts } = options;
   const roadmap = readFileSync(join(repo, 'docs', 'ROADMAP.md'), 'utf8');
-  const history = historyRows(readFileSync(join(repo, 'benchmark', 'HISTORY.md'), 'utf8'));
+  const historyText = readFileSync(join(repo, 'benchmark', 'HISTORY.md'), 'utf8');
+  const history = historyRows(historyText);
   const week = history.filter((r) => r.date >= facts.since && r.date <= facts.date);
-  const budget = monthlyBudget(roadmap);
+  const budget = monthlyBudgetUsd(options.env ?? process.env, monthlyBudget(roadmap));
+  const month = monthOf(facts.date);
   const prs = (options.openPrs ?? (() => openPullRequests(repo)))();
   return {
     date: facts.date,
@@ -204,7 +221,13 @@ export function weeklyFacts(options: {
     spent: {
       benchmarksUsd: week.reduce((n, r) => n + (r.costUsd ?? 0), 0),
       runs: week.length,
-      ...(budget !== undefined && { budgetPerMonthUsd: budget }),
+      budgetPerMonthUsd: budget,
+      month: monthSpend({
+        month,
+        app: options.appSpend,
+        benchmarksUsd: benchmarkSpend(historyText, month).usd,
+        budgetUsd: budget,
+      }),
     },
     gates: openGates(roadmap),
     approvals: facts.approvals,
@@ -267,7 +290,8 @@ function render(f: WeeklyFacts, dryRun: boolean, caps: Caps): string {
     ...f.scoreboard.map((s) => `- ${s.number}: ${s.today}; target ${s.target}`),
     '',
     '## Money spent',
-    `- Benchmarks: $${spent.benchmarksUsd.toFixed(2)} in ${spent.runs} ${spent.runs === 1 ? 'run' : 'runs'}${spent.budgetPerMonthUsd === undefined ? '' : ` (budget $${spent.budgetPerMonthUsd} a month)`}. Other model spend: not tracked yet.`,
+    ...(spent.month ? spendLines(spent.month) : []),
+    `- Benchmarks this week: $${spent.benchmarksUsd.toFixed(2)} in ${spent.runs} ${spent.runs === 1 ? 'run' : 'runs'}${spent.month || spent.budgetPerMonthUsd === undefined ? '' : ` (budget $${spent.budgetPerMonthUsd} a month)`}.`,
     '',
     `## Waiting on an owner (${waiting.length})`,
     ...list(waiting, 'Nothing is waiting.', caps.waiting),

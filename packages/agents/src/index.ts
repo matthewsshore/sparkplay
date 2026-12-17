@@ -15,6 +15,7 @@ export { briefFacts, briefMarkdown, mergedSince, type BriefFacts } from './chief
 export {
   BRIEF_WORD_LIMIT,
   historyRows,
+  monthlyBudget,
   openGates,
   openPullRequests,
   packagesMerged,
@@ -40,3 +41,22 @@ export {
   type ReviewQueue,
   type SafetyItem,
 } from './trust-and-safety.js';
+export {
+  appSpendSql,
+  benchmarkSpend,
+  BUDGET_WARN_AT,
+  DEFAULT_MONTHLY_BUDGET_USD,
+  LOGGED_SOURCES,
+  monthBounds,
+  monthlyBudgetUsd,
+  monthOf,
+  monthSpend,
+  readAppSpend,
+  SPEND_LABELS,
+  SPEND_SOURCES,
+  spendBreakdown,
+  spendLines,
+  type LoggedSource,
+  type MonthSpend,
+  type SpendSource,
+} from './spend.js';

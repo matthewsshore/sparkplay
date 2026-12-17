@@ -258,7 +258,7 @@ describe('the weekly brief in the roadmap format', () => {
     expect(brief).toContain('- Matt: Post number 0 about the games kids made (social)');
     expect(brief).toMatch(/- and \d+ more/);
     expect(brief).toContain('- Looks: 5.4; target 7.0');
-    expect(brief).toContain('- Benchmarks: $14.00 in 1 run (budget $150 a month)');
+    expect(brief).toContain('- Benchmarks this week: $14.00 in 1 run (budget $150 a month).');
     expect(brief).toContain('## Open pull requests (20)');
   });
 
@@ -293,6 +293,8 @@ describe('the weekly brief in the roadmap format', () => {
     expect(weekly.scoreboard.length).toBeGreaterThanOrEqual(10);
     expect(weekly.gates.map((g) => g.id)).not.toContain('G0');
     expect(weekly.spent.budgetPerMonthUsd).toBeGreaterThan(0);
+    // No database given: the month counts benchmarks only, and says so.
+    expect(weekly.spent.month?.appRead).toBe(false);
     const brief = weeklyBriefMarkdown(weekly, true);
     expect(wordCount(brief)).toBeLessThan(BRIEF_WORD_LIMIT);
     for (const heading of [
@@ -307,5 +309,27 @@ describe('the weekly brief in the roadmap format', () => {
     expect(brief).toContain('Dry run');
     expect(brief).toContain('- Matt: First post (social)');
     expect(brief).toContain('- #9 Chief of staff brief (G-2)');
+    expect(brief).toContain("- App spend not counted: couldn't read the app's database here.");
+    expect(brief).not.toContain('not tracked yet');
+  });
+
+  it("puts the month's app spend in the brief, with a warning at 80% of the budget", () => {
+    const store = new AgentStore(mkdtempSync(join(tmpdir(), 'store-')));
+    const facts = briefFacts({ repo, store, agents: loadAgents(agentsDir) });
+    const weekly = weeklyFacts({
+      repo,
+      facts,
+      openPrs: () => [],
+      env: { SPARKPLAY_MONTHLY_BUDGET_USD: '100' },
+      appSpend: { builds: 70, pixel: 5, pictures: 6 },
+    });
+    const brief = weeklyBriefMarkdown(weekly, true);
+    expect(weekly.spent.month?.budgetUsd).toBe(100);
+    expect(weekly.spent.month?.warning).toBe(true);
+    expect(brief).toMatch(
+      /- \d{4}-\d{2}: \$\d+\.\d{2} of the \$100\.00 budget \(\d+%\): builds \$70\.00/,
+    );
+    expect(brief).toContain('**Warning: ');
+    expect(wordCount(brief)).toBeLessThan(BRIEF_WORD_LIMIT);
   });
 });
