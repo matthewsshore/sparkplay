@@ -19,3 +19,8 @@ access). Closed beta: trust and safety (dry run works: reads the unreviewed safe
 copy of the web app's dev database, `apps/web/.data/db` or `SPARKPLAY_DB_DIR`, and writes the
 review queue `review-<date>.md` and a case in the approval queue for every flag and pattern; it
 decides nothing).
+Customer support (dry run works: reads a sample inbox, `sample-inbox.json`, or `--inbox <file>`,
+and the senders' accounts from a copy of the dev database; hands safety, legal, press and anything
+a kid wrote to a person, drafts replies only from the approved answers in `answers.json`, queues
+refunds over Matt's limit, `SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`, $0 until he sets one, and writes
+`inbox-<date>.md` with bug tasks ready for `TASKS.md`; it sends, refunds and files nothing).
