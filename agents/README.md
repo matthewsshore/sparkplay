@@ -15,4 +15,7 @@ outputs, the approval queue (`approvals.jsonl`) and the change log (`changes.jso
 folder (`packages/agents`).
 
 Now: chief of staff (dry run works), finance analyst, marketing analyst, social (waiting for
-access).
+access). Closed beta: trust and safety (dry run works: reads the unreviewed safety events from a
+copy of the web app's dev database, `apps/web/.data/db` or `SPARKPLAY_DB_DIR`, and writes the
+review queue `review-<date>.md` and a case in the approval queue for every flag and pattern; it
+decides nothing).

@@ -1,0 +1,40 @@
+{
+  "agent": "trust-and-safety",
+  "owner": "Matt",
+  "level": "human decides",
+  "starts": "closed beta",
+  "tools": [
+    {
+      "name": "flagged safety events",
+      "access": "read",
+      "scope": "unreviewed safety events in the app's database (kind, Pixel's note, kid's age, game title); never kids' names, parents, voice or other games",
+      "status": "available"
+    },
+    {
+      "name": "the brief",
+      "access": "write",
+      "scope": "the review queue in the agent store, for the chief of staff and the reviewer",
+      "status": "available"
+    },
+    {
+      "name": "approval queue",
+      "access": "write",
+      "scope": "cases for the human trust and safety reviewer (Matt until one is hired); never decides them",
+      "status": "available"
+    },
+    {
+      "name": "content removal and sharing pause",
+      "access": "write",
+      "scope": "hide a flagged game and pause its sharing while it is reviewed; nothing else",
+      "status": "waiting",
+      "waitingFor": "a way to hide a game and pause sharing in the app (sharing isn't built yet), and the owners' OK for real runs"
+    },
+    {
+      "name": "email or Slack to the reviewer",
+      "access": "write",
+      "scope": "tell the human reviewer a case is waiting; no one else, never a parent or a kid",
+      "status": "waiting",
+      "waitingFor": "the owners to pick an email or Slack provider (the admin pages' red alert covers it today)"
+    }
+  ]
+}

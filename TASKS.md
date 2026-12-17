@@ -546,7 +546,9 @@ Product and engineering work above comes first. Each agent lives in `agents/<age
 
 ### Closed beta
 
-- [ ] Customer support, trust and safety, compliance, product insights, lifecycle and retention, marketing strategist, creative.
+- [x] Trust and safety in dry run (roadmap G-4, level human decides): `agents/trust-and-safety/`; `pnpm agent trust-and-safety --dry-run` reads unreviewed safety events (flags, refusals, redirects, removed personal information) from a copy of the dev database, writes the review queue to `agents/out/trust-and-safety/review-<date>.md` (flags first, patterns of 3+ refusals or flags in a week, kids by age and a letter, never names), queues a case for the human reviewer per flag and pattern, and logs (dry run) hiding a launched game caught up in a pattern. Matt reviews the dry run before any real run.
+- [ ] Trust and safety real runs: a way to hide a game and pause sharing in the app, an email or Slack alert to the reviewer, and the owners' OK (after Matt reviews the dry run).
+- [ ] Customer support, compliance, product insights, lifecycle and retention, marketing strategist, creative.
 - [x] AI cost per family per month in the admin view: average, families over or near the $8 alert line, most expensive families (`familyCosts` in `apps/web/src/admin/admin.ts`).
 - [ ] Platform ops and cost watchdog: alert when AI cost per family drifts toward $8/month (reads `familyCosts`).
 

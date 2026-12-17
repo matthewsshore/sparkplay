@@ -8,7 +8,9 @@ import { parseArgs } from 'node:util';
 import { loadAgents } from './agent.js';
 import { briefFacts, briefMarkdown } from './chief-of-staff.js';
 import { weeklyBriefMarkdown, weeklyFacts, wordCount } from './weekly-brief.js';
+import { devDbDir, withDevDbCopy } from './dev-db.js';
 import { AgentStore } from './store.js';
+import { queueCases, readFlagged, reviewMarkdown, reviewQueue } from './trust-and-safety.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 const { values, positionals } = parseArgs({
@@ -57,6 +59,24 @@ switch (agent.name) {
     });
     console.log(
       `Wrote ${path} (${wordCount(brief)} words) and the full lists in ${details} (dry run: nothing was sent).`,
+    );
+    break;
+  }
+  case 'trust-and-safety': {
+    const dbDir = devDbDir(repo);
+    const items = await withDevDbCopy(repo, dbDir, readFlagged);
+    const queue = reviewQueue(items ?? []);
+    const source = items
+      ? `a copy of the dev database (${dbDir})`
+      : `no database yet (${dbDir} doesn't exist; run the web app first)`;
+    const path = store.writeOutput(
+      agent.name,
+      `review-${queue.date}.md`,
+      reviewMarkdown(queue, true, source),
+    );
+    const cases = queueCases(store, queue, true);
+    console.log(
+      `Wrote ${path}: ${queue.total} unreviewed, ${queue.urgent.length} flag(s), ${queue.patterns.length} pattern(s); ${cases.length} new case(s) in the approval queue for the reviewer (dry run: nothing was changed, no one was contacted).`,
     );
     break;
   }
