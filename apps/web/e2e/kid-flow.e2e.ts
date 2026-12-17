@@ -107,6 +107,13 @@ describe('kid flow', () => {
     expect(
       await page.locator('[data-testid=journey] img[src="/cards/style--toy.jpg"]').count(),
     ).toBe(1);
+    // The last look is a flat (2D) game, with its own picture.
+    expect(
+      await page
+        .locator('[data-testid=journey] button:has-text("Flat, like a drawing")')
+        .locator('img[src="/cards/style--flat.jpg"]')
+        .count(),
+    ).toBe(1);
     await tap(page, '[data-testid=journey] button:has-text("Toys and clay")');
     await page.waitForSelector('text=How do you win?');
     await tap(page, '[data-testid=journey] button:has-text("Collect stars")');

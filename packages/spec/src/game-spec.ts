@@ -163,9 +163,13 @@ export const MOVEMENTS_FOR_CAMERA: Record<GameCamera, readonly string[]> = {
   above: ['top-down', 'tap-to-move'],
 };
 
-/** The usual camera for a movement: side-on for jumping, running and flying; else behind. */
-export function cameraFor(movement: string): GameCamera {
-  return MOVEMENTS_FOR_CAMERA.side.includes(movement) ? 'side' : 'behind';
+/**
+ * The usual camera for a movement: side-on for jumping, running and flying; else behind the hero,
+ * or from above like a map in a flat (2D) game (behind the hero needs 3D).
+ */
+export function cameraFor(movement: string, view?: '2d' | '3d'): GameCamera {
+  if (MOVEMENTS_FOR_CAMERA.side.includes(movement)) return 'side';
+  return view === '2d' ? 'above' : 'behind';
 }
 
 export const FlavorSchema = z.strictObject({

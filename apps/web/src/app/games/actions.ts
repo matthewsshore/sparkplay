@@ -138,7 +138,12 @@ export async function madeAction(form: FormData) {
   // Every picture and model is drawn in the game's art style, and a world in the look the kid
   // asked for ("a black sky").
   const plan = (await getDesign(db, game))?.state.draft;
-  const drawing = madeDrawing(process.env, plan?.flavor.artStyle?.value, askedLookWords(plan));
+  const drawing = madeDrawing(
+    process.env,
+    plan?.flavor.artStyle?.value,
+    askedLookWords(plan),
+    plan?.flavor.view?.value,
+  );
   // A world's pictures show the kid's hero (their made one, or their words for it).
   const heroOf = async () => {
     const answer = (await getDesign(db, game))?.state.draft.core.hero?.role?.value;
@@ -231,7 +236,7 @@ function startPiecesOf(gameId: string, state: DesignState | undefined) {
     startPieces(
       gameId,
       draft,
-      madeDrawing(process.env, draft.flavor.artStyle?.value),
+      madeDrawing(process.env, draft.flavor.artStyle?.value, undefined, draft.flavor.view?.value),
       state.director?.design,
     );
 }

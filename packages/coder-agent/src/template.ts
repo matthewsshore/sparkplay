@@ -32,6 +32,15 @@ export const TEMPLATES: Record<MovementStyle, string> = {
   flying: 'dragon-star-dash',
 };
 
+/** The flat (2D) reference game each kind of game is built from, for a flat plan. */
+export const FLAT_TEMPLATES: Record<MovementStyle, string> = {
+  platformer: 'fox-forest',
+  'top-down': 'bunny-garden-dash',
+  'tap-to-move': 'bunny-garden-dash',
+  'auto-runner': 'robo-rush',
+  flying: 'dragon-star-dash',
+};
+
 export interface TemplateResult {
   ok: boolean;
   template: string;
@@ -48,7 +57,9 @@ export function templateGame(spec: GameSpec): {
   scripts?: string;
 } {
   const movement = spec.core.movement.value;
-  const template = TEMPLATES[movement] ?? TEMPLATES.platformer;
+  // A kid who picked a flat game gets a flat one ("Flat, like a drawing").
+  const templates = spec.flavor.view?.value === '2d' ? FLAT_TEMPLATES : TEMPLATES;
+  const template = templates[movement] ?? templates.platformer;
   const dir = join(repoRoot, 'games', 'reference', template, 'src');
   const parsed = validateGameManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
   if (!parsed.ok) throw new Error(`The ${template} template's manifest is invalid.`);

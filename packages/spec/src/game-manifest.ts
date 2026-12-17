@@ -1285,31 +1285,54 @@ export const HOUSE_STYLE =
 /**
  * The looks a kid can pick for their game ("What should it look like?", Matt, 2026-11-25): each is
  * the sentence every picture and model for that game asks for, so one game's art stays one family.
- * Three, the same at every age. Cartoon is the bright classic platform-game look (Matt: the soft
+ * The same at every age. Cartoon is the bright classic platform-game look (Matt: the soft
  * animated-film look didn't read as cartoon); that softer look stays the house style for what no
- * kid picked (the shared library). All stay friendly for young children.
+ * kid picked (the shared library). All stay friendly for young children. Each says how the game
+ * is drawn (`view`): Flat, like a drawing, is the one flat (2D) game; the others are 3D.
  */
 export const ART_STYLES = [
   {
     id: 'cartoon',
     label: 'Cartoon',
+    view: '3d',
     prompt:
       'Art style: a bright classic cartoon platform game for kids: bold flat saturated colors, simple chunky rounded shapes, thick dark outlines, a clear blue sky with puffy white clouds and round green hills, cheerful and bouncy; an original look, no famous game or character.',
   },
   {
     id: 'toy',
     label: 'Toys and clay',
+    view: '3d',
     prompt:
       'Art style: a 3D game for kids made of toys: everything looks like soft modeling clay and painted plastic toys, rounded handmade shapes, visible clay texture, bright cheerful colors, soft studio light.',
   },
   {
     id: 'blocky',
     label: 'Blocks',
+    view: '3d',
     prompt:
       'Art style: a 3D game for kids built from blocks: everything made of chunky cubes and simple boxy shapes, flat bright colors, crisp edges, a few simple patterns, bright even light; an original look, no famous game.',
   },
+  {
+    id: 'flat',
+    label: 'Flat, like a drawing',
+    view: '2d',
+    prompt:
+      'Art style: a flat 2D game for kids, like a bright picture-book drawing: flat shapes with clean dark outlines, bold cheerful colors, simple painted backgrounds, no 3D shading; an original look, no famous game or character.',
+  },
 ] as const;
 export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
+
+/**
+ * How a game with this art style is drawn, when it's one of the picked styles (its id or label):
+ * flat (2D) for "Flat, like a drawing", else 3D. Undefined for the kid's own words or no style
+ * (the plan's own view decides).
+ */
+export function styleView(artStyle: string | undefined): '2d' | '3d' | undefined {
+  const words = (artStyle ?? '').trim().toLowerCase();
+  if (!words) return undefined;
+  const picked = ART_STYLES.find((s) => s.id === words || s.label.toLowerCase() === words);
+  return picked?.view;
+}
 
 /**
  * The style sentence for a game's art style: a picked style's own sentence, the kid's own words

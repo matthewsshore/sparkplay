@@ -241,6 +241,29 @@ describe('the 3D maker setting', () => {
     expect(made.madeDrawing({ SPARKPLAY_CHARACTERS: 'ludo' }).makeModel).toBeTypeOf('function');
     expect(made.madeDrawing({}).makeModel).toBeUndefined();
   });
+
+  it('makes nothing 3D for a flat game ("Flat, like a drawing"): only pictures', () => {
+    const real = { SPARKPLAY_PICTURES: 'openai', SPARKPLAY_CHARACTERS: 'ludo' };
+    const solid = made.madeDrawing(real, 'cartoon');
+    expect(solid.makeModel).toBeTypeOf('function');
+    expect(solid.makeLook).toBeTypeOf('function');
+    expect(solid.makePieces).toBeTypeOf('function');
+    for (const flat of [
+      made.madeDrawing(real, 'flat'),
+      made.madeDrawing(real, 'Flat, like a drawing'),
+      // A flat plan with the kid's own words for the look.
+      made.madeDrawing(real, 'crayons', undefined, '2d'),
+    ]) {
+      expect(flat.draw).toBeTypeOf('function');
+      // What to collect and the world's things are still read from a picked world.
+      expect(flat.readLook).toBeTypeOf('function');
+      expect(flat.makeModel).toBeUndefined();
+      expect(flat.makeLook).toBeUndefined();
+      expect(flat.makePieces).toBeUndefined();
+    }
+    // A picked 3D style wins over an old flat view.
+    expect(made.madeDrawing(real, 'blocky', undefined, '2d').makeModel).toBeTypeOf('function');
+  });
 });
 
 describe("the game's pieces nobody has a model for", () => {

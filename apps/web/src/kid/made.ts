@@ -32,7 +32,13 @@ import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
 import type { ModelClient } from '@sparkplay/model';
 import { petOf, type WorldPicture } from '@sparkplay/pixel';
-import { describeKidLook, specKidLook, styleText, type GameSpecDraft } from '@sparkplay/spec';
+import {
+  describeKidLook,
+  specKidLook,
+  styleText,
+  styleView,
+  type GameSpecDraft,
+} from '@sparkplay/spec';
 import { APP_DIR, getDb } from '@/db/client';
 import { recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
 import { singleton } from '@/singleton';
@@ -630,16 +636,24 @@ export function askedLookWords(draft: GameSpecDraft | undefined): string | undef
   return describeKidLook(specKidLook(draft)) || undefined;
 }
 
-/** The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment. */
+/**
+ * The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment.
+ * A flat (2D) game ("Flat, like a drawing") gets its pictures drawn flat and nothing 3D: no hero
+ * model, no world art, things or land, no pieces (a flat game draws none of them, so they would
+ * only cost money).
+ */
 export function madeDrawing(
   env: Record<string, string | undefined> = process.env,
   /** The game's art style (the plan's `artStyle`: a style card or the kid's words). */
   artStyle?: string,
   /** The look the kid asked for in words ("black sky, at night"): a world's pictures show it. */
   look?: string,
+  /** How the game is drawn (the plan's `view`); the art style's own view wins when it has one. */
+  view?: '2d' | '3d',
 ): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
-  const maker = chosenMaker(env);
+  const flat = (styleView(artStyle) ?? view) === '2d';
+  const maker = flat ? undefined : chosenMaker(env);
   // Every picture and model for the game asks for its style, so its art is one family.
   const style = styleText(artStyle);
   return {
@@ -660,13 +674,15 @@ export function madeDrawing(
         checker,
         draw: spend.draw,
       };
-      if (input.kind === 'hero') return pixel.characterPictures({ ...input, style }, options);
+      if (input.kind === 'hero')
+        return pixel.characterPictures({ ...input, style, ...(flat && { view: '2d' }) }, options);
       return pixel.ownWorldPictures(
         {
           description: input.description,
           round: input.round,
           count: input.count,
           style,
+          ...(flat && { view: '2d' as const }),
           ...(look && { look }),
           ...(input.change && { change: input.change }),
           ...(input.hero && {
@@ -697,115 +713,119 @@ export function madeDrawing(
           glowing: look.glowing,
         };
       },
-      async makeLook({
-        picture,
-        things,
-        pieces,
-        ground,
-        light,
-        glowing,
-        outDir,
-      }: {
-        picture: string;
-        things: WorldThingWords[];
-        pieces?: GamePiece[];
-        ground?: string;
-        light?: string;
-        glowing?: string[];
-        outDir: string;
-      }) {
-        const ca = await coderAgent();
-        const model = { openaiImage: (await pictureSpend()).draw };
-        const image = readFileSync(picture);
-        const [art, made, land] = await Promise.all([
-          ca.drawWorldArt({
-            picture: image,
-            outDir,
-            draw: model.openaiImage,
-            ...(ground && { ground }),
-          }),
-          // Things are made only with the 3D maker on; otherwise the packs' models are used.
-          maker
-            ? ca.makeWorldThings({
-                things,
-                style,
-                // One art family (when on): the world's kinds and the game's pieces in its style.
-                ...(ONE_FAMILY && {
-                  pieces: pieces ?? [],
-                  limit: ca.WORLD_KINDS[maker],
-                  family: true,
-                  sheet: true,
-                }),
-                log: (line) => console.log(`[made] ${line}`),
-                picture: image,
-                outDir: join(outDir, 'things'),
-                library: { dir: LIBRARY_DIR },
-                draw: model.openaiImage,
-                // Each thing at its budget by size when the world makes its whole family.
-                makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
-                  (
-                    await makeWith(maker, {
-                      picture: p,
-                      id,
-                      outDir: dir,
-                      rig: false,
-                      ...(ONE_FAMILY && { triangles }),
-                    })
-                  ).file,
-              })
-            : Promise.resolve([]),
-          // The world's land as a model (a diorama of the picture): walk-around games are
-          // played on it (about 30 Tripo credits, 4 Ludo); a failure leaves the flat floor.
-          maker
-            ? ca
-                .makeLand({
-                  picture: image,
-                  style,
-                  outDir: join(outDir, 'land'),
-                  draw: model.openaiImage,
-                  makeModel: async ({ picture: p, id, outDir: dir }) => {
-                    const m = await makeWith(maker, {
-                      picture: p,
-                      id,
-                      outDir: dir,
-                      rig: false,
-                      combine: ca.shrinkLand,
-                    });
-                    console.log(`[made] made the land: ${m.credits} credits, ${m.seconds} s`);
-                    return m.file;
-                  },
-                })
-                .catch((error: unknown) => {
-                  console.log(`[made] the land wasn't made: ${String(error)}`);
-                  return undefined;
-                })
-            : Promise.resolve(undefined),
-        ]);
-        console.log(
-          `[made] drew a world's look; things: ${made.map((t) => `${t.name} (${t.from})`).join(', ')}`,
-        );
-        // The game's look: the picture's kind of light and its colors from the pixels.
-        const colors = await ca.pictureColors(image);
-        const look = ca.lookFromPicture(
-          {
-            light: (light ?? 'day') as LookFromPicture['light'],
-            glowing: glowing ?? [],
-          },
-          colors,
-        );
-        return {
-          art: { ...art, ...(land && { land }), look },
-          things: made.map((t) => ({
-            name: t.name,
-            ...(t.file && { file: t.file }),
-            ...(!things.some((k) => k.name === t.name) && { piece: true }),
-            ...(things.find((k) => k.name === t.name)?.size && {
-              size: things.find((k) => k.name === t.name)!.size,
-            }),
-          })),
-        };
-      },
     }),
+    // A world's art, things and land are for 3D games: a flat game draws none of them.
+    ...(real &&
+      !flat && {
+        async makeLook({
+          picture,
+          things,
+          pieces,
+          ground,
+          light,
+          glowing,
+          outDir,
+        }: {
+          picture: string;
+          things: WorldThingWords[];
+          pieces?: GamePiece[];
+          ground?: string;
+          light?: string;
+          glowing?: string[];
+          outDir: string;
+        }) {
+          const ca = await coderAgent();
+          const model = { openaiImage: (await pictureSpend()).draw };
+          const image = readFileSync(picture);
+          const [art, made, land] = await Promise.all([
+            ca.drawWorldArt({
+              picture: image,
+              outDir,
+              draw: model.openaiImage,
+              ...(ground && { ground }),
+            }),
+            // Things are made only with the 3D maker on; otherwise the packs' models are used.
+            maker
+              ? ca.makeWorldThings({
+                  things,
+                  style,
+                  // One art family (when on): the world's kinds and the game's pieces in its style.
+                  ...(ONE_FAMILY && {
+                    pieces: pieces ?? [],
+                    limit: ca.WORLD_KINDS[maker],
+                    family: true,
+                    sheet: true,
+                  }),
+                  log: (line) => console.log(`[made] ${line}`),
+                  picture: image,
+                  outDir: join(outDir, 'things'),
+                  library: { dir: LIBRARY_DIR },
+                  draw: model.openaiImage,
+                  // Each thing at its budget by size when the world makes its whole family.
+                  makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
+                    (
+                      await makeWith(maker, {
+                        picture: p,
+                        id,
+                        outDir: dir,
+                        rig: false,
+                        ...(ONE_FAMILY && { triangles }),
+                      })
+                    ).file,
+                })
+              : Promise.resolve([]),
+            // The world's land as a model (a diorama of the picture): walk-around games are
+            // played on it (about 30 Tripo credits, 4 Ludo); a failure leaves the flat floor.
+            maker
+              ? ca
+                  .makeLand({
+                    picture: image,
+                    style,
+                    outDir: join(outDir, 'land'),
+                    draw: model.openaiImage,
+                    makeModel: async ({ picture: p, id, outDir: dir }) => {
+                      const m = await makeWith(maker, {
+                        picture: p,
+                        id,
+                        outDir: dir,
+                        rig: false,
+                        combine: ca.shrinkLand,
+                      });
+                      console.log(`[made] made the land: ${m.credits} credits, ${m.seconds} s`);
+                      return m.file;
+                    },
+                  })
+                  .catch((error: unknown) => {
+                    console.log(`[made] the land wasn't made: ${String(error)}`);
+                    return undefined;
+                  })
+              : Promise.resolve(undefined),
+          ]);
+          console.log(
+            `[made] drew a world's look; things: ${made.map((t) => `${t.name} (${t.from})`).join(', ')}`,
+          );
+          // The game's look: the picture's kind of light and its colors from the pixels.
+          const colors = await ca.pictureColors(image);
+          const look = ca.lookFromPicture(
+            {
+              light: (light ?? 'day') as LookFromPicture['light'],
+              glowing: glowing ?? [],
+            },
+            colors,
+          );
+          return {
+            art: { ...art, ...(land && { land }), look },
+            things: made.map((t) => ({
+              name: t.name,
+              ...(t.file && { file: t.file }),
+              ...(!things.some((k) => k.name === t.name) && { piece: true }),
+              ...(things.find((k) => k.name === t.name)?.size && {
+                size: things.find((k) => k.name === t.name)!.size,
+              }),
+            })),
+          };
+        },
+      }),
     ...(maker && {
       async makeModel({ picture, outDir }: { picture: string; outDir: string }) {
         const made = await makeWith(maker, { picture: readFileSync(picture), id: 'hero', outDir });

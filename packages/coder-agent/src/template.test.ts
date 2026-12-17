@@ -10,7 +10,7 @@ import {
   type GameSpec,
 } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { buildFromTemplate, TEMPLATES, templateGame } from './template.js';
+import { buildFromTemplate, FLAT_TEMPLATES, TEMPLATES, templateGame } from './template.js';
 
 const spec: GameSpec = GameSpecSchema.parse(
   JSON.parse(readFileSync(join(repoRoot, 'packages/spec/examples/dragon-star-dash.json'), 'utf8')),
@@ -35,6 +35,22 @@ describe('the guaranteed version', () => {
     });
     expect(walker.template).toBe('hill-3d');
     expect(walker.manifest.display?.view).toBe('3d');
+  });
+
+  it('is a flat reference game for a flat plan ("Flat, like a drawing")', () => {
+    const flat = (movement: GameSpec['core']['movement']['value']) =>
+      templateGame({
+        ...spec,
+        core: { ...spec.core, movement: { value: movement, source: 'kid', locked: false } },
+        flavor: { ...spec.flavor, view: { value: '2d', source: 'kid', locked: false } },
+      });
+    for (const movement of MOVEMENT_BEHAVIORS) {
+      const { template, manifest } = flat(movement);
+      expect(template, movement).toBe(FLAT_TEMPLATES[movement]);
+      expect(manifest.display?.view ?? '2d', movement).toBe('2d');
+    }
+    expect(flat('platformer').template).toBe('fox-forest');
+    expect(flat('top-down').template).toBe('bunny-garden-dash');
   });
 
   it('keeps "Just play" a game with no winning and no time limit', () => {

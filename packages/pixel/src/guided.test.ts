@@ -245,7 +245,12 @@ describe('guided cards', () => {
     };
     // What it looks like: picture cards for each art style.
     expect(nextStep(9, a)).toBe('style');
-    expect(guidedStep('style', 9, a).cards.map((c) => c.id)).toEqual(['cartoon', 'toy', 'blocky']);
+    expect(guidedStep('style', 9, a).cards.map((c) => c.id)).toEqual([
+      'cartoon',
+      'toy',
+      'blocky',
+      'flat',
+    ]);
     a = { ...a, style: { pick: ['toy'] } };
     expect(nextStep(9, a)).toBe('goal');
     a = { ...a, goal: { pick: ['collect-star'] } };

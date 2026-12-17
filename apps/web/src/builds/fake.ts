@@ -8,17 +8,21 @@ import { join } from 'node:path';
 import type { GameSpec } from '@sparkplay/spec';
 import type { Builder, BuildOutput, GameSource } from './builder';
 
-/** Reference game for each movement (and win type where it matters). */
+/**
+ * Reference game for each movement (and win type where it matters). A flat (2D) plan only gets
+ * flat games ("Just play" has no flat reference game, so it gets the flat walk-around one).
+ */
 export function pickReferenceGame(spec: GameSpec): string {
   const movement = spec.core.movement.value;
   const win = spec.core.win.value.type;
+  const flat = spec.flavor.view?.value === '2d';
   if (movement === 'flying') return 'dragon-star-dash';
   if (movement === 'platformer') return 'fox-forest';
   if (movement === 'auto-runner') return 'robo-rush';
   if (movement === 'top-down' || movement === 'tap-to-move')
     return win === 'survive'
       ? 'cat-vs-broccoli'
-      : win === 'just-play'
+      : win === 'just-play' && !flat
         ? 'pup-park-3d'
         : 'bunny-garden-dash';
   return 'blank';

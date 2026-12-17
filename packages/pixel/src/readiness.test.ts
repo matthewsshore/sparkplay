@@ -46,7 +46,9 @@ describe('checkReadiness', () => {
       'journey.extras',
     ]);
     expect(r.missing[0]!.question).toMatch(/jumping, running, flying or exploring/);
-    expect(r.missing[1]!.question).toMatch(/Cartoon, Toys and clay, or Blocks/);
+    expect(r.missing[1]!.question).toMatch(
+      /Cartoon, Toys and clay, Blocks, or flat like a drawing/,
+    );
   });
 
   it('who you are and the world only count from a picture, never words alone', () => {
