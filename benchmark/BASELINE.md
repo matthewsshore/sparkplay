@@ -43,4 +43,4 @@ Failures fixed along the way in games that passed: dino-run's nest was invisible
 - QA is steady, so every number above is a property of the builder and the tests, not of chance.
 - If the 2 false failures had passed, 12 of 15 (80%) would have built. The real bugs were 3: an unwinnable level, a broken last fix, and our own world matcher.
 - The biggest single lever is still model-written tests guessing (Stage 2), then two platform bugs that are cheap to fix: the world matcher, and a fix attempt that breaks the code (keep the last attempt that built).
-- Looks dropped from 5.8 to 5.0 on the same games since 2026-11-22; worth a look separately.
+- Looks dropped from 5.8 to 5.0 on the same games since 2026-11-22; worth a look separately. Found 2026-12-17: `LOOKS-DROP.md`.
