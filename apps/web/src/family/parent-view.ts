@@ -2,13 +2,14 @@
  * What parents see and decide: their kids' games and build history, and launches waiting for
  * their OK. Everything is scoped to the parent, so a parent only reaches their own kids' games.
  */
-import { and, desc, eq, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { builds, games, kids, parents, safetyEvents, versions } from '@/db/schema';
 import { requestBuild, type BuildRunner } from '@/builds/runner';
 import { launchAllowance } from '@/kid/allowances';
 import { directorFor } from '@/kid/director';
 import { getDesign } from '@/kid/games';
+import { WELLBEING_KIND } from '@/safety/wellbeing-alerts';
 
 export interface ParentGame {
   game: typeof games.$inferSelect;
@@ -178,7 +179,11 @@ export async function recentGames(db: Db, parentId: string, limit = 10): Promise
     .limit(limit);
 }
 
-/** What Pixel steered away from for this family's kids lately, by kind (no details). */
+/**
+ * What Pixel steered away from for this family's kids lately, by kind (no details). Wellbeing
+ * flags are left out: the parent may be the problem, and what parents see about them waits for the
+ * privacy lawyer (Matt, 2026-12-17; roadmap gate G6).
+ */
 export async function safetySummary(
   db: Db,
   parentId: string,
@@ -192,7 +197,7 @@ export async function safetySummary(
       and(
         eq(kids.parentId, parentId),
         gte(safetyEvents.createdAt, since),
-        ne(safetyEvents.kind, 'model-error'),
+        notInArray(safetyEvents.kind, ['model-error', WELLBEING_KIND]),
       ),
     )
     .groupBy(safetyEvents.kind);
