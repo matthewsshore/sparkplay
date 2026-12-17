@@ -94,10 +94,13 @@ export interface SafetyRow {
   gameTitle: string | null;
 }
 
-/** Safety events, unreviewed first by default. Kids are shown by age only, never by name. */
+/**
+ * Safety events, unreviewed first by default, optionally of one kind (`flag`: wellbeing). Kids are
+ * shown by age only, never by name.
+ */
 export async function safetyQueue(
   db: Db,
-  options: { reviewed?: boolean; limit?: number } = {},
+  options: { reviewed?: boolean; kind?: string; limit?: number } = {},
 ): Promise<SafetyRow[]> {
   return db
     .select({ event: safetyEvents, kidAge: kids.age, gameTitle: games.title })
@@ -105,9 +108,12 @@ export async function safetyQueue(
     .innerJoin(kids, eq(kids.id, safetyEvents.kidId))
     .leftJoin(games, eq(games.id, safetyEvents.gameId))
     .where(
-      options.reviewed
-        ? sql`${safetyEvents.reviewedAt} is not null`
-        : isNull(safetyEvents.reviewedAt),
+      and(
+        options.reviewed
+          ? sql`${safetyEvents.reviewedAt} is not null`
+          : isNull(safetyEvents.reviewedAt),
+        options.kind ? eq(safetyEvents.kind, options.kind) : undefined,
+      ),
     )
     .orderBy(desc(safetyEvents.createdAt))
     .limit(options.limit ?? 100);

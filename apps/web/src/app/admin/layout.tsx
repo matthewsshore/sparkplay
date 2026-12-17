@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { requireAdmin } from '@/admin/server';
 import { AdminNav } from '@/components/gu/admin-nav';
+import { WellbeingBanner } from '@/components/gu/wellbeing-banner';
 
 export const metadata: Metadata = { title: 'Admin · Sparkplay', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <p className="font-gu-display text-xl font-semibold text-white">Sparkplay Admin</p>
         <AdminNav />
       </aside>
-      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
+      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <WellbeingBanner />
+        {children}
+      </div>
     </div>
   );
 }
