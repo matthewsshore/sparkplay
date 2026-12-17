@@ -715,6 +715,70 @@ describe('real builder (with a fake coder agent)', () => {
     expect(rescued).toEqual([`${game.id}: collect them instead.`]);
   });
 
+  it('starts building while the art is still being made, and the fake builder waits for it before testing', async () => {
+    const game = await newGame();
+    const order: string[] = [];
+    let finishArt: () => void = () => undefined;
+    const inner = fakeBuilder({ referenceRoot: referenceFixture() });
+    const builder: Builder = {
+      name: 'fake',
+      build(job) {
+        order.push('started');
+        // The art is done only once building has started.
+        setTimeout(finishArt, 10);
+        return inner.build({
+          ...job,
+          onProgress: (p) => {
+            order.push(p.stage);
+            job.onProgress(p);
+          },
+        });
+      },
+    };
+    const lines: string[] = [];
+    const runner = new BuildRunner({
+      db,
+      builder,
+      store: localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-'))),
+      log: (line) => lines.push(line),
+      made: () =>
+        new Promise((resolve) => {
+          finishArt = () => {
+            order.push('art ready');
+            resolve({ models: [] });
+          };
+        }),
+    });
+    const { build } = await requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec });
+    await runner.idle();
+    const [row] = await db.select().from(builds).where(eq(builds.id, build!.id));
+    expect(row?.status).toBe('passed');
+    expect(order).toEqual(['started', 'building', 'art ready', 'testing', 'packing']);
+    expect(lines.some((l) => /art ready: 0 made model\(s\)/.test(l))).toBe(true);
+  });
+
+  it('art that fails to make never fails the build', async () => {
+    const game = await newGame();
+    const { builder, jobs } = spyBuilder(async (job) => {
+      expect(await job.art).toEqual({});
+      return fakeBuilder({ referenceRoot: referenceFixture() }).build(job);
+    });
+    const lines: string[] = [];
+    const runner = new BuildRunner({
+      db,
+      builder,
+      store: localBundleStore(mkdtempSync(join(tmpdir(), 'bundles-'))),
+      log: (line) => lines.push(line),
+      made: () => Promise.reject(new Error('the 3D maker is down')),
+    });
+    const { build } = await requestBuild(db, runner, { gameId: game.id, kind: 'launch', spec });
+    await runner.idle();
+    const [row] = await db.select().from(builds).where(eq(builds.id, build!.id));
+    expect(row?.status).toBe('passed');
+    expect(jobs).toHaveLength(1);
+    expect(lines.some((l) => l.includes('art failed'))).toBe(true);
+  });
+
   it('runs two builds side by side, so a second kid does not wait for the first', async () => {
     const first = await newGame();
     const second = await newGame();

@@ -6,7 +6,8 @@
  */
 import type { ModelClient } from '@sparkplay/model';
 import type { AttemptLog } from './build-loop.js';
-import type { WorkerModel, WorkerReply, WorkerRequest } from './worker.js';
+import type { BuildArt } from './build-loop.js';
+import type { WorkerArt, WorkerModel, WorkerReply, WorkerRequest } from './worker.js';
 
 const send = (reply: WorkerReply) =>
   new Promise<void>((done) => {
@@ -25,6 +26,12 @@ async function makeModel(model: WorkerModel | undefined): Promise<ModelClient> {
   return await (make as () => ModelClient | Promise<ModelClient>)();
 }
 
+/** The art the web server sends once it's made (`WorkerRequest.art`). */
+let artArrived: (art: BuildArt | undefined) => void = () => undefined;
+const art = new Promise<BuildArt | undefined>((resolve) => {
+  artArrived = resolve;
+});
+
 async function run(request: WorkerRequest): Promise<unknown> {
   const agent = await import('./index.js');
   const qa = () => agent.sandboxQaRunner(request.qaLayers ?? undefined);
@@ -42,6 +49,7 @@ async function run(request: WorkerRequest): Promise<unknown> {
         model: await makeModel(request.model),
         ...(request.qaLayers !== undefined && { qa: qa() }),
         ...(onAttempt && { onAttempt }),
+        ...(request.art && { art: art.then((value) => value ?? {}) }),
       });
     }
     case 'editGame': {
@@ -70,7 +78,15 @@ async function run(request: WorkerRequest): Promise<unknown> {
 
 // The web server went away: nothing is waiting for this build any more.
 process.on('disconnect', () => process.exit(1));
-process.once('message', (request: WorkerRequest) => {
+let started = false;
+process.on('message', (message: WorkerRequest | WorkerArt) => {
+  if ('type' in message) {
+    if (message.type === 'art') artArrived(message.value);
+    return;
+  }
+  if (started) return;
+  started = true;
+  const request = message;
   void run(request).then(
     async (value) => {
       await send({ type: 'done', value });

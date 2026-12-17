@@ -12,7 +12,12 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { QaFailure, QaReport } from '@sparkplay/qa';
 import { GameSpecSchema, type GameDesign, type GameManifest, type GameSpec } from '@sparkplay/spec';
-import { buildGameFromSpec, type QaRunner } from './build-loop.js';
+import {
+  buildGameFromSpec,
+  type BuildArt,
+  type QaRunner,
+  type TimelineEvent,
+} from './build-loop.js';
 import { loadAttemptCode, rewriteAttempt } from './attempt-code.js';
 import { repoRoot } from './manual.js';
 import { FakeModelClient } from '@sparkplay/model';
@@ -95,6 +100,68 @@ describe('buildGameFromSpec', () => {
     expect(log.ok).toBe(true);
     expect(log.attempts).toHaveLength(1);
     expect(log.totals.costUsd).toBeCloseTo(result.attempts[0]!.coder.costUsd);
+  });
+
+  it('makes the art alongside coding, and the timeline shows it ready before QA starts', async () => {
+    const order: string[] = [];
+    // The art is still being made when coding starts; it's done only after the coder answers.
+    let finishArt: () => void = () => undefined;
+    const art = new Promise<BuildArt>((resolve) => {
+      finishArt = () => {
+        order.push('art made');
+        resolve({});
+      };
+    });
+    const model = new FakeModelClient(() => {
+      order.push('coded');
+      setTimeout(finishArt, 20);
+      return goodAnswer;
+    });
+    const qa = fakeQa([report([])]);
+    const runQa: QaRunner = (gameDir, workDir) => {
+      order.push('QA');
+      return qa(gameDir, workDir);
+    };
+    const result = await buildGameFromSpec({
+      spec,
+      model,
+      qa: runQa,
+      root: tempRoot(),
+      system: 'manual',
+      specScenarios: false,
+      art,
+    });
+    expect(result.ok).toBe(true);
+    expect(order).toEqual(['coded', 'art made', 'QA']);
+    const log = JSON.parse(readFileSync(result.logPath, 'utf8')) as { timeline: TimelineEvent[] };
+    expect(log.timeline).toEqual(result.timeline);
+    const at = (event: TimelineEvent['event']) =>
+      log.timeline.find((e) => e.event === event)?.atMs ?? Number.NaN;
+    expect(log.timeline.map((e) => e.event)).toEqual([
+      'coding started',
+      'coding finished',
+      'art ready',
+      'QA started',
+      'QA finished',
+    ]);
+    // Coding didn't wait for the art; QA did.
+    expect(at('coding started')).toBeLessThan(at('art ready'));
+    expect(at('art ready')).toBeLessThanOrEqual(at('QA started'));
+    expect(log.timeline.find((e) => e.event === 'art ready')?.waitedMs).toBeGreaterThan(0);
+  });
+
+  it('art that fails to make leaves the usual look, and the build still runs', async () => {
+    const result = await buildGameFromSpec({
+      spec,
+      model: new FakeModelClient(() => goodAnswer),
+      qa: fakeQa([report([])]),
+      root: tempRoot(),
+      system: 'manual',
+      specScenarios: false,
+      art: Promise.reject(new Error('the 3D maker is down')),
+    });
+    expect(result.ok).toBe(true);
+    expect(result.timeline.map((e) => e.event)).toContain('art ready');
   });
 
   it('sends the QA report back and retries until QA passes', async () => {

@@ -20,7 +20,7 @@ import { promisify } from 'node:util';
 import type { ModelClient } from '@sparkplay/model';
 import type { WorkerAgent, WorkerModel } from '@sparkplay/coder-agent/worker';
 import type { GameManifest } from '@sparkplay/spec';
-import type { Builder, BuildOutput, BuildProgress } from './builder';
+import type { BuildArt, Builder, BuildOutput, BuildProgress } from './builder';
 import { saveCover } from './cover';
 
 const run = promisify(execFile);
@@ -118,6 +118,10 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
         (await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker')).repoRoot;
       const root = join(repo, 'games', 'generated');
       const id = `web-${basename(job.workDir).replace(/^sparkplay-build-/, '')}`.toLowerCase();
+      // An edit and the template rescue start from a game that already has its look: they take
+      // the art as it is. A new build codes while the art is made and waits for it before QA.
+      let art: BuildArt | undefined;
+      const madeArt = async () => (art ??= (await job.art) ?? {});
       const result =
         job.kind === 'edit'
           ? await coder.editGame({
@@ -127,8 +131,10 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               ...(client && { model: client }),
               root,
               id,
-              ...(job.made && { made: job.made }),
-              ...(job.look && { look: job.look }),
+              ...(await madeArt().then(({ made, look }) => ({
+                ...(made && { made }),
+                ...(look && { look }),
+              }))),
               ...(job.background && {
                 maxAttempts: BACKGROUND_ATTEMPTS,
                 stopWhenStuck: true,
@@ -142,8 +148,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               ...(job.kind === 'launch' && job.base && { approvedPeek: job.base }),
               root,
               id,
-              ...(job.made && { made: job.made }),
-              ...(job.look && { look: job.look }),
+              ...(job.art && { art: job.art.then((made) => (art = made)) }),
               // A launch that keeps failing gets simpler until it works (never a failed build).
               ...(job.kind === 'launch' && { rescue: RESCUE_ATTEMPTS }),
               onAttempt: (log) => {
@@ -204,8 +209,10 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
           qa: coder.sandboxQaRunner(),
           id,
           root,
-          ...(job.made && { made: job.made }),
-          ...(job.look && { look: job.look }),
+          ...(await madeArt().then(({ made, look }) => ({
+            ...(made && { made }),
+            ...(look && { look }),
+          }))),
         });
         if (!rescued.ok) return false;
         game = { gameDir: rescued.gameDir, manifest: rescued.manifest, scripts: rescued.scripts };

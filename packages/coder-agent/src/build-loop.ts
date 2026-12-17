@@ -160,8 +160,28 @@ export interface BuildResult {
    * attempt kept and returned instead of the last one.
    */
   keptAttempt?: number;
-  /** Where the build log (attempts, cost, time) was written. */
+  /** Where the build log (attempts, cost, time, timeline) was written. */
   logPath: string;
+  /** When coding, the art and QA started and finished (also in the build log). */
+  timeline: TimelineEvent[];
+}
+
+/** Art made for a build alongside coding (`BuildOptions.art`). */
+export interface BuildArt {
+  made?: readonly MadeModel[];
+  look?: WorldArt;
+}
+
+/**
+ * One step of a build's timeline (in the build log): when coding, the art and QA started and
+ * finished, in milliseconds from the build's start, so the log shows what waited for what.
+ */
+export interface TimelineEvent {
+  event: 'coding started' | 'coding finished' | 'art ready' | 'QA started' | 'QA finished';
+  atMs: number;
+  attempt?: number;
+  /** `art ready`: how long the written game waited for the art (0 when it was already done). */
+  waitedMs?: number;
 }
 
 export interface BuildOptions {
@@ -188,6 +208,13 @@ export interface BuildOptions {
   made?: readonly MadeModel[];
   /** The world's look drawn from the kid's picture (backdrop and ground), for 3D launches. */
   look?: WorldArt;
+  /**
+   * Art still being made (the app's made models and the world's look and land), alongside coding:
+   * the coder starts at once and the build waits for this only when the first game is written,
+   * before QA. What it gives is added to `made` and stands in for `look`. A failure counts as no
+   * art (the build uses the usual look).
+   */
+  art?: PromiseLike<BuildArt>;
   /**
    * Have the QA agent write scenario tests from the spec (layer 3c) with its own prompt and
    * conversation (default true). They are written once and rewritten only if a rebuild renamed
@@ -253,11 +280,34 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     if (/^attempt-\d+$/.test(name)) rmSync(join(buildDir, name), { recursive: true, force: true });
   const logPath = join(buildDir, 'build-log.json');
   const qa = options.qa ?? sandboxQaRunner();
+  const timeline: TimelineEvent[] = [];
+  const mark = (event: TimelineEvent['event'], more: Omit<TimelineEvent, 'event' | 'atMs'> = {}) =>
+    timeline.push({ event, atMs: Math.round(performance.now() - start), ...more });
+  // The art (made models, the world's look and land) is made alongside coding: the build waits
+  // for it only when the first game is written, before QA.
+  let made = options.made;
   // The world's look: the kid's own world's, else the ready world's for the plan's place.
-  const look = options.look ?? readyWorldLook(options.spec);
-  // A made world's land model: 3D walk-around games are laid out on it (read once).
-  const land =
-    look?.land && options.mode !== 'sneak-peek' ? await prepareLand(look.land) : undefined;
+  let look = options.look ?? (options.art ? undefined : readyWorldLook(options.spec));
+  let land: Awaited<ReturnType<typeof prepareLand>> | undefined;
+  let artDone = false;
+  // A build that never writes a game never waits for the art: its failure isn't an error then.
+  if (options.art) Promise.resolve(options.art).then(undefined, () => undefined);
+  const artReady = async () => {
+    if (artDone) return;
+    artDone = true;
+    const waitStart = performance.now();
+    let art: BuildArt | undefined;
+    try {
+      art = await options.art;
+    } catch {
+      // No art: the build uses the usual look.
+    }
+    if (art?.made?.length) made = [...(made ?? []), ...art.made];
+    look = art?.look ?? look ?? readyWorldLook(options.spec);
+    // A made world's land model: 3D walk-around games are laid out on it (read once).
+    land = look?.land && options.mode !== 'sneak-peek' ? await prepareLand(look.land) : undefined;
+    if (options.art) mark('art ready', { waitedMs: Math.round(performance.now() - waitStart) });
+  };
   const system = options.system ?? coderSystemPrompt();
   const maxAttempts = options.maxAttempts ?? 3;
   const attempts: AttemptLog[] = [];
@@ -289,7 +339,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       id,
       root,
       sneakPeek: options.mode === 'sneak-peek',
-      ...(options.made && { made: options.made }),
+      ...(made && { made }),
       ...(look && { look }),
       ...(land && { land: land.file }),
     }).dir;
@@ -324,6 +374,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
             ? 'fix-qa'
             : 'fix-invalid';
     const coderStart = performance.now();
+    mark('coding started', { attempt });
     last = await generateGame({
       spec: options.spec,
       model: options.model,
@@ -351,6 +402,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         },
       }),
     });
+    mark('coding finished', { attempt });
     usage = addUsage(usage, last.usage);
     costUsd += last.costUsd;
     const log: AttemptLog = {
@@ -367,6 +419,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       },
     };
     if (last.ok && last.manifest) {
+      await artReady();
       last.manifest = withGround(
         withLandscape(
           withKidLook(
@@ -385,7 +438,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         id,
         root,
         sneakPeek: options.mode === 'sneak-peek',
-        ...(options.made && { made: options.made }),
+        ...(made && { made }),
         ...(look && { look }),
         ...(land && { land: land.file }),
       }).dir;
@@ -440,12 +493,14 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(!rescuing && options.design && { promises: options.design.promises }),
         write: {
           ...(options.mode === 'sneak-peek' && { sneakPeek: true }),
-          ...(options.made && { made: options.made }),
+          ...(made && { made }),
           ...(look && { look }),
           ...(land && { land: land.file }),
         },
       });
+      mark('QA started', { attempt });
       const result = await qa(gameDir, workDir);
+      mark('QA finished', { attempt });
       report = result.report;
       // Layer 5's vision judge runs here, outside the sandbox (it needs a model), on the
       // checkpoint screenshots QA saved.
@@ -535,7 +590,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       gameDir = writeGame(kept.coder.manifest, kept.coder.scripts, {
         id,
         root,
-        ...(options.made && { made: options.made }),
+        ...(made && { made }),
         ...(look && { look }),
         ...(land && { land: land.file }),
       }).dir;
@@ -570,6 +625,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
     },
     messages: last?.messages ?? [],
     logPath,
+    timeline,
     ...(ok &&
       rescuing && {
         simplified:
@@ -589,6 +645,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         ...(keptAttempt !== undefined && { keptAttempt }),
         attempts,
         totals: result.totals,
+        timeline,
       },
       null,
       2,
