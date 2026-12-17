@@ -242,7 +242,7 @@ export function supportMarkdown(run: SupportRun, dryRun: boolean): string {
   const out = [
     `# Customer support inbox, ${run.date}${dryRun ? ' (dry run)' : ''}`,
     '',
-    `From ${run.source}. ${run.triaged.length} message${run.triaged.length === 1 ? '' : 's'}: ${handoffs.length} for a person, ${waiting.length} waiting on Matt, ${replies.length} repl${replies.length === 1 ? 'y' : 'ies'}, ${bugs.length} bug${bugs.length === 1 ? '' : 's'}. Refund limit ${usd(run.refundLimitUsd)}${run.refundLimitUsd === 0 ? " (Matt hasn't set one, so every refund waits for him)" : ''}.${dryRun ? ' Dry run: nothing was sent, refunded or filed.' : ''}`,
+    `From ${run.source}. ${run.triaged.length} message${run.triaged.length === 1 ? '' : 's'}: ${handoffs.length} for a person, ${waiting.length} waiting on Matt, ${replies.length} repl${replies.length === 1 ? 'y' : 'ies'}, ${bugs.length} bug${bugs.length === 1 ? '' : 's'}. Refund limit ${usd(run.refundLimitUsd)}${run.refundLimitUsd === 0 ? ' (every refund waits for Matt)' : ''}.${dryRun ? ' Dry run: nothing was sent, refunded or filed.' : ''}`,
     '',
     '## Straight to a person',
     '',
@@ -407,7 +407,7 @@ function answerId(p: Plan): string {
   return p.kind;
 }
 
-/** Matt's refund limit (`SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`); $0 until he sets one. */
+/** Matt's refund limit (`SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`); $0 by Matt's choice: every refund waits for him. */
 export function refundLimitUsd(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.SPARKPLAY_SUPPORT_REFUND_LIMIT_USD ?? 0);
   return Number.isFinite(n) && n > 0 ? n : 0;

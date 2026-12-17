@@ -134,7 +134,7 @@ describe('the customer support agent', () => {
   it('writes the inbox report: handoffs first, replies only from approved answers, bug tasks', () => {
     const md = supportMarkdown(run(), true);
     expect(md.indexOf('## Straight to a person')).toBeLessThan(md.indexOf('## Replies'));
-    expect(md).toContain('every refund waits for him');
+    expect(md).toContain('every refund waits for Matt');
     expect(md).toContain('Dry run: nothing was sent');
     expect(md).not.toContain('### To coolgamer@example.test');
     expect(md).not.toContain('### To writer@example.test');

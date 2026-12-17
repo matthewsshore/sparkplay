@@ -22,5 +22,5 @@ decides nothing).
 Customer support (dry run works: reads a sample inbox, `sample-inbox.json`, or `--inbox <file>`,
 and the senders' accounts from a copy of the dev database; hands safety, legal, press and anything
 a kid wrote to a person, drafts replies only from the approved answers in `answers.json`, queues
-refunds over Matt's limit, `SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`, $0 until he sets one, and writes
+refunds over Matt's limit, `SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`, $0 (Matt's choice: every refund waits for him), and writes
 `inbox-<date>.md` with bug tasks ready for `TASKS.md`; it sends, refunds and files nothing).

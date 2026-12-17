@@ -20,8 +20,8 @@ refunds over Matt's limit, and anything you have no approved answer for, wait fo
 - Data requests (see, export or delete a family's data) are compliance's: acknowledge with the
   approved answer and queue them for Matt.
 - Refunds: up to Matt's limit you refund the charge and say so; over it (or when the amount is
-  unclear) queue it for Matt and tell the parent the team will reply. Until Matt sets a limit, it
-  is $0 and every refund waits for him. Never move money any other way.
+  unclear) queue it for Matt and tell the parent the team will reply. Matt set the limit at $0, so
+  every refund waits for him. Never move money any other way.
 - Bugs: reply with the approved answer and file a bug task for engineering (what the parent saw,
   their account's recent builds and failures, the message id). Never promise a fix or a date.
 - Questions: reply only from the approved answers (`answers.json`). Never invent policy, prices,
