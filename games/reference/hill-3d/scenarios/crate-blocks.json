@@ -1,0 +1,10 @@
+{
+  "name": "the crate beside the hill stops the hero walking into it",
+  "steps": [
+    { "do": "input", "actions": ["right"] },
+    { "do": "wait", "seconds": 1 },
+    { "do": "input", "actions": ["up"] },
+    { "do": "wait", "seconds": 4 },
+    { "expect": "player.y", "op": ">", "value": 400 }
+  ]
+}

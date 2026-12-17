@@ -88,6 +88,32 @@ describe('spawner', () => {
     expect(stars().filter((s) => s.x > hero().x).length).toBeGreaterThan(0);
   });
 
+  it('around the player: never puts a copy inside a solid thing (it would be out of reach)', () => {
+    const m = withSpawner({ around: { min: 150, max: 400 }, max: 6 });
+    m.scenes[0]!.size = { width: 2000, height: 2000 };
+    m.scenes[0]!.camera = { follow: 'hero' };
+    m.scenes[0]!.spawns[0] = { place: 'at', entity: 'hero', x: 1000, y: 1000 };
+    // A big wall to the right of the hero, covering much of the ring copies appear in.
+    m.assets.wall = { kind: 'terrain' };
+    m.entities.wall = {
+      asset: 'wall',
+      size: { width: 400, height: 800 },
+      behaviors: [{ type: 'solid' }],
+    };
+    m.scenes[0]!.spawns.push({ place: 'at', entity: 'wall', x: 1400, y: 1000 });
+    for (const seed of [1, 2, 3, 4]) {
+      const w = world(m, seed);
+      run(w, 60 * 8);
+      const stars = w.getState().entities.filter((e) => e.entity === 'star');
+      expect(stars.length).toBeGreaterThan(2);
+      // Each star's box is clear of the wall's (1200..1600 across, 600..1400 down).
+      for (const s of stars)
+        expect(
+          s.x + s.width / 2 <= 1200 || s.y + s.height / 2 <= 600 || s.y - s.height / 2 >= 1400,
+        ).toBe(true);
+    }
+  });
+
   it('makes a copy every `every` seconds at its own position', () => {
     const w = world(withSpawner({}));
     expect(run(w, 59).entities.some((e) => e.entity === 'star')).toBe(false);

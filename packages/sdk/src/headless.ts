@@ -149,3 +149,4 @@ export {
   type ModelBounds,
   type SceneSize,
 } from './runtime/ground-shape.js';
+export { insideScenery } from './runtime/scatter.js';

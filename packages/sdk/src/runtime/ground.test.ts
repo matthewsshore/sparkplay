@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
-import { groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
-import { GroundWalker, loadGroundPhysics, needsGroundPhysics } from './ground.js';
-import { sceneryPost, scatterSites } from './scatter.js';
+import { footprintBase, groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
+import { GroundWalker, loadGroundPhysics, needsGroundPhysics, type StandingBox } from './ground.js';
+import { insideScenery, sceneryPost, scatterSites } from './scatter.js';
 import { World } from './world.js';
 
 const SIZE = { width: 800, height: 800 };
@@ -348,5 +348,134 @@ describe('scenery you bump into (walk-around worlds)', () => {
     expect(sceneryPost(g.endless!.scatter![0]!, site)).toBeUndefined();
     const hero = walk(new World(game, { seed: 1 }), 'left', 150);
     expect(hero.x).toBeLessThan(site.x - 100);
+  });
+});
+
+describe('solid things on a walk-around ground (a crate you can stand on)', () => {
+  beforeAll(async () => {
+    await loadGroundPhysics();
+  });
+
+  const HERO = { width: 60, height: 60 };
+  /** A walker on the test ground at (x, y), and a walk that moves it `dx` a step. */
+  function walker(x: number, y: number) {
+    const w = new GroundWalker(ground(), SIZE, { x, y, ...HERO }, 1 / 60);
+    let at = { x, y, z: 0 };
+    const go = (dx: number, dy: number, steps: number, boxes: StandingBox[]) => {
+      for (let i = 0; i < steps; i++) at = w.move(at, { x: at.x + dx, y: at.y + dy }, boxes);
+      return at;
+    };
+    return { w, go };
+  }
+  const crate = (x: number, y: number, tall = 128): StandingBox => ({
+    id: 1,
+    x,
+    y,
+    width: 64,
+    depth: 64,
+    tall,
+  });
+
+  it('stops the hero at its side, where it is drawn', () => {
+    const { go } = walker(100, 400);
+    const at = go(4, 0, 40, [crate(200, 400)]);
+    // The crate's left side is at 168; the hero's capsule is 24 px round.
+    expect(at.x).toBeGreaterThan(168 - 30);
+    expect(at.x).toBeLessThan(168 - 20);
+    expect(at.z).toBeLessThan(5);
+  });
+
+  it('lets the hero walk up onto a low one and along its top', () => {
+    const { go } = walker(100, 400);
+    const at = go(4, 0, 25, [crate(200, 400, 10)]);
+    expect(at.x).toBeGreaterThan(180);
+    expect(at.z).toBeGreaterThan(8);
+    expect(at.z).toBeLessThan(14);
+  });
+
+  it('holds the hero up on its top, and lets it fall off the edge', () => {
+    const { w, go } = walker(100, 400);
+    const box = crate(200, 400);
+    go(0, 0, 1, [box]);
+    // A script puts the hero on the crate: it stands on its top.
+    const top = w.move({ x: 200, y: 400 }, { x: 200, y: 400 }, [box]);
+    expect(top.z).toBeGreaterThan(125);
+    expect(top.z).toBeLessThan(132);
+    let at = top;
+    for (let i = 0; i < 4; i++) at = w.move(at, { x: at.x + 4, y: at.y }, [box]);
+    expect(at.z).toBeGreaterThan(125);
+    // Off the edge, down to the ground.
+    for (let i = 0; i < 20; i++) at = w.move(at, { x: at.x + 4, y: at.y }, [box]);
+    for (let i = 0; i < 20; i++) at = w.move(at, at, [box]);
+    expect(at.x).toBeGreaterThan(260);
+    expect(at.z).toBeLessThan(5);
+  });
+
+  it("doesn't trap a hero it appears on top of: solid once the hero is clear", () => {
+    const { go } = walker(200, 400);
+    const box = crate(200, 400);
+    const out = go(4, 0, 30, [box]);
+    expect(out.x).toBeGreaterThan(290);
+    const back = go(-4, 0, 40, [box]);
+    expect(back.x).toBeGreaterThan(232 + 20);
+  });
+
+  it('is gone when its entity is gone, and moves with it', () => {
+    const { go } = walker(100, 400);
+    go(4, 0, 40, [crate(200, 400)]);
+    expect(go(4, 0, 40, []).x).toBeGreaterThan(250);
+    const { go: go2 } = walker(100, 400);
+    go2(0, 0, 1, [crate(200, 400)]);
+    expect(go2(4, 0, 40, [crate(200, 600)]).x).toBeGreaterThan(250);
+  });
+
+  it('sits on the lowest ground under it, so it never floats off a slope', () => {
+    // Across the ramp (0 at x 300, 30 at x 400): its low side is on the ground.
+    expect(footprintBase(ground(), SIZE, { x: 350, y: 400, width: 100, depth: 64 })).toBeCloseTo(0);
+    expect(groundHeight(ground(), SIZE, 350, 400)).toBeCloseTo(15);
+  });
+
+  it('is a solid entity in a walk-around game, as tall as the view draws it', () => {
+    const base = manifest({ x: 100, y: 400 });
+    const game = GameManifestSchema.parse({
+      ...base,
+      assets: { ...base.assets, crate: { kind: 'terrain' } },
+      entities: {
+        ...base.entities,
+        crate: { asset: 'crate', size: { width: 64, height: 64 }, behaviors: [{ type: 'solid' }] },
+      },
+      scenes: [
+        {
+          ...base.scenes[0]!,
+          spawns: [...base.scenes[0]!.spawns, { place: 'at', entity: 'crate', x: 200, y: 400 }],
+        },
+      ],
+    });
+    const world = new World(game, { seed: 1 });
+    const hero = walk(world, 'right', 60);
+    expect(hero.x).toBeLessThan(168 - 20);
+  });
+});
+
+describe('things to collect stay out of solid scenery', () => {
+  it("knows a spot inside a house's post, and one clear of it", () => {
+    const g: Ground = {
+      slot: 'land',
+      heights: { columns: 2, rows: 2, data: [0, 0, 0, 0] },
+      area: { x: 0, y: 0, width: 100, height: 100 },
+      endless: { seed: 3, scatter: [{ slot: 'house', spacing: 900, size: 190 }] },
+    };
+    const scene = { width: 20_000, height: 20_000 };
+    const field = g.endless!.scatter![0]!;
+    const site = scatterSites(g, scene, field, 0, undefined, {
+      x: 5000,
+      y: 5000,
+      width: 2000,
+      height: 2000,
+    })[0]!;
+    const post = sceneryPost(field, site)!;
+    expect(insideScenery(g, scene, undefined, site.x, site.y, 0)).toBe(true);
+    expect(insideScenery(g, scene, undefined, site.x + post.radius + 10, site.y, 20)).toBe(true);
+    expect(insideScenery(g, scene, undefined, site.x + post.radius + 30, site.y, 20)).toBe(false);
   });
 });

@@ -48,3 +48,13 @@ export function boxIn(
   const y = walksAroundGame(manifest) ? at.y : at.y - (height - size.height) / 2;
   return { x: at.x, y, width, height };
 }
+
+/**
+ * How tall a thing stands on a walk-around game's floor, world pixels: its box is its footprint
+ * and this is its height. Ground and walls (`terrain`) stand twice their longest side (they read
+ * as blocks and walls, not tiles); everything else is as tall as its box's shorter side. The
+ * view draws it this tall and a `solid` one collides this tall (the hero can stand on its top).
+ */
+export function standingHeight(kind: string | undefined, width: number, height: number): number {
+  return kind === 'terrain' ? Math.max(width, height) * 2 : Math.min(width, height);
+}

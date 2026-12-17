@@ -80,7 +80,12 @@ and the scene's bottom edge counts as ground.
 platforms the player can jump up through and land on; 3D games draw them as thin ledges (a
 block that looks solid is solid from every side), so use `oneWay` only for ledges and
 branches, never for crates, boxes or ground. `getState().grounded` says whether the
-player is standing on something. An entity with no behaviors at all (`"behaviors": []`) is decoration: it is drawn, but nothing bumps into it, so it can't block or trap anyone. Use decorations for scenery that would otherwise get in the way.
+player is standing on something. In a walk-around game on a shaped ground (`scene.ground`) a
+solid stands on the ground as tall as it is drawn (twice its longest side for a `terrain` slot,
+else its shorter side) and sits on the lowest ground under it: the hero bumps into its sides,
+walks up onto one no taller than a small step, and stands on its top when it comes from higher
+ground (a crate beside a hill; its height is the player's `z`). Example: the crate in
+`games/reference/hill-3d`. An entity with no behaviors at all (`"behaviors": []`) is decoration: it is drawn, but nothing bumps into it, so it can't block or trap anyone. Use decorations for scenery that would otherwise get in the way.
 
 **`top-down`**: `speed` (260). No gravity.
 
@@ -132,7 +137,8 @@ The SDK runs the rules from the manifest; no script is needed for them.
   position without one, with starting `velocity`. It keeps at most `max` (default 10) of its
   copies alive; collected or removed copies are replaced. With `around: { "min": 200, "max":
 500 }` copies appear near the player instead (that many pixels away, mostly the way it's
-  heading, only on ground) and copies left far behind are cleared: something to find always
+  heading, only on ground, never inside a solid or a solid piece of scattered scenery) and
+  copies left far behind are cleared: something to find always
   ahead in a big walk-around world. Example: `games/reference/hill-3d`.
 - Entities (never the player) that drift more than 200 pixels outside the scene are removed.
 
