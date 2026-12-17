@@ -1,0 +1,62 @@
+{
+  "note": "The only answers customer support may send. Matt approves this file before any real run; each answer is checked against the app (parent area, apps/web/src/kid/allowances.ts).",
+  "answers": [
+    {
+      "id": "launch-allowance",
+      "when": [
+        "new games",
+        "more games",
+        "launches",
+        "limit",
+        "allowance",
+        "out of games",
+        "how many games"
+      ],
+      "text": "Each kid can launch 5 new games a month during the beta, and each game can have 5 small edits. When your kid runs out, they can ask you for more from inside the app: you'll see the request in the parent area, and approving it adds 3 more launches for that month."
+    },
+    {
+      "id": "launch-approval",
+      "when": ["approve", "approval", "before my kid", "check first", "permission"],
+      "text": "In the parent area, under Controls, turn on \"Ask me before my kids launch a game\" and press Save. From then on, a game waits for your OK before it launches, and you'll find it in the parent area to approve."
+    },
+    {
+      "id": "billing",
+      "when": [
+        "charge",
+        "charged",
+        "billing",
+        "bill",
+        "subscription",
+        "invoice",
+        "price",
+        "pricing",
+        "plan",
+        "pay",
+        "payment",
+        "card",
+        "cost"
+      ],
+      "text": "Sparkplay doesn't have paid plans yet: plans and billing are coming soon, and we'll tell you before anything changes. If you see a charge you think is from us, reply with the date, the amount and the name on the statement and we'll look into it."
+    },
+    {
+      "id": "bug",
+      "when": [],
+      "text": "Thank you for telling us, and sorry about that. I've passed it to our engineers with your account's recent builds so they can look into it. If it happens again, the time it happened and which game it was helps a lot."
+    },
+    {
+      "id": "refund-waiting",
+      "when": [],
+      "text": "Thanks for getting in touch. I've passed your refund request to the team, and a person will reply to you here."
+    },
+    {
+      "id": "refund-done",
+      "when": [],
+      "text": "I've refunded that charge. It usually takes 5 to 10 business days to show on your statement."
+    },
+    {
+      "id": "data-request",
+      "when": [],
+      "text": "Thanks for your request about your family's data. A person on our team handles these and will reply to you here to confirm it's you before anything is shared or deleted."
+    }
+  ]
+}
