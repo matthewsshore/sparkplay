@@ -179,7 +179,7 @@ The orchestrator asks for each gate once, with a recommendation, and keeps other
 
 | Gate | Decision                                                                                                                            | Who            | Blocks                     |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------- |
-| G0   | Approve this plan and the auto-merge rule                                                                                           | Matt           | everything                 |
+| G0   | Done 2026-12-16: plan and the auto-merge rule approved                                                                              | Matt           | everything                 |
 | G1   | Done 2026-12-17: credit topped up, $150 a month (alert at 80%); cloud workers need `SPARKPLAY_ANTHROPIC_API_KEY` in the environment | Matt           | A10, C1, C3, C4, D1-D3, F1 |
 | G2   | Run the kid test                                                                                                                    | Matt           | Phase A follow-ups         |
 | G3   | Model choices for fix attempts                                                                                                      | Tyler          | C3                         |

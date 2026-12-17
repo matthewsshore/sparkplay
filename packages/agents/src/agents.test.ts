@@ -6,6 +6,18 @@ import { describe, expect, it } from 'vitest';
 import { loadAgent, loadAgents } from './agent.js';
 import { briefFacts, briefMarkdown, mergedSince, short } from './chief-of-staff.js';
 import { AgentStore } from './store.js';
+import {
+  BRIEF_WORD_LIMIT,
+  githubSlug,
+  historyRows,
+  openGates,
+  packagesMerged,
+  scoreboard,
+  weeklyBriefMarkdown,
+  weeklyFacts,
+  wordCount,
+  type WeeklyFacts,
+} from './weekly-brief.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 const agentsDir = join(repo, 'agents');
@@ -143,5 +155,154 @@ describe("the chief of staff's brief", () => {
     expect(short('Re-run `pnpm bench` on all 15 once there is credit. Target: 90%.')).toBe(
       'Re-run pnpm bench on all 15 once there is credit',
     );
+  });
+});
+
+describe('the weekly brief in the roadmap format', () => {
+  const roadmap = [
+    '## 3. Gates (where work waits for a person)',
+    '',
+    '| Gate | Decision | Who | Blocks |',
+    '| ---- | -------- | --- | ------ |',
+    '| G0   | Done 2026-12-16: plan approved | Matt | everything |',
+    '| G1   | Done 2026-12-17: credit topped up, $150 a month | Matt | A10 |',
+    '| G2   | Run the kid test | Matt | Phase A follow-ups |',
+    '',
+    '## 5. Scoreboard (in every weekly brief)',
+    '',
+    '| Number | Today | Target | Measured by |',
+    '| ------ | ----- | ------ | ----------- |',
+    '| Launches passing QA with the full idea | 67% (10/15) | 95% | bench |',
+    '| Looks | 4.0 | 7.0 | bench |',
+    '| Cost per launched game | about $2 | under $0.60 | bench |',
+    '| Safety cases | 50/50 | 50/50 | pixel:safety |',
+    '',
+  ].join('\n');
+  const history = [
+    '# Benchmark history',
+    '',
+    '| Date | Commit | Run | Ideas | Passed | First try | False failures | Mean looks | Cost | Notes |',
+    '| ---- | ------ | --- | ----- | ------ | --------- | -------------- | ---------- | ---- | ----- |',
+    '| 2026-12-08 | c016c11 | looks | 15 | 10 (67%) | 7 | 2 | 5.1 | $18.73 | baseline |',
+    '| 2026-12-14 | 08f681b | looks | 15 | 14 (93%) | 12 | 1 | 5.4 | $14.00 | |',
+  ].join('\n');
+
+  it('reads the gates still open, the scoreboard and the benchmark history', () => {
+    expect(openGates(roadmap)).toEqual([{ id: 'G2', decision: 'Run the kid test', who: 'Matt' }]);
+    const rows = historyRows(history);
+    expect(rows.map((r) => [r.date, r.passed, r.costUsd])).toEqual([
+      ['2026-12-08', 10, 18.73],
+      ['2026-12-14', 14, 14],
+    ]);
+    // The numbers the latest benchmark measures replace the roadmap's hand-written ones.
+    expect(scoreboard(roadmap, rows.at(-1))).toEqual([
+      { number: 'Launches passing QA with the full idea', today: '93% (14/15)', target: '95%' },
+      { number: 'Looks', today: '5.4', target: '7.0' },
+      { number: 'Cost per launched game', today: '$1.00', target: 'under $0.60' },
+      { number: 'Safety cases', today: '50/50', target: '50/50' },
+    ]);
+  });
+
+  it('names the roadmap packages merged, and finds the GitHub repo', () => {
+    expect(
+      packagesMerged([
+        { number: 3, title: 'Rescue numbers (roadmap B5)' },
+        { number: 2, title: 'Art alongside coding (C2)' },
+        { number: 1, title: 'Day-of checklist' },
+        { number: 4, title: 'Knockback (A4)' },
+      ]),
+    ).toEqual(['A4', 'B5', 'C2']);
+    expect(githubSlug(repo) ?? 'matthewsshore/sparkplay').toMatch(/^[\w.-]+\/[\w.-]+$/);
+  });
+
+  const big: WeeklyFacts = {
+    date: '2026-12-21',
+    since: '2026-12-14',
+    merged: Array.from({ length: 40 }, (_, i) => ({
+      number: 100 + i,
+      title: `A rather long pull request title that says what changed in detail (A${i})`,
+    })),
+    scoreboard: scoreboard(roadmap + '\n', historyRows(history).at(-1)),
+    spent: { benchmarksUsd: 14, runs: 1, budgetPerMonthUsd: 150 },
+    gates: Array.from({ length: 10 }, (_, i) => ({
+      id: `G${i}`,
+      decision: 'A decision that needs a few words to say properly',
+      who: 'Matt and Tyler',
+    })),
+    approvals: Array.from({ length: 12 }, (_, i) => ({
+      id: `a${i}`,
+      agent: 'social',
+      owner: 'Matt' as const,
+      level: 'owner approves' as const,
+      summary: `Post number ${i} about the games kids made`,
+      status: 'pending' as const,
+      createdAt: '2026-12-15T00:00:00Z',
+    })),
+    openPrs: Array.from({ length: 20 }, (_, i) => ({
+      number: 200 + i,
+      title: 'Another open pull request with a long title',
+      draft: i % 2 === 0,
+    })),
+    next: ['First task', 'Second task', 'Third task'],
+  };
+
+  it(`stays under ${BRIEF_WORD_LIMIT} words however long the week was, keeping what waits on an owner`, () => {
+    const brief = weeklyBriefMarkdown(big, true);
+    expect(wordCount(brief)).toBeLessThan(BRIEF_WORD_LIMIT);
+    expect(brief).toContain('## Merged since 2026-12-14 (40)');
+    expect(brief).toContain('- Roadmap packages: A0, A1, A2');
+    expect(brief).toContain('## Waiting on an owner (22)');
+    expect(brief).toContain('- Matt: Post number 0 about the games kids made (social)');
+    expect(brief).toMatch(/- and \d+ more/);
+    expect(brief).toContain('- Looks: 5.4; target 7.0');
+    expect(brief).toContain('- Benchmarks: $14.00 in 1 run (budget $150 a month)');
+    expect(brief).toContain('## Open pull requests (20)');
+  });
+
+  it('shows short lists whole, and says when GitHub could not be read', () => {
+    const noGithub: WeeklyFacts = { ...big };
+    delete noGithub.openPrs;
+    const brief = weeklyBriefMarkdown(
+      { ...noGithub, merged: big.merged.slice(0, 2), approvals: [], gates: big.gates.slice(0, 1) },
+      false,
+    );
+    expect(brief).toContain('_From the chief of staff._');
+    expect(brief).toContain('- #100 A rather long pull request title');
+    expect(brief).toContain('- G0, Matt and Tyler: A decision');
+    expect(brief).not.toContain('more');
+    expect(brief).toContain("- Couldn't read GitHub.");
+  });
+
+  it('is made from the real roadmap, history, approval queue and open pull requests', () => {
+    const store = new AgentStore(mkdtempSync(join(tmpdir(), 'store-')));
+    store.queueApproval({
+      agent: 'social',
+      owner: 'Matt',
+      level: 'owner approves',
+      summary: 'First post',
+    });
+    const facts = briefFacts({ repo, store, agents: loadAgents(agentsDir) });
+    const weekly = weeklyFacts({
+      repo,
+      facts,
+      openPrs: () => [{ number: 9, title: 'Chief of staff brief (G-2)', draft: false }],
+    });
+    expect(weekly.scoreboard.length).toBeGreaterThanOrEqual(10);
+    expect(weekly.gates.map((g) => g.id)).not.toContain('G0');
+    expect(weekly.spent.budgetPerMonthUsd).toBeGreaterThan(0);
+    const brief = weeklyBriefMarkdown(weekly, true);
+    expect(wordCount(brief)).toBeLessThan(BRIEF_WORD_LIMIT);
+    for (const heading of [
+      'Merged since',
+      'Scoreboard',
+      'Money spent',
+      'Waiting on an owner',
+      'Open pull requests (1)',
+      'Next',
+    ])
+      expect(brief).toContain(`## ${heading}`);
+    expect(brief).toContain('Dry run');
+    expect(brief).toContain('- Matt: First post (social)');
+    expect(brief).toContain('- #9 Chief of staff brief (G-2)');
   });
 });

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadAgents } from './agent.js';
 import { briefFacts, briefMarkdown } from './chief-of-staff.js';
+import { weeklyBriefMarkdown, weeklyFacts, wordCount } from './weekly-brief.js';
 import { AgentStore } from './store.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
@@ -41,9 +42,11 @@ if (!values['dry-run']) {
 switch (agent.name) {
   case 'chief-of-staff': {
     const facts = briefFacts({ repo, store, agents });
-    const path = store.writeOutput(
+    const brief = weeklyBriefMarkdown(weeklyFacts({ repo, facts }), true);
+    const path = store.writeOutput(agent.name, `brief-${facts.date}.md`, brief);
+    const details = store.writeOutput(
       agent.name,
-      `brief-${facts.date}.md`,
+      `brief-${facts.date}-details.md`,
       briefMarkdown(facts, true),
     );
     store.logChange({
@@ -52,7 +55,9 @@ switch (agent.name) {
       approvedBy: 'runs on its own',
       dryRun: true,
     });
-    console.log(`Wrote ${path} (dry run: nothing was sent).`);
+    console.log(
+      `Wrote ${path} (${wordCount(brief)} words) and the full lists in ${details} (dry run: nothing was sent).`,
+    );
     break;
   }
   default:

@@ -7,7 +7,7 @@
     {
       "name": "the repo",
       "access": "read",
-      "scope": "PLANNING.md, TASKS.md, AGENTS.md, benchmark results and git history",
+      "scope": "PLANNING.md, TASKS.md, AGENTS.md, docs/ROADMAP.md, benchmark results and history, git history, and open pull requests on GitHub (read only)",
       "status": "available"
     },
     {
