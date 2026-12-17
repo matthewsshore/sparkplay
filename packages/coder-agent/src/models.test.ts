@@ -45,6 +45,28 @@ describe('3D model picks', () => {
     expect(wordsOf('Lava_Knight')).toEqual(['lava', 'knight']);
   });
 
+  it('says which terrain is plain ground (a ground block, nothing named for it)', () => {
+    const plain = new Set<string>();
+    const manifest = withSlots({
+      fox: 'hero',
+      dirt: 'terrain',
+      ground: 'terrain',
+      'snowy-floor': 'terrain',
+      palm: 'terrain',
+      'castle-wall': 'terrain',
+      branch: 'terrain',
+    });
+    manifest.player = 'fox';
+    manifest.display = { ...manifest.display, view: '3d', backdrop: 'forest' };
+    const picks = pickModels(manifest, library, plain);
+    expect(picks).toMatchObject({
+      ground: 'kenney-platformer-3d/block-grass',
+      palm: 'kenney-nature/tree-palm',
+      'castle-wall': 'kenney-castle/wall',
+    });
+    expect([...plain].sort()).toEqual(['dirt', 'ground', 'snowy-floor']);
+  });
+
   it('matches slots by kind and name across packs', () => {
     expect(pickModels(reference('fox-forest'), library)).toEqual({
       fox: 'kenney-cube-pets/animal-fox',

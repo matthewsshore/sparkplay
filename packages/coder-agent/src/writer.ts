@@ -52,7 +52,7 @@ export function writeGame(
   const id = options.id ?? gameId(manifest.title);
   // 3D walk-around games are landscape.
   manifest = withLandscape(manifest);
-  // A world's look (3D launches): its backdrop and ground replace the hand-made kits.
+  // A world's look (3D launches): its backdrop and ground, added to the hand-made kits.
   const look = manifest.display?.view === '3d' && !options.sneakPeek ? options.look : undefined;
   if (look) manifest = withLook(withWorldLook(manifest), look.look);
   const dir = join(options.root ?? join(repoRoot, 'games', 'generated'), id);
@@ -81,9 +81,10 @@ export function writeGame(
   );
   writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
+  const plainGround = new Set<string>();
   const models =
     manifest.display?.view === '3d' && !options.sneakPeek
-      ? attachModels(manifest, dir, undefined, options.made)
+      ? attachModels(manifest, dir, undefined, options.made, undefined, plainGround)
       : {};
   // A themed 3D launch gets its world's pieces (floor, walls, furniture).
   if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
@@ -91,7 +92,7 @@ export function writeGame(
   // A 3D side-view launch gets its backdrop's models (trees, towers, palms...).
   if (manifest.display?.view === '3d' && manifest.display.backdrop && !options.sneakPeek)
     attachBackdrop(manifest.display.backdrop, dir);
-  const lookPack = look ? attachWorldLook(manifest, dir, look, models) : {};
+  const lookPack = look ? attachWorldLook(manifest, dir, look, models, plainGround) : {};
   // The world's land model, when the game is laid out on it (`withGround`).
   const landPack: Record<string, string> = {};
   if (options.land && manifest.assets[LAND_SLOT] && !options.sneakPeek) {

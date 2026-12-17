@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FakeModelClient, type openaiImage } from '@sparkplay/model';
 import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { loadLibrary } from './models.js';
+import { attachModels, loadLibrary } from './models.js';
 import {
   attachWorldLook,
   drawWorldArt,
@@ -256,29 +256,57 @@ describe("a world's look from the kid's picture", () => {
     expect(budgets[11]).toBe(3000);
   });
 
-  it('dresses a side-on game: the backdrop first behind the level, terrain covered with the ground', () => {
-    const manifest = {
-      ...reference('meadow-3d'),
-      display: { ...reference('meadow-3d').display, backdrop: 'forest' as const },
+  it('dresses a side-on game: the picture behind the level, adding to the hand-made dressing', () => {
+    const base = reference('meadow-3d');
+    const manifest: GameManifest = {
+      ...base,
+      assets: {
+        ...base.assets,
+        palm: { kind: 'terrain' },
+        'castle-wall': { kind: 'terrain' },
+        ground: { kind: 'terrain' },
+      },
+      display: { ...base.display, backdrop: 'forest' as const },
     };
     const dressed = withWorldLook(manifest);
     expect(dressed.assets[LOOK_BACKDROP]).toEqual({ kind: 'background' });
     expect(dressed.scenes[0]!.background![0]).toEqual({ slot: LOOK_BACKDROP, parallax: 0.15 });
-    expect(dressed.display?.backdrop).toBeUndefined();
+    // The backdrop kit (rows of trees in front of the picture) stays (benchmark/LOOKS-DROP.md).
+    expect(dressed.display?.backdrop).toBe('forest');
     expect(GameManifestSchema.safeParse(dressed).success).toBe(true);
     const dir = temp();
     const art = { backdrop: join(dir, 'b.jpg'), ground: join(dir, 'g.jpg') };
     writeFileSync(art.backdrop, 'B');
     writeFileSync(art.ground, 'G');
-    const pack = attachWorldLook(dressed, join(dir, 'game'), art, {
-      hero: 'models/made/made-hero.glb',
-    });
-    expect(pack).toMatchObject({
-      [LOOK_BACKDROP]: 'look/backdrop.jpg',
-      dirt: 'look/ground.jpg',
-      branch: 'look/ground.jpg',
-    });
+    // The models the library gives the game (the real packs).
+    const plainGround = new Set<string>();
+    const models = attachModels(dressed, join(dir, 'game'), undefined, [], undefined, plainGround);
+    const pack = {
+      ...models,
+      ...attachWorldLook(dressed, join(dir, 'game'), art, models, plainGround),
+    };
+    expect(pack[LOOK_BACKDROP]).toBe('look/backdrop.jpg');
+    // Plain ground (the grass block "dirt" and "ground" got) wears the world's ground.
+    expect(pack.dirt).toBe('look/ground.jpg');
+    expect(pack.ground).toBe('look/ground.jpg');
+    // Things the library has a model named for keep it: the platform plank, a palm, a castle wall.
+    expect(pack.branch).toBe('models/kenney-platformer-3d/platform.glb');
+    expect(pack.palm).toBe('models/kenney-nature/tree-palm.glb');
+    expect(pack['castle-wall']).toBe('models/kenney-castle/wall.glb');
     expect(readFileSync(join(dir, 'game/public/look/ground.jpg'), 'utf8')).toBe('G');
+    // A slot with no model at all is covered too; a made model is kept.
+    expect(
+      attachWorldLook(dressed, join(dir, 'game2'), art, { hero: 'models/made/made-hero.glb' }),
+    ).toMatchObject({ dirt: 'look/ground.jpg', palm: 'look/ground.jpg' });
+  });
+
+  it('keeps an indoor theme (floor, walls, furniture) under a ready look', () => {
+    const base = reference('meadow-3d');
+    const station = {
+      ...base,
+      display: { ...base.display, theme: 'space-station' as const },
+    };
+    expect(withWorldLook(station).display?.theme).toBe('space-station');
   });
 
   it('dresses a walk-around game: the floor first, the backdrop as the sky around it', () => {

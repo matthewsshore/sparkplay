@@ -180,6 +180,13 @@ const GENERIC_TERRAIN_WORDS = new Set([
 
 const STREET_WORDS = new Set(['street', 'road', 'sidewalk']);
 
+/** Plain blocks of ground, whatever name picked them ("dirt", "grass"). */
+const GROUND_BLOCKS = new Set<string>([
+  'kenney-platformer-3d/block-grass',
+  'kenney-platformer-3d/block-snow',
+  'kenney-nature/ground-grass',
+]);
+
 /**
  * Ground that fits each place, for terrain with no specific model: blocks to stand on in a
  * side view, and walls or obstacles (hedges, castle walls) in a walk-around game.
@@ -219,6 +226,8 @@ export function groundFor(manifest: GameManifest): ModelRef | undefined {
 export function pickModels(
   manifest: GameManifest,
   library: ModelLibrary,
+  /** Filled with the terrain slots given plain ground (a ground block, nothing named for them). */
+  plainGround?: Set<string>,
 ): Record<string, ModelRef> {
   const picks: Record<string, ModelRef> = {};
   const usedCharacters = new Set<string>();
@@ -307,6 +316,15 @@ export function pickModels(
             : undefined;
       if (fits && all.some((m) => m.ref === fits)) pick = fits;
     }
+    // Ground with nothing special about it: no model named for the slot beyond ground (the
+    // place's block), or a grass or snow block. A world's look covers it with its own ground; a
+    // one-way platform keeps its plank, and a log, a palm or a castle wall keeps its model.
+    if (
+      def.kind === 'terrain' &&
+      pick &&
+      (GROUND_BLOCKS.has(pick) || (pick !== best && pick !== 'kenney-platformer-3d/platform'))
+    )
+      plainGround?.add(slot);
     // No good match: the slot keeps its placeholder shape. A wrong model (a person for a
     // dinosaur) is worse than a colored shape, and the coder can't change the platform's pick.
     if (!pick) continue;
@@ -485,6 +503,8 @@ export function attachModels(
   dir: string = MODEL_PACKS_DIR,
   kidMade: readonly MadeModel[] = [],
   generatedDir: string = GENERATED_MODELS_DIR,
+  /** Filled with the terrain slots given plain ground (see `pickModels`). */
+  plainGround?: Set<string>,
 ): Record<string, string> {
   // The kid's own models first (they win ties), then the generated ones Pixel's cards show.
   const made = [...kidMade, ...generatedModels(generatedDir)];
@@ -515,7 +535,7 @@ export function attachModels(
       ...packs0,
     ],
   };
-  const picks = pickModels(manifest, library);
+  const picks = pickModels(manifest, library, plainGround);
   // The kid's made hero is the player, whatever the slot is called.
   const hero = made.find((m) => m.player);
   const playerSlot = manifest.entities[manifest.player]?.asset;

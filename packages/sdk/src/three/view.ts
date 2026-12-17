@@ -1009,8 +1009,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     });
   };
 
-  /** The backdrop behind a side-view level: rows of models, clouds, planets, stars. */
-  const addBackdrop = (sw: number, sh: number) => {
+  /**
+   * The backdrop behind a side-view level: rows of models, clouds, planets, stars. In front of a
+   * far painting (a world's look) only the rows: the painting is the sky.
+   */
+  const addBackdrop = (sw: number, sh: number, rowsOnly = false) => {
     if (!backdropId) return;
     const def = BACKDROPS[backdropId];
     const items = layoutBackdrop(backdropId, sw * UNIT, sh * UNIT, manifest.title ?? 'level');
@@ -1020,6 +1023,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const cloudMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff' });
     const puff = new THREE.SphereGeometry(1, 14, 10);
     for (const item of items) {
+      if (rowsOnly && item.kind !== 'model') continue;
       if (item.kind === 'model') {
         const root = backdropParts.get(item.ref);
         if (!root) continue;
@@ -1065,7 +1069,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       }
     }
     for (const [ref, copies] of byRef) addInstanced(backdropParts.get(ref)!, copies, false);
-    if (def.stars) {
+    if (def.stars && !rowsOnly) {
       const positions: number[] = [];
       let a = 99;
       const rand = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -1453,7 +1457,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       ? placeholderFor(first.slot, manifest.assets[first.slot]!).color
       : options.backgroundColor;
     const { width: sw, height: sh } = session.world.sceneSize;
-    if (ground && themeReady) {
+    // A world's land (a shaped ground) is the whole place: it wins over a theme's room.
+    if (ground && themeReady && !session.world.scene.ground) {
       addRoom();
       return;
     }
@@ -1520,6 +1525,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const { painting: far } = backgroundPictures(layers, (slot) => pictures.has(slot), false);
     if (far) {
       addPainting(pictures.get(far.slot)!, far.parallax);
+      // The hand-made rows (trees, towers, palms) stand between the level and the painting.
+      addBackdrop(sw, sh, true);
       return;
     }
     // Each extra layer is a row of rolling hills far behind the play area: perspective moves
