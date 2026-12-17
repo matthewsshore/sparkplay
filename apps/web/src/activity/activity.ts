@@ -14,6 +14,9 @@ export const ACTIVITY_KINDS = [
   'play-end',
   // How smoothly a game ran on the kid's device (frames a second, screen, graphics chip).
   'play-frames',
+  // Whether a game version works for kids (`play-signals.ts`): load failures, first frame and
+  // input, early quits, stalls. Game and version only.
+  'play-signal',
   'game-error',
   'app-error',
   'voice',

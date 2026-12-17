@@ -11,6 +11,7 @@ import { FixedStepLoop } from './runtime/loop.js';
 import { ErrorReporter, type GameInfo } from './error-report.js';
 import { RestartGate } from './hud/restart-gate.js';
 import { PlayReporter } from './play-report.js';
+import { errorType, PlaySignals, type PlaySignal } from './play-signals.js';
 import { installLockdown, type LockdownTarget } from './lockdown.js';
 import { GameSession } from './session.js';
 import { groundPhysicsLoaded, loadGroundPhysics, needsGroundPhysics } from './runtime/ground.js';
@@ -54,12 +55,38 @@ function tiltPermissionRequest(): (() => Promise<unknown>) | undefined {
     : undefined;
 }
 
+/** The page around the game (the host app), or undefined when the game has the whole page. */
+function hostFrame(): Window | undefined {
+  return typeof window !== 'undefined' && window.parent !== window ? window.parent : undefined;
+}
+
+/** Play signals for the host app (`play-signals.ts`), or undefined outside a frame. */
+function playSignals(): PlaySignals | undefined {
+  const host = hostFrame();
+  return host
+    ? new PlaySignals(
+        (signal: PlaySignal) => host.postMessage({ type: 'sparkplay:signal', ...signal }, '*'),
+        () => performance.now(),
+      )
+    : undefined;
+}
+
 /**
  * Validates the manifest and starts the game in the page: loads the first scene, spawns its
  * entities, maps keyboard, touch, tilt and gamepad input to actions, and runs the game loop at
  * a fixed 60 steps per second.
  */
 export function createGame(options: GameOptions): SparkGame {
+  try {
+    return startGame(options);
+  } catch (error) {
+    // A game that can't even start (a bad manifest, a script that throws while loading).
+    playSignals()?.error(errorType(error, 'start'));
+    throw error;
+  }
+}
+
+function startGame(options: GameOptions): SparkGame {
   const resolved = resolveGameOptions(options);
   // A shaped ground walks with Rapier, whose WebAssembly loads first (a moment).
   if (needsGroundPhysics(resolved.manifest) && !groundPhysicsLoaded()) {
@@ -71,6 +98,7 @@ export function createGame(options: GameOptions): SparkGame {
       },
       (error: unknown) => {
         const inFrame = typeof window !== 'undefined' && window.parent !== window;
+        playSignals()?.error(errorType(error, 'physics'));
         new ErrorReporter({
           ...(options.onError && { onError: options.onError }),
           ...(inFrame && { parent: window.parent }),
@@ -101,6 +129,12 @@ export function createGame(options: GameOptions): SparkGame {
     ...(options.onError && { onError: options.onError }),
     ...(inFrame && { parent: window.parent }),
   });
+  // Whether the game loads, how fast, and whether kids get going (nothing personal).
+  const signals = playSignals();
+  const reportError: ErrorReporter['report'] = (error, source, info, script) => {
+    signals?.error(errorType(error, source));
+    return reporter.report(error, source, info, script);
+  };
   // Filled in once the session exists (script errors can happen while it is created).
   let infoOf: () => GameInfo = () => ({
     game: resolved.manifest.title,
@@ -114,7 +148,7 @@ export function createGame(options: GameOptions): SparkGame {
     resolved.scripts,
     resolved.seed,
     peek && { seconds: peek.seconds },
-    (error, script) => reporter.report(error, 'script', infoOf(), script),
+    (error, script) => reportError(error, 'script', infoOf(), script),
   );
   infoOf = () => {
     const w = session.world;
@@ -174,7 +208,7 @@ export function createGame(options: GameOptions): SparkGame {
     try {
       world.step();
     } catch (error) {
-      reporter.report(error, 'loop', infoOf());
+      reportError(error, 'loop', infoOf());
     }
     reportPeekEnd();
     if (plays)
@@ -182,6 +216,10 @@ export function createGame(options: GameOptions): SparkGame {
         const state = world.getState();
         return { ...state, time: world.time, sceneIndex: world.sceneIndex };
       });
+    if (signals)
+      signals.step(device.actions.length > 0 || device.pointer !== null, session.generation, () =>
+        world.getState(),
+      );
     if (restartGate.update(world.status === 'playing', sample.actions.includes('primary'))) {
       session.restart(nextSeed());
       peekReported = false;
@@ -201,6 +239,7 @@ export function createGame(options: GameOptions): SparkGame {
     );
   const onFrame = (deltaMs: number) => {
     input.gamepads(readGamepads(navigator));
+    signals?.frame();
     if (turnCard?.showing()) return;
     if (frames) frames.frame(deltaMs);
     loop.advance(deltaMs);
@@ -292,7 +331,7 @@ export function createGame(options: GameOptions): SparkGame {
           removeKeyHint = showKeyHint(hint);
       }
     })
-    .catch((error: unknown) => reporter.report(error, 'window', infoOf()));
+    .catch((error: unknown) => reportError(error, 'window', infoOf()));
 
   if (TEST_BUILD) {
     testInput = new TestInput();
@@ -307,9 +346,9 @@ export function createGame(options: GameOptions): SparkGame {
   }
   // Uncaught errors and promise rejections anywhere in the page.
   const onWindowError = (event: ErrorEvent) =>
-    reporter.report(event.error ?? event.message, 'window', infoOf());
+    reportError(event.error ?? event.message, 'window', infoOf());
   const onRejection = (event: PromiseRejectionEvent) =>
-    reporter.report(event.reason, 'window', infoOf());
+    reportError(event.reason, 'window', infoOf());
   window.addEventListener('error', onWindowError);
   window.addEventListener('unhandledrejection', onRejection);
 

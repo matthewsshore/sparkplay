@@ -8,6 +8,8 @@
 export interface FrameReport {
   /** Average frames a second since the meter settled. */
   fps: number;
+  /** The median second's frames a second (one slow moment doesn't move it). */
+  median: number;
   /** The slowest one second. */
   slowest: number;
   /** Seconds measured. */
@@ -56,8 +58,13 @@ export class FrameMeter {
     this.reports++;
     this.nextAt = this.played + (this.options.everyMs ?? 60_000);
     const average = this.perSecond.reduce((a, b) => a + b, 0) / this.perSecond.length;
+    const sorted = [...this.perSecond].sort((a, b) => a - b);
+    const middle = sorted.length / 2;
+    const median =
+      sorted.length % 2 ? sorted[Math.floor(middle)]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
     this.post({
       fps: Math.round(average * 10) / 10,
+      median: Math.round(median * 10) / 10,
       slowest: Math.round(Math.min(...this.perSecond) * 10) / 10,
       seconds: this.perSecond.length,
     });
