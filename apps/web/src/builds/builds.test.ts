@@ -477,7 +477,7 @@ describe('real builder (with a fake coder agent)', () => {
     const build = coder.buildGameFromSpec.bind(coder);
     coder.buildGameFromSpec = (options) => {
       for (const attempt of ['attempt-1', 'attempt-2'])
-        mkdirSync(join(options.root, '.builds', options.id, attempt), { recursive: true });
+        mkdirSync(join(options.root!, '.builds', options.id!, attempt), { recursive: true });
       return build(options);
     };
     const seen: (readonly string[])[] = [];
