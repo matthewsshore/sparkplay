@@ -43,7 +43,12 @@ export {
   type WorldOptions,
   type WorldState,
 } from './runtime/world.js';
-export type { SparkTestApi, TestInputRequest, TestState } from './test-api/test-api.js';
+export type {
+  ScreenshotOptions,
+  SparkTestApi,
+  TestInputRequest,
+  TestState,
+} from './test-api/test-api.js';
 export {
   isAllowedAssetUrl,
   resolveAssets,

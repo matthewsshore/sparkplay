@@ -97,8 +97,11 @@ export interface ThreeViewOptions {
 export interface ThreeView {
   /** The canvas on top, which receives pointer input. */
   readonly inputCanvas: HTMLCanvasElement;
-  /** The current frame (3D scene and HUD) as a PNG data URL. */
-  capture(): string;
+  /**
+   * The current frame (3D scene and HUD) as a PNG data URL. `full`: drawn the way a device with
+   * a GPU draws it (full resolution, shadows, glow, reflections), even without one.
+   */
+  capture(options?: { full?: boolean }): string;
   /**
    * A pointer on the screen as the world should read it: side-on games framed closer (see
    * `framing.ts`) map it back, so a finger points where it touches. Others pass it through.
@@ -1807,6 +1810,60 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     }
   };
 
+  /**
+   * The looks judge sees what kids see (benchmark/LOOKS-DROP.md). Without a GPU (QA's headless
+   * browser) the game draws at half resolution with no shadows, glow or reflections, to keep it at
+   * speed; one frame for the judge is drawn with all of them, as a phone with a GPU draws it.
+   * Turns them on and returns how to turn them off again: nothing about the game changes, and the
+   * frames after it are drawn exactly as before.
+   */
+  let fullGlow: ReturnType<typeof glowComposer>;
+  let fullEnvironment: THREE.Texture | undefined;
+  const refreshMaterials = () =>
+    scene.traverse((object) => {
+      const material = (object as Partial<THREE.Mesh>).material;
+      for (const m of Array.isArray(material) ? material : material ? [material] : [])
+        m.needsUpdate = true;
+    });
+  const asOnDevice = (): (() => void) => {
+    const deviceLook = resolveLook(manifest.display, 'gpu');
+    const before = {
+      ratio: renderer.getPixelRatio(),
+      shadows: renderer.shadowMap.enabled,
+      shadowType: renderer.shadowMap.type,
+      environment: scene.environment,
+      environmentIntensity: scene.environmentIntensity,
+      radius: sun.shadow.radius,
+    };
+    renderer.setPixelRatio(pixel ? PIXEL_RATIO : 1);
+    renderer.shadowMap.enabled = deviceLook.effects.shadows;
+    renderer.shadowMap.needsUpdate = true;
+    if (film && deviceLook.effects.softShadows) {
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (!fullEnvironment) {
+        const environment = new THREE.PMREMGenerator(renderer);
+        fullEnvironment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+        environment.dispose();
+      }
+      scene.environment = fullEnvironment;
+      scene.environmentIntensity = 0.25;
+      sun.shadow.radius = 4;
+    }
+    // Made once, at the full pixel ratio it keeps.
+    if (film && fullGlow === undefined)
+      fullGlow = glowComposer(renderer, scene, camera, deviceLook, width, height);
+    refreshMaterials();
+    return () => {
+      renderer.setPixelRatio(before.ratio);
+      renderer.shadowMap.enabled = before.shadows;
+      renderer.shadowMap.type = before.shadowType;
+      scene.environment = before.environment;
+      scene.environmentIntensity = before.environmentIntensity;
+      sun.shadow.radius = before.radius;
+      refreshMaterials();
+    };
+  };
+
   let last: number | undefined;
   let frame = 0;
   const tick = (now: number) => {
@@ -1845,15 +1902,27 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         ? p
         : framedPointer(p, framing, session.world.camera, { width, height });
     },
-    capture() {
-      renderer.render(scene, camera);
-      const out = document.createElement('canvas');
-      out.width = width;
-      out.height = height;
-      const ctx = out.getContext('2d');
-      ctx?.drawImage(renderer.domElement, 0, 0, width, height);
-      ctx?.drawImage(hudCanvas, 0, 0, width, height);
-      return out.toDataURL('image/png');
+    capture(captureOptions) {
+      const full = captureOptions?.full === true && !options.sketch;
+      const undo = full && noGpu ? asOnDevice() : undefined;
+      try {
+        if (full && (fullGlow ?? composer)) (fullGlow ?? composer)!.render();
+        else renderer.render(scene, camera);
+        const out = document.createElement('canvas');
+        out.width = width;
+        out.height = height;
+        const ctx = out.getContext('2d');
+        ctx?.drawImage(renderer.domElement, 0, 0, width, height);
+        ctx?.drawImage(hudCanvas, 0, 0, width, height);
+        return out.toDataURL('image/png');
+      } finally {
+        if (undo) {
+          undo();
+          // Leave the canvas showing the frame the game itself draws.
+          if (composer) composer.render();
+          else renderer.render(scene, camera);
+        }
+      }
     },
     destroy() {
       destroyed = true;

@@ -24,7 +24,8 @@ export interface PhaserViewOptions {
 
 /** A drawing layer, as `createGame` sees it (2D and 3D alike). */
 export interface GameView {
-  capture(): Promise<string>;
+  /** The current frame as a PNG data URL; `full` draws a 3D frame as a GPU device does. */
+  capture(options?: { full?: boolean }): Promise<string>;
   destroy(): void;
 }
 
