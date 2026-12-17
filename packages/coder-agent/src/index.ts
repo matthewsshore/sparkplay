@@ -183,5 +183,6 @@ export {
 } from './ground-layout.js';
 export { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
 export { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
+export { petWords, withPet } from './pet.js';
 export { buildFromTemplate, TEMPLATES, templateGame, type TemplateResult } from './template.js';
 export { checkShipped, type ShippedCheck } from '@sparkplay/qa';

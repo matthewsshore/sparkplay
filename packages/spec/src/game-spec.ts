@@ -198,6 +198,15 @@ export const GameSpecDraftSchema = GameSpecSchema.extend({
 });
 export type GameSpecDraft = z.infer<typeof GameSpecDraftSchema>;
 
+/** How the plan names the kid's pet for the builder: a note starting with this. */
+export const PET_NOTE = 'Pet that follows the hero:';
+
+/** The pet the plan's notes name ("a little fox"), if the kid picked one. */
+export function petOf(notes: readonly { value: string }[]): string | undefined {
+  const note = notes.find((n) => n.value.startsWith(PET_NOTE));
+  return note?.value.slice(PET_NOTE.length).trim() || undefined;
+}
+
 /** Paths of core fields a draft still needs before it can be built (empty = complete). */
 export function missingCoreFields(draft: GameSpecDraft): string[] {
   const { core } = draft;

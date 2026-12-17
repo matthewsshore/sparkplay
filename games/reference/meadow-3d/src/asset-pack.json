@@ -9,5 +9,6 @@
   "boing": "sounds/sfx/stomp.m4a",
   "ouch": "sounds/sfx/ouch.m4a",
   "forest-tune": "sounds/music/adventure.m4a",
-  "trees": "pictures/meadow-backdrop.jpg"
+  "trees": "pictures/meadow-backdrop.jpg",
+  "bunny": "models/kenney-cube-pets/animal-bunny.glb"
 }

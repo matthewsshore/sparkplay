@@ -110,6 +110,7 @@ Sounds: `sfx` `music`. Placeholder shapes: `rect` `circle` `triangle` `star` `di
 | `solid`                   | `oneWay` (platforms you can jump up through)                                                   |
 | `patrol`                  | `distance` (required), `axis` (`x`/`y`), `speed`                                               |
 | `chase`                   | `speed`, `range`                                                                               |
+| `follow` (not the player) | `distance`, `speed` (a pet or friend that goes along with the player)                          |
 | `shoot`                   | `projectile` and `every` (required), `speed`, `aim`                                            |
 | `spawner`                 | `entity` and `every` (required), `max`, `area`, `velocity`                                     |
 | `waves`                   | `entity` and `waves: [{ count, every? }]` (required), `pause`, `area`, `repeat`                |

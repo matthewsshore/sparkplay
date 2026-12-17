@@ -47,11 +47,11 @@ Rules for writing one:
 
 ## Common validation errors
 
-| Error says                                               | Fix                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `Unknown entity "strar". Did you mean "star"?`           | Fix the id (ids are kebab-case).                                    |
-| `Each scene must spawn the player ... exactly once`      | One `{ "place": "at", "entity": <player> }` per scene.              |
-| `can never be won: it has no "star"`                     | Spawn the target in that scene or add a spawner for it.             |
-| `This hazard costs a life ... but the game has no lives` | Set `rules.lives`, or use `"effect": "lose-game"`.                  |
-| `bigger than the screen ... but has no camera`           | Add `"camera": { "follow": <player> }`.                             |
-| `Only the player can have a movement behavior`           | Move other things with `patrol`, `chase` or a spawner's `velocity`. |
+| Error says                                               | Fix                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Unknown entity "strar". Did you mean "star"?`           | Fix the id (ids are kebab-case).                                                      |
+| `Each scene must spawn the player ... exactly once`      | One `{ "place": "at", "entity": <player> }` per scene.                                |
+| `can never be won: it has no "star"`                     | Spawn the target in that scene or add a spawner for it.                               |
+| `This hazard costs a life ... but the game has no lives` | Set `rules.lives`, or use `"effect": "lose-game"`.                                    |
+| `bigger than the screen ... but has no camera`           | Add `"camera": { "follow": <player> }`.                                               |
+| `Only the player can have a movement behavior`           | Move other things with `patrol`, `chase`, `follow` (a pet) or a spawner's `velocity`. |

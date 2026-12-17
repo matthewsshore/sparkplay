@@ -3,16 +3,16 @@
 Complete, tested games in `games/reference`. Each folder has `src/manifest.json`, optional
 `src/scripts.ts`, and a headless test that plays it. Copy the closest one and change it.
 
-| Game                | Movement    | Shows                                                                 |
-| ------------------- | ----------- | --------------------------------------------------------------------- |
-| `blank`             | top-down    | The smallest valid manifest                                           |
-| `dragon-star-dash`  | flying      | Collectibles, spawner, patrolling hazards, lives, a script with state |
-| `bunny-garden-dash` | top-down    | Drag controls, spawner, patrol on both axes, magnet power-up          |
-| `robo-rush`         | auto-runner | Camera, generated obstacle course, reach-goal                         |
-| `fox-forest`        | platformer  | Tile map, one-way platforms, stompable enemies, on-screen buttons     |
-| `cat-vs-broccoli`   | top-down    | Waves of chasing enemies, survive timer, power-up, `say` script       |
-| `meadow-3d`         | platformer  | `display.view: "3d"`: Fox Forest's level drawn in 3D with models      |
-| `hill-3d`           | top-down    | `scene.ground`: a hill climbed by its ramp and a pond, in 3D          |
+| Game                | Movement    | Shows                                                                  |
+| ------------------- | ----------- | ---------------------------------------------------------------------- |
+| `blank`             | top-down    | The smallest valid manifest                                            |
+| `dragon-star-dash`  | flying      | Collectibles, spawner, patrolling hazards, lives, a script with state  |
+| `bunny-garden-dash` | top-down    | Drag controls, spawner, patrol on both axes, magnet power-up           |
+| `robo-rush`         | auto-runner | Camera, generated obstacle course, reach-goal                          |
+| `fox-forest`        | platformer  | Tile map, one-way platforms, stompable enemies, on-screen buttons      |
+| `cat-vs-broccoli`   | top-down    | Waves of chasing enemies, survive timer, power-up, `say` script        |
+| `meadow-3d`         | platformer  | `display.view: "3d"`: Fox Forest's level drawn in 3D, a `follow` bunny |
+| `hill-3d`           | top-down    | `scene.ground`: a hill and a pond in 3D, a `follow` pup                |
 
 Five more small examples (manifest only) live in [`examples/`](examples/):
 
