@@ -20,20 +20,43 @@ export function phoneFor(context: Pick<QaContext, 'manifest'>): typeof PHONE {
   return wide ? PHONE_SIDEWAYS : PHONE;
 }
 
+/** Test builds under way, so layers asking at once (or the run starting it early) share one. */
+const building = new WeakMap<QaContext, Promise<string>>();
+
 /** Builds the game in test mode (with window.__spark) into the work folder, once. */
-export async function testBuild(context: QaContext): Promise<string> {
-  if (context.testBuildDir) return context.testBuildDir;
-  const outDir = join(context.workDir, 'build-test');
-  const { build } = await import('vite');
-  await build({
-    root: context.gameDir,
-    configFile: join(context.gameDir, 'vite.config.ts'),
-    mode: 'test',
-    logLevel: 'silent',
-    build: { outDir, emptyOutDir: true },
-  });
-  context.testBuildDir = outDir;
-  return outDir;
+export function testBuild(context: QaContext): Promise<string> {
+  if (context.testBuildDir) return Promise.resolve(context.testBuildDir);
+  let build = building.get(context);
+  if (!build) {
+    build = (async () => {
+      const outDir = join(context.workDir, 'build-test');
+      const vite = await import('vite');
+      await vite.build({
+        root: context.gameDir,
+        configFile: join(context.gameDir, 'vite.config.ts'),
+        mode: 'test',
+        logLevel: 'silent',
+        build: { outDir, emptyOutDir: true },
+      });
+      context.testBuildDir = outDir;
+      return outDir;
+    })();
+    building.set(context, build);
+  }
+  return build;
+}
+
+/**
+ * The Chromium to open the game in: the one given, else the QA run's shared one, else a new one
+ * (`own`: the caller closes it).
+ */
+export async function chromiumFor(
+  context: Pick<QaContext, 'chromium'>,
+  browser?: Browser,
+): Promise<{ browser: Browser; own: boolean }> {
+  if (browser) return { browser, own: false };
+  if (context.chromium) return { browser: await context.chromium(), own: false };
+  return { browser: await chromium.launch(), own: true };
 }
 
 export interface GameSession {
@@ -53,8 +76,7 @@ export async function openGame(
 ): Promise<GameSession> {
   const dir = await testBuild(context);
   const server = await serveDir(dir);
-  const ownBrowser = !browser;
-  const b = browser ?? (await chromium.launch());
+  const { browser: b, own: ownBrowser } = await chromiumFor(context, browser);
   const page = await b.newPage({ viewport: phoneFor(context), hasTouch: true, isMobile: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));

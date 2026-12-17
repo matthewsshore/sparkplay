@@ -14,6 +14,8 @@ import type { ShippedCheck } from '@sparkplay/qa';
 import type { GameManifest } from '@sparkplay/spec';
 import type { AttemptLog, BuildOptions, BuildResult, QaRunner } from './build-loop.js';
 export { repoRoot } from './manual.js';
+// QA's production build, when it is of the game as it is now (light: no QA or Playwright).
+export { reusableBuild } from '@sparkplay/qa/build-reuse';
 import type { EditOptions, EditResult } from './edit.js';
 import type { buildFromTemplate, TemplateResult } from './template.js';
 

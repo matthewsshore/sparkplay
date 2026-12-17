@@ -16,7 +16,7 @@ import type { GameManifest } from '@sparkplay/spec';
 import { runBot, type BotOptions } from '../bots/browser-bot.js';
 import { runCheatWin } from '../bots/cheat-page-bot.js';
 import { screenStats, type ScreenStats } from '../bots/screen-stats.js';
-import { openGame } from '../browser-session.js';
+import { openGame, testBuild } from '../browser-session.js';
 import { gameRoles } from '../game-roles.js';
 import type { QaFailure } from '../report.js';
 import { cheatPlan } from './fairness.js';
@@ -206,6 +206,9 @@ export async function specMatch(
 
 export const specMatchLayer: Layer = {
   name: 'spec-match',
+  // Needs nothing from play or fairness, and is timed in game time: it runs alongside them.
+  after: ['smoke'],
+  prepare: (context) => testBuild(context),
   async run(context) {
     const { failures, note } = await specMatch(context);
     return { failures, note };

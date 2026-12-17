@@ -3,6 +3,7 @@ export { winWithCheats, type BotResult } from './bots/cheat-bot.js';
 export { checkManifest } from './manifest-check.js';
 export { passes, type QaFailure, type QaLayer, type QaReport, type Severity } from './report.js';
 export { LAYER_ORDER, runQa, type RunOptions } from './run.js';
+export { qaBuildDir, reusableBuild, sourceHash } from './build-reuse.js';
 export type { Layer, LayerResult, QaContext } from './layers/layer.js';
 export { allLayers } from './layers/index.js';
 export {
@@ -12,6 +13,7 @@ export {
   lintGame,
   staticLayer,
   typecheckGame,
+  typecheckGameAsync,
 } from './layers/static.js';
 export { loadScenarios, parseScenario } from './scenarios/load.js';
 export {

@@ -7,9 +7,9 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import type { QaFailure } from '../report.js';
-import { PHONE, phoneFor, testBuild } from '../browser-session.js';
+import { chromiumFor, PHONE, phoneFor, testBuild } from '../browser-session.js';
 import { serveDir } from '../serve.js';
 import type { Layer, QaContext } from './layer.js';
 import { MAX_FRAME_MS } from '@sparkplay/sdk/headless';
@@ -134,8 +134,7 @@ export function pathDifference(a: readonly PlayerPos[], b: readonly PlayerPos[])
 export async function smokeTest(context: QaContext, browser?: Browser): Promise<QaFailure[]> {
   const outDir = await buildTestGame(context);
   const server = await serveDir(outDir);
-  const ownBrowser = !browser;
-  const b = browser ?? (await chromium.launch());
+  const { browser: b, own: ownBrowser } = await chromiumFor(context, browser);
   const failures: QaFailure[] = [];
   const shots = join(context.workDir, 'screenshots');
   mkdirSync(shots, { recursive: true });
@@ -349,11 +348,15 @@ export async function safariSmoke(
   const server = await serveDir(outDir);
   mkdirSync(join(context.workDir, 'screenshots'), { recursive: true });
   try {
+    // Every device at once (each in its own page); reported as if one by one: nothing after
+    // the first device with a blocker.
+    const found = await Promise.all(
+      SAFARI_DEVICES.map((device) => safariSmokeOn(context, launched.browser, server.url, device)),
+    );
     const failures: QaFailure[] = [];
-    for (const device of SAFARI_DEVICES) {
-      const found = await safariSmokeOn(context, launched.browser, server.url, device);
-      failures.push(...found);
-      if (found.some((f) => f.severity === 'blocker')) break;
+    for (const one of found) {
+      failures.push(...one);
+      if (one.some((f) => f.severity === 'blocker')) break;
     }
     return { failures, note: `Safari: ${SAFARI_DEVICES.map((d) => d.name).join(', ')}` };
   } finally {
@@ -364,15 +367,23 @@ export async function safariSmoke(
 
 export const smokeLayer: Layer = {
   name: 'smoke',
+  after: ['static'],
+  timed: true,
+  prepare: (context) => buildTestGame(context),
   async run(context) {
     const failures = await smokeTest(context);
-    // Safari only matters once the game works at all (its errors would repeat Chromium's).
-    if (failures.some((f) => f.severity === 'blocker'))
-      return { failures, note: `${context.metrics.fps} fps` };
-    const safari = await safariSmoke(context);
+    const note = `${context.metrics.fps} fps`;
+    // Safari only matters once the game works at all (its errors would repeat Chromium's). It
+    // runs in the background while the play layers run: nothing there is timed in real time
+    // except its own lenient "still running" check.
+    if (failures.some((f) => f.severity === 'blocker')) return { failures, note };
     return {
-      failures: [...failures, ...safari.failures],
-      note: `${context.metrics.fps} fps; ${safari.note}`,
+      failures,
+      note,
+      later: async () => {
+        const safari = await safariSmoke(context);
+        return { failures: [...failures, ...safari.failures], note: `${note}; ${safari.note}` };
+      },
     };
   },
 };

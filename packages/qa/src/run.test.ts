@@ -99,4 +99,133 @@ describe('runQa', () => {
       message: 'QA layer crashed: browser died',
     });
   });
+
+  describe('layers alongside each other', () => {
+    /** A layer that logs when it starts and ends, taking `ms`. */
+    const timedLog =
+      (log: string[]) =>
+      (
+        name: Layer['name'],
+        ms: number,
+        extra: Partial<Layer> = {},
+        severity?: 'blocker',
+      ): Layer => ({
+        name,
+        ...extra,
+        run: async () => {
+          log.push(`${name} start`);
+          await new Promise((done) => setTimeout(done, ms));
+          log.push(`${name} end`);
+          return {
+            failures: severity
+              ? [{ layer: name, severity, message: `${name} failed`, suspectedArea: 'x' }]
+              : [],
+          };
+        },
+      });
+
+    it('starts a layer once the layers it waits for are done, and reports in order', async () => {
+      const log: string[] = [];
+      const make = timedLog(log);
+      const report = await runQa({
+        gameDir: copyGame('blank'),
+        layers: [
+          make('static', 10),
+          make('smoke', 10, { after: ['static'] }),
+          make('play', 60, { after: ['smoke'] }),
+          make('fairness', 10, { after: ['play'] }),
+          make('spec-match', 10, { after: ['smoke'] }),
+        ],
+        workDir: join(tmp, 'w6'),
+      });
+      expect(log.indexOf('spec-match start')).toBeLessThan(log.indexOf('play end'));
+      expect(log.indexOf('fairness start')).toBeGreaterThan(log.indexOf('play end'));
+      expect(report.layers.map((l) => l.layer)).toEqual([
+        'static',
+        'smoke',
+        'play',
+        'fairness',
+        'spec-match',
+      ]);
+      expect(report.pass).toBe(true);
+    });
+
+    it('reports a layer after a blocker as skipped, even one that already ran', async () => {
+      const log: string[] = [];
+      const make = timedLog(log);
+      const report = await runQa({
+        gameDir: copyGame('blank'),
+        layers: [
+          make('smoke', 10),
+          make('play', 60, { after: ['smoke'] }, 'blocker'),
+          make('fairness', 10, { after: ['play'] }),
+          make('spec-match', 10, { after: ['smoke'] }),
+        ],
+        workDir: join(tmp, 'w7'),
+      });
+      expect(log).toContain('spec-match end');
+      expect(log).not.toContain('fairness start');
+      expect(report.failures.map((f) => f.layer)).toEqual(['play']);
+      expect(report.layers.map((l) => [l.layer, l.ran])).toEqual([
+        ['smoke', true],
+        ['play', true],
+        ['fairness', false],
+        ['spec-match', false],
+      ]);
+    });
+
+    it('runs a background part after the timed layers, and takes its result', async () => {
+      const log: string[] = [];
+      const make = timedLog(log);
+      const first: Layer = {
+        name: 'static',
+        run: () =>
+          Promise.resolve({
+            failures: [],
+            note: 'first',
+            later: async () => {
+              log.push('later start');
+              await new Promise((done) => setTimeout(done, 10));
+              return {
+                failures: [
+                  { layer: 'static', severity: 'blocker', message: 'late', suspectedArea: 'x' },
+                ],
+                note: 'whole',
+              };
+            },
+          }),
+      };
+      const report = await runQa({
+        gameDir: copyGame('blank'),
+        layers: [first, make('smoke', 30, { timed: true }), make('play', 60, { after: ['smoke'] })],
+        workDir: join(tmp, 'w8'),
+      });
+      expect(log.indexOf('later start')).toBeGreaterThan(log.indexOf('smoke end'));
+      expect(report.layers[0]).toMatchObject({ layer: 'static', pass: false, note: 'whole' });
+      expect(report.failures.map((f) => f.message)).toEqual(['late']);
+      // A blocker found in the background still skips what came after it.
+      expect(report.layers.slice(1).map((l) => l.ran)).toEqual([false, false]);
+    });
+
+    it('turns a crashing background part into a blocker', async () => {
+      const report = await runQa({
+        gameDir: copyGame('blank'),
+        layers: [
+          {
+            name: 'smoke',
+            run: () =>
+              Promise.resolve({
+                failures: [],
+                later: () => Promise.reject(new Error('webkit died')),
+              }),
+          },
+        ],
+        workDir: join(tmp, 'w9'),
+      });
+      expect(report.failures[0]).toMatchObject({
+        severity: 'blocker',
+        message: 'QA layer crashed: webkit died',
+      });
+    });
+  });
 });

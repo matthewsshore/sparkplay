@@ -471,6 +471,31 @@ describe('real builder (with a fake coder agent)', () => {
     expect(stages).toEqual(['building', 'fixing', 'testing', 'packing']);
   });
 
+  it("hands the production build the build's QA folders (to reuse QA's own build)", async () => {
+    const { coder } = agent();
+    const repoRoot = mkdtempSync(join(tmpdir(), 'real-repo-'));
+    const build = coder.buildGameFromSpec.bind(coder);
+    coder.buildGameFromSpec = (options) => {
+      for (const attempt of ['attempt-1', 'attempt-2'])
+        mkdirSync(join(options.root, '.builds', options.id, attempt), { recursive: true });
+      return build(options);
+    };
+    const seen: (readonly string[])[] = [];
+    const builder = realBuilder({
+      agent: () => Promise.resolve(coder),
+      model: () => Promise.resolve({} as never),
+      repoRoot,
+      shipped: () => Promise.resolve({ ok: true }),
+      bundle: (_gameDir, _outDir, qaWorkDirs) => {
+        seen.push(qaWorkDirs);
+        return Promise.resolve();
+      },
+    });
+    const { job: j } = job();
+    expect(await builder.build(j)).toMatchObject({ ok: true });
+    expect(seen[0]!.map((d) => d.split('/').pop()).sort()).toEqual(['attempt-1', 'attempt-2']);
+  });
+
   it('passes the design to the build loop and says when it makes the game look better', async () => {
     const calls: Record<string, unknown>[] = [];
     const coder = {
