@@ -9,6 +9,7 @@ const NAV = [
   ['/admin/safety', 'Moderation'],
   ['/admin/prompts', 'Pixel prompts'],
   ['/admin/prompts/classifier', 'Edit classifier'],
+  ['/admin/versions', 'Game versions'],
   ['/admin/report', 'Kid-test report'],
   ['/admin/looks', 'Looks benchmark'],
   ['/admin/agents', 'Company agents'],
