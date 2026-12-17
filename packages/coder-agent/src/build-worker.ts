@@ -58,7 +58,9 @@ async function run(request: WorkerRequest): Promise<unknown> {
     }
     case 'checkShipped': {
       const [distDir, manifest] = request.args as Parameters<typeof agent.checkShipped>;
-      return agent.checkShipped(distDir, manifest);
+      // Not in Safari yet: WebKit blocks 3D games' model files in the app's sandboxed frame (the
+      // lockdown CSP's connect-src 'self'; TASKS.md, Safari), so it would fail every 3D build.
+      return agent.checkShipped(distDir, manifest, { webkit: false });
     }
     case 'priority': {
       const { getPriority } = await import('node:os');

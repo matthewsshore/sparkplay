@@ -1,7 +1,9 @@
 /// <reference path="../spark-window.d.ts" />
 /**
  * QA layer 2, smoke: the test build loads in headless Chromium at a phone viewport, logs no
- * errors, runs at speed, and responds to input.
+ * errors, runs at speed, and responds to input. Then it loads in WebKit (Safari) at iPhone and
+ * iPad sizes, starts, keeps running and logs no errors (`safariSmoke`; no speed checks there:
+ * WebKit's software renderer is slower than any real iPad).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +13,13 @@ import { PHONE, phoneFor, testBuild } from '../browser-session.js';
 import { serveDir } from '../serve.js';
 import type { Layer, QaContext } from './layer.js';
 import { MAX_FRAME_MS } from '@sparkplay/sdk/headless';
+import {
+  launchSafari,
+  onDevice,
+  safariPage,
+  SAFARI_DEVICES,
+  type SafariDevice,
+} from '../safari.js';
 
 export { PHONE };
 /** Below this, the frame rate is reported (software rendering in CI is slow, so it's lenient). */
@@ -253,10 +262,117 @@ export async function smokeTest(context: QaContext, browser?: Browser): Promise<
   }
 }
 
+/** Real seconds the game plays in Safari before it is checked. */
+const SAFARI_PLAY_MS = 2000;
+
+/** One Safari device: the game starts, keeps stepping and logs no errors. */
+async function safariSmokeOn(
+  context: QaContext,
+  browser: Browser,
+  url: string,
+  device: SafariDevice,
+): Promise<QaFailure[]> {
+  const where = onDevice(device);
+  const shot = join(
+    context.workDir,
+    'screenshots',
+    `smoke-safari-${device.name.toLowerCase()}.png`,
+  );
+  const page = await browser.newPage(safariPage(device, context.manifest));
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  try {
+    await page.goto(url);
+    try {
+      await page.waitForFunction(
+        () => document.querySelector('canvas') !== null && window.__spark !== undefined,
+        null,
+        { timeout: 15_000 },
+      );
+    } catch {
+      await page.screenshot({ path: shot }).catch(() => {});
+      return [
+        fail(
+          'blocker',
+          `The game didn't start ${where} within 15 s.${errors[0] ? ` First error: ${errors[0]}` : ''}`,
+          areaOf(errors[0] ?? ''),
+          [shot],
+        ),
+      ];
+    }
+    const steps = await page.evaluate(async (ms) => {
+      const s0 = window.__spark.getState().step;
+      await new Promise((done) => setTimeout(done, ms));
+      const state = window.__spark.getState();
+      return { moved: state.step - s0, playing: state.status === 'playing' };
+    }, SAFARI_PLAY_MS);
+    await page.screenshot({ path: shot });
+    const failures = groupErrors(errors).map(({ message, count }) =>
+      fail(
+        message.startsWith('Uncaught') ? 'blocker' : 'major',
+        `Error ${where}: ${message}${count > 1 ? ` (${count} times)` : ''}`,
+        areaOf(message),
+        [shot],
+      ),
+    );
+    if (steps.playing && steps.moved === 0)
+      failures.push(
+        fail('major', `The game froze ${where}: it started but stopped running.`, 'runtime', [
+          shot,
+        ]),
+      );
+    return failures;
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * The smoke check in WebKit (Safari) at iPhone and iPad sizes. Skipped with a note when WebKit
+ * isn't installed (a failure when `SPARKPLAY_QA_WEBKIT=required`).
+ */
+export async function safariSmoke(
+  context: QaContext,
+  options: { browser?: Browser } = {},
+): Promise<{ failures: QaFailure[]; note: string }> {
+  const launched = options.browser ? { browser: options.browser } : await launchSafari();
+  if ('skipped' in launched) return { failures: [], note: `Safari skipped: ${launched.skipped}` };
+  if ('missing' in launched)
+    return {
+      failures: [fail('blocker', launched.missing, 'qa/smoke (WebKit)')],
+      note: 'Safari not checked',
+    };
+  const outDir = await buildTestGame(context);
+  const server = await serveDir(outDir);
+  mkdirSync(join(context.workDir, 'screenshots'), { recursive: true });
+  try {
+    const failures: QaFailure[] = [];
+    for (const device of SAFARI_DEVICES) {
+      const found = await safariSmokeOn(context, launched.browser, server.url, device);
+      failures.push(...found);
+      if (found.some((f) => f.severity === 'blocker')) break;
+    }
+    return { failures, note: `Safari: ${SAFARI_DEVICES.map((d) => d.name).join(', ')}` };
+  } finally {
+    if (!options.browser) await launched.browser.close();
+    await server.close();
+  }
+}
+
 export const smokeLayer: Layer = {
   name: 'smoke',
   async run(context) {
     const failures = await smokeTest(context);
-    return { failures, note: `${context.metrics.fps} fps` };
+    // Safari only matters once the game works at all (its errors would repeat Chromium's).
+    if (failures.some((f) => f.severity === 'blocker'))
+      return { failures, note: `${context.metrics.fps} fps` };
+    const safari = await safariSmoke(context);
+    return {
+      failures: [...failures, ...safari.failures],
+      note: `${context.metrics.fps} fps; ${safari.note}`,
+    };
   },
 };
