@@ -49,6 +49,15 @@ describe('invisibleEntities', () => {
       ['major', expect.stringMatching(/"star" has no picture/)],
     ]);
   });
+
+  it('needs a picture for a pet that follows the hero', () => {
+    const m = structuredClone(manifestOf(copyGame('meadow-3d')));
+    expect(invisibleEntities(m)).toEqual([]);
+    delete m.entities.bunny!.asset;
+    expect(invisibleEntities(m).map((f) => [f.severity, f.message])).toEqual([
+      ['major', expect.stringMatching(/"bunny" has no picture/)],
+    ]);
+  });
 });
 
 describe('spec-match layer', { timeout: 120_000 }, () => {

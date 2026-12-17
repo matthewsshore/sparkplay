@@ -53,7 +53,16 @@ export function invisibleEntities(manifest: GameManifest): QaFailure[] {
   const win = [manifest.rules.win, ...manifest.scenes.map((s) => s.win)].flatMap((w) =>
     w && 'entity' in w ? [w.entity] : [],
   );
-  const seen = ['collectible', 'hazard', 'chase', 'patrol', 'shoot', 'power-up', 'defeatable'];
+  const seen = [
+    'collectible',
+    'hazard',
+    'chase',
+    'patrol',
+    'shoot',
+    'power-up',
+    'defeatable',
+    'follow',
+  ];
   return Object.entries(manifest.entities)
     .filter(
       ([id, e]) =>
