@@ -45,6 +45,7 @@ describe('agent folders', () => {
       'finance-analyst',
       'marketing-analyst',
       'social',
+      'trust-and-safety',
     ]);
     for (const agent of agents) {
       const entry = agentsMdEntry(agent.name);
@@ -53,7 +54,9 @@ describe('agent folders', () => {
       if (entry.owner) expect(agent.config.owner, agent.name).toBe(entry.owner);
       // Read-only by default: only the store, the queue and approved posting may write.
       for (const tool of agent.config.tools.filter((t) => t.access === 'write'))
-        expect(tool.name, agent.name).toMatch(/brief|approval queue|Meta connector|email or Slack/);
+        expect(tool.name, agent.name).toMatch(
+          /brief|approval queue|Meta connector|email or Slack|content removal/,
+        );
     }
   });
 

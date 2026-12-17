@@ -27,3 +27,16 @@ export {
   type ScoreRow,
   type WeeklyFacts,
 } from './weekly-brief.js';
+export {
+  FLAGGED_SQL,
+  PATTERN_COUNT,
+  queueCases,
+  readFlagged,
+  REVIEW_KINDS,
+  reviewMarkdown,
+  reviewQueue,
+  type Pattern,
+  type Query,
+  type ReviewQueue,
+  type SafetyItem,
+} from './trust-and-safety.js';
