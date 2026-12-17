@@ -4,7 +4,8 @@
  * input, stalls); the host page adds quitting early (it sees the kid leave the game screen) and
  * the frame rate comes from the `play-frames` reports. They are stored as `play-signal`
  * activity events with the game and version only (nothing personal: numbers and an error type),
- * and summed up per version in the kid-test report (and, later, used to roll back bad versions).
+ * summed up per version in the kid-test report and `/admin/versions`, and used to roll back a
+ * version that keeps failing to load (`rollback.ts`).
  */
 
 /** Leaving a game within this many seconds of its first frame is an early quit. */
