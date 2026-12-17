@@ -36,9 +36,17 @@ export const KID_COOKIE = 'sp_kid';
 const MONTH = 60 * 60 * 24 * 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * A private kid test on one laptop (`pnpm kid-test`): the production build served over plain http,
+ * to this machine and tablets on the same network.
+ */
+export function isKidTest(env: Record<string, string | undefined> = process.env): boolean {
+  return env.SPARKPLAY_KID_TEST === '1';
+}
+
 /** Whether the dev stub may run: never in production unless explicitly allowed. */
 export function devAuthAllowed(env: Record<string, string | undefined> = process.env): boolean {
-  return env.NODE_ENV !== 'production' || env.SPARKPLAY_DEV_AUTH === '1';
+  return env.NODE_ENV !== 'production' || env.SPARKPLAY_DEV_AUTH === '1' || isKidTest(env);
 }
 
 /**
@@ -58,7 +66,8 @@ export function devAuth(
   const options = {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: env.NODE_ENV === 'production',
+    // A tablet opens a kid test at the laptop's http address, where a browser drops secure cookies.
+    secure: env.NODE_ENV === 'production' && !isKidTest(env),
     path: '/',
     maxAge: MONTH,
   };
