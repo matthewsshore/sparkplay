@@ -2,6 +2,7 @@ import { MOVEMENT_BEHAVIORS, type MovementStyle } from '@sparkplay/spec';
 import { randomSeed, resolveGameOptions, type GameOptions } from './config.js';
 import { buttonLayout, type ScreenButton } from './input/buttons.js';
 import { attachDomInput, readGamepads } from './input/dom.js';
+import { focusOnStart } from './input/focus.js';
 import { deviceInfo, FrameMeter } from './frame-meter.js';
 import { keyHint, showKeyHint } from './input/key-hint.js';
 import { showTurnCard } from './input/turn-card.js';
@@ -233,8 +234,8 @@ export function createGame(options: GameOptions): SparkGame {
       focus: () => window.focus(),
     });
     // The keyboard from the start, where the browser allows it (a game in the app's frame is also
-    // given it by the page).
-    window.focus();
+    // given it by the page; Chromium 158+ lets only the page do that, see input/focus.ts).
+    focusOnStart(window, document);
   };
   const sketch = peek?.sketch ?? false;
   // Each drawing layer is its own file, loaded on demand: 2D games never download Three.js
