@@ -40,6 +40,9 @@ export function startPhaserView(options: PhaserViewOptions): GameView {
     fps: { smoothStep: false },
     // The SDK's input layer handles all input; Phaser's would compete with it.
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+    // The SDK takes the keyboard on start where allowed (input/focus.ts) and on every tap;
+    // Phaser's own focus on start logs an error in the app's frame on Chromium 158+.
+    autoFocus: false,
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
