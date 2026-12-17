@@ -6,6 +6,11 @@
  */
 import {
   applyPatch,
+  describeKidLook,
+  isEmptyKidLook,
+  kidLook,
+  kidLookOf,
+  LOOK_NOTE,
   validateGameSpec,
   validateGameSpecDraft,
   validatePatch,
@@ -185,6 +190,31 @@ function personalInfoIn(draft: GameSpecDraft): PersonalInfoKind[] {
   return [...found];
 }
 
+/**
+ * The plan with the look the kid asked for in a message ("a black background", "make it night")
+ * kept as a note in plain code, so it reaches the builder whatever the model wrote down. One
+ * note: a later message's light or color replaces the earlier one's, and the rest is kept.
+ */
+export function withLookNote(draft: GameSpecDraft, kidText: string): GameSpecDraft {
+  const asked = kidLook(kidText);
+  if (isEmptyKidLook(asked)) return draft;
+  const old = draft.notes.find((n) => n.value.startsWith(LOOK_NOTE));
+  const look = kidLookOf([old?.value.slice(LOOK_NOTE.length), kidText]);
+  const note = {
+    value: `${LOOK_NOTE} ${describeKidLook(look)}`,
+    source: 'kid' as const,
+    locked: false,
+  };
+  if (old?.value === note.value) return draft;
+  const notes = draft.notes.filter((n) => n !== old);
+  // The notes list is capped: the look note takes the place of the oldest note when it's full.
+  if (!old && notes.length >= NOTES_MAX) notes.shift();
+  return { ...draft, notes: [...notes, note] };
+}
+
+/** How many notes a plan holds (the spec's cap). */
+const NOTES_MAX = 20;
+
 export interface TurnOptions {
   /** Pixel's prompt (default: the one in code). The admin console can supply another. */
   prompt?: PixelPrompt;
@@ -256,7 +286,11 @@ export async function pixelTurn(
   }
 
   const answer = accepted?.answer;
-  const draft = accepted?.draft ?? state.draft;
+  // The look the kid asked for is kept in code, unless the message was turned away.
+  const safe = !answer || answer.safety === 'ok' || answer.safety === 'redirect';
+  const draft = safe
+    ? withLookNote(accepted?.draft ?? state.draft, clean.text)
+    : (accepted?.draft ?? state.draft);
   const unsupported = answer ? answer.unsupported : state.unsupported;
   // A reply is only shown if it is safe to show: from an accepted answer, or (when the patch
   // failed twice) the last reply, which keeps the conversation going without changing the spec.

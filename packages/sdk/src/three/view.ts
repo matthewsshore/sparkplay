@@ -340,6 +340,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
    * one description every view draws the same way (`world-look.ts`, `world-look-apply.ts`).
    */
   const worldLook = resolveLook(manifest.display, noGpu ? 'software' : 'gpu');
+  /**
+   * A sky color the platform set in the look (the kid asked for "a black background", "a pink
+   * sky", "night"): it is the background, over a theme's sky and the floor's or first layer's.
+   */
+  const lookColors = options.sketch ? undefined : manifest.display?.look?.colors;
+  const askedSky = lookColors?.sky;
+  const askedHorizon = lookColors?.horizon ?? askedSky;
   renderer.shadowMap.enabled = !options.sketch && worldLook.effects.shadows;
   if (film) {
     useLookToneMapping(renderer, worldLook);
@@ -889,8 +896,9 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         backdrop.add(instanced);
       });
     }
-    scene.background = new THREE.Color(tinted(theme.sky));
-    scene.fog = new THREE.Fog(tinted(theme.sky), distance * 1.4, distance * 4);
+    const themeSky = askedHorizon ?? theme.sky;
+    scene.background = new THREE.Color(tinted(themeSky));
+    scene.fog = new THREE.Fog(tinted(themeSky), distance * 1.4, distance * 4);
     sky.color.set(theme.light.sky);
     sky.groundColor.set(theme.light.ground);
     sun.color.set(theme.light.sun);
@@ -1458,7 +1466,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // The first layer is the floor, tiled in a pattern that fits its name, with low walls
       // around the play area and a sky that fits the setting.
       const style = first ? floorStyle(first.slot) : 'tiles';
-      const horizon = SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
+      const horizon = askedHorizon ?? SKY_BY_FLOOR[style] ?? shade(skyColor, -0.5);
       scene.background = new THREE.Color(tinted(horizon));
       scene.fog = lookFog(tinted(horizon), 1.1, 3.2);
       // Pictures for the floor and the sky (a world's look drawn from the kid's picture).
@@ -1509,8 +1517,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       } else if (!ownLand) addHorizon(sw, sh, style, skyColor);
       return;
     }
-    scene.background = new THREE.Color(tinted(skyColor));
-    scene.fog = lookFog(tinted(skyColor), 1.2, 3.5);
+    scene.background = new THREE.Color(tinted(askedSky ?? skyColor));
+    scene.fog = lookFog(tinted(askedHorizon ?? skyColor), 1.2, 3.5);
     addGroundFill(sw, sh);
     // A picture for the first layer is a far painting behind the level (a world's backdrop
     // drawn from the kid's picture): it fills the view and drifts slower than the level.

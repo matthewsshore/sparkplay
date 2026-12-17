@@ -31,7 +31,7 @@ import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
 import { petOf, type WorldPicture } from '@sparkplay/pixel';
-import { styleText } from '@sparkplay/spec';
+import { describeKidLook, specKidLook, styleText, type GameSpecDraft } from '@sparkplay/spec';
 import { APP_DIR } from '@/db/client';
 import { singleton } from '@/singleton';
 
@@ -623,11 +623,18 @@ async function makeWith(maker: Maker, options: CoderAgentModule.MakeCharacterOpt
   return maker === 'ludo' ? ca.makeLudoModel(options) : ca.makeCharacter(options);
 }
 
+/** The look the kid asked for in a plan, in words for a picture ("black sky, at night"), if any. */
+export function askedLookWords(draft: GameSpecDraft | undefined): string | undefined {
+  return describeKidLook(specKidLook(draft)) || undefined;
+}
+
 /** The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment. */
 export function madeDrawing(
   env: Record<string, string | undefined> = process.env,
   /** The game's art style (the plan's `artStyle`: a style card or the kid's words). */
   artStyle?: string,
+  /** The look the kid asked for in words ("black sky, at night"): a world's pictures show it. */
+  look?: string,
 ): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
   const maker = chosenMaker(env);
@@ -651,6 +658,7 @@ export function madeDrawing(
           round: input.round,
           count: input.count,
           style,
+          ...(look && { look }),
           ...(input.change && { change: input.change }),
           ...(input.hero && {
             hero: {

@@ -17,6 +17,7 @@ import {
 import { chat, createGame, getDesign, launchGame, startSneakPeek } from '@/kid/games';
 import {
   cancelMade,
+  askedLookWords,
   changeMade,
   chooseMade,
   chooseWorld,
@@ -134,11 +135,10 @@ export async function madeAction(form: FormData) {
   const kind: MadeKind = text(form, 'kind') === 'world' ? 'world' : 'hero';
   const step = kind === 'hero' ? 'hero' : 'place';
   const db = await getDb();
-  // Every picture and model is drawn in the game's art style.
-  const drawing = madeDrawing(
-    process.env,
-    (await getDesign(db, game))?.state.draft.flavor.artStyle?.value,
-  );
+  // Every picture and model is drawn in the game's art style, and a world in the look the kid
+  // asked for ("a black sky").
+  const plan = (await getDesign(db, game))?.state.draft;
+  const drawing = madeDrawing(process.env, plan?.flavor.artStyle?.value, askedLookWords(plan));
   // A world's pictures show the kid's hero (their made one, or their words for it).
   const heroOf = async () => {
     const answer = (await getDesign(db, game))?.state.draft.core.hero?.role?.value;

@@ -230,6 +230,8 @@ export interface OwnWorldPictureRequest {
   hero?: { description: string; picture?: Buffer };
   /** The game's art style sentence (`styleText`); the house style by default. */
   style?: string;
+  /** The look the kid asked for in chat, in words ("black sky, at night"; `describeKidLook`). */
+  look?: string;
 }
 
 /** What a picture of the kid's own world is asked for: a game screenshot with their hero in it. */
@@ -238,6 +240,7 @@ export function ownWorldPrompt(request: OwnWorldPictureRequest, view: string): s
   return [
     `A screenshot of a 3D video game for kids. ${request.style ?? HOUSE_STYLE}`,
     `The place: ${request.description.trim()}.`,
+    request.look ? `The kid asked for this look: ${request.look}.` : '',
     hero
       ? `The hero is ${hero.description.trim()}${hero.picture ? ', looking just like the character in the reference picture' : ''}, standing in the place.`
       : '',
