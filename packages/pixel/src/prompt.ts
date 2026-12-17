@@ -177,7 +177,7 @@ export const SPEC_FORMAT = `The game plan's exact format (anything else is rejec
 - core.controls: one of ${options(ControlSchemeSchema)}.
 - flavor.view: one of ${options(GameLookSchema)} (how the game looks).
 - flavor.camera: one of ${options(GameCameraSchema)} (where the game is seen from).
-- core.win: one of {"type": "collect", "target": "<a collectible's name>", "count": <1-999>} | {"type": "reach-goal", "target": "<place or thing>"} | {"type": "survive", "seconds": <5-600>} | {"type": "defeat", "target": "<an enemy's name>", "count": <1-999>} | {"type": "score", "points": <1-100000>} | {"type": "just-play"} (no winning, only when the kid says they just want to play).
+- core.win: one of {"type": "collect", "target": "<a collectible's name>", "count": <1-999>} | {"type": "reach-goal", "target": "<place or thing>"} | {"type": "survive", "seconds": <5-600>} | {"type": "defeat", "target": "<an enemy's name>", "count": <1-999>} | {"type": "score", "points": <1-100000>}.
 - core.lose: one of {"type": "lives", "lives": <1-10>, "loseLifeOn": ["<hazard or enemy name>", ...]} | {"type": "timer", "seconds": <5-600>} | {"type": "none"}.
 - flavor.difficulty: one of easy, medium, hard.
 - flavor.collectibles: [{"name": "<name>", "points": <optional number>}]. flavor.hazards: [{"name": "<name>", "description": "<optional>"}].
