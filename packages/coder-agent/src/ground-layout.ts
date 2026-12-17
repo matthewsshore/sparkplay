@@ -378,12 +378,13 @@ const LAND_WORDS = new Set([
   'cliff',
 ]);
 
-/** A companion that goes with the hero (a pet): no behaviors, not terrain. */
+/** A companion that goes with the hero (a pet): no behaviors but `follow`, not terrain. */
 function isCompanion(manifest: GameManifest, entity: string): boolean {
   const template = manifest.entities[entity];
   return (
     entity !== manifest.player &&
-    (template?.behaviors.length ?? 1) === 0 &&
+    template !== undefined &&
+    template.behaviors.every((b) => b.type === 'follow') &&
     !isDecoration(manifest, entity)
   );
 }

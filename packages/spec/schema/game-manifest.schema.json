@@ -539,6 +539,29 @@
                   "properties": {
                     "type": {
                       "type": "string",
+                      "const": "follow"
+                    },
+                    "distance": {
+                      "type": "number",
+                      "minimum": 10,
+                      "maximum": 1000
+                    },
+                    "speed": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 5000
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
                       "const": "shoot"
                     },
                     "projectile": {

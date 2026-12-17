@@ -75,6 +75,13 @@
         "shape": "circle",
         "color": "#94d82d"
       }
+    },
+    "bunny": {
+      "kind": "hero",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#f3d9e6"
+      }
     }
   },
   "entities": {
@@ -167,6 +174,18 @@
           "speed": 80
         }
       ]
+    },
+    "bunny": {
+      "asset": "bunny",
+      "size": {
+        "width": 36,
+        "height": 36
+      },
+      "behaviors": [
+        {
+          "type": "follow"
+        }
+      ]
     }
   },
   "player": "hero",
@@ -205,6 +224,12 @@
           "entity": "hero",
           "x": 100,
           "y": 1188
+        },
+        {
+          "place": "at",
+          "entity": "bunny",
+          "x": 100,
+          "y": 1198
         },
         {
           "place": "at",

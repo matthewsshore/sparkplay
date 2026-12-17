@@ -206,6 +206,19 @@ const ChaseSchema = z.strictObject({
   range: z.number().min(1).max(WORLD_MAX).optional(),
 });
 
+/**
+ * Goes along with the player: a pet or a friend. It keeps `distance` pixels behind the player
+ * (on the same floor in side-on games), never blocks or hurts, and hops back beside the player
+ * if it falls far behind. Several followers walk in a line.
+ */
+const FollowSchema = z.strictObject({
+  type: z.literal('follow'),
+  /** How far behind the player (or the follower ahead of it) it stays. */
+  distance: z.number().min(10).max(1000).optional(),
+  /** Its top speed. It always speeds up to keep up with the player. */
+  speed: speed().optional(),
+});
+
 /** Fires projectile entities. */
 const ShootSchema = z.strictObject({
   type: z.literal('shoot'),
@@ -306,6 +319,7 @@ export const BehaviorSchema = z.discriminatedUnion('type', [
   SolidSchema,
   PatrolSchema,
   ChaseSchema,
+  FollowSchema,
   ShootSchema,
   SpawnerSchema,
   WavesSchema,
@@ -870,7 +884,7 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
         if (id !== manifest.player) {
           add(
             path,
-            `Only the player (${JSON.stringify(manifest.player)}) can have a movement behavior like ${JSON.stringify(behavior.type)}. To move other entities use "patrol", "chase", or a spawner's "velocity".`,
+            `Only the player (${JSON.stringify(manifest.player)}) can have a movement behavior like ${JSON.stringify(behavior.type)}. To move other entities use "patrol", "chase", "follow" (a pet), or a spawner's "velocity".`,
           );
         } else if (moves.length > 1 && moves.indexOf(behavior.type) > 0) {
           add(
@@ -911,6 +925,15 @@ export function checkManifestReferences(manifest: GameManifest): ManifestIssue[]
           break;
         case 'shoot':
           checkSpawned([...path, 'projectile'], behavior.projectile);
+          break;
+        case 'follow':
+          if (id === manifest.player) add(path, `The player can't follow itself.`);
+          for (const other of ['patrol', 'chase'] as const)
+            if (hasBehavior(entity, other))
+              add(
+                path,
+                `"follow" and "${other}" both move it. Keep one: "follow" for a pet or friend, "${other}" for an enemy.`,
+              );
           break;
         case 'blaster':
           if (id !== manifest.player) {

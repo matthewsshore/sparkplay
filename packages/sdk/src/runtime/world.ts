@@ -34,6 +34,7 @@ import { boxIn, standingHeight } from './drawn-size.js';
 import { insideScenery } from './scatter.js';
 import { groundHeight, landArea } from './ground-shape.js';
 import { patrolVelocity, type PatrolState } from './patrol.js';
+import { followMove, followSpot, headingOf, startHeading, type FollowView } from './follow.js';
 import { generate } from './generate.js';
 import {
   aimVelocity,
@@ -362,6 +363,10 @@ export class World {
     number,
     { untilStep: number; pushUntilStep: number; vx: number; vy: number }
   >();
+  /** The way each leader of a follower (by entity id) last faced. */
+  private headings = new Map<number, Point>();
+  /** Side-on: the bottom of the player's feet when it last stood on the ground (followers walk there). */
+  private followFloor: number | undefined;
   /** The hero's walker on a shaped ground (made on the scene's first step). */
   private walker: GroundWalker | undefined;
   private collected: Record<string, number> = {};
@@ -495,6 +500,8 @@ export class World {
     this.invulnerableUntilStep = 0;
     this.knock = undefined;
     this.chaserRests = new Map();
+    this.headings = new Map();
+    this.followFloor = undefined;
     this.mover = newMoverState();
     for (const spawn of this.scene.spawns) this.applySpawn(spawn);
     if (this.scene.tiles) {
@@ -569,6 +576,7 @@ export class World {
     this.projectiles.delete(id);
     this.playerShots.delete(id);
     this.spawners.delete(id);
+    this.headings.delete(id);
     return true;
   }
 
@@ -644,7 +652,7 @@ export class World {
 
   /**
    * Advances the game by one fixed step, in this order: apply input, move the player (its
-   * movement block, solids, scene edges), patrols, move other entities by their velocity,
+   * movement block, solids, scene edges), patrols, chasers, followers, move other entities by their velocity,
    * remove strays far outside the scene, spawners, player contacts (collect, hazards, goal),
    * `collide` hooks, due timers, `update` hooks, `every` hooks, then win/lose checks.
    * Does nothing once the game is won or lost.
@@ -656,6 +664,7 @@ export class World {
     const moved = this.movePlayer();
     this.runPatrols();
     this.runChasers();
+    this.runFollowers();
     for (const e of this.entities) {
       if (e === moved) continue;
       e.x += e.vx * STEP_SECONDS;
@@ -826,6 +835,56 @@ export class World {
         e.vx = 0;
         e.vy = 0;
       }
+    }
+  }
+
+  /**
+   * Followers (pets, friends) go along behind the player in a line, in spawn order: the first
+   * behind the player, each next one behind the one before (see follow.ts).
+   */
+  private runFollowers(): void {
+    const player = this.entities.find((e) => e.entity === this.manifest.player);
+    const followers = this.entities.filter(
+      (e) => e !== player && this.behaviorOf(e, 'follow') !== undefined,
+    );
+    if (followers.length === 0) return;
+    if (!player) {
+      for (const e of followers) e.vx = e.vy = 0;
+      return;
+    }
+    const move = this.manifest.entities[player.entity]!.behaviors.find((b) =>
+      MOVEMENT_TYPES.has(b.type),
+    )?.type;
+    const view: FollowView =
+      move === 'top-down' || move === 'tap-to-move' ? 'walk' : move === 'flying' ? 'air' : 'side';
+    if (view === 'side' && (this.mover.grounded || this.followFloor === undefined))
+      this.followFloor = player.y + player.height / 2;
+    const ground = view === 'walk' ? this.scene.ground : undefined;
+    const size = this.sceneSize;
+    let leader: EntityState = player;
+    for (const e of followers) {
+      const follow = this.behaviorOf(e, 'follow')!;
+      const heading = headingOf(leader, view, this.headings.get(leader.id) ?? startHeading(view));
+      this.headings.set(leader.id, heading);
+      let spot = followSpot(follow, e, leader, heading, view, size, this.followFloor);
+      // On a shaped ground, a place with no land (a pond, the island's edge) won't do: beside
+      // the leader instead, else it waits where it is.
+      if (ground && groundHeight(ground, size, spot.x, spot.y) === null) {
+        const sides = [
+          { x: -heading.y, y: heading.x },
+          { x: heading.y, y: -heading.x },
+        ].map((side) => followSpot(follow, e, leader, side, view, size));
+        const onLand = sides.find((p) => groundHeight(ground, size, p.x, p.y) !== null);
+        spot = onLand ?? { x: e.x, y: e.y };
+      }
+      const next = followMove(follow, e, spot, leader);
+      if (next.hop) {
+        e.x = next.hop.x;
+        e.y = next.hop.y;
+      }
+      e.vx = next.vx;
+      e.vy = next.vy;
+      leader = e;
     }
   }
 

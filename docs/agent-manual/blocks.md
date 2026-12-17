@@ -20,6 +20,7 @@ is in `packages/spec/README.md` and `packages/spec/schema/game-manifest.schema.j
 | `solid`       | ground, walls, platforms | Blocks the player                   | `oneWay` (false)                                                            |
 | `patrol`      | enemies, hazards         | Back and forth                      | `distance` (required), `axis` (`x`), `speed` (100)                          |
 | `chase`       | enemies                  | Heads for the player                | `speed` (120), `range` (always)                                             |
+| `follow`      | pets, friends            | Goes along behind the player        | `distance` (70), `speed` (360)                                              |
 | `shoot`       | enemies                  | Fires projectiles                   | `projectile`, `every` (required), `speed` (300), `aim` (`player`)           |
 | `spawner`     | invisible entity         | Keeps making copies                 | `entity`, `every` (required), `max` (10), `area`, `around`, `velocity`      |
 | `waves`       | invisible entity         | Sends groups in waves               | `entity`, `waves` (required), `pause` (3), `area`, `repeat`                 |
@@ -145,6 +146,19 @@ The SDK runs the rules from the manifest; no script is needed for them.
 - **`chase`**: flies straight at the player at `speed` (default 120), only while the player is
   within `range` pixels if set. With `patrol` too, it patrols until the player comes close.
   After it hurts the player it backs off and waits 2 seconds (see Hazards).
+- **`follow`**: a pet or a friend that goes along with the player. It keeps `distance` pixels
+  (default 70) behind the player: behind the way the player faces in side-on games, standing on
+  the floor the player last stood on (it doesn't jump along; with `flying` it flies at the
+  player's height), and behind the way the player last walked in walk-around games (it starts
+  just below the player, which faces up). It eases in at up to `speed` (default 360, and always
+  a bit faster than the player, so it keeps up), waits beside a player standing still, and hops
+  back into place if it ends up far behind (a teleport, a new scene). It passes through
+  everything and never blocks, hurts or collects; on a shaped ground it stays on the land.
+  Several followers walk in a line, in the order they were spawned. Not on the player, and not
+  together with `patrol` or `chase`. Give it a character slot (`kind: "hero"`, named for what
+  it is, like `"pup"`) and spawn it beside the player. When the plan has a note "Pet that
+  follows the hero: ..." (or a helper that follows the hero), make that pet an entity with
+  `follow`. Examples: the pup in `games/reference/hill-3d`, the bunny in `meadow-3d`.
 - **`shoot`**: every `every` seconds fires a copy of `projectile` (make it a `hazard`) at
   `speed` (default 300), `aim`ed at the player (default) or `left`/`right`/`up`/`down`.
   Projectiles vanish when they hit the player and are removed when they leave the scene.

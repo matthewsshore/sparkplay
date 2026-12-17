@@ -46,6 +46,7 @@ import { readyWorldLook, type WorldArt } from './world-look.js';
 import { withKidLook } from './kid-look.js';
 import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
+import { withPet } from './pet.js';
 import {
   qaFixRequestText,
   simplerNote,
@@ -369,7 +370,10 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       last.manifest = withGround(
         withLandscape(
           withKidLook(
-            withDesignLook(withSpecView(last.manifest, options.spec), options.design),
+            withDesignLook(
+              withSpecView(withPet(last.manifest, options.spec), options.spec),
+              options.design,
+            ),
             options.spec,
           ),
         ),
