@@ -8,6 +8,7 @@ const lines = [
   '[perf] 2026-12-02T10:00:02.000Z req method=GET route=/games/:id status=200 ms=30',
   '[perf] 2026-12-02T10:00:01.000Z freeze ms=3300 builds=1',
   '[perf] 2026-12-02T10:01:00.000Z health cpu=180 cores=2 load=2.40 mem_used=3600 mem_total=3900 rss=900 loop_p99=40 loop_max=3300 reqs=3 builds=1',
+  '[perf] 2026-12-02T09:59:00.000Z db-open ms=1800',
 ];
 
 describe('pnpm perf', () => {
@@ -28,6 +29,7 @@ describe('pnpm perf', () => {
     expect(text).toContain('1 of them while a build was running');
     expect(text).toContain('highest 180%');
     expect(text).toContain('3600 of 3900 MB');
+    expect(text).toContain('Server starts: 1; the database opened in 1.8 s');
     expect(summarizePerf(entries, { since: new Date('2027-01-01') })).toContain('No [perf] lines');
   });
 });

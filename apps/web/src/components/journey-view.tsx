@@ -24,11 +24,12 @@ import {
   afterTap,
   journeyScreen,
   needsServer,
+  nextGalleries,
   type JourneyState,
   type JourneyTap,
 } from '@/kid/journey-screen';
 import { tapName } from '@/perf/tap';
-import { CardPicture } from './card-picture';
+import { CardPicture, pictureSrc } from './card-picture';
 import { ErrorNote } from './form';
 import { Icon } from './icon';
 import { KidShell, PixelAvatar, TopBar } from './kid/ui';
@@ -167,6 +168,44 @@ function Thinking() {
 /** The steps shown as clips of games being played: the kind of game and how you win. */
 const CLIP_STEPS = new Set<GuidedStepId>(['kind', 'goal']);
 
+/** The file a gallery card shows: a clip, a picture, or none (an emoji). */
+function slideSrc(step: GuidedStepId, card: GuidedCard): string | undefined {
+  return CLIP_STEPS.has(step) ? `/clips/${card.id}.webp` : pictureSrc(card.picture);
+}
+
+/** Pictures and clips already asked for on this page (each fetched once). */
+const fetched = new Set<string>();
+
+/**
+ * Fetches the pictures and clips of the galleries the next tap can show, once the page is idle,
+ * so the next step appears with its pictures instead of filling them in over a slow connection.
+ */
+function useNextPictures(state: JourneyState, asked: string | undefined) {
+  useEffect(() => {
+    const files = nextGalleries(state, asked)
+      .flatMap(({ step, cards }) => cards.map((card) => slideSrc(step, card)))
+      .filter((src): src is string => !!src && !fetched.has(src));
+    if (files.length === 0) return;
+    const fetchAll = () => {
+      for (const src of files) {
+        if (fetched.has(src)) continue;
+        fetched.add(src);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      }
+    };
+    // Safari has no requestIdleCallback.
+    const idle = (window as Partial<Window>).requestIdleCallback?.bind(window);
+    if (idle) {
+      const id = idle(fetchAll, { timeout: 1000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(fetchAll, 200);
+    return () => clearTimeout(timer);
+  }, [state, asked]);
+}
+
 /** One gallery card: a big picture to tap (a clip, for the kind of game and how you win). */
 function Slide({
   step,
@@ -207,7 +246,7 @@ function Slide({
           // A looping clip of a game being played (`pnpm clips`).
           // eslint-disable-next-line @next/next/no-img-element -- small static clips
           <img
-            src={`/clips/${card.id}.webp`}
+            src={slideSrc(step, card)}
             alt=""
             className="aspect-[9/16] w-full max-w-44 rounded-xl bg-deep object-cover"
           />
@@ -292,6 +331,7 @@ export function JourneyView({
   }, [here]);
 
   const screen = journeyScreen(here.state, here.asked);
+  useNextPictures(here.state, here.asked);
 
   /** A tap, at the click's time (`event.timeStamp`, the same clock as `performance.now`). */
   function tap(t: JourneyTap, now: number) {

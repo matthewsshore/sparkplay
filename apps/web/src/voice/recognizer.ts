@@ -2,7 +2,6 @@
  * The page's side of the speech worker: one worker per tab, started on the first tap of a
  * microphone button (the model is only downloaded when a kid actually wants to talk).
  */
-import { VOICE_MODEL, VOICE_MODELS_PATH } from './config';
 import { downloadPercent } from './transcript';
 import type { VoiceReply, VoiceRequest } from './worker';
 
@@ -64,14 +63,4 @@ export async function transcribe(audio: Float32Array, onProgress?: Progress): Pr
     waiting.set(id, { resolve, reject });
     start().postMessage({ type: 'transcribe', id, audio } satisfies VoiceRequest, [audio.buffer]);
   });
-}
-
-/** Whether this app has the voice files (a dev setup without `pnpm voice:model` hides voice). */
-export async function voiceInstalled(): Promise<boolean> {
-  try {
-    const res = await fetch(`${VOICE_MODELS_PATH}${VOICE_MODEL}/config.json`, { method: 'HEAD' });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }

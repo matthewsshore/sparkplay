@@ -5,6 +5,7 @@ import {
   journeyScreen,
   journeyStateOf,
   needsServer,
+  nextGalleries,
   type JourneyState,
   type JourneyTap,
 } from './journey-screen';
@@ -101,5 +102,40 @@ describe('the journey worked out in the browser', () => {
     expect(screen?.step?.id).toBe('hero');
     expect(screen?.named).toBe('a purple robot');
     expect(needsServer(screen)).toBe(true);
+  });
+});
+
+describe('the pictures fetched ahead', () => {
+  const next = (state: JourneyState) => nextGalleries(state).map((g) => g.step);
+
+  it('names the gallery each tap leads to, with its cards', () => {
+    expect(next(journeyStateOf(startConversation(7)))).toEqual(['kind']);
+    let state = started();
+    expect(next(state)).toEqual(['style']);
+    state = taps(state, [{ kind: 'tap', step: 'kind', card: 'jump', on: true }]);
+    const goal = nextGalleries(state);
+    expect(goal.map((g) => g.step)).toEqual(['goal']);
+    expect(goal[0]!.cards.map((c) => c.id)).toEqual(
+      journeyScreen(
+        taps(state, [{ kind: 'tap', step: 'style', card: 'cartoon', on: true }]),
+      )!.step!.cards.map((c) => c.id),
+    );
+  });
+
+  it('looks past "how many" to the hero, and stops where the server takes over', () => {
+    let state = taps(started(), [
+      { kind: 'tap', step: 'kind', card: 'jump', on: true },
+      { kind: 'tap', step: 'style', card: 'cartoon', on: true },
+    ]);
+    expect(next(state)).toEqual(['hero']);
+    state = taps(state, [{ kind: 'tap', step: 'goal', card: 'collect-star', on: true }]);
+    expect(next(state)).toEqual(['hero']);
+    state = taps(state, [
+      { kind: 'count', count: 10 },
+      { kind: 'tap', step: 'hero', card: 'fox', on: true },
+      { kind: 'tap', step: 'place', card: 'forest', on: true },
+    ]);
+    // Friends and dangers end with the plan, which the server makes.
+    expect(next(state)).toEqual([]);
   });
 });
