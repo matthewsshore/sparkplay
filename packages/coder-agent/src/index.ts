@@ -118,6 +118,8 @@ export {
 } from './bench.js';
 export {
   attachModels,
+  STAND_INS,
+  withoutShapes,
   loadLibrary,
   MADE_PACK,
   MODEL_KINDS,
@@ -188,11 +190,14 @@ export {
   type PictureVerdict,
   type WorldLibrary,
 } from './made-path.js';
-export { bakeGround, GROUND_COLUMNS } from './ground-bake.js';
+export { bakeGround, bakeLand, GROUND_COLUMNS } from './ground-bake.js';
+export { landSurface, type LandSurface, type SurfaceKind } from './land-surface.js';
+export { writeFixtureLand } from './land-fixture.js';
 export {
   LAND_FILE,
   LAND_SLOT,
   prepareLand,
+  startOnLand,
   walkableArea,
   withGround,
   expanse,

@@ -7,7 +7,7 @@ import { copyFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { dirname, join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { attachModels, withLandscape, type MadeModel } from './models.js';
+import { attachModels, withLandscape, withoutShapes, type MadeModel } from './models.js';
 import { attachWorldLook, withLook, withWorldLook, type WorldArt } from './world-look.js';
 import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
@@ -79,12 +79,16 @@ export function writeGame(
       2,
     )}\n`,
   );
-  writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  // A game on a world's land has no placeholder shapes: every piece gets a model (a plain
+  // stand-in for what it does when nothing matches), and decorations with none are left out.
+  const onLand = Boolean(options.land && manifest.assets[LAND_SLOT] && !options.sneakPeek);
   // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
   const plainGround = new Set<string>();
   const models =
     manifest.display?.view === '3d' && !options.sneakPeek
-      ? attachModels(manifest, dir, undefined, options.made, undefined, plainGround)
+      ? attachModels(manifest, dir, undefined, options.made, undefined, plainGround, {
+          noShapes: onLand,
+        })
       : {};
   // A themed 3D launch gets its world's pieces (floor, walls, furniture).
   if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
@@ -100,6 +104,12 @@ export function writeGame(
     copyFileSync(options.land, join(dir, 'public', LAND_FILE));
     landPack[LAND_SLOT] = LAND_FILE;
   }
+  if (onLand)
+    manifest = withoutShapes(
+      manifest,
+      new Set(Object.keys({ ...models, ...lookPack, ...landPack, ...options.assets })),
+    );
+  writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   // A launch (2D or 3D) gets real sounds and music from the sound library.
   const sounds = options.sneakPeek ? {} : attachSounds(manifest, dir);
   writeFileSync(
