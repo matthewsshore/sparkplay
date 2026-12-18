@@ -15,6 +15,7 @@ import {
   emptyUsage,
   type ModelClient,
   type ModelMessage,
+  type ModelRequest,
   type Usage,
 } from '@sparkplay/model';
 import {
@@ -65,6 +66,16 @@ export function coderSystemPrompt(): string {
   return `${CODER_ROLE}\n\n${loadManual()}`;
 }
 
+/**
+ * One call of the build conversation, cached two ways: the agent manual (the same for every
+ * build, ~30K tokens) for an hour, so builds more than 5 minutes apart still read it; and the
+ * conversation up to its last message, so each fix round, QA fix or edit attempt re-reads the
+ * earlier turns (the spec, the game it wrote, the reports) at the cache price.
+ */
+export function buildRequest(system: string, messages: readonly ModelMessage[]): ModelRequest {
+  return { system, systemCache: '1h', messages: [...messages], cacheConversation: true };
+}
+
 export async function generateGame(options: CoderOptions): Promise<CoderResult> {
   const system = options.system ?? coderSystemPrompt();
   const messages: ModelMessage[] = options.continueWith
@@ -86,7 +97,7 @@ export async function generateGame(options: CoderOptions): Promise<CoderResult> 
   const models: string[] = [];
   const maxRounds = options.maxFixRounds ?? 2;
   for (let round = 0; ; round++) {
-    const response = await options.model.generate({ system, messages: [...messages] });
+    const response = await options.model.generate(buildRequest(system, messages));
     calls++;
     usage = addUsage(usage, response.usage);
     costUsd += costOf(response.usage, response.model);
