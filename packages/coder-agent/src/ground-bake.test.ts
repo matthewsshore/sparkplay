@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { GroundSchema } from '@sparkplay/spec';
-import { bakeGround } from './ground-bake.js';
+import { bakeGround, bakeLand } from './ground-bake.js';
+import { FIXTURE_COLORS, writeFixtureLand } from './land-fixture.js';
 
 /** A 2 x 2 square of land: the left half at height 0, the right half a step up at 0.5. */
 async function stepModel(): Promise<string> {
@@ -44,5 +45,31 @@ describe('a ground read from a land model', () => {
     expect(row[3]).toBe(0);
     expect(row[5]).toBe(100);
     expect(row[8]).toBe(-1);
+  });
+});
+
+describe("a land's colors", () => {
+  it('reads the color under each point from the texture: grass, the pond, the path', async () => {
+    const file = await writeFixtureLand(mkdtempSync(join(tmpdir(), 'land-')));
+    const size = { width: 1600, height: 1200 };
+    const { ground, colors } = await bakeLand(file, size, 'world-land', 41);
+    const { columns } = ground.heights;
+    expect(colors).toHaveLength(ground.heights.data.length);
+    // Scene pixels to model units: the island (4 x 3 units) fills the scene, 400 px a unit.
+    const at = (x: number, z: number) => {
+      const c = Math.round(((x + 2) * 400) / (size.width / (columns - 1)));
+      const r = Math.round(((z + 1.5) * 400) / (size.height / (ground.heights.rows - 1)));
+      return colors[r * columns + c];
+    };
+    expect(at(0.7, 0.05)).toEqual([...FIXTURE_COLORS.water]);
+    expect(at(-0.15, 0)).toEqual([...FIXTURE_COLORS.path]);
+    // Grass (a few rays averaged, so a speck in the texture only tints it).
+    const [r, g, b] = at(1.4, -0.6)!;
+    expect(g).toBeGreaterThan(r + 30);
+    expect(g).toBeGreaterThan(b + 30);
+    // No land past the island's edge.
+    expect(colors[0]).toBeUndefined();
+    // Without colors it's the same ground.
+    expect(await bakeGround(file, size, 'world-land', 41)).toEqual(ground);
   });
 });

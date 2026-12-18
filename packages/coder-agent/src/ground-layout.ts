@@ -4,8 +4,10 @@
  *
  * - each scene becomes the land's shape (sized to the model's footprint) with a shaped ground
  *   read from the model (`bakeGround`), drawn by the model itself (`LAND_SLOT`);
- * - the hero starts at the front middle of the land it can walk (the largest area reachable
- *   without too-steep slopes);
+ * - the hero starts on the land it can walk (the largest dry area reachable without too-steep
+ *   slopes), in its most open part, toward the front;
+ * - water and paths are read from the land model's colors (`landSurface`): nothing is placed in
+ *   the water, and the world's scenery keeps off water and paths;
  * - everything placed keeps its arrangement but moves onto that land, spread out, with dangers
  *   and things to collect a little away from the start, and companions next to the hero;
  * - decorations the coder added are left out: the land model already shows the world's scenery;
@@ -34,7 +36,8 @@ import {
   landHeight,
   type SceneSize,
 } from '@sparkplay/sdk/headless';
-import { bakeGround, landTriangles } from './ground-bake.js';
+import { bakeLand, landTriangles } from './ground-bake.js';
+import { landSurface, type LandSurface } from './land-surface.js';
 import { walksAround } from './themes.js';
 import { loadLibrary, wordsOf, type ModelLibrary } from './models.js';
 import { packsFit } from './world-look.js';
@@ -82,6 +85,8 @@ export interface PreparedLand {
   /** The scene: the land alone, or an expansive world around it. */
   size: SceneSize;
   ground: Ground;
+  /** Water and paths on the land, point by point like `ground.heights` (none: all ground). */
+  surface?: LandSurface;
 }
 
 /** Reads a land model: a scene of its footprint's shape and the ground on it. */
@@ -106,10 +111,12 @@ export async function prepareLand(
     width: LAND_WIDTH,
     height: Math.round(Math.min(LAND_WIDTH * 1.5, Math.max(LAND_WIDTH / 2, LAND_WIDTH * depth))),
   };
-  const ground = await bakeGround(file, size, LAND_SLOT, LAND_COLUMNS);
+  const { ground, colors } = await bakeLand(file, size, LAND_SLOT, LAND_COLUMNS);
+  const surface = landSurface(colors, ground.heights);
   const world = options.world ?? 'endless';
   return {
     file,
+    surface,
     ...(world === 'land'
       ? { size, ground }
       : world === 'expanse'
@@ -264,19 +271,25 @@ interface Point {
 }
 
 /**
- * The land the hero can walk: the largest area of grid points with land, joined where the
- * slope between neighbors is gentle enough to walk. Points whose neighbors are all in it
- * are `inner` (safe to place things on: all eight neighbors are walkable too).
+ * The land the hero can walk: the largest area of dry grid points with land (water left out),
+ * joined where the slope between neighbors is gentle enough to walk. Points whose neighbors are
+ * all in it are `inner` (safe to place things on: all eight neighbors are walkable too).
+ * `open` is how far each of `points` is from the area's edge (world pixels): where it's widest.
  */
-export function walkableArea(ground: Ground, size: SceneSize): { points: Point[]; inner: Point[] } {
+export function walkableArea(
+  ground: Ground,
+  size: SceneSize,
+  surface?: LandSurface,
+): { points: Point[]; inner: Point[]; open: number[] } {
   const { columns, rows, data } = ground.heights;
   const step = Math.min(size.width / (columns - 1), size.height / (rows - 1));
   const climb = Math.tan(((ground.maxSlope ?? DEFAULT_MAX_SLOPE) * Math.PI) / 180) * step * 0.9;
-  const at = (c: number, r: number) => data[r * columns + c]!;
+  const wet = (i: number) => surface?.kinds[i] === 'water';
+  const at = (c: number, r: number) => (wet(r * columns + c) ? -1 : data[r * columns + c]!);
   const seen = new Int32Array(columns * rows).fill(-1);
   const groups: number[][] = [];
   for (let start = 0; start < data.length; start++) {
-    if (data[start]! < 0 || seen[start] !== -1) continue;
+    if (data[start]! < 0 || wet(start) || seen[start] !== -1) continue;
     const group: number[] = [];
     const queue = [start];
     seen[start] = groups.length;
@@ -308,6 +321,7 @@ export function walkableArea(ground: Ground, size: SceneSize): { points: Point[]
     c >= 0 && r >= 0 && c < columns && r < rows && seen[r * columns + c] === id;
   const points: Point[] = [];
   const inner: Point[] = [];
+  const rim: Point[] = [];
   for (const i of biggest) {
     const c = i % columns;
     const r = Math.floor(i / columns);
@@ -317,8 +331,45 @@ export function walkableArea(ground: Ground, size: SceneSize): { points: Point[]
     for (let dr = -1; dr <= 1 && all; dr++)
       for (let dc = -1; dc <= 1 && all; dc++) all = inGroup(c + dc, r + dr);
     if (all) inner.push(p);
+    else rim.push(p);
   }
-  return { points, inner: inner.length ? inner : points };
+  const open = points.map((p) => Math.min(...rim.map((q) => distance(p, q))));
+  return { points, inner: inner.length ? inner : points, open };
+}
+
+/**
+ * Where the hero starts on its walkable land: in the most open part of it (at least half as far
+ * from the edge as its widest point, so not on a narrow ledge, a bridge or by a cliff), toward
+ * the front (the bottom: the camera looks from behind the hero across the land), toward the
+ * middle.
+ */
+export function startOnLand(walk: ReturnType<typeof walkableArea>): Point | undefined {
+  const { points, inner, open } = walk;
+  if (points.length === 0) return undefined;
+  const widest = Math.max(...open);
+  const innerSet = new Set(inner);
+  const roomy = points.filter((p, i) => open[i]! >= widest * 0.5 && innerSet.has(p));
+  const choices = roomy.length ? roomy : inner;
+  const frontY = Math.max(...choices.map((p) => p.y));
+  const ys = [...new Set(choices.map((p) => p.y))].sort((a, b) => b - a);
+  // The front row and the one behind it (a row is one grid step).
+  const front = choices.filter((p) => p.y >= (ys[1] ?? frontY));
+  const middle = choices.reduce((sum, p) => sum + p.x, 0) / choices.length;
+  return front.reduce((best, p) => (Math.abs(p.x - middle) < Math.abs(best.x - middle) ? p : best));
+}
+
+/** The land's water and path points (world pixels), which scenery keeps away from. */
+function wetAndPaths(land: PreparedLand): Point[] {
+  const surface = land.surface;
+  if (!surface) return [];
+  const out: Point[] = [];
+  surface.kinds.forEach((kind, i) => {
+    if (kind !== 'water' && kind !== 'path') return;
+    out.push(
+      gridPoint(land.ground, land.size, i % surface.columns, Math.floor(i / surface.columns)),
+    );
+  });
+  return out;
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -377,6 +428,22 @@ const LAND_WORDS = new Set([
   'hill',
   'cliff',
 ]);
+
+/**
+ * Water or ground the coder drew as a piece (a pond that hurts, a sandy path): the land model
+ * already shows the world's water and paths, so the piece would be a flat panel over it (the
+ * 2026-11-25 judges' blue panel in the pool). Only terrain that just blocks or hurts.
+ */
+function isLandsOwn(manifest: GameManifest, entity: string): boolean {
+  const template = manifest.entities[entity];
+  const kind = template?.asset !== undefined ? manifest.assets[template.asset]?.kind : undefined;
+  return (
+    entity !== manifest.player &&
+    kind === 'terrain' &&
+    template!.behaviors.every((b) => b.type === 'solid' || b.type === 'hazard') &&
+    [entity, template!.asset!].some((name) => wordsOf(name).some((w) => LAND_WORDS.has(w)))
+  );
+}
 
 /** A companion that goes with the hero (a pet): no behaviors but `follow`, not terrain. */
 function isCompanion(manifest: GameManifest, entity: string): boolean {
@@ -468,7 +535,8 @@ function sceneOnLand(
     width: manifest.display?.width ?? 720,
     height: manifest.display?.height ?? 1280,
   };
-  const { points, inner } = walkableArea(land.ground, land.size);
+  const walk = walkableArea(land.ground, land.size, land.surface);
+  const { points, inner } = walk;
   if (points.length === 0) return scene;
   const bounds = (list: readonly Point[]) => ({
     minX: Math.min(...list.map((p) => p.x)),
@@ -476,13 +544,21 @@ function sceneOnLand(
     minY: Math.min(...list.map((p) => p.y)),
     maxY: Math.max(...list.map((p) => p.y)),
   });
-  const onLand = bounds(inner);
-  // The start: the front (bottom) of the walkable land, toward the middle.
-  const middle = (onLand.minX + onLand.maxX) / 2;
-  const front = inner
-    .filter((p) => Math.abs(p.x - middle) <= (onLand.maxX - onLand.minX) * 0.2)
-    .sort((a, b) => b.y - a.y);
-  const start = front[Math.min(front.length - 1, 1)] ?? inner[0]!;
+  // The start: the most open part of the walkable land, toward the front and the middle.
+  const start = startOnLand(walk) ?? inner[0]!;
+  // Water and paths: the world's scenery keeps off them.
+  const keepOff = wetAndPaths(land);
+  const gridStep = (land.ground.area?.width ?? land.size.width) / (land.ground.heights.columns - 1);
+  /** The places at least `room` from any water or path, worked out once per size. */
+  const dryPlaces = new Map<number, Set<Point>>();
+  const offWaterAndPaths = (p: Point, room: number) => {
+    let ok = dryPlaces.get(room);
+    if (!ok) {
+      ok = new Set(places.filter((q) => keepOff.every((w) => distance(q, w) >= room)));
+      dryPlaces.set(room, ok);
+    }
+    return ok.has(p);
+  };
   // In an expansive world the game spreads over the ground around the land too.
   const outside = aroundPlaces(land);
   const spread = [...inner, ...outside];
@@ -516,7 +592,7 @@ function sceneOnLand(
   const spawns: Spawn[] = [];
   const companions: string[] = [];
   for (const spawn of scene.spawns) {
-    if (isOwnGround(manifest, spawn.entity)) continue;
+    if (isOwnGround(manifest, spawn.entity) || isLandsOwn(manifest, spawn.entity)) continue;
     if (spawn.entity === manifest.player) {
       spawns.push({
         place: 'at',
@@ -585,10 +661,14 @@ function sceneOnLand(
       if (copy >= copiesOf(size) || added >= room) continue;
       if (spent + cost > SCENERY_TRIANGLES) continue;
       const needs = Math.max(56, SCENERY_SIZES[size].pixels * 0.75);
+      // Clear of water and paths by about half its size and a grid step (one point of water
+      // is all a narrow stream shows on the grid).
+      const clearing = SCENERY_SIZES[size].pixels / 2 + gridStep;
       let best: Point | undefined;
       let bestGap = needs;
       for (const p of places) {
         if (outsideOnly && !outsideSet.has(p)) continue;
+        if (!offWaterAndPaths(p, clearing)) continue;
         let gap = Infinity;
         for (const u of used) gap = Math.min(gap, distance(p, u));
         if (gap > bestGap) {
@@ -668,7 +748,7 @@ export function areasOnLand(
     width: manifest.display?.width ?? 720,
     height: manifest.display?.height ?? 1280,
   };
-  const { inner } = walkableArea(land.ground, land.size);
+  const { inner } = walkableArea(land.ground, land.size, land.surface);
   if (inner.length === 0) return manifest.entities;
   const minX = Math.min(...inner.map((p) => p.x));
   const maxX = Math.max(...inner.map((p) => p.x));

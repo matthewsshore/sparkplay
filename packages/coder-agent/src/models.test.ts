@@ -15,6 +15,8 @@ import {
   MODEL_PACKS_DIR,
   pickModels,
   libraryWords,
+  STAND_INS,
+  withoutShapes,
   withSpecView,
   wordsOf,
 } from './models.js';
@@ -403,5 +405,127 @@ describe('3D model picks', () => {
     // The Director's mood wins over the words.
     const design = { look: { view: '3d', camera: 'behind', mood: 'spooky', ground: 'grass' } };
     expect(withDesignLook(three, design as never).display?.mood).toBe('spooky');
+  });
+});
+
+describe('no placeholder shapes on a land (D3)', () => {
+  /** A game whose pieces the library has no model for (made-up names). */
+  function strange(): GameManifest {
+    return GameManifestSchema.parse({
+      manifestVersion: 1,
+      title: 'Zorp Walk',
+      display: { view: '3d' },
+      assets: {
+        zorp: { kind: 'hero' },
+        glimmer: { kind: 'collectible' },
+        boost: { kind: 'collectible' },
+        snarl: { kind: 'enemy' },
+        prickle: { kind: 'hazard' },
+        whirl: { kind: 'hazard' },
+        spit: { kind: 'hazard' },
+        pal: { kind: 'hero' },
+        portal: { kind: 'ui' },
+        frond: { kind: 'terrain' },
+        sky: { kind: 'background' },
+      },
+      entities: {
+        zorp: { asset: 'zorp', behaviors: [{ type: 'top-down' }] },
+        glimmer: { asset: 'glimmer', behaviors: [{ type: 'collectible' }] },
+        boost: { asset: 'boost', behaviors: [{ type: 'power-up', effect: 'speed' }] },
+        snarl: {
+          asset: 'snarl',
+          behaviors: [
+            { type: 'patrol', axis: 'x', distance: 200 },
+            { type: 'shoot', projectile: 'spit', every: 2 },
+          ],
+        },
+        prickle: { asset: 'prickle', behaviors: [{ type: 'hazard', effect: 'lose-life' }] },
+        whirl: {
+          asset: 'whirl',
+          behaviors: [
+            { type: 'hazard', effect: 'lose-life' },
+            { type: 'chase', speed: 60 },
+          ],
+        },
+        spit: { asset: 'spit', behaviors: [{ type: 'hazard', effect: 'lose-life' }] },
+        pal: { asset: 'pal', behaviors: [{ type: 'follow' }] },
+        portal: { asset: 'portal', behaviors: [] },
+        frond: { asset: 'frond', behaviors: [] },
+      },
+      player: 'zorp',
+      rules: { win: { type: 'reach-goal', entity: 'portal' }, lives: 3 },
+      scenes: [
+        {
+          id: 'one',
+          spawns: [
+            { place: 'at', entity: 'zorp', x: 100, y: 100 },
+            { place: 'at', entity: 'glimmer', x: 200, y: 100 },
+            { place: 'at', entity: 'portal', x: 300, y: 100 },
+            { place: 'at', entity: 'frond', x: 400, y: 100 },
+            { place: 'scatter', entity: 'frond', count: 3 },
+          ],
+          ground: {
+            slot: 'frond',
+            heights: { columns: 2, rows: 2, data: [0, 0, 0, 0] },
+            endless: {
+              seed: 1,
+              scatter: [
+                { slot: 'frond', spacing: 900, size: 60 },
+                { slot: 'glimmer', spacing: 900, size: 60 },
+              ],
+            },
+          },
+        },
+      ],
+      hooks: [],
+    });
+  }
+
+  it('keeps shapes where nothing matches, by default', () => {
+    const picks = pickModels(strange(), library);
+    expect(picks.zorp).toBeUndefined();
+    expect(picks.glimmer).toBeUndefined();
+  });
+
+  it('gives every piece a plain stand-in for what it does', () => {
+    const picks = pickModels(strange(), library, undefined, { noShapes: true });
+    expect(picks.zorp).toBe(STAND_INS.hero[0]);
+    expect(picks.glimmer).toBe(STAND_INS.collectible[0]);
+    expect(picks.boost).toBe(STAND_INS['power-up'][0]);
+    expect(STAND_INS.enemy).toContain(picks.snarl);
+    expect(picks.prickle).toBe(STAND_INS.hazard[0]);
+    expect(picks.whirl).toBe(STAND_INS['moving-hazard'][0]);
+    expect(picks.spit).toBe(STAND_INS.shot[0]);
+    expect(picks.pal).toBe(STAND_INS.pet[0]);
+    expect(picks.portal).toBe(STAND_INS.goal[0]);
+    // A character is never shared: the enemy isn't the hero.
+    expect(picks.snarl).not.toBe(picks.zorp);
+    // Decorations and backgrounds get none (decorations are left out instead).
+    expect(picks.frond).toBeUndefined();
+    expect(picks.sky).toBeUndefined();
+    // Every stand-in is in the library.
+    const refs = new Set(
+      library.packs.flatMap((p) => p.catalog.models.map((m) => `${p.id}/${m.id}`)),
+    );
+    for (const list of Object.values(STAND_INS))
+      for (const ref of list) expect(refs).toContain(ref);
+  });
+
+  it('never stands in where the name matches a model', () => {
+    const manifest = strange();
+    manifest.assets.cat = { kind: 'hero' };
+    manifest.entities.zorp!.asset = 'cat';
+    const picks = pickModels(manifest, library, undefined, { noShapes: true });
+    expect(picks.cat).toBe('kenney-cube-pets/animal-cat');
+  });
+
+  it('leaves out decorations with no model, keeping the goal and every piece', () => {
+    const manifest = strange();
+    const drawn = new Set(['zorp', 'glimmer', 'portal']);
+    const out = withoutShapes(manifest, drawn);
+    const scene = out.scenes[0]!;
+    expect(scene.spawns.map((s) => s.entity)).toEqual(['zorp', 'glimmer', 'portal']);
+    expect(scene.ground?.endless?.scatter?.map((f) => f.slot)).toEqual(['glimmer']);
+    expect(GameManifestSchema.safeParse(out).success).toBe(true);
   });
 });
