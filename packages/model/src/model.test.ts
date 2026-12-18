@@ -5,8 +5,10 @@ import {
   clientOptionsFromEnv,
   costOf,
   DEFAULT_BASE_URL,
+  FakeModelClient,
   ModelRefusalError,
   trackCost,
+  type ModelMessage,
 } from './model.js';
 
 /** A stand-in for the SDK client: records the request and returns a canned message. */
@@ -66,6 +68,89 @@ describe('AnthropicModelClient', () => {
     });
   });
 
+  it('caches the system prompt for an hour and the conversation on its last message', async () => {
+    const { client, calls } = stubClient(
+      message({
+        usage: {
+          input_tokens: 10,
+          output_tokens: 20,
+          cache_read_input_tokens: 0,
+          cache_creation_input_tokens: 31_000,
+          cache_creation: { ephemeral_5m_input_tokens: 1_000, ephemeral_1h_input_tokens: 30_000 },
+        },
+      }),
+    );
+    const response = await new AnthropicModelClient('claude-opus-5-5', client).generate({
+      system: 'the manual',
+      systemCache: '1h',
+      cacheConversation: true,
+      messages: [
+        { role: 'user', content: 'build it' },
+        { role: 'assistant', content: 'here it is' },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'QA saw this:' },
+            { type: 'image', mediaType: 'image/png', data: 'iVBORw0KGgo=' },
+          ],
+        },
+      ],
+    });
+    expect(calls[0]).toMatchObject({
+      system: [
+        { type: 'text', text: 'the manual', cache_control: { type: 'ephemeral', ttl: '1h' } },
+      ],
+      messages: [
+        { role: 'user', content: 'build it' },
+        { role: 'assistant', content: 'here it is' },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'QA saw this:' },
+            { type: 'image', cache_control: { type: 'ephemeral' } },
+          ],
+        },
+      ],
+    });
+    // Only the last block carries a marker: two breakpoints in all, the 1-hour one first.
+    const blocks = (calls[0]!.messages as { content: unknown }[]).flatMap((m) =>
+      Array.isArray(m.content) ? (m.content as Record<string, unknown>[]) : [],
+    );
+    expect(blocks.filter((b) => 'cache_control' in b)).toHaveLength(1);
+    expect(response.usage).toEqual({
+      inputTokens: 10,
+      outputTokens: 20,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 31_000,
+      cacheWrite1hTokens: 30_000,
+    });
+    // 1-hour writes cost 2x input ($8/M on Opus), 5-minute writes 1.25x ($5/M).
+    expect(costOf(response.usage, 'claude-opus-5-5')).toBeCloseTo(
+      (10 * 4 + 20 * 20 + 1_000 * 5 + 30_000 * 8) / 1e6,
+    );
+  });
+
+  it('marks a plain-text last message as a cached text block', async () => {
+    const { client, calls } = stubClient(message());
+    await new AnthropicModelClient(undefined, client).generate({
+      system: 's',
+      cacheConversation: true,
+      messages: [{ role: 'user', content: 'build it' }],
+    });
+    expect(calls[0]).toMatchObject({
+      system: [{ cache_control: { type: 'ephemeral' } }],
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'text', text: 'build it', cache_control: { type: 'ephemeral' } }],
+        },
+      ],
+    });
+    expect((calls[0]!.system as { cache_control: object }[])[0]!.cache_control).not.toHaveProperty(
+      'ttl',
+    );
+  });
+
   it('sends images as base64 image blocks (vision checks)', async () => {
     const { client, calls } = stubClient(message());
     await new AnthropicModelClient(undefined, client).generate({
@@ -99,6 +184,46 @@ describe('AnthropicModelClient', () => {
     await expect(
       new AnthropicModelClient(undefined, client).generate({ system: 's', messages: [] }),
     ).rejects.toBeInstanceOf(ModelRefusalError);
+  });
+});
+
+describe('FakeModelClient with a cache', () => {
+  const system = 'm'.repeat(4000); // 1,000 tokens
+  const say = (text: string) => ({ role: 'user' as const, content: text });
+
+  it('caches only the system prompt by default', async () => {
+    const model = new FakeModelClient(() => 'ok', { cache: true });
+    const one = await model.generate({ system, messages: [say('a'.repeat(400))] });
+    const two = await model.generate({ system, messages: [say('b'.repeat(400))] });
+    expect(one.usage).toMatchObject({ cacheReadTokens: 0, cacheWriteTokens: 1000 });
+    expect(two.usage).toMatchObject({ cacheReadTokens: 1000, cacheWriteTokens: 0 });
+    expect(two.usage.inputTokens).toBeGreaterThan(100);
+  });
+
+  it('reads earlier turns when the conversation is cached, and reports 1-hour writes', async () => {
+    const model = new FakeModelClient(() => 'x'.repeat(4000), { cache: true });
+    const messages: ModelMessage[] = [say('spec '.repeat(400))];
+    const one = await model.generate({
+      system,
+      systemCache: '1h',
+      messages,
+      cacheConversation: true,
+    });
+    expect(one.usage).toMatchObject({
+      inputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWrite1hTokens: 1000,
+    });
+    messages.push({ role: 'assistant', content: one.text }, say('fix it'));
+    const two = await model.generate({
+      system,
+      systemCache: '1h',
+      messages,
+      cacheConversation: true,
+    });
+    expect(two.usage.cacheReadTokens).toBe(one.usage.cacheWriteTokens);
+    expect(two.usage.cacheWrite1hTokens).toBeUndefined();
+    expect(two.usage.cacheWriteTokens).toBeGreaterThan(1000); // the game it wrote, and "fix it"
   });
 });
 

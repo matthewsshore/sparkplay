@@ -1,4 +1,10 @@
-export { coderSystemPrompt, generateGame, type CoderOptions, type CoderResult } from './coder.js';
+export {
+  buildRequest,
+  coderSystemPrompt,
+  generateGame,
+  type CoderOptions,
+  type CoderResult,
+} from './coder.js';
 export { loadManual, repoRoot } from './manual.js';
 export {
   addUsage,
