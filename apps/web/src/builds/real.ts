@@ -66,7 +66,7 @@ export interface RealBuilderOptions {
 }
 
 /** True when the owners turned on the picture-match judge for builds. */
-export const buildPictureMatch = (env: NodeJS.ProcessEnv = process.env) =>
+export const buildPictureMatch = (env: Record<string, string | undefined> = process.env) =>
   env.SPARKPLAY_BUILD_PICTURE_MATCH === 'on';
 
 export interface ShippedResult {
