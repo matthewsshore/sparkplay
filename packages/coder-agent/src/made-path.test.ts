@@ -11,6 +11,7 @@ import {
   pieceMoves,
   PIECE_ROLES,
   readLibraryIndex,
+  shareChecked,
   type PathJob,
   type PathOutcome,
   type PieceIdea,
@@ -239,6 +240,57 @@ describe('the made path', () => {
     ]);
     expect(rigs).toEqual([false, true]);
     expect(readLibraryIndex(library).map((e) => e.name)).toEqual(['gear flower', 'rusty beetle']);
+  });
+});
+
+describe("sharing the kid's made hero (shareChecked)", () => {
+  const hero: PieceIdea = { name: 'rocket cat', description: 'the hero', role: 'hero' };
+  const madeHero = () =>
+    fakeMakers().makeModel({
+      picture: Buffer.from(''),
+      id: 'hero',
+      outDir: temp(),
+      triangles: 0,
+      rig: true,
+    });
+
+  it('shares it, rigged, once its picture passes the piece check', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers();
+    const result = await shareChecked({
+      library,
+      idea: hero,
+      picture: Buffer.from('png'),
+      file: await madeHero(),
+      check: makers.check,
+    });
+    expect(result.shared && existsSync(result.shared)).toBe(true);
+    expect(makers.calls.check).toEqual(['rocket cat']);
+    expect(readLibraryIndex(library)).toMatchObject([{ name: 'rocket cat', rigged: true }]);
+    // The next kid's rocket cat (a pet, or their own hero) comes from the library.
+    expect(fromWorldLibrary(library, { name: 'rocket cats', role: 'pet' })).toBeDefined();
+    expect(worldLibraryModels(library)[0]!.kinds).toContain('hero');
+  });
+
+  it("keeps it out when the check refuses it or can't answer", async () => {
+    const library = { dir: temp() };
+    const refused = await shareChecked({
+      library,
+      idea: { ...hero, name: 'famous mouse' },
+      picture: Buffer.from('png'),
+      file: await madeHero(),
+      check: fakeMakers({ refuse: ['mouse'] }).check,
+    });
+    expect(refused).toEqual({ refused: 'looks like a famous character (mouse)' });
+    const unsure = await shareChecked({
+      library,
+      idea: hero,
+      picture: Buffer.from('png'),
+      file: await madeHero(),
+      check: fakeMakers({ fail: { check: () => true } }).check,
+    });
+    expect(unsure).toEqual({ refused: 'the check did not answer' });
+    expect(readLibraryIndex(library)).toEqual([]);
   });
 });
 

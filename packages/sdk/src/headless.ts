@@ -44,6 +44,7 @@ export {
   type WorldState,
 } from './runtime/world.js';
 export type {
+  DrawnAnimation,
   ScreenshotOptions,
   SparkTestApi,
   TestInputRequest,

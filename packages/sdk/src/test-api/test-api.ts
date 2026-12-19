@@ -66,6 +66,21 @@ export interface SparkTestApi {
   screenshot(options?: ScreenshotOptions): Promise<string>;
   /** Starts the game over from the first scene, with the same seed or the one given. */
   restart(seed?: number): TestState;
+  /**
+   * The animation each drawn model is playing, as of the last frame drawn (3D games; only
+   * models with animations, such as a rigged hero, pet or danger). Empty in 2D games.
+   */
+  animations(): DrawnAnimation[];
+}
+
+/** One drawn entity's animation (`__spark.animations()`). */
+export interface DrawnAnimation {
+  /** The entity's id in the world (`EntityState.id`). */
+  id: number;
+  /** Its entity name in the manifest. */
+  entity: string;
+  /** The animation playing (`idle`, `walk`, `run`, `jump`...). */
+  clip: string;
 }
 
 export interface TestApiDeps {
@@ -75,6 +90,8 @@ export interface TestApiDeps {
   /** Runs one game step exactly like the game loop does (input, then world step). */
   runStep: () => void;
   screenshot: (options?: ScreenshotOptions) => Promise<string>;
+  /** The view's drawn animations (none until a 3D view is drawing). */
+  animations?: () => DrawnAnimation[];
 }
 
 export interface ScreenshotOptions {
@@ -168,6 +185,7 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
     },
     getInputLog: () => session.world.inputLog,
     screenshot: (options?: ScreenshotOptions) => deps.screenshot(options),
+    animations: () => deps.animations?.() ?? [],
     restart(seed?: number) {
       let next = session.world.seed;
       if (seed !== undefined) {

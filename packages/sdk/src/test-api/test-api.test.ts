@@ -167,6 +167,21 @@ describe('window.__spark', () => {
     const { api } = setup();
     expect(Object.isFrozen(api)).toBe(true);
   });
+
+  it("reports the view's animations, none before a 3D view draws", () => {
+    const { api, session, loop } = setup();
+    expect(api.animations()).toEqual([]);
+    const playing = [{ id: 1, entity: 'hero', clip: 'walk' }];
+    const withView = createTestApi({
+      session,
+      loop,
+      testInput: new TestInput(),
+      runStep: () => session.world.step(),
+      screenshot: () => Promise.resolve(''),
+      animations: () => playing,
+    });
+    expect(withView.animations()).toEqual(playing);
+  });
 });
 
 describe('installTestApi', () => {
