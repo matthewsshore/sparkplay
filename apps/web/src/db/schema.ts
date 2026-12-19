@@ -27,7 +27,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { GameDesign, GameSpec, GameSpecDraft } from '@sparkplay/spec';
-import type { BuildRescue } from '@/builds/builder';
+import type { BuildLooks, BuildRescue } from '@/builds/builder';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -117,6 +117,8 @@ export const builds = pgTable(
      * game in the kid's hero and world), with what the kid is told.
      */
     rescue: jsonb('rescue').$type<BuildRescue>(),
+    /** Launches: the looks and picture-match scores of the game kids got (from the build log). */
+    looks: jsonb('looks').$type<BuildLooks>(),
     /** A rescued game's full idea, tried again in the background (capped; `builds/background.ts`). */
     background: boolean('background').notNull().default(false),
     attempts: integer('attempts').notNull().default(0),

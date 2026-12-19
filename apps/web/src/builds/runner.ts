@@ -209,6 +209,7 @@ export class BuildRunner {
         costUsd: output.costUsd,
         qaReport: output.qaReport ?? null,
         rescue: output.rescue ?? null,
+        looks: output.looks ?? null,
       };
       if (!output.ok || !output.bundleDir || !output.source)
         return await fail(output.error ?? 'The build did not pass QA.', results);

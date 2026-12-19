@@ -16,6 +16,8 @@ import type { AttemptLog, BuildArt, BuildOptions, BuildResult, QaRunner } from '
 export { repoRoot } from './manual.js';
 // QA's production build, when it is of the game as it is now (light: no QA or Playwright).
 export { reusableBuild } from '@sparkplay/qa/build-reuse';
+// The scores of the game a build delivers (light: types only).
+export { deliveredScores, type DeliveredScores } from './delivered.js';
 import type { EditOptions, EditResult } from './edit.js';
 import type { buildFromTemplate, TemplateResult } from './template.js';
 
