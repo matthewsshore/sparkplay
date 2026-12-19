@@ -242,7 +242,8 @@ export interface BuildOptions {
   looksCheck?: boolean;
   /**
    * Launches set in a world with a picture: score how close each passing attempt is to that
-   * picture with the picture-match judge (about 2 cents; default true; needs the looks check).
+   * picture with the picture-match judge (about 2 cents an attempt; default false: the web app
+   * turns it on with `SPARKPLAY_BUILD_PICTURE_MATCH=on`, the benchmarks always do).
    */
   pictureMatch?: boolean;
   /** Called after each attempt (progress for the CLI or the app). */
@@ -540,7 +541,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
       // How close a passing launch is to its world's picture (never fails a game).
       let match: (PictureMatch & { costUsd: number }) | undefined;
       const picture = gamePicture(gameDir);
-      if (ok && looks && picture && (options.pictureMatch ?? true)) {
+      if (ok && looks && picture && options.pictureMatch) {
         const frames = loadCheckpoints(workDir)
           .map((c) => c.file)
           .slice(0, 4);

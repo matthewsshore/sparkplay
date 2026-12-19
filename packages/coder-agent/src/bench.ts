@@ -217,6 +217,8 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
       ...(options.root && { root: options.root }),
       ...(options.specScenarios !== undefined && { specScenarios: options.specScenarios }),
       ...(options.visionCheck !== undefined && { visionCheck: options.visionCheck }),
+      // Benchmarks measure the look: games set in a world with a picture are scored against it.
+      pictureMatch: true,
       ...(options.system && { system: options.system }),
     };
     let peek: StageResult | undefined;

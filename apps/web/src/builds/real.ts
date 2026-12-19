@@ -58,7 +58,16 @@ export interface RealBuilderOptions {
    * the QA agent's `checkShipped`). QA plays the test build; this is what kids get.
    */
   shipped?: (distDir: string, manifest: GameManifest) => Promise<ShippedResult>;
+  /**
+   * Score launches set in a world with a picture with the picture-match judge (about 2 cents an
+   * attempt). Default: `SPARKPLAY_BUILD_PICTURE_MATCH=on` (off unless the owners turn it on).
+   */
+  pictureMatch?: boolean;
 }
+
+/** True when the owners turned on the picture-match judge for builds. */
+export const buildPictureMatch = (env: NodeJS.ProcessEnv = process.env) =>
+  env.SPARKPLAY_BUILD_PICTURE_MATCH === 'on';
 
 export interface ShippedResult {
   ok: boolean;
@@ -151,6 +160,7 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
               ...(job.art && { art: job.art.then((made) => (art = made)) }),
               // A launch that keeps failing gets simpler until it works (never a failed build).
               ...(job.kind === 'launch' && { rescue: RESCUE_ATTEMPTS }),
+              ...((options.pictureMatch ?? buildPictureMatch()) && { pictureMatch: true }),
               onAttempt: (log) => {
                 // After each attempt: a failing QA run means the next attempt fixes it (the last
                 // normal attempt's failure starts the rescue: a simpler version).

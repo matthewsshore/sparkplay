@@ -623,7 +623,7 @@ describe('looks check in the build loop', () => {
         ? '{"layout":5,"things":6,"style":7,"colors":8,"overall":6,"why":"Same hills, no river."}'
         : verdict(8),
     );
-    const result = await build(qaModel, withPicture);
+    const result = await build(qaModel, withPicture, { pictureMatch: true });
     expect(result.ok).toBe(true);
     expect(result.attempts[0]!.qa?.pictureMatch).toMatchObject({
       overall: 6,
@@ -637,10 +637,10 @@ describe('looks check in the build loop', () => {
       pictureMatch: 6,
       pictureMatchWhy: 'Same hills, no river.',
     });
-    // Off, and for a game with no picture, the judge isn't asked.
+    // Off (the default), and for a game with no picture, the judge isn't asked.
     const off = new FakeModelClient(() => verdict(8));
-    await build(off, withPicture, { pictureMatch: false });
-    await build(off, shotQa([report([])]));
+    await build(off, withPicture);
+    await build(off, shotQa([report([])]), { pictureMatch: true });
     expect(off.requests).toHaveLength(2);
   });
 
