@@ -108,6 +108,7 @@ export {
   type DirectOptions,
 } from './director.js';
 export {
+  deliveredScores,
   loadIdeas,
   resultsMarkdown,
   runBenchmark,
@@ -116,6 +117,7 @@ export {
   summarize,
   type BenchOptions,
   type BenchSummary,
+  type DeliveredScores,
   type Idea,
   type IdeaResult,
   type Outcome,

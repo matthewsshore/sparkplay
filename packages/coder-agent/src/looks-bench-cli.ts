@@ -87,9 +87,12 @@ if (stopped) {
   if (results.length === 0) process.exit(2);
 }
 mkdirSync(dir, { recursive: true });
-// Games set in a world with a picture (a ready world) are also judged against that picture.
+// Games set in a world with a picture (a ready world) are also judged against that picture: the
+// build loop scores it (in the build log); a game it didn't score is judged here.
 const judge = modelClient(values.model);
 const match = async (r: IdeaResult) => {
+  const scored = r.launch?.pictureMatch;
+  if (scored) return { match: scored.score, matchWhy: scored.why };
   const picture = r.launch?.gameDir && gamePicture(r.launch.gameDir);
   const frames = matchFrames(r.launch?.cover);
   if (!picture || frames.length === 0) return {};

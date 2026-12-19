@@ -187,10 +187,15 @@ export function realBuilder(options: RealBuilderOptions = {}): Builder {
                   });
               },
             });
+      // A launch's looks and picture-match scores, from its build log (edits aren't judged).
+      const scores = (
+        await import(/* turbopackIgnore: true */ '@sparkplay/coder-agent/worker')
+      ).deliveredScores(result);
       let common: Omit<BuildOutput, 'ok'> = {
         attempts: result.attempts.length,
         costUsd: result.totals.costUsd,
         ...(result.report !== undefined && { qaReport: result.report }),
+        ...(Object.keys(scores).length > 0 && { looks: scores }),
       };
       let game = result.ok
         ? { gameDir: result.gameDir, manifest: result.manifest, scripts: result.scripts }

@@ -19,6 +19,7 @@ import {
   type TimelineEvent,
 } from './build-loop.js';
 import { loadAttemptCode, rewriteAttempt } from './attempt-code.js';
+import { deliveredScores } from './delivered.js';
 import { repoRoot } from './manual.js';
 import { FakeModelClient } from '@sparkplay/model';
 import { MAX_QA_FAILURES, qaFixRequestText } from './prompt.js';
@@ -607,6 +608,40 @@ describe('looks check in the build loop', () => {
     expect(ask).toContain('Add consoles and crates near the walls.');
     // The judge was asked about the look.
     expect(qaModel.requests[0]!.system).toContain('LOOKS');
+  });
+
+  it('scores a passing launch set in a world with a picture against that picture', async () => {
+    // The game was dressed from a world's picture (`<game>/look/picture.png`).
+    const qa = shotQa([report([])]);
+    const withPicture: QaRunner = (gameDir, workDir) => {
+      mkdirSync(join(gameDir, 'look'), { recursive: true });
+      writeFileSync(join(gameDir, 'look', 'picture.png'), png);
+      return qa(gameDir, workDir);
+    };
+    const qaModel = new FakeModelClient((request) =>
+      request.system?.startsWith('You judge how closely')
+        ? '{"layout":5,"things":6,"style":7,"colors":8,"overall":6,"why":"Same hills, no river."}'
+        : verdict(8),
+    );
+    const result = await build(qaModel, withPicture);
+    expect(result.ok).toBe(true);
+    expect(result.attempts[0]!.qa?.pictureMatch).toMatchObject({
+      overall: 6,
+      layout: 5,
+      why: 'Same hills, no river.',
+    });
+    // The picture and QA's frame went to the judge.
+    expect(qaModel.requests).toHaveLength(2);
+    expect(deliveredScores(result)).toEqual({
+      looks: 8,
+      pictureMatch: 6,
+      pictureMatchWhy: 'Same hills, no river.',
+    });
+    // Off, and for a game with no picture, the judge isn't asked.
+    const off = new FakeModelClient(() => verdict(8));
+    await build(off, withPicture, { pictureMatch: false });
+    await build(off, shotQa([report([])]));
+    expect(off.requests).toHaveLength(2);
   });
 
   it('keeps the working game when the looks attempt breaks it or looks worse', async () => {
