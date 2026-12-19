@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -204,6 +204,36 @@ describe('"Make my own"', () => {
       'library-chocolate-river-1',
     ]);
     expect(made.heroForWorld(GAME, undefined)).toMatchObject({ description: 'a robot dog' });
+  });
+
+  it("a flat game's hero is the picked picture, cut out as the player's sprite", async () => {
+    const card = new URL('../../public/cards/kenney-cube-pets--animal-fox.png', import.meta.url)
+      .pathname;
+    // A flat game makes no 3D hero: the picture is ready at once.
+    const drawing = made.madeDrawing({}, 'flat');
+    expect(drawing.makeModel).toBeUndefined();
+    made.startMaking(GAME, 'hero');
+    made.describe(GAME, 'hero', 'a fox with a red scarf', {
+      draw: (input) => {
+        copyFileSync(card, join(input.outDir, 'hero-1-1.png'));
+        return Promise.resolve([{ id: 'hero-1-1', url: `${input.urlPrefix}/hero-1-1.png` }]);
+      },
+    });
+    await made.madeJob(GAME, 'hero');
+    made.chooseMade(GAME, 'hero', 'hero-1-1', drawing);
+    const sprite = join(made.MADE_DIR, GAME, 'hero-sprite-hero-1-1.png');
+    expect((await made.madeModelsFor(GAME)).filter((m) => m.sprite)).toEqual([
+      {
+        id: 'made-hero-sprite',
+        file: sprite,
+        kinds: ['hero'],
+        words: ['a', 'fox', 'with', 'a', 'red', 'scarf'],
+        player: true,
+        sprite: true,
+      },
+    ]);
+    expect(existsSync(sprite)).toBe(true);
+    made.cancelMade(GAME, 'hero');
   });
 
   it('stops after five rounds, and going back removes it', async () => {

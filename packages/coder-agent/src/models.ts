@@ -107,7 +107,7 @@ export function madeModelFits(
 
 export interface MadeModel {
   id: string;
-  /** The GLB on disk. */
+  /** The GLB on disk (a PNG for a `sprite`). */
   file: string;
   kinds: ModelKind[];
   words: string[];
@@ -118,6 +118,12 @@ export interface MadeModel {
    * words, so one world's "candy castle" isn't a spooky game's castle.
    */
   whole?: boolean;
+  /**
+   * A flat picture, not a model: the kid's picked hero picture cut out as a sprite
+   * (`cutOutSprite`), drawn for the player in flat (2D) games only (`attachHeroSprite`). 3D games
+   * skip it.
+   */
+  sprite?: boolean;
 }
 
 /** A picked model: `pack/model`. */
@@ -673,7 +679,7 @@ export function attachModels(
   options: { noShapes?: boolean } = {},
 ): Record<string, string> {
   // The kid's own models first (they win ties), then the generated ones Pixel's cards show.
-  const made = [...kidMade, ...generatedModels(generatedDir)];
+  const made = [...kidMade.filter((m) => !m.sprite), ...generatedModels(generatedDir)];
   if (!existsSync(join(dir, 'index.json')) && made.length === 0) return {};
   const packs0 = existsSync(join(dir, 'index.json')) ? loadLibrary(dir).packs : [];
   // Made models are searched first, so on a tie the kid's own model wins.

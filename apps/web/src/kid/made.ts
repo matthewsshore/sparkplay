@@ -574,6 +574,19 @@ export async function madeFor(gameId: string): Promise<{
     const words = (hero.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
     models.push({ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true });
   }
+  // The picked hero picture, cut out: a flat (2D) game draws it as the player (3D games skip it).
+  const sprite = await heroSprite(gameId, hero);
+  if (sprite) {
+    const words = (hero?.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
+    models.push({
+      id: 'made-hero-sprite',
+      file: sprite,
+      kinds: ['hero'],
+      words,
+      player: true,
+      sprite: true,
+    });
+  }
   const world = readMade(gameId, 'world');
   const { THING_KINDS, worldLibraryModels } = await coderAgent();
   const madeThings = (world?.things ?? []).filter((t) => t.file && existsSync(t.file));
@@ -620,6 +633,35 @@ export async function madeFor(gameId: string): Promise<{
         },
       }),
   };
+}
+
+/**
+ * The kid's picked hero picture cut out as a sprite for flat games (`cutOutSprite`), kept beside
+ * the pictures (`hero-sprite-<picture id>.png`) and made once. Undefined when there's no picked
+ * picture or no hero stands out from its background (the game keeps its usual look).
+ */
+export async function heroSprite(
+  gameId: string,
+  hero: Made | undefined,
+): Promise<string | undefined> {
+  const chosen = hero?.status === 'ready' ? chosenPicture(hero) : undefined;
+  if (!chosen) return undefined;
+  const picture = pictureFile(gameId, chosen);
+  if (!existsSync(picture)) return undefined;
+  const file = join(dirOf(gameId), `hero-sprite-${chosen.id}.png`);
+  if (existsSync(file)) return file;
+  try {
+    const sprite = await (await coderAgent()).cutOutSprite(readFileSync(picture));
+    if (!sprite) {
+      console.log(`[made] ${gameId}: couldn't cut the hero out of its picture; usual look`);
+      return undefined;
+    }
+    writeFileSync(file, sprite);
+    return file;
+  } catch (error) {
+    console.log(`[made] ${gameId}: hero sprite failed (${String(error)}); usual look`);
+    return undefined;
+  }
 }
 
 /**
