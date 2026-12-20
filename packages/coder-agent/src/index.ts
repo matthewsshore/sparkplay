@@ -191,6 +191,7 @@ export {
   PIECE_ROLES,
   pieceMoves,
   readLibraryIndex,
+  shareChecked,
   type PathMakers,
   type PathOutcome,
   type PathStep,

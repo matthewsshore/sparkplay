@@ -1,4 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -444,5 +451,44 @@ describe("a plan's pieces for the world's style", () => {
       { name: 'grumpy snowman', description: 'a grumpy snowman that waddles', role: 'enemy' },
     ]);
     expect(made.piecesOf({ flavor: {} })).toEqual([]);
+  });
+
+  it('shares a made hero in the library once its picture passes the piece check', async () => {
+    const shared = '00000000-0000-4000-8000-0000000000a1';
+    const refused = '00000000-0000-4000-8000-0000000000a2';
+    const checked: string[] = [];
+    const withCheck = (ok: boolean): Drawing => ({
+      ...fakeDrawing({ model: true }),
+      checkPiece: (_picture, idea) => {
+        checked.push(idea.name);
+        return Promise.resolve({ ok, reason: ok ? '' : 'looks like a famous character' });
+      },
+    });
+    for (const [game, ok, words] of [
+      [shared, true, 'a rocket cat with a cape'],
+      [refused, false, 'a famous plumber'],
+    ] as const) {
+      const drawing = withCheck(ok);
+      made.startMaking(game, 'hero');
+      made.describe(game, 'hero', words, drawing);
+      await made.madeJob(game, 'hero');
+      made.chooseMade(game, 'hero', 'hero-1-1', drawing);
+      await made.madeJob(game, 'hero');
+    }
+    expect(checked).toEqual(['rocket cat with a cape', 'famous plumber']);
+    // The one that passed is in the shared library, rigged (it moves); the other isn't.
+    const index = JSON.parse(readFileSync(join(LIBRARY, 'index.json'), 'utf8')) as {
+      name: string;
+      rigged?: boolean;
+    }[];
+    expect(index.filter((e) => e.name !== 'chocolate river')).toEqual([
+      expect.objectContaining({ name: 'rocket cat with a cape', rigged: true }),
+    ]);
+    expect(made.readMade(shared, 'hero')).toMatchObject({ status: 'ready' });
+    expect(existsSync(made.readMade(shared, 'hero')!.shared!)).toBe(true);
+    // A hero that wasn't shared is still this game's player.
+    expect(made.readMade(refused, 'hero')).toMatchObject({ status: 'ready' });
+    expect(made.readMade(refused, 'hero')!.shared).toBeUndefined();
+    expect((await made.madeModelsFor(refused)).find((m) => m.player)).toBeDefined();
   });
 });

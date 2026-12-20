@@ -5,7 +5,8 @@
  *
  * - **Hero**: the character alone. The picked picture becomes an animated 3D character in the
  *   background (`makeCharacter` in `@sparkplay/coder-agent`) while the kid carries on; builds
- *   wait for it (`madeModelsFor`) and put it in the game as the player.
+ *   wait for it (`madeModelsFor`) and put it in the game as the player. Once its picture passes
+ *   the made path's piece check it joins the shared library too (`shareHero`).
  * - **World**: the place, with the kid's hero in it (their made hero's picture is passed along,
  *   so it looks like the same character). The build uses the kid's words for the setting.
  *
@@ -75,6 +76,8 @@ export interface Made {
   chosen?: string;
   /** The hero's 3D model, once made. */
   model?: string;
+  /** The hero's model in the shared library, once its picture passed the piece check. */
+  shared?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
   look?: {
     collect: string;
@@ -211,6 +214,11 @@ export interface Drawing {
   draw: (input: DrawInput) => Promise<WorldPicture[]>;
   /** Makes the hero's 3D model from the picked picture, or undefined to use a library model. */
   makeModel?: (input: { picture: string; outDir: string }) => Promise<string>;
+  /**
+   * The made path's safety and lookalike check (`checkPiecePicture`): a made hero whose picture
+   * passes it joins the shared library. Undefined: the hero is used in this game only.
+   */
+  checkPiece?: CoderAgentModule.PathMakers['check'];
   /** Reads a world's look from its picked picture (undefined: the plan keeps the kid's words). */
   readLook?: (input: { picture: string; words: string }) => Promise<{
     collect: string;
@@ -318,10 +326,39 @@ export function chooseMade(
   }
   save(gameId, kind, { ...made, chosen: pictureId, status: 'making' });
   const make = drawing.makeModel;
+  const check = drawing.checkPiece;
   runJob(gameId, kind, async () => {
-    const model = await make({ picture: pictureFile(gameId, picture), outDir: dirOf(gameId) });
+    const file = pictureFile(gameId, picture);
+    const model = await make({ picture: file, outDir: dirOf(gameId) });
     save(gameId, kind, { ...readMade(gameId, kind)!, status: 'ready', model });
+    if (check && made.description) await shareHero(gameId, made.description, file, model, check);
   });
+}
+
+/**
+ * The kid's made hero joins the shared library once its picture passes the same safety and
+ * lookalike check as every made piece (`shareChecked`), so the next kid who names it gets it.
+ * One that fails, or a check that can't answer, stays in this game only.
+ */
+async function shareHero(
+  gameId: string,
+  description: string,
+  picture: string,
+  model: string,
+  check: CoderAgentModule.PathMakers['check'],
+): Promise<void> {
+  const { shareChecked } = await coderAgent();
+  const result = await shareChecked({
+    library: { dir: LIBRARY_DIR },
+    idea: { name: plainName(description), description, role: 'hero' },
+    picture: readFileSync(picture),
+    file: model,
+    check,
+  });
+  if (result.shared) {
+    save(gameId, 'hero', { ...readMade(gameId, 'hero')!, shared: result.shared });
+    console.log(`[made] the hero joined the shared library: ${result.shared}`);
+  } else console.log(`[made] the hero wasn't shared: ${result.refused ?? ''}`);
 }
 
 /**
@@ -918,6 +955,9 @@ export function madeDrawing(
         console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
         return made.file;
       },
+      // The made hero joins the shared library once it passes the pieces' check.
+      checkPiece: async (picture: Buffer, idea: CoderAgentModule.PieceIdea) =>
+        (await pieceCheck(env))(picture, idea),
     }),
     // The game's pieces: drawn (to match the world picture when there is one) and made.
     ...(real &&

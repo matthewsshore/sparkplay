@@ -393,9 +393,10 @@ export async function drawWorldArt(options: {
 }
 
 /**
- * Every model in the shared library (things earlier worlds made) as made models for a build, so
- * a game gets one wherever a slot names it (a chocolate river made for one candy world is there
- * for the next), not only the few the world's picture was read for.
+ * Every model in the shared library (things earlier worlds and games made) as made models for a
+ * build, so a game gets one wherever a slot names it (a chocolate river made for one candy world
+ * is there for the next), not only the few the world's picture was read for. A rigged one (a
+ * kid's made hero, a pet, a danger that walks) can also be a character: a pet or the player.
  */
 export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
   return readLibraryIndex(library)
@@ -404,7 +405,7 @@ export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
     .map((e) => ({
       id: `library-${e.id}`,
       file: e.file,
-      kinds: [...THING_KINDS],
+      kinds: e.rigged ? ['hero', ...THING_KINDS] : [...THING_KINDS],
       words: e.words,
       whole: true,
     }));

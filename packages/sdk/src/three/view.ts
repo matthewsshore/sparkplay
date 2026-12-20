@@ -27,6 +27,7 @@ import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js'
 import { hudModel } from '../hud/hud-model.js';
 import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
+import type { DrawnAnimation } from '../test-api/test-api.js';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
@@ -107,6 +108,8 @@ export interface ThreeView {
    * `framing.ts`) map it back, so a finger points where it touches. Others pass it through.
    */
   mapPointer(p: { x: number; y: number }): { x: number; y: number };
+  /** The animation each drawn model is playing (models with animations only), for QA. */
+  animations(): DrawnAnimation[];
   destroy(): void;
 }
 
@@ -1901,6 +1904,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       return frameShare === 1
         ? p
         : framedPointer(p, framing, session.world.camera, { width, height });
+    },
+    animations() {
+      const names = new Map(session.world.liveEntities.map((e) => [e.id, e.entity]));
+      return [...drawn]
+        .filter(([id, d]) => d.playing !== undefined && names.has(id))
+        .map(([id, d]) => ({ id, entity: names.get(id)!, clip: d.playing! }));
     },
     capture(captureOptions) {
       const full = captureOptions?.full === true && !options.sketch;

@@ -29,6 +29,7 @@ All methods throw an `Error` starting with `__spark.<method>:` and saying what w
 | `getInputLog()`                     | Every input change, cheat and teleport, by step                                                                                   |
 | `screenshot()`                      | Promise of a PNG data URL of the current frame                                                                                    |
 | `restart(seed?)`                    | Starts the game over from the first scene, with the same seed (or the one given); returns the new state                           |
+| `animations()`                      | The animation each drawn model is playing as of the last frame drawn, as `{ id, entity, clip }` (3D games; rigged models only)    |
 
 Tips for QA:
 

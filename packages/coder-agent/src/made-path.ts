@@ -22,7 +22,7 @@
  * The steps are passed in (`PathMakers`), so tests and free runs use the fake makers
  * (`fakeMakers`) and the app passes the real drawing, check and 3D maker.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { wordsOf } from './models.js';
 
@@ -304,6 +304,33 @@ export function addToLibrary(
   return to;
 }
 
+/**
+ * Shares a model made outside the path (the "Make my own" hero, made from the picture the kid
+ * picked) once its picture passes the same safety and lookalike check as every piece: it then
+ * joins the shared library (rigged when it moves), so the next kid who names it gets it. A
+ * picture that fails the check, or a check that can't answer, keeps the model out (this game
+ * still uses it). Never throws.
+ */
+export async function shareChecked(input: {
+  library: WorldLibrary;
+  idea: PieceIdea;
+  picture: Buffer;
+  file: string;
+  check: PathMakers['check'];
+}): Promise<{ shared?: string; refused?: string }> {
+  const { library, idea, file } = input;
+  if (!wordsOf(idea.name).length) return { refused: 'it has no name to be found by' };
+  if (!existsSync(file)) return { refused: `no model (${file})` };
+  try {
+    const verdict = await input.check(input.picture, idea);
+    if (!verdict.ok) return { refused: verdict.reason || 'the check said no' };
+  } catch (error) {
+    // A check that can't answer is a no: when unsure, flag it rather than allow it.
+    return { refused: error instanceof Error ? error.message : String(error) };
+  }
+  return { shared: addToLibrary(library, idea, file, pieceMoves(idea)) };
+}
+
 /** A 1x1 PNG: the fake makers' picture. */
 const FAKE_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -312,12 +339,16 @@ const FAKE_PNG = Buffer.from(
 
 /**
  * Free stand-ins for the path's steps, for tests and free runs: the picture is a tiny PNG, the
- * check passes unless the name has a word in `refuse`, and the model is a small file. Each step
- * can be made to fail (`fail`) or take a while (`delayMs`); `calls` counts what ran.
+ * check passes unless the name has a word in `refuse`, and the model is a small file, or, for a
+ * piece that moves, a copy of `riggedModel` when given (a real rigged and animated GLB, such as
+ * a committed generated model, so a game built with it plays its animations). Each step can be
+ * made to fail (`fail`) or take a while (`delayMs`); `calls` counts what ran.
  */
 export function fakeMakers(
   options: {
     refuse?: readonly string[];
+    /** A rigged, animated GLB the fake 3D maker gives for a piece that moves. */
+    riggedModel?: string;
     fail?: Partial<Record<'draw' | 'check' | 'make', (idea: string) => boolean>>;
     delayMs?: (idea: string) => number;
   } = {},
@@ -360,7 +391,8 @@ export function fakeMakers(
       if (options.fail?.make?.(name)) throw new Error('the 3D maker failed');
       mkdirSync(outDir, { recursive: true });
       const file = join(outDir, `${id}.glb`);
-      writeFileSync(file, `glTF fake ${name}${rig ? ' rigged' : ''}`);
+      if (rig && options.riggedModel) copyFileSync(options.riggedModel, file);
+      else writeFileSync(file, `glTF fake ${name}${rig ? ' rigged' : ''}`);
       return file;
     },
   };
