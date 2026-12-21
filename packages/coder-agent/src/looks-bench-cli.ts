@@ -82,7 +82,7 @@ const stopped = results.some((r) => r.outcome === 'error' && FATAL_ERROR.test(r.
 if (stopped) {
   results = results.filter((r) => r.outcome !== 'error');
   console.error(
-    `The benchmark stopped: the API refused the key (no credit or a bad key). Saving the ${results.length} games that finished.`,
+    `The benchmark stopped: the API refused the key (no credit or a bad key) or the spend cap was reached. Saving the ${results.length} games that finished.`,
   );
   if (results.length === 0) process.exit(2);
 }

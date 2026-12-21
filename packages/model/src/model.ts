@@ -325,7 +325,59 @@ export {
 } from './openai.js';
 import { OpenAIModelClient } from './openai.js';
 
-/** The client for a model name: OpenAI for `gpt-*`, else Claude (the default). */
+/** The environment variable that caps what one process may spend on model calls, in US dollars. */
+export const SPEND_CAP_ENV = 'SPARKPLAY_SPEND_CAP_USD';
+
+/** Thrown instead of making a call once the spend cap is reached. */
+export class SpendCapError extends Error {
+  constructor(spentUsd: number, capUsd: number) {
+    super(`Spend cap reached: $${spentUsd.toFixed(2)} of $${capUsd.toFixed(2)} spent.`);
+    this.name = 'SpendCapError';
+  }
+}
+
+/** The spend cap from the environment, if set; a value that isn't a positive amount throws. */
+export function spendCapFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): number | undefined {
+  const value = env[SPEND_CAP_ENV]?.trim();
+  if (!value) return undefined;
+  const cap = Number(value);
+  if (!Number.isFinite(cap) || cap <= 0)
+    throw new Error(`${SPEND_CAP_ENV}: "${value}" isn't an amount like 20.`);
+  return cap;
+}
+
+/**
+ * Refuses new calls once `ledger` reaches the cap. Clients that share a ledger share the cap. A
+ * call's cost is known only when it ends, so calls already running can go a little over.
+ */
+export function withSpendCap(
+  model: ModelClient,
+  capUsd: number,
+  ledger: { usd: number },
+): ModelClient {
+  return {
+    async generate(request) {
+      if (ledger.usd >= capUsd) throw new SpendCapError(ledger.usd, capUsd);
+      const response = await model.generate(request);
+      ledger.usd += costOf(response.usage, response.model);
+      return response;
+    },
+  };
+}
+
+/** What this process has spent through capped clients. */
+const processLedger = { usd: 0 };
+
+/**
+ * The client for a model name: OpenAI for `gpt-*`, else Claude (the default). With
+ * `SPARKPLAY_SPEND_CAP_USD` set, all the process's clients share that cap.
+ */
 export function modelClient(name?: string): ModelClient {
-  return name?.startsWith('gpt-') ? new OpenAIModelClient(name) : new AnthropicModelClient(name);
+  const client = name?.startsWith('gpt-')
+    ? new OpenAIModelClient(name)
+    : new AnthropicModelClient(name);
+  const cap = spendCapFromEnv();
+  return cap === undefined ? client : withSpendCap(client, cap, processLedger);
 }
