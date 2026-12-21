@@ -186,19 +186,19 @@ Mobile host app (iOS and Android WebView with cached bundles), app store kids-ca
 
 The orchestrator asks for each gate once, with a recommendation, and keeps other packages moving while it waits.
 
-| Gate | Decision                                                                                                                            | Who            | Blocks                     |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------- |
-| G0   | Done 2026-12-16: plan and the auto-merge rule approved                                                                              | Matt           | everything                 |
-| G1   | Done 2026-12-17: credit topped up, $150 a month (alert at 80%); cloud workers need `SPARKPLAY_ANTHROPIC_API_KEY` in the environment | Matt           | A10, C1, C3, C4, D1-D3, F1 |
-| G2   | Run the kid test                                                                                                                    | Matt           | Phase A follow-ups         |
-| G3   | Model choices for fix attempts                                                                                                      | Tyler          | C3                         |
-| G4   | Any change to Pixel's prompt, model or safety rules                                                                                 | Matt and Tyler | C4, H4                     |
-| G5   | Ludo or Tripo as the 3D maker; Tripo's paid plan before launch (no house style: the kid picks the look, Matt 2026-12-21)            | Matt           | D4, D5                     |
-| G6   | Sharing and wellbeing rules, with the privacy lawyer                                                                                | Matt           | F2, F3, G-3                |
-| G7   | Where business agents run                                                                                                           | Matt and Tyler | G-2 onward for real runs   |
-| G8   | Auth and consent provider; lawyer review                                                                                            | Matt           | H1                         |
-| G9   | Production hosting accounts and releases                                                                                            | Tyler          | H2, H3                     |
-| G10  | Pricing and tiers                                                                                                                   | Matt           | H5, H6                     |
+| Gate | Decision                                                                                                                                 | Who            | Blocks                     |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------- |
+| G0   | Done 2026-12-16: plan and the auto-merge rule approved                                                                                   | Matt           | everything                 |
+| G1   | Done 2026-12-17: credit topped up, $150 a month (alert at 80%); cloud workers need `SPARKPLAY_ANTHROPIC_API_KEY` in the environment      | Matt           | A10, C1, C3, C4, D1-D3, F1 |
+| G2   | Run the kid test                                                                                                                         | Matt           | Phase A follow-ups         |
+| G3   | Model choices for fix attempts                                                                                                           | Tyler          | C3                         |
+| G4   | Any change to Pixel's prompt, model or safety rules                                                                                      | Matt and Tyler | C4, H4                     |
+| G5   | Done: Ludo is the 3D maker (Matt, 2026-12-21); no house style, the kid picks the look. Still open: Ludo's plan and credits before launch | Matt           | D4, D5                     |
+| G6   | Sharing and wellbeing rules, with the privacy lawyer                                                                                     | Matt           | F2, F3, G-3                |
+| G7   | Where business agents run                                                                                                                | Matt and Tyler | G-2 onward for real runs   |
+| G8   | Auth and consent provider; lawyer review                                                                                                 | Matt           | H1                         |
+| G9   | Production hosting accounts and releases                                                                                                 | Tyler          | H2, H3                     |
+| G10  | Pricing and tiers                                                                                                                        | Matt           | H5, H6                     |
 
 ---
 
