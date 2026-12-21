@@ -142,6 +142,7 @@ export { makeCharacter, type MadeCharacter, type MakeCharacterOptions } from './
 export {
   LUDO_API,
   LUDO_CREDITS,
+  ludoCredits,
   LUDO_PRESETS,
   makeLudoModel,
   type LudoQuality,
@@ -201,6 +202,15 @@ export {
   type PictureVerdict,
   type WorldLibrary,
 } from './made-path.js';
+export {
+  fakeBenchSteps,
+  loadMadeIdeas,
+  madeBenchPlan,
+  parseMadeBenchOptions,
+  runMadeBench,
+  type BenchSteps,
+  type MadeBenchRun,
+} from './made-bench.js';
 export { bakeGround, bakeLand, GROUND_COLUMNS } from './ground-bake.js';
 export { landSurface, type LandSurface, type SurfaceKind } from './land-surface.js';
 export { writeFixtureLand } from './land-fixture.js';

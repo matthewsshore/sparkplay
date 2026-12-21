@@ -24,6 +24,19 @@ export type LudoQuality = 'prop' | 'hero';
 /** Ludo's credits per job (from its /credits/costs, 2026-11-24). */
 export const LUDO_CREDITS = { prop: 4, hero: 15, rig: 1, animation: 0.5 } as const;
 
+/** What one model costs in Ludo credits: 18 for a rigged character with its moves, 4 for a thing. */
+export function ludoCredits(
+  rigged: boolean,
+  options: { quality?: LudoQuality; animations?: number } = {},
+): number {
+  const quality = options.quality ?? (rigged ? 'hero' : 'prop');
+  return (
+    LUDO_CREDITS[quality] +
+    (rigged ? LUDO_CREDITS.rig : 0) +
+    (rigged ? (options.animations ?? ANIMATIONS.length) : 0) * LUDO_CREDITS.animation
+  );
+}
+
 /** The Ludo animation preset for each move the SDK plays. */
 export const LUDO_PRESETS: Readonly<Record<(typeof ANIMATIONS)[number], string>> = {
   idle: 'idle_loop_quaternius',
@@ -184,10 +197,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
     await (options.combine ?? ((f, out) => combineRigged(f, out, options.triangles)))(files, file);
-    const credits =
-      LUDO_CREDITS[quality] +
-      (rigged ? LUDO_CREDITS.rig : 0) +
-      animations.length * LUDO_CREDITS.animation;
+    const credits = ludoCredits(rigged, { quality, animations: animations.length });
     return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
   } finally {
     rmSync(work, { recursive: true, force: true });
