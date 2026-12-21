@@ -16,8 +16,8 @@
  * Pictures come from OpenAI with `SPARKPLAY_PICTURES=openai` (and its key), checked by Claude when
  * a Claude key is set (else OpenAI's mid model); otherwise from the free dev pictures (the hero
  * cards' and ready worlds' pictures). The 3D character, the world's things and its land are made
- * with the 3D maker (`chosenMaker`): Ludo.ai (about 18 credits a character, 4 a thing) unless
- * `SPARKPLAY_CHARACTERS=tripo` picks Tripo (about 95 and 20); without one the build uses library
+ * with the 3D maker `SPARKPLAY_CHARACTERS` turns on (`chosenMaker`): `on` is Ludo.ai (about 18
+ * credits a character, 4 a thing), `tripo` is Tripo (about 95 and 20); without one the build uses library
  * models. Everything is drawn, checked and made in the look the kid picked (`pieceStyle`).
  */
 import {
@@ -769,14 +769,15 @@ async function sceneryFor(
 }
 
 /**
- * The 3D maker: Ludo (Matt's pick, 2026-12-21) whenever pictures are real and there's a Ludo key,
- * or the one `SPARKPLAY_CHARACTERS` names (`ludo`, `tripo`; anything else, like `off`, is none).
+ * The 3D maker `SPARKPLAY_CHARACTERS` turns on: `on` is Ludo, the default maker (Matt's pick,
+ * 2026-12-21), `ludo` or `tripo` names one. Unset (or anything else) makes nothing: a deploy
+ * never starts spending credits without someone turning it on.
  */
 export type Maker = 'ludo' | 'tripo';
+export const DEFAULT_MAKER: Maker = 'ludo';
 export function chosenMaker(env: Record<string, string | undefined>): Maker | undefined {
-  const value =
-    env.SPARKPLAY_CHARACTERS ||
-    (env.SPARKPLAY_PICTURES === 'openai' && env.LUDO_API_KEY ? 'ludo' : undefined);
+  const value = env.SPARKPLAY_CHARACTERS;
+  if (value === 'on') return DEFAULT_MAKER;
   return value === 'ludo' || value === 'tripo' ? value : undefined;
 }
 

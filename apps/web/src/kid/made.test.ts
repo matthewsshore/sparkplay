@@ -272,15 +272,13 @@ describe('"Make my own"', () => {
 });
 
 describe('the 3D maker setting', () => {
-  it('is Ludo by default once pictures are real and there is a Ludo key', () => {
-    const ready = { SPARKPLAY_PICTURES: 'openai', LUDO_API_KEY: 'key' };
-    expect(made.chosenMaker(ready)).toBe('ludo');
-    expect(made.chosenMaker({ ...ready, TRIPO_API_KEY: 'key' })).toBe('ludo');
-    expect(made.chosenMaker({ ...ready, SPARKPLAY_CHARACTERS: 'tripo' })).toBe('tripo');
-    expect(made.chosenMaker({ ...ready, SPARKPLAY_CHARACTERS: 'off' })).toBeUndefined();
-    // Never credits spent on dev pictures, or a maker without its key.
-    expect(made.chosenMaker({ LUDO_API_KEY: 'key' })).toBeUndefined();
-    expect(made.chosenMaker({ SPARKPLAY_PICTURES: 'openai' })).toBeUndefined();
+  it('is Ludo by default once making is on, and never on by itself', () => {
+    const keys = { SPARKPLAY_PICTURES: 'openai', LUDO_API_KEY: 'key', TRIPO_API_KEY: 'key' };
+    expect(made.chosenMaker({ ...keys, SPARKPLAY_CHARACTERS: 'on' })).toBe('ludo');
+    // Keys and real pictures alone never spend credits.
+    expect(made.chosenMaker(keys)).toBeUndefined();
+    expect(made.madeDrawing(keys, 'toy').makePieces).toBeUndefined();
+    expect(made.chosenMaker({ ...keys, SPARKPLAY_CHARACTERS: 'off' })).toBeUndefined();
   });
 
   it('picks Ludo or Tripo, and makes nothing without one', () => {
