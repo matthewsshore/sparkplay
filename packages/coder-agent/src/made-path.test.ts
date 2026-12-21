@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { openaiImage } from '@sparkplay/model';
+import { ART_STYLES, HOUSE_LOOK, lookId, pieceStyle } from '@sparkplay/spec';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from './manual.js';
 import {
@@ -17,7 +18,13 @@ import {
   type PieceIdea,
 } from './made-path.js';
 import { generatedModels, loadLibrary, wordsOf } from './models.js';
-import { makeWorldThings, packsHave, worldLibraryModels } from './world-look.js';
+import {
+  IN_LOOK_AGAIN,
+  makeLand,
+  makeWorldThings,
+  packsHave,
+  worldLibraryModels,
+} from './world-look.js';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'made-path-'));
 const jobsOf = (ideas: readonly PieceIdea[]): PathJob[] =>
@@ -243,6 +250,133 @@ describe('the made path', () => {
   });
 });
 
+describe("the kid's look", () => {
+  const SOLID = ART_STYLES.filter((s) => s.view === '3d');
+  const shark: PieceIdea = { name: 'zippy shark', description: 'a danger', role: 'enemy' };
+  const drawing = (prompts: string[]): typeof openaiImage => {
+    return (prompt) => {
+      prompts.push(prompt);
+      return Promise.resolve({
+        data: Buffer.from('PNG').toString('base64'),
+        mimeType: 'image/png',
+        usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      });
+    };
+  };
+
+  it("is asked for in every piece's drawing, and never borrowed from a game with another", async () => {
+    const library = { dir: temp() };
+    const files: string[] = [];
+    for (const style of SOLID) {
+      const prompts: string[] = [];
+      const makers = fakeMakers();
+      const make = () =>
+        makeWorldThings({
+          things: [{ name: 'gear flower', description: 'a flower of gears' }],
+          pieces: [
+            shark,
+            { name: 'moon pickle', description: 'to collect', role: 'collectible' },
+            { name: 'sock dragon', description: 'follows you', role: 'pet' },
+          ],
+          picture: Buffer.from('PNG'),
+          outDir: temp(),
+          library,
+          style: pieceStyle(style.label),
+          look: lookId(style.label),
+          draw: drawing(prompts),
+          check: makers.check,
+          makeModel: makers.makeModel,
+          packs: loadLibrary(),
+        });
+      const made = await make();
+      expect(made.map((m) => m.from)).toEqual(['made', 'made', 'made', 'made']);
+      expect(prompts).toHaveLength(4);
+      for (const prompt of prompts) {
+        expect(prompt).toContain(style.piece);
+        for (const other of ART_STYLES)
+          if (other !== style) expect(prompt).not.toContain(other.piece);
+      }
+      files.push(...made.map((m) => m.file!));
+      // The same look again: all from the library, nothing drawn.
+      expect((await make()).map((m) => m.from)).toEqual(Array(4).fill('library'));
+      expect(prompts).toHaveLength(4);
+      // The build is only offered the models in the game's look.
+      expect(worldLibraryModels(library, style.id).map((m) => m.file)).toEqual(files.slice(-4));
+    }
+    expect(new Set(files).size).toBe(SOLID.length * 4);
+    expect(worldLibraryModels(library)).toEqual([]);
+    expect(fromWorldLibrary(library, shark, 'toy')).toBeDefined();
+    expect(fromWorldLibrary(library, shark, HOUSE_LOOK)).toBeUndefined();
+  });
+
+  it('is checked before making: a drawing in another look is drawn again, asking harder', async () => {
+    const prompts: string[] = [];
+    const library = { dir: temp() };
+    const makers = fakeMakers({ offLook: () => prompts.length < 3 });
+    const [made] = await makeWorldThings({
+      things: [],
+      pieces: [shark],
+      outDir: temp(),
+      library,
+      style: pieceStyle('blocky'),
+      look: 'blocky',
+      draw: drawing(prompts),
+      check: makers.check,
+      makeModel: makers.makeModel,
+      packs: loadLibrary(),
+    });
+    expect(made!.from).toBe('made');
+    expect(prompts.map((p) => p.endsWith(IN_LOOK_AGAIN))).toEqual([false, true, true]);
+    expect(makers.calls.make).toHaveLength(1);
+    expect(readLibraryIndex(library)).toMatchObject([{ name: 'zippy shark', look: 'blocky' }]);
+  });
+
+  it('never makes a piece that stays in another look: the packs step in, saying why', async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({ offLook: () => true });
+    const [outcome] = await makePiecesInTime(jobsOf([shark]), {
+      library,
+      outDir: temp(),
+      makers,
+      look: 'toy',
+    });
+    expect(outcome).toMatchObject({ from: 'packs', failed: { step: 'look' } });
+    expect(makers.calls.draw).toHaveLength(3);
+    expect(makers.calls.make).toEqual([]);
+    expect(readLibraryIndex(library)).toEqual([]);
+  });
+
+  it('is kept by the land: its drawing asks for it and is checked before it is made', async () => {
+    for (const style of SOLID) {
+      const prompts: string[] = [];
+      let made = 0;
+      const land = (inLookFrom: number) =>
+        makeLand({
+          picture: Buffer.from('PICKED'),
+          outDir: temp(),
+          style: pieceStyle(style.id),
+          draw: drawing(prompts),
+          check: () =>
+            Promise.resolve(
+              prompts.length >= inLookFrom
+                ? { ok: true, reason: '' }
+                : { ok: false, offLook: true, reason: 'drawn in another look' },
+            ),
+          makeModel: () => {
+            made++;
+            return Promise.resolve('land.glb');
+          },
+        });
+      expect(await land(2)).toBe('land.glb');
+      expect(prompts).toHaveLength(2);
+      for (const prompt of prompts) expect(prompt).toContain(style.piece);
+      expect(prompts[1]).toContain(IN_LOOK_AGAIN);
+      await expect(land(Infinity)).rejects.toThrow('another look');
+      expect(made).toBe(1);
+    }
+  });
+});
+
 describe("sharing the kid's made hero (shareChecked)", () => {
   const hero: PieceIdea = { name: 'rocket cat', description: 'the hero', role: 'hero' };
   const madeHero = () =>
@@ -263,13 +397,14 @@ describe("sharing the kid's made hero (shareChecked)", () => {
       picture: Buffer.from('png'),
       file: await madeHero(),
       check: makers.check,
+      look: 'toy',
     });
     expect(result.shared && existsSync(result.shared)).toBe(true);
     expect(makers.calls.check).toEqual(['rocket cat']);
     expect(readLibraryIndex(library)).toMatchObject([{ name: 'rocket cat', rigged: true }]);
-    // The next kid's rocket cat (a pet, or their own hero) comes from the library.
-    expect(fromWorldLibrary(library, { name: 'rocket cats', role: 'pet' })).toBeDefined();
-    expect(worldLibraryModels(library)[0]!.kinds).toContain('hero');
+    // The next kid's rocket cat (a pet, or their own hero) in the same look comes from the library.
+    expect(fromWorldLibrary(library, { name: 'rocket cats', role: 'pet' }, 'toy')).toBeDefined();
+    expect(worldLibraryModels(library, 'toy')[0]!.kinds).toContain('hero');
   });
 
   it("keeps it out when the check refuses it or can't answer", async () => {
