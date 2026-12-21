@@ -272,6 +272,17 @@ describe('"Make my own"', () => {
 });
 
 describe('the 3D maker setting', () => {
+  it('is Ludo by default once pictures are real and there is a Ludo key', () => {
+    const ready = { SPARKPLAY_PICTURES: 'openai', LUDO_API_KEY: 'key' };
+    expect(made.chosenMaker(ready)).toBe('ludo');
+    expect(made.chosenMaker({ ...ready, TRIPO_API_KEY: 'key' })).toBe('ludo');
+    expect(made.chosenMaker({ ...ready, SPARKPLAY_CHARACTERS: 'tripo' })).toBe('tripo');
+    expect(made.chosenMaker({ ...ready, SPARKPLAY_CHARACTERS: 'off' })).toBeUndefined();
+    // Never credits spent on dev pictures, or a maker without its key.
+    expect(made.chosenMaker({ LUDO_API_KEY: 'key' })).toBeUndefined();
+    expect(made.chosenMaker({ SPARKPLAY_PICTURES: 'openai' })).toBeUndefined();
+  });
+
   it('picks Ludo or Tripo, and makes nothing without one', () => {
     expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'ludo' })).toBe('ludo');
     expect(made.chosenMaker({ SPARKPLAY_CHARACTERS: 'tripo' })).toBe('tripo');
@@ -351,6 +362,40 @@ describe("the game's pieces nobody has a model for", () => {
     // Without a 3D maker nothing is made.
     made.startPieces('no-maker', plan, { draw: () => Promise.resolve([]) });
     expect(made.readPieces('no-maker')).toBeUndefined();
+  });
+
+  it("are made again when the kid picks another look, and a build gets only its look's", async () => {
+    const GAME_ID = 'new-look';
+    const asked: string[] = [];
+    const drawingIn = (look: string): Drawing => ({
+      look,
+      draw: () => Promise.resolve([]),
+      makePieces: ({ pieces, outDir }) => {
+        mkdirSync(outDir, { recursive: true });
+        return Promise.resolve(
+          pieces.map((p) => {
+            asked.push(`${look} ${p.name}`);
+            const file = join(outDir, `${look}.glb`);
+            writeFileSync(file, 'GLB');
+            return { name: p.name, file, piece: true };
+          }),
+        );
+      },
+    });
+    const plan = { flavor: { hazards: { value: [{ name: 'shark' }] } } };
+    const pieces = async (look: string) =>
+      (await made.madeFor(GAME_ID, look)).models
+        .filter((m) => m.id.startsWith('made-piece'))
+        .map((m) => m.file.split('/').pop());
+    made.startPieces(GAME_ID, plan, drawingIn('toy'));
+    expect(await pieces('toy')).toEqual(['toy.glb']);
+    made.startPieces(GAME_ID, plan, drawingIn('blocky'));
+    expect(await pieces('blocky')).toEqual(['blocky.glb']);
+    // Back to the first look: already made.
+    made.startPieces(GAME_ID, plan, drawingIn('toy'));
+    expect(await pieces('toy')).toEqual(['toy.glb']);
+    expect(asked).toEqual(['toy shark', 'blocky shark']);
+    expect(made.madeDrawing({}, 'Toys and clay').look).toBe('toy');
   });
 
   it("never makes a build wait forever: it goes on without what's still being made", async () => {
@@ -459,6 +504,7 @@ describe("a plan's pieces for the world's style", () => {
     const checked: string[] = [];
     const withCheck = (ok: boolean): Drawing => ({
       ...fakeDrawing({ model: true }),
+      look: 'toy',
       checkPiece: (_picture, idea) => {
         checked.push(idea.name);
         return Promise.resolve({ ok, reason: ok ? '' : 'looks like a famous character' });
@@ -482,7 +528,7 @@ describe("a plan's pieces for the world's style", () => {
       rigged?: boolean;
     }[];
     expect(index.filter((e) => e.name !== 'chocolate river')).toEqual([
-      expect.objectContaining({ name: 'rocket cat with a cape', rigged: true }),
+      expect.objectContaining({ name: 'rocket cat with a cape', rigged: true, look: 'toy' }),
     ]);
     expect(made.readMade(shared, 'hero')).toMatchObject({ status: 'ready' });
     expect(existsSync(made.readMade(shared, 'hero')!.shared!)).toBe(true);

@@ -30,7 +30,9 @@ import { repoRoot } from './manual.js';
 import { loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import {
   beforeDeadline,
+  drawUntilChecked,
   fromWorldLibrary,
+  inLook,
   makePiecesInTime,
   PATH_DEADLINE_MS,
   readLibraryIndex,
@@ -272,6 +274,10 @@ export function piecePrompt(
   return `A ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${style}`;
 }
 
+/** Added to a prompt when the last drawing wasn't in the game's look. */
+export const IN_LOOK_AGAIN =
+  ' The last drawing was in the wrong style: this art style matters most, so every shape, material and color must follow it, even where the picture or the thing itself suggests another.';
+
 /** The game's pieces most kids' plans name at most (dangers, things to collect, friends). */
 export const MAX_PIECES = 8;
 
@@ -290,7 +296,7 @@ export interface WorldArt {
    */
   picture?: string;
   /**
-   * A model of the world's land (a diorama drawn from the picture, made with Tripo): 3D
+   * A model of the world's land (a diorama drawn from the picture, made with Ludo): 3D
    * walk-around games are played on it (`ground-layout.ts`).
    */
   land?: string;
@@ -316,27 +322,50 @@ export function dioramaPrompt(style: string = HOUSE_STYLE): string {
 }
 export const DIORAMA_PROMPT = dioramaPrompt();
 
+/** The land as the picture check knows it. */
+const LAND_IDEA = {
+  name: 'land',
+  description: 'the land the game is played on',
+  role: 'scenery',
+} as const;
+
 /** How detailed a land model is kept for games (it is the whole world, so more than a thing). */
 export const LAND_TRIANGLES = 60_000;
 export const LAND_TEXTURE = 2048;
 
 /**
  * The world's land as a 3D model: the picture drawn as a diorama, then made into a model
- * (`makeModel`, Tripo in the app; shrink it with `shrinkLand`). Returns the model's file.
+ * (`makeModel`, Ludo in the app; shrink it with `shrinkLand`). With a `check`, a diorama that
+ * isn't safe or isn't in the game's look is drawn again and never made. Returns the model's file.
  */
 export async function makeLand(options: {
   picture: Buffer;
   outDir: string;
   draw: typeof openaiImage;
   makeModel: (input: { picture: Buffer; id: string; outDir: string }) => Promise<string>;
-  /** The game's art style (`styleText`); the house style by default. */
+  /** The game's art style (`pieceStyle`); the house style by default. */
   style?: string;
+  /** The check on the drawn diorama: safe, and in the game's look. */
+  check?: PathMakers['check'];
 }): Promise<string> {
   mkdirSync(options.outDir, { recursive: true });
-  const drawn = await options.draw(dioramaPrompt(options.style), {
-    from: [{ data: options.picture.toString('base64'), mimeType: 'image/png' }],
-  });
-  const diorama = Buffer.from(drawn.data, 'base64');
+  const checked = await drawUntilChecked(
+    async (offLook) => {
+      const drawn = await options.draw(
+        dioramaPrompt(options.style) + (offLook ? IN_LOOK_AGAIN : ''),
+        { from: [{ data: options.picture.toString('base64'), mimeType: 'image/png' }] },
+      );
+      return Buffer.from(drawn.data, 'base64');
+    },
+    (picture) => options.check?.(picture, LAND_IDEA) ?? Promise.resolve({ ok: true, reason: '' }),
+  );
+  if (!('picture' in checked)) {
+    if (checked.reason instanceof Error) throw checked.reason;
+    throw new Error(
+      `the land's picture failed its check (${checked.step}): ${String(checked.reason)}`,
+    );
+  }
+  const diorama = checked.picture;
   writeFileSync(join(options.outDir, 'land.png'), diorama);
   return options.makeModel({ picture: diorama, id: 'land', outDir: options.outDir });
 }
@@ -397,9 +426,11 @@ export async function drawWorldArt(options: {
  * build, so a game gets one wherever a slot names it (a chocolate river made for one candy world
  * is there for the next), not only the few the world's picture was read for. A rigged one (a
  * kid's made hero, a pet, a danger that walks) can also be a character: a pet or the player.
+ * Only those made in the game's look (`lookId`): a clay shark never swims in a game of blocks.
  */
-export function worldLibraryModels(library: WorldLibrary): MadeModel[] {
+export function worldLibraryModels(library: WorldLibrary, look?: string): MadeModel[] {
   return readLibraryIndex(library)
+    .filter((e) => inLook(e, look))
     .map((e) => ({ ...e, file: join(library.dir, `${e.id}.glb`) }))
     .filter((e) => existsSync(e.file))
     .map((e) => ({
@@ -476,8 +507,13 @@ export async function makeWorldThings(options: {
   family?: boolean;
   /** Draw the things together on sheets of nine (`thing-sheet.ts`) instead of one by one. */
   sheet?: boolean;
-  /** The game's art style (`styleText`); the house style by default. */
+  /** The game's art style (`pieceStyle`); the house style by default. */
   style?: string;
+  /**
+   * The game's look (`lookId`): only library pieces made in it are used again, and new ones are
+   * shared under it. The house style by default.
+   */
+  look?: string;
   /** How many are drawn and made at once (default 6). */
   atOnce?: number;
   /** How long it all may take (default `PATH_DEADLINE_MS`). */
@@ -513,7 +549,7 @@ export async function makeWorldThings(options: {
   ];
   // Earlier worlds' models first, then the packs (unless the world makes its own family).
   const results: (MadeThing | undefined)[] = jobs.map(({ idea }) => {
-    const reused = fromWorldLibrary(options.library, idea);
+    const reused = fromWorldLibrary(options.library, idea, options.look);
     if (reused) return { name: idea.name, file: reused, from: 'library' };
     if (!options.family && packsHave(packs, idea)) return { name: idea.name, from: 'packs' };
     return undefined;
@@ -554,18 +590,21 @@ export async function makeWorldThings(options: {
     makers: {
       // A thing's cell on its sheet first; drawn alone when there's none (or it's drawn again
       // because the check refused it).
-      async draw(_idea, id) {
+      async draw(_idea, id, offLook) {
         const cut = sheetPictures.get(id);
         if (cut) {
           sheetPictures.delete(id);
           return cut;
         }
-        const drawn = await options.draw(prompts.get(id)!, { from });
+        const drawn = await options.draw(prompts.get(id)! + (offLook ? IN_LOOK_AGAIN : ''), {
+          from,
+        });
         return Buffer.from(drawn.data, 'base64');
       },
       check: options.check,
       makeModel: options.makeModel,
     },
+    ...(options.look && { look: options.look }),
     deadlineMs: Math.max(0, until - Date.now()),
     ...(options.atOnce !== undefined && { atOnce: options.atOnce }),
     ...(options.onLate && { onLate: options.onLate }),

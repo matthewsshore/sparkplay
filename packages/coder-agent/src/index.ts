@@ -190,6 +190,7 @@ export {
   PATH_DEADLINE_MS,
   PIECE_ROLES,
   pieceMoves,
+  drawUntilChecked,
   readLibraryIndex,
   shareChecked,
   type PathMakers,
