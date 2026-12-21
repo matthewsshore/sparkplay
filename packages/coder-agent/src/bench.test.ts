@@ -15,7 +15,7 @@ import {
 import type { QaRunner } from './build-loop.js';
 import { draftSpec, DRAFTER_ROLE } from './drafter.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient, type ModelRequest } from '@sparkplay/model';
+import { FakeModelClient, SpendCapError, type ModelRequest } from '@sparkplay/model';
 
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
 const specJson = read('packages/spec/examples/dragon-star-dash.json');
@@ -259,6 +259,7 @@ describe('a fatal error stops the run', () => {
         '400 You have reached your specified API usage limits. You will regain access on 2026-12-01.',
       ),
     ).toBe(true);
+    expect(FATAL_ERROR.test(new SpendCapError(20.1, 20).message)).toBe(true);
     expect(FATAL_ERROR.test('QA failed')).toBe(false);
   });
 });

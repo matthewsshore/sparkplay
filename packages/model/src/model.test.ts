@@ -7,7 +7,10 @@ import {
   DEFAULT_BASE_URL,
   FakeModelClient,
   ModelRefusalError,
+  SpendCapError,
+  spendCapFromEnv,
   trackCost,
+  withSpendCap,
   type ModelMessage,
 } from './model.js';
 
@@ -266,5 +269,28 @@ describe('clientOptionsFromEnv', () => {
         SPARKPLAY_ANTHROPIC_BASE_URL: 'https://gateway.example',
       }),
     ).toEqual({ apiKey: 'sk-s', baseURL: 'https://gateway.example' });
+  });
+});
+
+describe('the spend cap', () => {
+  it('refuses new calls once clients sharing a ledger have spent the cap', async () => {
+    const fake = new FakeModelClient(() => 'ok');
+    const one = await fake.generate({ system: 's', messages: [] });
+    const each = costOf(one.usage, one.model);
+    const ledger = { usd: 0 };
+    const a = withSpendCap(fake, each * 1.5, ledger);
+    const b = withSpendCap(fake, each * 1.5, ledger);
+    await a.generate({ system: 's', messages: [] });
+    await b.generate({ system: 's', messages: [] });
+    await expect(a.generate({ system: 's', messages: [] })).rejects.toThrow(SpendCapError);
+    expect(fake.requests).toHaveLength(3);
+    expect(ledger.usd).toBeCloseTo(each * 2);
+  });
+
+  it('is off when unset and rejects a value that is not an amount', () => {
+    expect(spendCapFromEnv({})).toBeUndefined();
+    expect(spendCapFromEnv({ SPARKPLAY_SPEND_CAP_USD: '20' })).toBe(20);
+    expect(() => spendCapFromEnv({ SPARKPLAY_SPEND_CAP_USD: 'lots' })).toThrow(/amount/);
+    expect(() => spendCapFromEnv({ SPARKPLAY_SPEND_CAP_USD: '0' })).toThrow(/amount/);
   });
 });
