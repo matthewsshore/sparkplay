@@ -389,7 +389,8 @@ const FAKE_PNG = Buffer.from(
  * check passes unless the name has a word in `refuse` (or `offLook` says that drawing of it is in
  * the wrong look), and the model is a small file, or, for a
  * piece that moves, a copy of `riggedModel` when given (a real rigged and animated GLB, such as
- * a committed generated model, so a game built with it plays its animations). Each step can be
+ * a committed generated model, so a game built with it plays its animations; `stillModel` is the
+ * same for a piece that stands still). Each step can be
  * made to fail (`fail`) or take a while (`delayMs`); `calls` counts what ran.
  */
 export function fakeMakers(
@@ -399,6 +400,8 @@ export function fakeMakers(
     offLook?: (idea: string, drawing: number) => boolean;
     /** A rigged, animated GLB the fake 3D maker gives for a piece that moves. */
     riggedModel?: string;
+    /** A GLB it gives for a piece that stands still. */
+    stillModel?: string;
     fail?: Partial<Record<'draw' | 'check' | 'make', (idea: string) => boolean>>;
     delayMs?: (idea: string) => number;
   } = {},
@@ -444,7 +447,8 @@ export function fakeMakers(
       if (options.fail?.make?.(name)) throw new Error('the 3D maker failed');
       mkdirSync(outDir, { recursive: true });
       const file = join(outDir, `${id}.glb`);
-      if (rig && options.riggedModel) copyFileSync(options.riggedModel, file);
+      const model = rig ? options.riggedModel : options.stillModel;
+      if (model) copyFileSync(model, file);
       else writeFileSync(file, `glTF fake ${name}${rig ? ' rigged' : ''}`);
       return file;
     },
