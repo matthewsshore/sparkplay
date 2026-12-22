@@ -34,6 +34,31 @@ function setup(scripts: Record<string, ScriptFn> = {}) {
 }
 
 describe('window.__spark', () => {
+  it('says where things are on the screen: by the camera in 2D, as the view says in 3D', () => {
+    const { api, session, loop } = setup();
+    const { camera } = api.getState();
+    const hero = api.getState().player!;
+    const { id, entity, x, y, width, height } = hero;
+    expect(api.onScreen()).toContainEqual({
+      id,
+      entity,
+      x: x - camera.x,
+      y: y - camera.y,
+      width,
+      height,
+    });
+    const drawn = [{ id, entity, x: 1, y: 2, width: 3, height: 4 }];
+    const in3d = createTestApi({
+      session,
+      loop,
+      testInput: new TestInput(),
+      runStep: () => {},
+      screenshot: () => Promise.resolve(''),
+      onScreen: () => drawn,
+    });
+    expect(in3d.onScreen()).toEqual(drawn);
+  });
+
   it('reports version, seed and state', () => {
     const { api } = setup();
     expect(api.version).toBe(TEST_API_VERSION);

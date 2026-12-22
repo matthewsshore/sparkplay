@@ -109,6 +109,29 @@ describe('spec-match layer', { timeout: 120_000 }, () => {
     for (const c of result.checkpoints) expect(existsSync(c.file)).toBe(true);
   });
 
+  it('looks for the hero where a 3D side view draws it, not where the 2D camera would', async () => {
+    // A low level on a deep, flat-colored ground (knight-castle, 2026-12-21): the 3D view moves in
+    // closer, so the hero is drawn well above its world position less the camera, which is ground.
+    const dir = copyGame('meadow-3d');
+    editFile(dir, 'src/asset-pack.json', (s) => {
+      const pack = JSON.parse(s) as Record<string, string>;
+      delete pack.dirt;
+      return JSON.stringify(pack);
+    });
+    editManifest(dir, (m) => {
+      Object.assign(m.assets.dirt!, { placeholder: { shape: 'rect', color: '#e07a3a' } });
+      const scene = m.scenes[0]!;
+      const top = 17;
+      scene.tiles!.rows = scene.tiles!.rows.map((r, i) => (i >= top ? '#' : '.').repeat(r.length));
+      for (const s of scene.spawns) if (s.place === 'at') s.y = top * 64 - 60;
+    });
+    const result = await specMatch(context(dir), browser);
+    // Neither the hero nor (the ground is most of what's on screen) the things.
+    expect(result.failures).toEqual([]);
+    expect(result.checkpoints[0]!.playerContrast).toBeGreaterThan(0.5);
+    expect(result.checkpoints[0]!.thingsContrast).toBeGreaterThan(0.5);
+  });
+
   it('flags things drawn in the background colour', async () => {
     const dir = copyGame('bunny-garden-dash');
     editManifest(dir, (m) => {

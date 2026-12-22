@@ -45,6 +45,7 @@ export {
 } from './runtime/world.js';
 export type {
   DrawnAnimation,
+  DrawnBox,
   ScreenshotOptions,
   SparkTestApi,
   TestInputRequest,

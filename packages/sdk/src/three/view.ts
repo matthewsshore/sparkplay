@@ -27,7 +27,7 @@ import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js'
 import { hudModel } from '../hud/hud-model.js';
 import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
-import type { DrawnAnimation } from '../test-api/test-api.js';
+import type { DrawnAnimation, DrawnBox } from '../test-api/test-api.js';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
@@ -111,6 +111,8 @@ export interface ThreeView {
   mapPointer(p: { x: number; y: number }): { x: number; y: number };
   /** The animation each drawn model is playing (models with animations only), for QA. */
   animations(): DrawnAnimation[];
+  /** Where each thing is in the last frame drawn (screen pixels), for QA. */
+  onScreen(): DrawnBox[];
   destroy(): void;
 }
 
@@ -1933,6 +1935,22 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         .map(([id, d]) => ({ id, entity: names.get(id), clip: d.playing ?? d.moves?.motion }))
         .filter((a): a is DrawnAnimation => a.entity !== undefined && a.clip !== undefined);
     },
+    onScreen() {
+      camera.updateMatrixWorld();
+      const boxes: DrawnBox[] = [];
+      for (const e of session.world.liveEntities) {
+        const d = drawn.get(e.id);
+        if (!d) continue;
+        // Rigged models are scaled evenly (by height); the others to their box.
+        const { position, scale } = d.object;
+        const box = screenBox(position, { width: e.width * UNIT, height: scale.y }, camera, {
+          width,
+          height,
+        });
+        if (box) boxes.push({ id: e.id, entity: e.entity, ...box });
+      }
+      return boxes;
+    },
     capture(captureOptions) {
       const full = captureOptions?.full === true && !options.sketch;
       const undo = full && noGpu ? asOnDevice() : undefined;
@@ -1973,6 +1991,33 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 /** How much bigger than its box an entity is drawn: models only (placeholders fill their box). */
 /** How thick a jump-through platform is drawn, at most (world pixels). */
 export const LEDGE_THICKNESS = 14;
+
+/**
+ * Where an upright box in the 3D world (its middle and size) shows on a screen of `view` pixels:
+ * its middle and size there, or null when it is behind the camera.
+ */
+export function screenBox(
+  middle: THREE.Vector3,
+  size: { width: number; height: number },
+  camera: THREE.Camera,
+  view: { width: number; height: number },
+): { x: number; y: number; width: number; height: number } | null {
+  if (middle.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return null;
+  const at = (x: number, y: number) => {
+    const p = new THREE.Vector3(middle.x + x, middle.y + y, middle.z).project(camera);
+    return { x: ((p.x + 1) / 2) * view.width, y: ((1 - p.y) / 2) * view.height };
+  };
+  const top = at(0, size.height / 2);
+  const bottom = at(0, -size.height / 2);
+  const left = at(-size.width / 2, 0);
+  const right = at(size.width / 2, 0);
+  return {
+    x: (left.x + right.x) / 2,
+    y: (top.y + bottom.y) / 2,
+    width: Math.abs(right.x - left.x),
+    height: Math.abs(bottom.y - top.y),
+  };
+}
 
 /** A jump-through platform (`solid` with `oneWay`): drawn as a thin ledge. */
 export function ledge(template: {

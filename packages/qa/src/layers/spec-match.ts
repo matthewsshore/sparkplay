@@ -108,8 +108,10 @@ export async function specMatch(
   try {
     if (!session.started) return { failures, note: "the game didn't start", checkpoints };
     const page = session.page;
+    // What a kid must see. Not the ground: in a level built of ground tiles it's most of what's on
+    // screen, and it is the most common color.
     const visible = Object.entries(manifest.entities)
-      .filter(([, e]) => e.asset !== undefined)
+      .filter(([, e]) => e.asset !== undefined && manifest.assets[e.asset]?.kind !== 'terrain')
       .map(([id]) => id);
     const threeD = manifest.display?.view === '3d';
     const shoot = async (name: string) => {

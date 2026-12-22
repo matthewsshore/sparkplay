@@ -71,6 +71,25 @@ export interface SparkTestApi {
    * models with animations, such as a rigged hero, pet or danger). Empty in 2D games.
    */
   animations(): DrawnAnimation[];
+  /**
+   * Where each thing with a picture is in the frame `screenshot()` returns, in its pixels. In a 3D
+   * game that is where the 3D camera shows it, not its world position less `camera` (a side-on
+   * level is framed closer, a walk-around one is seen from behind the hero). Read it right after a
+   * screenshot. Things outside the frame are listed too, with a spot outside it.
+   */
+  onScreen(): DrawnBox[];
+}
+
+/** One drawn entity's box on the screen (`__spark.onScreen()`): its middle and its size. */
+export interface DrawnBox {
+  /** The entity's id in the world (`EntityState.id`). */
+  id: number;
+  /** Its entity name in the manifest. */
+  entity: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** One drawn entity's animation (`__spark.animations()`). */
@@ -92,6 +111,8 @@ export interface TestApiDeps {
   screenshot: (options?: ScreenshotOptions) => Promise<string>;
   /** The view's drawn animations (none until a 3D view is drawing). */
   animations?: () => DrawnAnimation[];
+  /** Where a 3D view draws things; undefined in 2D, where the world's camera is the screen's. */
+  onScreen?: () => DrawnBox[] | undefined;
 }
 
 export interface ScreenshotOptions {
@@ -186,6 +207,21 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
     getInputLog: () => session.world.inputLog,
     screenshot: (options?: ScreenshotOptions) => deps.screenshot(options),
     animations: () => deps.animations?.() ?? [],
+    onScreen() {
+      const drawn = deps.onScreen?.();
+      if (drawn) return drawn;
+      const { camera, manifest, liveEntities } = session.world;
+      return liveEntities
+        .filter((e) => manifest.entities[e.entity]?.asset !== undefined)
+        .map((e) => ({
+          id: e.id,
+          entity: e.entity,
+          x: e.x - camera.x,
+          y: e.y - camera.y,
+          width: e.width,
+          height: e.height,
+        }));
+    },
     restart(seed?: number) {
       let next = session.world.seed;
       if (seed !== undefined) {
