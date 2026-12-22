@@ -78,7 +78,7 @@ import {
   type SceneSize,
 } from '../runtime/ground-shape.js';
 import { scatterSites } from '../runtime/scatter.js';
-import { flatPatch, standingHeight } from '../runtime/drawn-size.js';
+import { flatModelHeight, flatPatch, standingHeight } from '../runtime/drawn-size.js';
 export { scatterPlaces } from '../runtime/scatter.js';
 import type { Ground, Motion } from '@sparkplay/spec';
 
@@ -270,6 +270,8 @@ interface LoadedModel {
   /** A rigged person (tall and thin). */
   person: boolean;
   root: THREE.Object3D;
+  /** The root's own size (it fits the unit box by its width or height). */
+  size: THREE.Vector3;
   clips: THREE.AnimationClip[];
   skinned: boolean;
 }
@@ -597,9 +599,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             }
             if ((child as THREE.SkinnedMesh).isSkinnedMesh) skinned = true;
           });
+          const person = isPerson(gltf.scene, skinned);
+          const root = normalized(gltf.scene, person);
           models.set(resolved.slot, {
-            person: isPerson(gltf.scene, skinned),
-            root: normalized(gltf.scene, skinned && isPerson(gltf.scene, skinned)),
+            person,
+            root,
+            size: new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()),
             clips: gltf.animations,
             skinned,
           });
@@ -1763,12 +1768,20 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // box: what you see is what collides.
         // A solid thing sits on the lowest ground under it, where the hero collides with it.
         // Water and paths are low patches on the ground (on a slope, from the lowest ground under
-        // them up to just over the highest, so the slope never hides them).
-        const patch = flatPatch(template.asset, kind);
+        // them up to just over the highest, so the slope never hides them). One with a model (a
+        // made "mud puddle") fills its box and is as low as the model is, but stays as thin as a
+        // patch where the hero walks over it, so its feet never sink in.
+        const solid = template.behaviors.some((b) => b.type === 'solid');
+        const thin = flatPatch(template.asset, kind);
+        const flatModel = thin === undefined ? undefined : models.get(d.slot);
+        const patch =
+          thin !== undefined && flatModel && (solid || kind === 'hazard')
+            ? flatModelHeight(flatModel.size, entity.width, entity.height, thin)
+            : thin;
         const shape = session.world.scene.ground;
         const footprint = { ...entity, depth: entity.height };
         const base =
-          shape && (patch !== undefined || template.behaviors.some((b) => b.type === 'solid'))
+          shape && (patch !== undefined || solid)
             ? footprintBase(shape, session.world.sceneSize, footprint)
             : liftOf(entity);
         const tall =
@@ -1776,11 +1789,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             ? standingHeight(kind, entity.width, entity.height)
             : patch + (shape ? footprintTop(shape, session.world.sceneSize, footprint) - base : 0);
         d.object.position.set(entity.x * UNIT, (tall / 2 + base) * UNIT, entity.y * UNIT);
-        d.object.scale.set(
-          entity.width * UNIT * overlap,
-          tall * UNIT,
-          entity.height * UNIT * overlap,
-        );
+        if (flatModel)
+          d.object.scale.set(
+            (entity.width * UNIT) / Math.max(flatModel.size.x, 1e-6),
+            (tall * UNIT) / Math.max(flatModel.size.y, 1e-6),
+            (entity.height * UNIT) / Math.max(flatModel.size.z, 1e-6),
+          );
+        else
+          d.object.scale.set(
+            entity.width * UNIT * overlap,
+            tall * UNIT,
+            entity.height * UNIT * overlap,
+          );
       } else {
         // Drawn exactly the box: what you see is what collides. A jump-through platform is a
         // thin ledge along its top (you land on its top and jump up through it), never a block.

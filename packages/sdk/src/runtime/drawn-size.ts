@@ -81,18 +81,36 @@ export const PATCH_HEIGHT = { water: 2, path: 3 } as const;
 /**
  * Water and paths are flat by nature: in a walk-around game the view draws them this thick
  * (world pixels), a low patch on the ground, rather than as tall as they are long (a pond was a
- * tall blue box that walled off the view: benchmark/LOOKS-DROP.md). Undefined for everything
- * else, a "water-tower" or a "river-rock" too: the last word is the thing itself. Drawing only: a
+ * tall blue box that walled off the view: benchmark/LOOKS-DROP.md). One with a model keeps the
+ * model's own low shape (`flatModelHeight`). Undefined for everything else, a "water-tower" or a
+ * "river-rock" too: the last word is the thing itself (before any "of": a "puddle-of-mud" is a
+ * puddle, a "bottle-of-water" isn't water). Drawing only: a
  * `solid` pond still stops the hero at its edge (it collides by `standingHeight`).
  */
 export function flatPatch(slot: string, kind: string | undefined): number | undefined {
   if (kind !== 'terrain' && kind !== 'hazard') return undefined;
-  const words = slot
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter((w) => w.length > 1 && !PIECE_WORDS.has(w));
+  const all = slot.toLowerCase().split(/[^a-z]+/);
+  const of = all.indexOf('of');
+  const words = (of > 0 ? all.slice(0, of) : all).filter(
+    (w) => w.length > 1 && !PIECE_WORDS.has(w),
+  );
   const thing = words.at(-1)?.replace(/s$/, '');
   if (thing === undefined) return undefined;
   if (FLAT_WATER.has(thing)) return PATCH_HEIGHT.water;
   return FLAT_PATHS.has(thing) ? PATCH_HEIGHT.path : undefined;
+}
+
+/**
+ * How tall a model of water or a path (a made "mud puddle") is drawn over its footprint, world
+ * pixels: its own proportions, so a puddle stays low instead of standing as tall as a wall. Never
+ * thinner than the plain patch, nor taller than the footprint's shorter side.
+ */
+export function flatModelHeight(
+  model: { x: number; y: number; z: number },
+  width: number,
+  height: number,
+  patch: number,
+): number {
+  const scale = Math.min(width / Math.max(model.x, 1e-6), height / Math.max(model.z, 1e-6));
+  return Math.min(Math.max(model.y * scale, patch), Math.min(width, height));
 }
