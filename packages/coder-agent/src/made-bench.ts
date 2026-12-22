@@ -32,9 +32,11 @@ import {
   styleView,
   type ArtStyleId,
   type GameManifest,
+  type Motion,
 } from '@sparkplay/spec';
 import sharp from 'sharp';
 import { FATAL_ERROR } from './bench.js';
+import { BODY_PLAN_SYSTEM, readBodyPlan } from './body-plan.js';
 import type { MadeCharacter, MakeCharacterOptions } from './characters.js';
 import { cutOutSprite } from './hero-sprite.js';
 import { ludoCredits } from './ludo.js';
@@ -212,6 +214,8 @@ export interface PieceResult {
   role?: PieceRole;
   end: PieceEnd;
   rigged?: boolean;
+  /** Made without a rig: how the SDK moves it in code. */
+  motion?: Motion;
   /** The step it stopped at and why (`failed` and `skipped`). */
   failed?: { step: PathStep | 'sprite' | 'cap'; reason: string };
   /** The check's answer on each drawing, in order; the picture shown is the last drawing. */
@@ -368,11 +372,12 @@ async function runPiece(
       const makers: PathMakers = {
         draw: (_idea, _id, offLook) => draw(offLook),
         check,
+        bodyPlan: (picture) => readBodyPlan(checker, picture, idea.name),
         async makeModel(input) {
           submitted = true;
           const made = await steps.makeModel(input);
           result.credits = made.credits;
-          return made.file;
+          return made;
         },
       };
       const outcome = await makeOnePiece(
@@ -386,6 +391,7 @@ async function runPiece(
         file = outcome.file;
         result.end = 'made';
         if (outcome.rigged) result.rigged = true;
+        if (outcome.motion) result.motion = outcome.motion;
       } else if (outcome.failed) result.failed = outcome.failed;
     }
   }
@@ -487,7 +493,7 @@ export function lineUpGame(idea: BenchIdea): GameManifest {
 /** Builds the idea's line-up game with what was made and takes its picture. */
 export async function lineUpFrame(
   idea: BenchIdea,
-  files: ReadonlyMap<string, string>,
+  files: ReadonlyMap<string, { file: string; motion?: Motion }>,
   workDir: string,
 ): Promise<{ frame: Buffer; drawnAs: Record<string, NonNullable<PieceResult['drawnAs']>> }> {
   const manifest = lineUpGame(idea);
@@ -497,8 +503,18 @@ export async function lineUpFrame(
     const id = `made-${slug(p.name)}`;
     const words = wordsOf(p.name);
     if (flatLook(idea.look))
-      return [{ id, file, kinds: ['hero'], words, player: true, sprite: true }];
-    return [{ id, file, kinds: [...MODEL_KINDS], words, whole: true, player: p.role === 'hero' }];
+      return [{ id, file: file.file, kinds: ['hero'], words, player: true, sprite: true }];
+    return [
+      {
+        id,
+        file: file.file,
+        kinds: [...MODEL_KINDS],
+        words,
+        whole: true,
+        player: p.role === 'hero',
+        ...(file.motion && { motion: file.motion }),
+      },
+    ];
   });
   const gameId = `.bench-made-${idea.id}-${process.pid}`;
   const { dir } = writeGame(manifest, undefined, { id: gameId, made });
@@ -623,9 +639,9 @@ export async function runMadeBench(
         }),
       ),
     );
-    const files = new Map<string, string>();
+    const files = new Map<string, { file: string; motion?: Motion }>();
     for (const { result, drawing, file } of done) {
-      if (file) files.set(result.name, file);
+      if (file) files.set(result.name, { file, ...(result.motion && { motion: result.motion }) });
       if (!drawing) continue;
       const name = `${idea.id}--${slug(result.name)}.jpg`;
       const picture = await jpeg(drawing, name, 384).catch(() => undefined);
@@ -703,7 +719,8 @@ export function madeMarkdown(run: MadeBenchRun, folder: string): string {
   const all = [...solid, ...flat];
   const skipped = count(all, 'skipped');
   const ended = (p: PieceResult) => {
-    if (p.end === 'made') return p.rigged ? 'made, rigged' : 'made';
+    if (p.end === 'made')
+      return p.rigged ? 'made, rigged' : p.motion ? `made, moved in code (${p.motion})` : 'made';
     if (p.end === 'sprite') return "drawn, the player's sprite";
     if (p.end === 'drawn') return 'drawn (a flat game makes no model)';
     return `**${p.end}** at ${STEP_WORDS[p.failed!.step]}: ${cell(p.failed!.reason)}`;
@@ -767,7 +784,12 @@ const FAKE_STILL = join(repoRoot, 'assets', 'generated', 'models', 'crystal.glb'
  */
 export function fakeBenchSteps(
   check: BenchSteps['check'],
-  options: { refuse?: readonly string[]; failMake?: (id: string) => boolean } = {},
+  options: {
+    refuse?: readonly string[];
+    failMake?: (id: string) => boolean;
+    /** Every body is one Ludo can't rig. */
+    noRigs?: boolean;
+  } = {},
 ): BenchSteps & { calls: { prompts: string[]; made: string[] } } {
   const calls = { prompts: [] as string[], made: [] as string[] };
   const makers = fakeMakers({ riggedModel: FAKE_RIGGED, stillModel: FAKE_STILL });
@@ -785,6 +807,8 @@ export function fakeBenchSteps(
       };
     },
     checker: new FakeModelClient((request) => {
+      if (request.system === BODY_PLAN_SYSTEM)
+        return JSON.stringify({ human: !options.noRigs, motion: 'hop' });
       const refused = options.refuse?.some((word) => request.system.includes(word));
       return JSON.stringify(
         refused
@@ -798,14 +822,16 @@ export function fakeBenchSteps(
       calls.made.push(input.id);
       if (options.failMake?.(input.id)) throw new Error('the 3D maker failed');
       const rig = input.rig !== false;
-      const file = await makers.makeModel({
+      const made = await makers.makeModel({
         picture: input.picture,
         id: input.id,
         outDir: input.outDir,
         triangles: input.triangles ?? THING_TRIANGLES.piece,
         rig,
+        moves: input.moves ?? rig,
       });
-      return { file, credits: ludoCredits(rig), seconds: 0 };
+      const credits = ludoCredits(rig, { quality: input.moves ? 'hero' : 'prop' });
+      return { ...made, credits, seconds: 0 };
     },
   };
 }

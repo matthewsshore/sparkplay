@@ -85,21 +85,39 @@ describe('making a character from a picture', () => {
       model: 'image_to_model-1',
       animations: { idle: 'animate_retarget-3', walk: 'animate_retarget-4' },
     });
-    expect(made.credits).toBe(75);
+    expect(made).toMatchObject({ credits: 75, rigged: true });
     expect(made.file).toBe(join(out, 'purple-mermaid.glb'));
   });
 
-  it('says plainly when Tripo fails', async () => {
-    const tripo = fakeTripo({ failTask: 'animate_rig' });
-    await expect(
-      makeCharacter({
-        picture: Buffer.from('png'),
-        id: 'x',
-        outDir: mkdtempSync(join(tmpdir(), 'made-')),
-        fetch: tripo.fetch,
-        pollMs: 0,
-        combine: () => Promise.resolve(),
-      }),
-    ).rejects.toThrow('Tripo animate_rig ended "failed"');
+  /** A run where one kind of task fails. */
+  const failing = (failTask: string) =>
+    makeCharacter({
+      picture: Buffer.from('png'),
+      id: 'x',
+      outDir: mkdtempSync(join(tmpdir(), 'made-')),
+      fetch: fakeTripo({ failTask }).fetch,
+      pollMs: 0,
+      combine: (files, file) => {
+        writeFileSync(
+          file,
+          `${readFileSync(files.model, 'utf8')} ${Object.keys(files.animations).length}`,
+        );
+        return Promise.resolve();
+      },
+    });
+
+  it('keeps the paid model when the rig or an animation fails', async () => {
+    for (const [task, credits] of [
+      ['animate_rig', 30],
+      ['animate_retarget', 55],
+    ] as const) {
+      const made = await failing(task);
+      expect(made).toMatchObject({ rigged: false, credits });
+      expect(readFileSync(made.file, 'utf8')).toBe('image_to_model-1 0');
+    }
+  });
+
+  it('says plainly when Tripo makes no model', async () => {
+    await expect(failing('image_to_model')).rejects.toThrow('Tripo image_to_model ended "failed"');
   });
 });

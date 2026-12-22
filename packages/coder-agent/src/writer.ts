@@ -7,7 +7,13 @@ import { copyFileSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { dirname, join, relative } from 'node:path';
 import type { GameManifest } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
-import { attachModels, withLandscape, withoutShapes, type MadeModel } from './models.js';
+import {
+  attachModels,
+  withLandscape,
+  withMotions,
+  withoutShapes,
+  type MadeModel,
+} from './models.js';
 import { attachWorldLook, withLook, withWorldLook, type WorldArt } from './world-look.js';
 import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
@@ -91,6 +97,8 @@ export function writeGame(
           noShapes: onLand,
         })
       : {};
+  // Made creatures without animations are moved in code by the SDK.
+  manifest = withMotions(manifest, models, options.made);
   // A themed 3D launch gets its world's pieces (floor, walls, furniture).
   if (manifest.display?.view === '3d' && manifest.display.theme && !options.sneakPeek)
     attachTheme(manifest.display.theme, dir);

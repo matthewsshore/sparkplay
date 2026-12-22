@@ -110,8 +110,18 @@ export const AUDIO_SLOT_KINDS = ['sfx', 'music'] as const;
 
 export const PlaceholderShapeSchema = z.enum(['rect', 'circle', 'triangle', 'star', 'diamond']);
 
+/**
+ * How a model with no animations of its own moves in a 3D game, in code: hops along, floats and
+ * bobs, or slithers. For creatures whose body can't be rigged (a toaster, a snail, a blob).
+ */
+export const MOTIONS = ['hop', 'bob', 'slither'] as const;
+export const MotionSchema = z.enum(MOTIONS);
+export type Motion = z.infer<typeof MotionSchema>;
+
 export const ImageSlotSchema = z.strictObject({
   kind: z.enum(IMAGE_SLOT_KINDS),
+  /** Moves the slot's model in code when it has no animations (3D games; drawing only). */
+  motion: MotionSchema.optional(),
   /** Colored shape drawn until real art fills the slot. The SDK picks one if omitted. */
   placeholder: z.strictObject({ shape: PlaceholderShapeSchema, color: ColorSchema }).optional(),
 });

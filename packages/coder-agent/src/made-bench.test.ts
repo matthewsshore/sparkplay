@@ -280,4 +280,20 @@ describe('a budget', () => {
     expect(() => b.hold(0.5)).toThrow('dollars in all');
     expect(b.hold(0.3)).toBeTypeOf('function');
   });
+
+  it("counts a creature Ludo can't rig as made, moved in code, without paying for its rig", async () => {
+    const { result, report } = await run(
+      [idea('volcano-snail')],
+      fakeBenchSteps(check, { noRigs: true }),
+    );
+    expect(
+      result.ideas[0]!.pieces.map((p) => [p.name, p.end, p.motion, p.rigged, p.credits]),
+    ).toEqual([
+      ['volcano snail', 'made', 'hop', undefined, 15],
+      ['lava blob', 'made', 'hop', undefined, 15],
+      ['lava cookie', 'made', undefined, undefined, 4],
+      ['obsidian spire', 'made', undefined, undefined, 4],
+    ]);
+    expect(report).toContain('made, moved in code (hop)');
+  });
 });

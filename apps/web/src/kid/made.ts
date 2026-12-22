@@ -80,6 +80,8 @@ export interface Made {
   chosen?: string;
   /** The hero's 3D model, once made. */
   model?: string;
+  /** The model moves without a rig: how the SDK moves it in code (`MadeModel.motion`). */
+  motion?: CoderAgentModule.MovingFile['motion'];
   /** The hero's model in the shared library, once its picture passed the piece check. */
   shared?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
@@ -106,6 +108,8 @@ export interface MadeThingFile {
   size?: ThingSize;
   /** Made with a rig and animations (it moves: a friend, a pet, a walking danger). */
   rigged?: boolean;
+  /** It moves without a rig: how the SDK moves it in code. */
+  motion?: CoderAgentModule.MovingFile['motion'];
   /** The look a game's piece was made in (`lookId`): made again if the kid picks another. */
   look?: string;
   /** Why it wasn't made (the made path's step and reason): the build used a fallback. */
@@ -221,7 +225,12 @@ export interface Drawing {
   /** Draws a round (real pictures or dev ones). */
   draw: (input: DrawInput) => Promise<WorldPicture[]>;
   /** Makes the hero's 3D model from the picked picture, or undefined to use a library model. */
-  makeModel?: (input: { picture: string; outDir: string }) => Promise<string>;
+  makeModel?: (input: {
+    picture: string;
+    outDir: string;
+    /** The kid's words for it. */
+    description: string;
+  }) => Promise<CoderAgentModule.MovingFile>;
   /**
    * The made path's safety, lookalike and look check (`checkPiecePicture`): a made hero whose picture
    * passes it joins the shared library. Undefined: the hero is used in this game only.
@@ -337,8 +346,17 @@ export function chooseMade(
   const check = drawing.checkPiece;
   runJob(gameId, kind, async () => {
     const file = pictureFile(gameId, picture);
-    const model = await make({ picture: file, outDir: dirOf(gameId) });
-    save(gameId, kind, { ...readMade(gameId, kind)!, status: 'ready', model });
+    const model = await make({
+      picture: file,
+      outDir: dirOf(gameId),
+      description: made.description ?? '',
+    });
+    save(gameId, kind, {
+      ...readMade(gameId, kind)!,
+      status: 'ready',
+      model: model.file,
+      ...(model.motion && { motion: model.motion }),
+    });
     if (check && made.description)
       await shareHero(gameId, made.description, file, model, check, drawing.look);
   });
@@ -353,7 +371,7 @@ async function shareHero(
   gameId: string,
   description: string,
   picture: string,
-  model: string,
+  model: CoderAgentModule.MovingFile,
   check: CoderAgentModule.PathMakers['check'],
   look?: string,
 ): Promise<void> {
@@ -362,7 +380,7 @@ async function shareHero(
     library: { dir: LIBRARY_DIR },
     idea: { name: plainName(description), description, role: 'hero' },
     picture: readFileSync(picture),
-    file: model,
+    made: model,
     check,
     ...(look && { look }),
   });
@@ -635,7 +653,14 @@ export async function madeFor(
   const hero = readMade(gameId, 'hero');
   if (hero?.status === 'ready' && hero.model && existsSync(hero.model)) {
     const words = (hero.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
-    models.push({ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true });
+    models.push({
+      id: 'made-hero',
+      file: hero.model,
+      kinds: ['hero'],
+      words,
+      player: true,
+      ...(hero.motion && { motion: hero.motion }),
+    });
   }
   // The picked hero picture, cut out: a flat (2D) game draws it as the player (3D games skip it).
   const sprite = await heroSprite(gameId, hero);
@@ -660,6 +685,7 @@ export async function madeFor(
         file: thing.file,
         kinds: [...THING_KINDS],
         words: thing.name.toLowerCase().match(/[a-z]+/g) ?? [],
+        ...(thing.motion && { motion: thing.motion }),
       });
   // The game's own pieces (a shark, a pet), wherever a slot names them.
   const { MODEL_KINDS } = await coderAgent();
@@ -670,6 +696,7 @@ export async function madeFor(
         file: piece.file,
         kinds: [...MODEL_KINDS],
         words: piece.name.toLowerCase().match(/[a-z]+/g) ?? [],
+        ...(piece.motion && { motion: piece.motion }),
       });
   // Then everything earlier worlds made (the shared library), wherever a slot names it.
   const own = new Set(models.map((m) => m.file));
@@ -903,6 +930,7 @@ export function madeDrawing(
           const model = { openaiImage: (await pictureSpend()).draw };
           const image = readFileSync(picture);
           const check = await pieceCheck(env, wanted?.alone);
+          const body = maker && (await bodyPlanFor(maker, env));
           const [art, made, land] = await Promise.all([
             ca.drawWorldArt({
               picture: image,
@@ -930,16 +958,16 @@ export function madeDrawing(
                   draw: model.openaiImage,
                   check,
                   // Each thing at its budget by size when the world makes its whole family.
-                  makeModel: async ({ picture: p, id, outDir: dir, triangles, rig }) =>
-                    (
-                      await makeWith(maker, {
-                        picture: p,
-                        id,
-                        outDir: dir,
-                        rig,
-                        ...(ONE_FAMILY && { triangles }),
-                      })
-                    ).file,
+                  ...(body && { bodyPlan: body }),
+                  makeModel: ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
+                    makeWith(maker, {
+                      picture: p,
+                      id,
+                      outDir: dir,
+                      rig,
+                      moves,
+                      ...(ONE_FAMILY && triangles !== undefined && { triangles }),
+                    }),
                 })
               : Promise.resolve([]),
             // The world's land as a model (a diorama of the picture): walk-around games are
@@ -987,6 +1015,7 @@ export function madeDrawing(
             things: made.map((t) => ({
               name: t.name,
               ...(t.file && { file: t.file }),
+              ...(t.motion && { motion: t.motion }),
               ...(!things.some((k) => k.name === t.name) && { piece: true }),
               ...(things.find((k) => k.name === t.name)?.size && {
                 size: things.find((k) => k.name === t.name)!.size,
@@ -996,10 +1025,30 @@ export function madeDrawing(
         },
       }),
     ...(maker && {
-      async makeModel({ picture, outDir }: { picture: string; outDir: string }) {
-        const made = await makeWith(maker, { picture: readFileSync(picture), id: 'hero', outDir });
-        console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
-        return made.file;
+      async makeModel({
+        picture,
+        outDir,
+        description,
+      }: {
+        picture: string;
+        outDir: string;
+        description: string;
+      }) {
+        const ca = await coderAgent();
+        const body = await bodyPlanFor(maker, env);
+        return ca.makeMoving(
+          { name: plainName(description), description, role: 'hero' },
+          { picture: readFileSync(picture), id: 'hero', outDir },
+          {
+            ...(body && { bodyPlan: body }),
+            async makeModel(input) {
+              const made = await makeWith(maker, input);
+              console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
+              return made;
+            },
+          },
+          (line) => console.log(`[made] ${line}`),
+        );
       },
       // The made hero joins the shared library once it passes the pieces' check.
       checkPiece: async (picture: Buffer, idea: CoderAgentModule.PieceIdea) =>
@@ -1021,11 +1070,13 @@ export function madeDrawing(
         }) {
           const ca = await coderAgent();
           const spend = await pictureSpend();
+          const body = await bodyPlanFor(maker, env);
           const asPiece = (t: CoderAgentModule.MadeThing): MadeThingFile => ({
             name: t.name,
             ...(t.file && { file: t.file }),
             piece: true,
             ...(t.rigged && { rigged: true }),
+            ...(t.motion && { motion: t.motion }),
             ...(t.failed && { failed: t.failed }),
           });
           // The made path: drawn, checked for safety and lookalikes, made (rigged if it
@@ -1041,8 +1092,16 @@ export function madeDrawing(
             draw: spend.draw,
             check: await pieceCheck(env, wanted?.alone),
             log: (line) => console.log(`[made] ${line}`),
-            makeModel: async ({ picture: p, id, outDir: dir, triangles, rig }) =>
-              (await makeWith(maker, { picture: p, id, outDir: dir, rig, triangles })).file,
+            ...(body && { bodyPlan: body }),
+            makeModel: ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
+              makeWith(maker, {
+                picture: p,
+                id,
+                outDir: dir,
+                rig,
+                moves,
+                ...(triangles !== undefined && { triangles }),
+              }),
             ...(onLate && { onLate: (t: CoderAgentModule.MadeThing) => onLate(asPiece(t)) }),
           });
           return made.map(asPiece);
@@ -1085,6 +1144,20 @@ async function pieceCheck(
   const checker = (await pictureSpend()).client(await lookReader(env));
   return (picture, idea) =>
     pixel.checkPiecePicture(checker, picture.toString('base64'), idea.name, style);
+}
+
+/**
+ * Whether a creature's body can be rigged, asked from its picture before Ludo is paid for a rig
+ * (it only animates human shapes; `readBodyPlan`). Tripo rigs animals too, so it isn't asked.
+ */
+async function bodyPlanFor(
+  maker: Maker,
+  env: Record<string, string | undefined>,
+): Promise<CoderAgentModule.PathMakers['bodyPlan']> {
+  if (maker !== 'ludo') return undefined;
+  const { readBodyPlan } = await coderAgent();
+  const reader = (await pictureSpend()).client(await lookReader(env));
+  return (picture, idea) => readBodyPlan(reader, picture, idea.name);
 }
 
 /** The model that reads a world's picture: Claude when a Claude key is set, else OpenAI's. */

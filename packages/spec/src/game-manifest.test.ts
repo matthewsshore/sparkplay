@@ -90,7 +90,7 @@ describe('shape errors', () => {
     m.assets.dragon!.path = 'art/dragon.png';
     const [error] = errorsOf(m);
     expect(error).toMatch(
-      /^assets\.dragon: Unknown key "path"\. Allowed keys: "kind", "placeholder"\./,
+      /^assets\.dragon: Unknown key "path"\. Allowed keys: "kind", "motion", "placeholder"\./,
     );
   });
 

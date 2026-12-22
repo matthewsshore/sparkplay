@@ -424,7 +424,7 @@ export async function drawWorldArt(options: {
 /**
  * Every model in the shared library (things earlier worlds and games made) as made models for a
  * build, so a game gets one wherever a slot names it (a chocolate river made for one candy world
- * is there for the next), not only the few the world's picture was read for. A rigged one (a
+ * is there for the next), not only the few the world's picture was read for. One that moves (a
  * kid's made hero, a pet, a danger that walks) can also be a character: a pet or the player.
  * Only those made in the game's look (`lookId`): a clay shark never swims in a game of blocks.
  */
@@ -436,9 +436,10 @@ export function worldLibraryModels(library: WorldLibrary, look?: string): MadeMo
     .map((e) => ({
       id: `library-${e.id}`,
       file: e.file,
-      kinds: e.rigged ? ['hero', ...THING_KINDS] : [...THING_KINDS],
+      kinds: e.rigged || e.motion ? ['hero', ...THING_KINDS] : [...THING_KINDS],
       words: e.words,
       whole: true,
+      ...(e.motion && { motion: e.motion }),
     }));
 }
 
@@ -498,9 +499,11 @@ export async function makeWorldThings(options: {
   check: PathMakers['check'];
   /**
    * Makes one model; `triangles` is its budget by size (`THING_TRIANGLES`), `rig` asks for a
-   * rig and animations (a piece that moves).
+   * rig and animations (a piece that moves, whose body can be rigged).
    */
   makeModel: PathMakers['makeModel'];
+  /** Whether a moving piece's body can be rigged, asked first (`PathMakers.bodyPlan`). */
+  bodyPlan?: PathMakers['bodyPlan'];
   packs?: ModelLibrary;
   limit?: number;
   pieces?: readonly WorldPiece[];
@@ -550,7 +553,7 @@ export async function makeWorldThings(options: {
   // Earlier worlds' models first, then the packs (unless the world makes its own family).
   const results: (MadeThing | undefined)[] = jobs.map(({ idea }) => {
     const reused = fromWorldLibrary(options.library, idea, options.look);
-    if (reused) return { name: idea.name, file: reused, from: 'library' };
+    if (reused) return { name: idea.name, ...reused, from: 'library' };
     if (!options.family && packsHave(packs, idea)) return { name: idea.name, from: 'packs' };
     return undefined;
   });
@@ -603,6 +606,7 @@ export async function makeWorldThings(options: {
       },
       check: options.check,
       makeModel: options.makeModel,
+      ...(options.bodyPlan && { bodyPlan: options.bodyPlan }),
     },
     ...(options.look && { look: options.look }),
     deadlineMs: Math.max(0, until - Date.now()),
