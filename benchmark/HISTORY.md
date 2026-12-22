@@ -15,6 +15,7 @@ One row per benchmark run (reliability plan, `docs/RELIABILITY-PLAN.md`). Pass r
 
 ## Make anything (roadmap D5)
 
-| Date       | Commit  | Ideas | 3D pieces made | Flat pieces drawn | Placeholder shapes in 3D frames | Ludo credits               | OpenAI and Claude | Notes                                                                                      |
-| ---------- | ------- | ----- | -------------- | ----------------- | ------------------------------- | -------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| 2026-12-21 | ddef433 | 5     | 5 of 13        | 3 of 3            | 5                               | 132 (balance), 146 counted | $0.90             | every hero and enemy failed: Ludo won't animate a body that isn't human-shaped (`MADE.md`) |
+| Date       | Commit  | Ideas | 3D pieces made | Flat pieces drawn | Placeholder shapes in 3D frames | Ludo credits               | OpenAI and Claude | Notes                                                                                               |
+| ---------- | ------- | ----- | -------------- | ----------------- | ------------------------------- | -------------------------- | ----------------- | --------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | ddef433 | 5     | 5 of 13        | 3 of 3            | 5                               | 132 (balance), 146 counted | $0.90             | every hero and enemy failed: Ludo won't animate a body that isn't human-shaped (`made/2026-12-22/`) |
+| 2026-12-22 | a17b3b7 | 5     | 13 of 13       | 3 of 3            | 1                               | 132                        | $0.90             | the same ideas after the creature fix and flat sprites (`REPORT-made-2026-12-22.md`)                |
