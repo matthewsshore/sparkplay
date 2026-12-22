@@ -2,12 +2,14 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { groundHeight, insideScenery } from '@sparkplay/sdk/headless';
+import { groundHeight, insideScenery, landHeight } from '@sparkplay/sdk/headless';
 import { ENDLESS_SIZE, GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import {
+  CLUSTER_EDGE,
   EXPANSE,
   expanse,
   endlessWorld,
+  LAND_COPIES,
   LAND_SLOT,
   prepareLand,
   SCENERY_SIZES,
@@ -450,6 +452,49 @@ describe('a game laid out around water and paths (D3)', () => {
       // The game's pieces and the hero: never in the water.
       for (const s of spawns.filter((s) => ['robot', 'candy', 'bee', 'unicorn'].includes(s.entity)))
         expect(kindAt(s.x, s.y)).not.toBe('water');
+    });
+
+  for (const world of ['endless', 'expanse'] as const)
+    it(`keeps some of the world's things on the land, in clusters near its edges (${world})`, async () => {
+      const land = await prepareLand(await fixture, { world });
+      const laid = withGround(wetGame(), land, scenery);
+      const area = land.ground.area!;
+      const spawns = laid.scenes[0]!.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.place === 'at',
+      );
+      const ids = ['mushroom', 'flower-bush', 'candy-tree', 'gumdrop'];
+      const things = spawns.filter((s) => ids.includes(s.entity));
+      const inside = (s: { x: number; y: number }) =>
+        landHeight(land.ground, land.size, s.x, s.y) !== null;
+      const onLand = things.filter(inside);
+      // A few of each kind, and more out on the hills around it.
+      for (const id of ids)
+        expect(onLand.filter((s) => s.entity === id).length).toBeGreaterThanOrEqual(LAND_COPIES);
+      expect(things.length).toBeGreaterThan(onLand.length);
+      for (const s of onLand) {
+        // Near the land's edge: some way out within reach has no land.
+        const near = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).some(
+          (a) =>
+            !inside({
+              x: s.x + Math.cos(a) * (CLUSTER_EDGE + 50),
+              y: s.y + Math.sin(a) * (CLUSTER_EDGE + 50),
+            }),
+        );
+        expect(near).toBe(true);
+        // In a cluster: another thing close by, but not inside it.
+        const next = Math.min(
+          ...things.filter((o) => o !== s).map((o) => Math.hypot(o.x - s.x, o.y - s.y)),
+        );
+        expect(next).toBeGreaterThanOrEqual(72 - 1);
+        expect(next).toBeLessThan(300);
+      }
+      // One cluster is in sight ahead of the hero's start.
+      const hero = spawns.find((s) => s.entity === 'robot')!;
+      const ahead = onLand.map((s) => Math.hypot(s.x - hero.x, s.y - hero.y));
+      expect(Math.min(...ahead)).toBeLessThan(1200);
+      // The clusters are spread out, not all in one corner.
+      const xs = onLand.map((s) => s.x);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(area.width / 4);
     });
 
   it('starts the hero on the biggest open dry land, not the high terrace or by the water', async () => {

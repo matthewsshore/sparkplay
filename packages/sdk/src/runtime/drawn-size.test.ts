@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
-import { boxIn, SIZE_IN_3D, sizeFactor } from './drawn-size.js';
+import {
+  boxIn,
+  flatPatch,
+  PATCH_HEIGHT,
+  SIZE_IN_3D,
+  sizeFactor,
+  standingHeight,
+} from './drawn-size.js';
 import { World } from './world.js';
 
 const manifest = (view: '2d' | '3d', movement = 'platformer'): GameManifest =>
@@ -63,5 +70,28 @@ describe('what you see is what collides (3D games)', () => {
     expect([hero.width, hero.height]).toEqual([60, 60]);
     const flat = new World(manifest('2d'), { seed: 1 });
     expect(flat.spawn('hero', 100, 200).width).toBe(40);
+  });
+});
+
+describe('water and paths lie flat in walk-around games', () => {
+  it('knows them by the last word of their name', () => {
+    for (const slot of ['pond', 'duck-pond', 'river', 'river-bend', 'water-tile-2', 'lava-pool'])
+      expect(flatPatch(slot, 'terrain')).toBe(PATCH_HEIGHT.water);
+    for (const slot of ['garden-path', 'path-1', 'road', 'forest-trails'])
+      expect(flatPatch(slot, 'terrain')).toBe(PATCH_HEIGHT.path);
+    // A pond that hurts is a danger, and just as flat.
+    expect(flatPatch('pond', 'hazard')).toBe(PATCH_HEIGHT.water);
+  });
+
+  it('leaves things that only mention water or a path standing', () => {
+    for (const slot of ['water-tower', 'river-rock', 'waterfall', 'street-lamp', 'crate', 'wall'])
+      expect(flatPatch(slot, 'terrain')).toBeUndefined();
+    // Not a character or a thing to collect, whatever it's called.
+    expect(flatPatch('water', 'collectible')).toBeUndefined();
+    expect(flatPatch('lava', 'enemy')).toBeUndefined();
+  });
+
+  it('still collides as tall as before: a solid pond stops the hero at its edge', () => {
+    expect(standingHeight('terrain', 180, 130)).toBe(360);
   });
 });

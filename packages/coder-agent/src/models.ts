@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import type { GameDesign, GameManifest, GameMood, GameSpec, Motion } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { pickBackdrop, placeOf } from './backdrops.js';
+import { flatPatch } from '@sparkplay/sdk/headless';
 import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
@@ -313,7 +314,11 @@ export function pickModels(
     .map(([slot, def]) => ({ slot, kind: kindOf(slot, def.kind) }))
     .filter((e): e is { slot: string; kind: ModelKind } => e.kind !== undefined)
     .sort((a, b) => Number(b.kind === 'hero') - Number(a.kind === 'hero'));
+  const walk = walksAround(manifest);
   for (const { slot, kind } of slots) {
+    // Water and paths in a walk-around game are flat patches in their own color: a "garden-path"
+    // isn't a row of garden bushes.
+    if (walk && flatPatch(slot, kind) !== undefined) continue;
     const def = { kind };
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
@@ -387,6 +392,7 @@ export function pickModels(
   const taken = new Set(Object.values(picks));
   for (const [slot, def] of Object.entries(manifest.assets)) {
     if (picks[slot] || !isImageSlotKind(def.kind)) continue;
+    if (walk && flatPatch(slot, def.kind) !== undefined) continue;
     const role = roleOf(manifest, slot);
     if (!role) continue;
     const choices = STAND_INS[role].filter((ref) => has.has(ref));

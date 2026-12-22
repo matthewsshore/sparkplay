@@ -87,7 +87,7 @@ The judge (`judge.ts`), its model and the way the bench picks the scored attempt
 2. **Keep the side-view backdrop kit in front of the picture.** Don't delete `display.backdrop`; draw its kit models between the level and the painted backdrop, or, where a world's things are in the library, use those. Check with a free render of a side-view game with and without it.
 3. **Keep indoor themes' walls and floor.** Don't delete `display.theme` when the theme is an indoor kit (space station, kitchen, castle inside); use the ready look for the backdrop and light only. Indoor walk-around games get no outside hills.
 4. **Judge what kids see.** Done 2026-12-17 (`benchmark/results/judge-frames-2026-12-17/`). QA's looks screenshot is drawn at full resolution with shadows (one frame drawn slowly is fine; speed checks keep the software tier), so the score stops penalising QA's own renderer. Unit test that the looks checkpoint asks for the `gpu` tier.
-5. **Walk-around terrain that is flat by nature** (water, ponds, paths, sea) is drawn as a low patch, not a box as tall as it is long. Could be its own small package.
+5. **Walk-around terrain that is flat by nature** (water, ponds, paths, sea) is drawn as a low patch, not a box as tall as it is long. Could be its own small package. Done 2026-12-22 (`flatPatch` in `packages/sdk/src/runtime/drawn-size.ts`).
 
 Mood words ("spooky", "haunted", "dark") could also count as light words in `readyWorldLook`, so a spooky castle isn't given the sunny one; small, and belongs with A6 (look follows the kid's words).
 

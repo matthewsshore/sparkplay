@@ -148,6 +148,20 @@ describe('3D model picks', () => {
     });
   });
 
+  it('draws water and paths in walk-around games as flat patches, not as the nearest model', () => {
+    const manifest = reference('pup-park-3d');
+    for (const id of ['garden-path', 'garden-bush', 'duck-pond']) {
+      manifest.assets[id] = { kind: 'terrain' };
+      manifest.entities[id] = { asset: id, behaviors: [{ type: 'solid' }] };
+    }
+    for (const noShapes of [false, true]) {
+      const picks = pickModels(manifest, library, undefined, { noShapes });
+      expect(picks['garden-bush']).toBe('kenney-nature/plant-bush-large');
+      expect(picks['garden-path']).toBeUndefined();
+      expect(picks['duck-pond']).toBeUndefined();
+    }
+  });
+
   it('matches characters filed as ui slots by what they do', () => {
     const manifest = withSlots({ mouse: 'ui', 'mouse-ear': 'ui', cat: 'ui', table: 'terrain' });
     manifest.player = 'mouse';

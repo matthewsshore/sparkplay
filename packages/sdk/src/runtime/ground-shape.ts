@@ -234,6 +234,26 @@ export function topOfGround(ground: Pick<Ground, 'heights' | 'around' | 'endless
   return (ground.around?.data ?? []).reduce((top, h) => Math.max(top, h), land);
 }
 
+/** The heights of the ground under a box's footprint (a small grid), where there is ground. */
+function footprintHeights(
+  ground: Pick<Ground, 'heights' | 'area' | 'around' | 'endless'>,
+  size: SceneSize,
+  box: { x: number; y: number; width: number; depth: number },
+): number[] {
+  const heights: number[] = [];
+  for (let i = 0; i <= 4; i++)
+    for (let j = 0; j <= 4; j++) {
+      const h = groundHeight(
+        ground,
+        size,
+        box.x + (i / 4 - 0.5) * box.width,
+        box.y + (j / 4 - 0.5) * box.depth,
+      );
+      if (h !== null) heights.push(h);
+    }
+  return heights;
+}
+
 /**
  * Where a box standing on the ground sits (its footprint centered on x, y; `depth` runs along
  * the floor): the lowest ground under it, sampled on a small grid, so a crate on a slope sinks
@@ -244,16 +264,16 @@ export function footprintBase(
   size: SceneSize,
   box: { x: number; y: number; width: number; depth: number },
 ): number {
-  let low = Infinity;
-  for (let i = 0; i <= 4; i++)
-    for (let j = 0; j <= 4; j++) {
-      const h = groundHeight(
-        ground,
-        size,
-        box.x + (i / 4 - 0.5) * box.width,
-        box.y + (j / 4 - 0.5) * box.depth,
-      );
-      if (h !== null) low = Math.min(low, h);
-    }
-  return Number.isFinite(low) ? low : (groundHeight(ground, size, box.x, box.y) ?? 0);
+  const heights = footprintHeights(ground, size, box);
+  return heights.length ? Math.min(...heights) : (groundHeight(ground, size, box.x, box.y) ?? 0);
+}
+
+/** The highest ground under a box's footprint (see `footprintBase`). */
+export function footprintTop(
+  ground: Pick<Ground, 'heights' | 'area' | 'around' | 'endless'>,
+  size: SceneSize,
+  box: { x: number; y: number; width: number; depth: number },
+): number {
+  const heights = footprintHeights(ground, size, box);
+  return heights.length ? Math.max(...heights) : (groundHeight(ground, size, box.x, box.y) ?? 0);
 }
