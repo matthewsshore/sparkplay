@@ -399,6 +399,8 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   what it is (`duck-pond`, `river`, `water`, `lava-pool`, `garden-path`, `road`) is drawn as a low
   patch in its placeholder color, not a block, so give it a fitting color and a wide, natural size.
   Rules don't change: a `solid` pond stops the hero at its edge, and a path has no behaviors.
+  A puddle or pool made for the kid's idea is drawn with its own model instead, just as low, so
+  name the slot after it (`mud-puddle`).
   A name ending in something else (`water-tower`, `river-rock`) stands up as usual.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
@@ -449,4 +451,5 @@ true` draws a 3D game as chunky pixel art. Neither changes the rules.
   nature (`tree`, `rock`, `mushroom`, `flower`, `carrot`, `pumpkin`, `campfire`, `cactus`,
   `log`), space (`astronaut`, `alien`, `spaceship`, `meteor`, `crystal`, `moon`) and platformer
   pieces (`gold-coin`, `key`, `star`, `heart`, `gem`, `spikes`, `saw`, `grass`, `ledge`).
-  Slots with no matching model keep their placeholder shape (lava, for example).
+  Slots with no matching model keep their placeholder shape (lava, for example, unless
+  it was made for this game).

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest } from '@sparkplay/spec';
 import {
   boxIn,
+  flatModelHeight,
   flatPatch,
   PATCH_HEIGHT,
   SIZE_IN_3D,
@@ -79,6 +80,8 @@ describe('water and paths lie flat in walk-around games', () => {
       expect(flatPatch(slot, 'terrain')).toBe(PATCH_HEIGHT.water);
     for (const slot of ['garden-path', 'path-1', 'road', 'forest-trails'])
       expect(flatPatch(slot, 'terrain')).toBe(PATCH_HEIGHT.path);
+    expect(flatPatch('puddle-of-mud', 'hazard')).toBe(PATCH_HEIGHT.water);
+    expect(flatPatch('bottle-of-water', 'terrain')).toBeUndefined();
     // A pond that hurts is a danger, and just as flat.
     expect(flatPatch('pond', 'hazard')).toBe(PATCH_HEIGHT.water);
   });
@@ -89,6 +92,16 @@ describe('water and paths lie flat in walk-around games', () => {
     // Not a character or a thing to collect, whatever it's called.
     expect(flatPatch('water', 'collectible')).toBeUndefined();
     expect(flatPatch('lava', 'enemy')).toBeUndefined();
+  });
+
+  it('draws a model of one in its own low proportions, never thinner than the patch', () => {
+    const puddle = { x: 1, y: 0.1, z: 1 };
+    expect(flatModelHeight(puddle, 90, 90, PATCH_HEIGHT.water)).toBeCloseTo(9);
+    // A long box: as low as its shorter side asks for.
+    expect(flatModelHeight(puddle, 300, 60, PATCH_HEIGHT.water)).toBeCloseTo(6);
+    expect(flatModelHeight({ x: 1, y: 0.001, z: 1 }, 90, 90, PATCH_HEIGHT.water)).toBe(2);
+    // A model that came out tall is no taller than its box is wide.
+    expect(flatModelHeight({ x: 0.2, y: 1, z: 0.2 }, 90, 60, PATCH_HEIGHT.water)).toBe(60);
   });
 
   it('still collides as tall as before: a solid pond stops the hero at its edge', () => {

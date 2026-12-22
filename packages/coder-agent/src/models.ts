@@ -335,9 +335,10 @@ export function pickModels(
     .sort((a, b) => Number(b.kind === 'hero') - Number(a.kind === 'hero'));
   const walk = walksAround(manifest);
   for (const { slot, kind } of slots) {
-    // Water and paths in a walk-around game are flat patches in their own color: a "garden-path"
-    // isn't a row of garden bushes.
-    if (walk && flatPatch(slot, kind) !== undefined) continue;
+    // Water and paths in a walk-around game take only a model that is one itself (a made "mud
+    // puddle"), else they're flat patches in their own color: a "garden-path" isn't a row of
+    // garden bushes.
+    const flat = walk && flatPatch(slot, kind) !== undefined;
     const def = { kind };
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
@@ -348,6 +349,7 @@ export function pickModels(
       if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
         continue;
       if (pack === MADE_PACK && !madeModelFits(model.words, words, heads, model.whole)) continue;
+      if (flat && flatPatch(model.words.join('-'), kind) === undefined) continue;
       const matches =
         model.words.filter((w) => words.has(w)).length +
         model.words.filter((w) => heads.has(w)).length;
@@ -361,7 +363,7 @@ export function pickModels(
       }
     }
     let pick = best;
-    if (!pick && def.kind === 'terrain') {
+    if (!pick && !flat && def.kind === 'terrain') {
       // One-way platforms look like platforms; other ground like ground.
       const oneWay = users.some(([, e]) =>
         e.behaviors.some((b) => b.type === 'solid' && 'oneWay' in b && b.oneWay === true),

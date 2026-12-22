@@ -19,6 +19,7 @@ import {
   withoutShapes,
   withSpecView,
   wordsOf,
+  type MadeModel,
 } from './models.js';
 
 const reference = (game: string): GameManifest =>
@@ -160,6 +161,32 @@ describe('3D model picks', () => {
       expect(picks['garden-path']).toBeUndefined();
       expect(picks['duck-pond']).toBeUndefined();
     }
+  });
+
+  it("draws a walk-around game's puddles and lava with the models made for them", () => {
+    const manifest = reference('pup-park-3d');
+    for (const [id, kind] of [
+      ['mud-puddle', 'hazard'],
+      ['lava-pool', 'hazard'],
+      ['duck-pond', 'terrain'],
+    ] as const) {
+      manifest.assets[id] = { kind };
+      manifest.entities[id] = { asset: id, behaviors: [{ type: 'hazard' }] };
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'models-'));
+    temps.push(dir);
+    const thing = (id: string): MadeModel => {
+      const file = join(dir, `${id}.glb`);
+      writeFileSync(file, id);
+      return { id, file, kinds: ['terrain', 'hazard', 'collectible'], words: wordsOf(id) };
+    };
+    const made = [thing('mud-puddle'), thing('pool-of-lava'), thing('lava-pool-rock')];
+    const pack = attachModels(manifest, join(dir, 'game'), undefined, made);
+    expect(pack['mud-puddle']).toBe('models/made/mud-puddle.glb');
+    // The pool, not the rock that shares two of its words.
+    expect(pack['lava-pool']).toBe('models/made/pool-of-lava.glb');
+    // Nothing made for the pond: it stays a flat patch.
+    expect(pack['duck-pond']).toBeUndefined();
   });
 
   it('matches characters filed as ui slots by what they do', () => {
