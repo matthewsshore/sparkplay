@@ -107,7 +107,7 @@ describe("a world's look from the kid's picture", () => {
       made++;
       const file = join(outDir, `${id}.glb`);
       writeFileSync(file, 'GLB');
-      return Promise.resolve(file);
+      return Promise.resolve({ file, rigged: false });
     };
     const things = [
       { name: 'lollipop tree', description: 'a tall swirly lollipop' },
@@ -157,7 +157,7 @@ describe("a world's look from the kid's picture", () => {
       if (id === 'thing-3') return Promise.reject(new Error('Ludo said no'));
       const file = join(outDir, `${id}.glb`);
       writeFileSync(file, 'GLB');
-      return Promise.resolve(file);
+      return Promise.resolve({ file, rigged: false });
     };
     const things = ['lollipop tree', 'gold coin', 'gumdrop bush', 'candy cane', 'jelly rock'].map(
       (name) => ({ name, description: `a ${name}` }),
@@ -240,10 +240,10 @@ describe("a world's look from the kid's picture", () => {
       check: passes,
       makeModel: ({ picture, id, outDir, triangles }) => {
         pictures.push(picture.length);
-        budgets.push(triangles);
+        budgets.push(triangles!);
         const file = join(outDir, `${id}.glb`);
         writeFileSync(file, 'GLB');
-        return Promise.resolve(file);
+        return Promise.resolve({ file, rigged: false });
       },
       packs: loadLibrary(),
       limit: 11,

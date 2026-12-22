@@ -31,6 +31,7 @@ import type { DrawnAnimation } from '../test-api/test-api.js';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
+import { motionPose } from './motion.js';
 import { Sounds } from './sound.js';
 import { groundFillColor } from '../ground-fill.js';
 import {
@@ -77,7 +78,7 @@ import {
 import { scatterSites } from '../runtime/scatter.js';
 import { standingHeight } from '../runtime/drawn-size.js';
 export { scatterPlaces } from '../runtime/scatter.js';
-import type { Ground } from '@sparkplay/spec';
+import type { Ground, Motion } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -159,6 +160,11 @@ interface Drawn {
    * proportions, never stretched to its box, so a long dragon or a tall owl keeps its shape.
    */
   rigged?: boolean;
+  /**
+   * A model with no animations that moves in code (its slot's `motion`): posed around `feet`, in
+   * its own proportions like a rigged one.
+   */
+  moves?: { motion: Motion; feet: THREE.Object3D };
   /**
    * Collectibles: the drawing inside `object` (which spins if it's a model) and the soft glow
    * behind it. They bob gently, so kids spot what to collect. Drawing only: collisions keep the
@@ -721,6 +727,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   };
   const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
+    const def = manifest.assets[slot];
+    const motion = def && 'motion' in def ? def.motion : undefined;
+    if (model && motion && model.clips.length === 0) {
+      const { object, feet } = onFeet(
+        model.skinned ? cloneSkinned(model.root) : model.root.clone(true),
+      );
+      return { object, slot, waitingForModel: false, moves: { motion, feet } };
+    }
     if (model) {
       const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
       const person = model.person;
@@ -1716,7 +1730,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const depth = depthFor(kind, entity.width, entity.height);
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
-      if ((d.person || d.rigged) && models.has(d.slot)) {
+      if ((d.person || d.rigged || d.moves) && models.has(d.slot)) {
         // Rigged models keep their own proportions, feet on the box's bottom (or on the floor),
         // as tall as the box (in 3D games characters' boxes are bigger: runtime/drawn-size.ts).
         const tall = riggedHeight(entity, ground);
@@ -1769,6 +1783,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
           d.playing = name;
         }
         d.mixer.update(frameSeconds);
+      }
+      if (d.moves) {
+        const { motion, feet } = d.moves;
+        const pose = motionPose(motion, world.time, entity.id, entity, ground);
+        feet.position.y = -0.5 + pose.lift;
+        feet.rotation.set(pose.pitch, pose.yaw, pose.roll);
+        const side = 1 / Math.sqrt(pose.stretch);
+        feet.scale.set(side, pose.stretch, side);
       }
       // Models of things that move turn to face where they're going (shapes stay face-on).
       if (kind !== 'terrain' && models.has(d.slot) && !d.waitingForModel) {
@@ -1908,8 +1930,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     animations() {
       const names = new Map(session.world.liveEntities.map((e) => [e.id, e.entity]));
       return [...drawn]
-        .filter(([id, d]) => d.playing !== undefined && names.has(id))
-        .map(([id, d]) => ({ id, entity: names.get(id)!, clip: d.playing! }));
+        .map(([id, d]) => ({ id, entity: names.get(id), clip: d.playing ?? d.moves?.motion }))
+        .filter((a): a is DrawnAnimation => a.entity !== undefined && a.clip !== undefined);
     },
     capture(captureOptions) {
       const full = captureOptions?.full === true && !options.sketch;
@@ -1970,6 +1992,27 @@ export function ledgeThickness(height: number): number {
  */
 export function riggedHeight(box: { width: number; height: number }, ground: boolean): number {
   return ground ? Math.max(box.width, box.height) : box.height;
+}
+
+/**
+ * A model that moves in code, in its own proportions inside the 1 x 1 x 1 box and standing on the
+ * box's bottom: `feet` is where it touches the ground, so it leans, squashes and hops from there.
+ */
+export function onFeet(model: THREE.Object3D): { object: THREE.Object3D; feet: THREE.Object3D } {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const s = 1 / Math.max(size.x, size.y, size.z, 1e-6);
+  const inner = new THREE.Group();
+  inner.add(model);
+  inner.scale.setScalar(s);
+  inner.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+  const feet = new THREE.Group();
+  feet.position.y = -0.5;
+  feet.add(inner);
+  const object = new THREE.Group();
+  object.add(feet);
+  return { object, feet };
 }
 
 /** A rigged model much taller than it is deep: a person (not a roundish creature). */

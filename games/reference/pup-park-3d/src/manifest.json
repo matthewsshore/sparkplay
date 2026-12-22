@@ -56,6 +56,14 @@
         "shape": "circle",
         "color": "#e8a35a"
       }
+    },
+    "mushroom": {
+      "kind": "enemy",
+      "motion": "hop",
+      "placeholder": {
+        "shape": "circle",
+        "color": "#e03131"
+      }
     }
   },
   "entities": {
@@ -120,6 +128,21 @@
       "behaviors": [
         {
           "type": "follow"
+        }
+      ]
+    },
+    "mushroom": {
+      "asset": "mushroom",
+      "size": {
+        "width": 44,
+        "height": 44
+      },
+      "behaviors": [
+        {
+          "type": "patrol",
+          "axis": "x",
+          "distance": 200,
+          "speed": 80
         }
       ]
     }
@@ -221,6 +244,12 @@
           "entity": "crate",
           "x": 160,
           "y": 1000
+        },
+        {
+          "place": "at",
+          "entity": "mushroom",
+          "x": 260,
+          "y": 1090
         }
       ],
       "intro": ["Just play! Walk anywhere with your pup.", "Pick up coins for points."],

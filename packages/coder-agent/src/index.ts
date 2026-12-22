@@ -185,6 +185,7 @@ export {
   beforeDeadline,
   fakeMakers,
   fromWorldLibrary,
+  makeMoving,
   makeOnePiece,
   makePiecesInTime,
   MOVING_ROLES,
@@ -194,6 +195,8 @@ export {
   drawUntilChecked,
   readLibraryIndex,
   shareChecked,
+  type MadeFile,
+  type MovingFile,
   type PathMakers,
   type PathOutcome,
   type PathStep,
@@ -202,6 +205,7 @@ export {
   type PictureVerdict,
   type WorldLibrary,
 } from './made-path.js';
+export { guessMotion, readBodyPlan, type BodyPlan } from './body-plan.js';
 export {
   fakeBenchSteps,
   loadMadeIdeas,

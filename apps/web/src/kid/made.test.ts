@@ -50,7 +50,7 @@ function fakeDrawing(options: { model?: boolean } = {}): Drawing & { asked: Draw
       makeModel: ({ picture, outDir }: { picture: string; outDir: string }) => {
         const file = join(outDir, 'hero.glb');
         writeFileSync(file, picture);
-        return Promise.resolve(file);
+        return Promise.resolve({ file, motion: 'hop' as const });
       },
     }),
   };
@@ -91,6 +91,8 @@ describe('"Make my own"', () => {
         kinds: ['hero'],
         words: ['a', 'mermaid', 'with', 'purple', 'hair'],
         player: true,
+        // It has no rig, so the build is told how to move it.
+        motion: 'hop',
       },
     ]);
   });
@@ -329,7 +331,7 @@ describe("the game's pieces nobody has a model for", () => {
             if (p.name === 'gold coin') return { name: p.name, piece: true };
             const file = join(outDir, `${p.name}.glb`);
             writeFileSync(file, 'GLB');
-            return { name: p.name, file, piece: true };
+            return { name: p.name, file, piece: true, motion: 'slither' as const };
           }),
         );
       },
@@ -346,6 +348,7 @@ describe("the game's pieces nobody has a model for", () => {
     expect(asked).toEqual([['shark', 'gold coin', 'little fox']]);
     const pieces = forBuild.models.filter((m) => m.id.startsWith('made-piece'));
     expect(pieces.map((m) => m.words)).toEqual([['shark'], ['little', 'fox']]);
+    expect(pieces.map((m) => m.motion)).toEqual(['slither', 'slither']);
     // Any kind of slot can take a piece (the pet is drawn wherever the plan put it).
     expect(pieces[0]!.kinds).toContain('enemy');
     expect(pieces[1]!.kinds).toContain('hero');
@@ -520,13 +523,13 @@ describe("a plan's pieces for the world's style", () => {
       await made.madeJob(game, 'hero');
     }
     expect(checked).toEqual(['rocket cat with a cape', 'famous plumber']);
-    // The one that passed is in the shared library, rigged (it moves); the other isn't.
+    // The one that passed is in the shared library with how it moves; the other isn't.
     const index = JSON.parse(readFileSync(join(LIBRARY, 'index.json'), 'utf8')) as {
       name: string;
-      rigged?: boolean;
+      motion?: string;
     }[];
     expect(index.filter((e) => e.name !== 'chocolate river')).toEqual([
-      expect.objectContaining({ name: 'rocket cat with a cape', rigged: true, look: 'toy' }),
+      expect.objectContaining({ name: 'rocket cat with a cape', motion: 'hop', look: 'toy' }),
     ]);
     expect(made.readMade(shared, 'hero')).toMatchObject({ status: 'ready' });
     expect(existsSync(made.readMade(shared, 'hero')!.shared!)).toBe(true);

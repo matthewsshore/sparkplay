@@ -8,7 +8,8 @@ rigged if it moves, shared library). It measures roadmap D5's done-when: every p
 none a placeholder.
 
 Each idea has the kid's words (`idea`) and its pieces, each with a `role`. The moving roles
-(`hero`, `friend`, `pet`, `helper`, `enemy`) are made rigged and animated.
+(`hero`, `friend`, `pet`, `helper`, `enemy`) move: rigged and animated when the body is
+human-shaped (Ludo animates no other), else kept without a rig and moved in code (hop, bob or slither).
 
 - **Free (now):** `packages/coder-agent/src/made-path.test.ts` checks that nothing in the
   library answers to any piece's whole name, and runs every piece through the path with the

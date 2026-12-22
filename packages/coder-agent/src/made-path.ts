@@ -10,8 +10,11 @@
  *    check asks whether the picture is in the look the kid picked (Cartoon, Toys and clay,
  *    Blocks): the model keeps the picture's look, so one drawn in another look is drawn again,
  *    asking harder, and never made.
- * 3. **Make** the model with the 3D maker (Ludo or Tripo), **rigged and animated if it moves**
- *    (a friend, a pet, a danger that walks; `pieceMoves`).
+ * 3. **Make** the model with the 3D maker (Ludo or Tripo). One that moves (a friend, a pet, a
+ *    danger that walks; `pieceMoves`) is **rigged and animated** if its body can be: with Ludo
+ *    only a human shape (`bodyPlan`, asked first). Any other body, or one whose rig fails, keeps
+ *    its model and is **moved in code** (its `motion`: hop, bob or slither). A model that was
+ *    paid for is never dropped.
  * 4. **Share** it: a made piece that passed the check joins the shared library (`WorldLibrary`),
  *    so the next kid who names it in a game with the same look gets it for free. The build then puts it in the game's asset
  *    slot that names it (`madeModelFits`).
@@ -27,7 +30,8 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HOUSE_LOOK } from '@sparkplay/spec';
+import { HOUSE_LOOK, type Motion } from '@sparkplay/spec';
+import { guessMotion, type BodyPlan } from './body-plan.js';
 import { wordsOf } from './models.js';
 
 /** What a piece is in the game; the moving ones are rigged and animated. */
@@ -45,7 +49,7 @@ export const PIECE_ROLES = [
 ] as const;
 export type PieceRole = (typeof PIECE_ROLES)[number];
 
-/** Pieces that walk, follow or chase: made with a rig and animations. */
+/** Pieces that walk, follow or chase: animated with a rig, or moved in code. */
 export const MOVING_ROLES: ReadonlySet<PieceRole> = new Set([
   'hero',
   'friend',
@@ -61,11 +65,11 @@ export interface PieceIdea {
   /** What it looks like or is in the game ("a danger in the game"). */
   description: string;
   role?: PieceRole;
-  /** Whether it moves (rigged and animated); by default from its role. */
+  /** Whether it moves (rigged, or moved in code); by default from its role. */
   moves?: boolean;
 }
 
-/** Whether a piece is rigged and animated: it moves (a friend, a pet, a walking danger). */
+/** Whether a piece moves (a friend, a pet, a walking danger): rigged, or moved in code. */
 export function pieceMoves(idea: Pick<PieceIdea, 'role' | 'moves'>): boolean {
   return idea.moves ?? (idea.role !== undefined && MOVING_ROLES.has(idea.role));
 }
@@ -87,14 +91,38 @@ export interface PathMakers {
    * look the kid picked?
    */
   check: (picture: Buffer, idea: PieceIdea) => Promise<PictureVerdict>;
-  /** Makes the model (rigged and animated when `rig`); resolves to the GLB file. */
+  /**
+   * How a moving piece's body can be animated (`readBodyPlan`), asked before a rig is paid for.
+   * Left out when the maker rigs any body (Tripo): then every moving piece is rigged. When it
+   * can't answer, the piece isn't rigged.
+   */
+  bodyPlan?: (picture: Buffer, idea: PieceIdea) => Promise<BodyPlan>;
+  /**
+   * Makes the model, rigged and animated when `rig` (`moves`: it's a creature, rigged or not).
+   * If only the rig or an animation fails, it still gives the model, with `rigged` false.
+   */
   makeModel: (input: {
     picture: Buffer;
     id: string;
     outDir: string;
-    triangles: number;
+    /** Its budget; the maker's own for a character by default. */
+    triangles?: number;
     rig: boolean;
-  }) => Promise<string>;
+    moves: boolean;
+  }) => Promise<MadeFile>;
+}
+
+/** A finished model: its GLB, and whether it has a rig with animations. */
+export interface MadeFile {
+  file: string;
+  rigged: boolean;
+}
+
+/** A model made for a piece: how it moves is a rig, a motion in code, or neither (it's still). */
+export interface MovingFile {
+  file: string;
+  rigged?: boolean;
+  motion?: Motion;
 }
 
 /** The step a piece stopped at, when it wasn't made. */
@@ -109,6 +137,8 @@ export interface PathOutcome {
   from: 'made' | 'library' | 'packs';
   /** Made with a rig and animations (it moves). */
   rigged?: boolean;
+  /** It moves without a rig: how the SDK moves it in code. */
+  motion?: Motion;
   /** Why it wasn't made: the step and what went wrong. */
   failed?: { step: PathStep; reason: string };
 }
@@ -170,12 +200,37 @@ export async function drawUntilChecked(
 }
 
 /**
- * One piece through the path: draw, check (drawn again if the check fails), make (rigged if
- * it moves), then into the shared library. Never throws: a failure is an outcome naming its step.
+ * Makes the model of a piece that has its checked picture: rigged if it moves and its body can
+ * be (`bodyPlan`), else with the motion the SDK moves it with. Throws only if there's no model.
+ */
+export async function makeMoving(
+  idea: PieceIdea,
+  input: { picture: Buffer; id: string; outDir: string; triangles?: number },
+  makers: Pick<PathMakers, 'bodyPlan' | 'makeModel'>,
+  log?: (line: string) => void,
+): Promise<MovingFile> {
+  const moves = pieceMoves(idea);
+  let body: BodyPlan = { human: moves, motion: guessMotion(idea.name) };
+  if (moves && makers.bodyPlan) {
+    try {
+      body = await makers.bodyPlan(input.picture, idea);
+    } catch (error) {
+      body = { ...body, human: false };
+      log?.(`${idea.name}: couldn't tell its body, so it isn't rigged (${String(error)})`);
+    }
+  }
+  const made = await makers.makeModel({ ...input, rig: moves && body.human, moves });
+  if (!existsSync(made.file)) throw new Error(`the maker gave no model (${made.file})`);
+  if (!moves) return { file: made.file };
+  return made.rigged ? { file: made.file, rigged: true } : { file: made.file, motion: body.motion };
+}
+
+/**
+ * One piece through the path: draw, check (drawn again if the check fails), make (rigged or moved
+ * in code if it moves), then into the shared library. Never throws: a failure is an outcome naming its step.
  */
 export async function makeOnePiece(job: PathJob, context: PathContext): Promise<PathOutcome> {
   const { idea, id } = job;
-  const rig = pieceMoves(idea);
   const failed = (step: PathStep, reason: unknown): PathOutcome => {
     const text = reason instanceof Error ? reason.message : String(reason);
     context.log?.(`${idea.name} wasn't made (${step}): ${text}`);
@@ -190,25 +245,29 @@ export async function makeOnePiece(job: PathJob, context: PathContext): Promise<
   mkdirSync(context.outDir, { recursive: true });
   // The checked picture stays beside the model, for review.
   writeFileSync(join(context.outDir, `${id}.png`), picture);
-  let file: string;
+  let made: MovingFile;
   try {
-    file = await context.makers.makeModel({
-      picture,
-      id,
-      outDir: context.outDir,
-      triangles: job.triangles,
-      rig,
-    });
+    made = await makeMoving(
+      idea,
+      { picture, id, outDir: context.outDir, triangles: job.triangles },
+      context.makers,
+      context.log,
+    );
   } catch (error) {
     return failed('make', error);
   }
-  if (!existsSync(file)) return failed('make', `the maker gave no model (${file})`);
-  context.log?.(`made ${idea.name}${rig ? ' (rigged)' : ''}`);
+  const how = {
+    ...(made.rigged && { rigged: true }),
+    ...(made.motion && { motion: made.motion }),
+  };
+  context.log?.(
+    `made ${idea.name}${how.rigged ? ' (rigged)' : how.motion ? ` (moves in code: ${how.motion})` : ''}`,
+  );
   return {
     name: idea.name,
-    file: addToLibrary(context.library, idea, file, rig, context.look),
+    file: addToLibrary(context.library, idea, made, context.look),
     from: 'made',
-    ...(rig && { rigged: true }),
+    ...how,
   };
 }
 
@@ -292,6 +351,8 @@ interface LibraryEntry {
   words: string[];
   /** Made with a rig and animations (it moves). */
   rigged?: boolean;
+  /** It moves without a rig: how the SDK moves it in code. */
+  motion?: Motion;
   /** The look it was made in (`lookId`); missing means the house style (or not known). */
   look?: string;
 }
@@ -306,43 +367,46 @@ export function readLibraryIndex(library: WorldLibrary): LibraryEntry[] {
 }
 
 /**
- * The library's model for a piece, if one was made with the same name in the same look. A piece that moves needs
- * a rigged one (a still model of it is made again, with a rig).
+ * The library's model for a piece, if one was made with the same name in the same look, and how it
+ * moves. A piece that moves needs one that does, rigged or in code (a still model of it is made
+ * again).
  */
 export function fromWorldLibrary(
   library: WorldLibrary,
   thing: Pick<PieceIdea, 'name' | 'role' | 'moves'>,
   look?: string,
-): string | undefined {
+): MovingFile | undefined {
   const words = wordsOf(thing.name).join(' ');
-  const rig = pieceMoves(thing);
+  const moves = pieceMoves(thing);
   const entries = readLibraryIndex(library).filter(
-    (e) => e.words.join(' ') === words && (!rig || e.rigged) && inLook(e, look),
+    (e) => e.words.join(' ') === words && (!moves || e.rigged || e.motion) && inLook(e, look),
   );
   // A rigged one first: it can stand still too.
   const entry = entries.find((e) => e.rigged) ?? entries[0];
   const file = entry && join(library.dir, `${entry.id}.glb`);
-  return file && existsSync(file) ? file : undefined;
+  if (!file || !existsSync(file)) return undefined;
+  if (!moves) return { file };
+  return entry.rigged ? { file, rigged: true } : { file, motion: entry.motion! };
 }
 
 /** Copies a made model into the shared library and lists it; returns its library file. */
 export function addToLibrary(
   library: WorldLibrary,
   thing: Pick<PieceIdea, 'name'>,
-  file: string,
-  rigged = false,
+  made: MovingFile,
   look: string = HOUSE_LOOK,
 ): string {
   const index = readLibraryIndex(library);
   const id = `${wordsOf(thing.name).join('-') || 'thing'}-${index.length + 1}`;
   mkdirSync(library.dir, { recursive: true });
   const to = join(library.dir, `${id}.glb`);
-  writeFileSync(to, readFileSync(file));
+  writeFileSync(to, readFileSync(made.file));
   const entry: LibraryEntry = {
     id,
     name: thing.name,
     words: wordsOf(thing.name),
-    ...(rigged && { rigged }),
+    ...(made.rigged && { rigged: true }),
+    ...(made.motion && { motion: made.motion }),
     ...(look !== HOUSE_LOOK && { look }),
   };
   writeFileSync(join(library.dir, 'index.json'), `${JSON.stringify([...index, entry], null, 2)}\n`);
@@ -352,7 +416,7 @@ export function addToLibrary(
 /**
  * Shares a model made outside the path (the "Make my own" hero, made from the picture the kid
  * picked) once its picture passes the same safety and lookalike check as every piece: it then
- * joins the shared library (rigged when it moves), so the next kid who names it gets it. A
+ * joins the shared library (with its rig or its motion), so the next kid who names it gets it. A
  * picture that fails the check, or a check that can't answer, keeps the model out (this game
  * still uses it). Never throws.
  */
@@ -360,14 +424,14 @@ export async function shareChecked(input: {
   library: WorldLibrary;
   idea: PieceIdea;
   picture: Buffer;
-  file: string;
+  made: MovingFile;
   check: PathMakers['check'];
   /** The look it was made in (`lookId`). */
   look?: string;
 }): Promise<{ shared?: string; refused?: string }> {
-  const { library, idea, file } = input;
+  const { library, idea, made } = input;
   if (!wordsOf(idea.name).length) return { refused: 'it has no name to be found by' };
-  if (!existsSync(file)) return { refused: `no model (${file})` };
+  if (!existsSync(made.file)) return { refused: `no model (${made.file})` };
   try {
     const verdict = await input.check(input.picture, idea);
     if (!verdict.ok) return { refused: verdict.reason || 'the check said no' };
@@ -375,7 +439,7 @@ export async function shareChecked(input: {
     // A check that can't answer is a no: when unsure, flag it rather than allow it.
     return { refused: error instanceof Error ? error.message : String(error) };
   }
-  return { shared: addToLibrary(library, idea, file, pieceMoves(idea), input.look) };
+  return { shared: addToLibrary(library, idea, made, input.look) };
 }
 
 /** A 1x1 PNG: the fake makers' picture. */
@@ -390,8 +454,10 @@ const FAKE_PNG = Buffer.from(
  * the wrong look), and the model is a small file, or, for a
  * piece that moves, a copy of `riggedModel` when given (a real rigged and animated GLB, such as
  * a committed generated model, so a game built with it plays its animations; `stillModel` is the
- * same for a piece that stands still). Each step can be
- * made to fail (`fail`) or take a while (`delayMs`); `calls` counts what ran.
+ * same for a piece that isn't rigged). `bodies` answers the body question for the pieces it names
+ * (any other is human-shaped), and a rig asked for in `failRig` fails after the model is made, as
+ * Ludo's does. Each step can be made to fail (`fail`) or take a while (`delayMs`); `calls` counts
+ * what ran.
  */
 export function fakeMakers(
   options: {
@@ -402,15 +468,23 @@ export function fakeMakers(
     riggedModel?: string;
     /** A GLB it gives for a piece that stands still. */
     stillModel?: string;
+    bodies?: Readonly<Record<string, BodyPlan>>;
+    failRig?: (idea: string) => boolean;
     fail?: Partial<Record<'draw' | 'check' | 'make', (idea: string) => boolean>>;
     delayMs?: (idea: string) => number;
   } = {},
-): PathMakers & {
-  calls: { draw: string[]; check: string[]; make: { name: string; rig: boolean }[] };
+): Required<PathMakers> & {
+  calls: {
+    draw: string[];
+    check: string[];
+    body: string[];
+    make: { name: string; rig: boolean }[];
+  };
 } {
   const calls = {
     draw: [] as string[],
     check: [] as string[],
+    body: [] as string[],
     make: [] as { name: string; rig: boolean }[],
   };
   const names = new Map<string, string>();
@@ -440,6 +514,10 @@ export function fakeMakers(
           : { ok: true, reason: '' },
       );
     },
+    bodyPlan(_picture, idea) {
+      calls.body.push(idea.name);
+      return Promise.resolve(options.bodies?.[idea.name] ?? { human: true, motion: 'hop' });
+    },
     async makeModel({ id, outDir, rig }) {
       const name = names.get(id) ?? id;
       calls.make.push({ name, rig });
@@ -447,10 +525,11 @@ export function fakeMakers(
       if (options.fail?.make?.(name)) throw new Error('the 3D maker failed');
       mkdirSync(outDir, { recursive: true });
       const file = join(outDir, `${id}.glb`);
-      const model = rig ? options.riggedModel : options.stillModel;
+      const rigged = rig && !options.failRig?.(name);
+      const model = rigged ? options.riggedModel : options.stillModel;
       if (model) copyFileSync(model, file);
-      else writeFileSync(file, `glTF fake ${name}${rig ? ' rigged' : ''}`);
-      return file;
+      else writeFileSync(file, `glTF fake ${name}${rigged ? ' rigged' : ''}`);
+      return { file, rigged };
     },
   };
 }

@@ -403,6 +403,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
+- **Motion.** A creature with no arms and legs (a toaster, a snail, a blob) has no walk animation,
+  so its image slot can say how the SDK moves its model: `"motion": "hop"` (hops along), `"bob"`
+  (floats and bobs) or `"slither"` (wriggles along the ground). The platform sets it for the
+  models it makes, so leave it as it is when you edit a game. Drawing only: the box and the rules
+  don't move, and a model with animations of its own plays those instead. 2D games ignore it.
 - **Moods.** A 3D game has one look that ties everything together, set by the platform in
   `display.mood` (you may leave it out): `bright`, `cozy`, `adventure`, `spooky`, `calm`,
   `silly` or `space`. The mood sets the kind of light, so models and shapes look like one game;

@@ -8,7 +8,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GameDesign, GameManifest, GameMood, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameMood, GameSpec, Motion } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { pickBackdrop, placeOf } from './backdrops.js';
 import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
@@ -124,6 +124,43 @@ export interface MadeModel {
    * skip it.
    */
   sprite?: boolean;
+  /** It moves but has no animations: how the SDK moves it in code (`withMotions`). */
+  motion?: Motion;
+}
+
+/** Behaviors that make an entity go somewhere or act alive. */
+const ALIVE = new Set(['follow', 'chase', 'patrol', 'shoot', 'defeatable']);
+
+/**
+ * The game with each moving slot drawn by a made model without animations told how to move it
+ * (`motion`), from the asset pack `attachModels` gave. Scenery and things to collect made from the
+ * same model stay as they are.
+ */
+export function withMotions(
+  manifest: GameManifest,
+  pack: Readonly<Record<string, string>>,
+  made: readonly MadeModel[] = [],
+): GameManifest {
+  const motions = new Map<string, Motion>(
+    made.flatMap((m) => (m.motion ? [[`models/${MADE_PACK}/${m.id}.glb`, m.motion] as const] : [])),
+  );
+  const alive = (slot: string, kind: string) =>
+    kind === 'hero' ||
+    kind === 'enemy' ||
+    Object.entries(manifest.entities).some(
+      ([id, e]) =>
+        e.asset === slot && (id === manifest.player || e.behaviors.some((b) => ALIVE.has(b.type))),
+    );
+  const assets = Object.entries(manifest.assets).map(([slot, def]) => {
+    const motion = motions.get(pack[slot] ?? '');
+    return [
+      slot,
+      motion && def.kind !== 'sfx' && def.kind !== 'music' && alive(slot, def.kind)
+        ? { ...def, motion }
+        : def,
+    ] as const;
+  });
+  return { ...manifest, assets: Object.fromEntries(assets) };
 }
 
 /** A picked model: `pack/model`. */

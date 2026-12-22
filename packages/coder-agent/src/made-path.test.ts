@@ -8,12 +8,14 @@ import { repoRoot } from './manual.js';
 import {
   fakeMakers,
   fromWorldLibrary,
+  makeMoving,
   makePiecesInTime,
   pieceMoves,
   PIECE_ROLES,
   readLibraryIndex,
   shareChecked,
   type PathJob,
+  type PathMakers,
   type PathOutcome,
   type PieceIdea,
 } from './made-path.js';
@@ -40,7 +42,12 @@ describe('the made path', () => {
       { name: 'butter pat', description: 'to collect', role: 'collectible' },
       { name: 'robot hamster', description: 'follows you', role: 'pet' },
     ];
-    const made = await makePiecesInTime(jobsOf(ideas), { library, outDir: temp(), makers });
+    const made = await makePiecesInTime(jobsOf(ideas), {
+      library,
+      outDir: temp(),
+      makers,
+      atOnce: 1,
+    });
     expect(made.map((m) => [m.name, m.from, m.rigged ?? false])).toEqual([
       ['brave toaster', 'made', true],
       ['burnt toast', 'made', true],
@@ -61,6 +68,74 @@ describe('the made path', () => {
     for (const m of made) expect(m.file && existsSync(m.file)).toBe(true);
   });
 
+  it("keeps a creature that can't be rigged, and says how to move it in code", async () => {
+    const library = { dir: temp() };
+    const makers = fakeMakers({
+      bodies: {
+        'volcano snail': { human: false, motion: 'slither' },
+        'thunder bee': { human: false, motion: 'bob' },
+      },
+      // Looked human enough to try, but the maker couldn't.
+      failRig: (n) => n === 'pickle ghost' || n === 'burnt toast',
+    });
+    const ideas: PieceIdea[] = [
+      { name: 'volcano snail', description: 'the hero', role: 'hero' },
+      { name: 'thunder bee', description: 'a danger', role: 'enemy' },
+      { name: 'pickle ghost', description: 'a pet', role: 'pet' },
+      { name: 'burnt toast', description: 'a danger', role: 'enemy' },
+      { name: 'moon knight', description: 'a friend', role: 'friend' },
+      { name: 'butter pat', description: 'to collect', role: 'collectible' },
+    ];
+    const made = await makePiecesInTime(jobsOf(ideas), {
+      library,
+      outDir: temp(),
+      makers,
+      atOnce: 1,
+    });
+    expect(made.map((m) => [m.name, m.from, m.rigged ?? false, m.motion])).toEqual([
+      ['volcano snail', 'made', false, 'slither'],
+      ['thunder bee', 'made', false, 'bob'],
+      ['pickle ghost', 'made', false, 'hop'],
+      ['burnt toast', 'made', false, 'hop'],
+      ['moon knight', 'made', true, undefined],
+      ['butter pat', 'made', false, undefined],
+    ]);
+    // A rig is only asked for a human shape, and a thing's body isn't looked at.
+    expect(makers.calls.make.map((m) => m.rig)).toEqual([false, false, true, true, true, false]);
+    expect(makers.calls.body).not.toContain('butter pat');
+    // The next kid's snail comes from the library and still moves.
+    expect(fromWorldLibrary(library, { name: 'volcano snail', role: 'pet' })).toMatchObject({
+      motion: 'slither',
+    });
+    const offered = worldLibraryModels(library);
+    expect(offered.map((m) => m.motion)).toEqual(made.map((m) => m.motion));
+    expect(offered[0]!.kinds).toContain('hero');
+    const again = await makeWorldThings({
+      things: [],
+      pieces: [ideas[0]!],
+      outDir: temp(),
+      library,
+      draw: () => Promise.reject(new Error('should not draw')),
+      check: makers.check,
+      makeModel: makers.makeModel,
+      packs: loadLibrary(),
+    });
+    expect(again).toMatchObject([{ from: 'library', motion: 'slither' }]);
+  });
+
+  it("doesn't pay for a rig when nobody can say what the body is", async () => {
+    const makers = {
+      ...fakeMakers(),
+      bodyPlan: () => Promise.reject(new Error('no answer')),
+    };
+    const [made] = await makePiecesInTime(
+      jobsOf([{ name: 'angry cloud', description: 'a danger', role: 'enemy' }]),
+      { library: { dir: temp() }, outDir: temp(), makers },
+    );
+    expect(made).toMatchObject({ from: 'made', motion: 'bob' });
+    expect(makers.calls.make).toEqual([{ name: 'angry cloud', rig: false }]);
+  });
+
   it("gives the next kid what an earlier kid's game made, for free", async () => {
     const library = { dir: temp() };
     const first = fakeMakers();
@@ -69,7 +144,7 @@ describe('the made path', () => {
         { name: 'burnt toast', description: 'a danger', role: 'enemy' },
         { name: 'butter pat', description: 'to collect', role: 'collectible' },
       ]),
-      { library, outDir: temp(), makers: first },
+      { library, outDir: temp(), makers: first, atOnce: 1 },
     );
     // Found by its words (plurals too), rigged when it moves.
     expect(fromWorldLibrary(library, { name: 'Burnt toasts', role: 'enemy' })).toBeDefined();
@@ -379,14 +454,12 @@ describe("the kid's look", () => {
 
 describe("sharing the kid's made hero (shareChecked)", () => {
   const hero: PieceIdea = { name: 'rocket cat', description: 'the hero', role: 'hero' };
-  const madeHero = () =>
-    fakeMakers().makeModel({
-      picture: Buffer.from(''),
-      id: 'hero',
-      outDir: temp(),
-      triangles: 0,
-      rig: true,
-    });
+  const madeHero = (makers: Partial<PathMakers> = {}) =>
+    makeMoving(
+      hero,
+      { picture: Buffer.from(''), id: 'hero', outDir: temp() },
+      { ...fakeMakers(), ...makers },
+    );
 
   it('shares it, rigged, once its picture passes the piece check', async () => {
     const library = { dir: temp() };
@@ -395,7 +468,7 @@ describe("sharing the kid's made hero (shareChecked)", () => {
       library,
       idea: hero,
       picture: Buffer.from('png'),
-      file: await madeHero(),
+      made: await madeHero(),
       check: makers.check,
       look: 'toy',
     });
@@ -407,13 +480,29 @@ describe("sharing the kid's made hero (shareChecked)", () => {
     expect(worldLibraryModels(library, 'toy')[0]!.kinds).toContain('hero');
   });
 
+  it('shares one that moves in code with its motion', async () => {
+    const library = { dir: temp() };
+    const snail = { human: false, motion: 'slither' as const };
+    const made = await madeHero({ bodyPlan: () => Promise.resolve(snail) });
+    expect(made).toMatchObject({ motion: 'slither' });
+    await shareChecked({
+      library,
+      idea: hero,
+      picture: Buffer.from('png'),
+      made,
+      check: fakeMakers().check,
+    });
+    expect(fromWorldLibrary(library, hero)).toMatchObject({ motion: 'slither' });
+    expect(readLibraryIndex(library)[0]).not.toHaveProperty('rigged');
+  });
+
   it("keeps it out when the check refuses it or can't answer", async () => {
     const library = { dir: temp() };
     const refused = await shareChecked({
       library,
       idea: { ...hero, name: 'famous mouse' },
       picture: Buffer.from('png'),
-      file: await madeHero(),
+      made: await madeHero(),
       check: fakeMakers({ refuse: ['mouse'] }).check,
     });
     expect(refused).toEqual({ refused: 'looks like a famous character (mouse)' });
@@ -421,7 +510,7 @@ describe("sharing the kid's made hero (shareChecked)", () => {
       library,
       idea: hero,
       picture: Buffer.from('png'),
-      file: await madeHero(),
+      made: await madeHero(),
       check: fakeMakers({ fail: { check: () => true } }).check,
     });
     expect(unsure).toEqual({ refused: 'the check did not answer' });

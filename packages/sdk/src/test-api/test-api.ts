@@ -79,7 +79,7 @@ export interface DrawnAnimation {
   id: number;
   /** Its entity name in the manifest. */
   entity: string;
-  /** The animation playing (`idle`, `walk`, `run`, `jump`...). */
+  /** The animation playing (`idle`, `walk`, `run`, `jump`...), or the slot's `motion`. */
   clip: string;
 }
 
