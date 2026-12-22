@@ -33,6 +33,7 @@ import {
   drawUntilChecked,
   fromWorldLibrary,
   inLook,
+  libraryFile,
   makePiecesInTime,
   PATH_DEADLINE_MS,
   readLibraryIndex,
@@ -267,11 +268,13 @@ export function piecePrompt(
   piece: WorldThing,
   withPicture = true,
   style: string = HOUSE_STYLE,
+  /** For a flat (2D) game: drawn flat, whatever words the kid used for the look. */
+  flat = false,
 ): string {
   const fit = withPicture
     ? 'made for the world in this picture: in exactly the same art style, colors and materials'
     : "for a children's game";
-  return `A ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${style}`;
+  return `${flat ? 'A flat 2D drawing of a' : 'A'} ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${style}`;
 }
 
 /** Added to a prompt when the last drawing wasn't in the game's look. */
@@ -427,19 +430,21 @@ export async function drawWorldArt(options: {
  * is there for the next), not only the few the world's picture was read for. One that moves (a
  * kid's made hero, a pet, a danger that walks) can also be a character: a pet or the player.
  * Only those made in the game's look (`lookId`): a clay shark never swims in a game of blocks.
+ * A flat game's pictures come as `sprite`s, which only flat games draw.
  */
 export function worldLibraryModels(library: WorldLibrary, look?: string): MadeModel[] {
   return readLibraryIndex(library)
     .filter((e) => inLook(e, look))
-    .map((e) => ({ ...e, file: join(library.dir, `${e.id}.glb`) }))
+    .map((e) => ({ ...e, file: libraryFile(library, e) }))
     .filter((e) => existsSync(e.file))
     .map((e) => ({
       id: `library-${e.id}`,
       file: e.file,
-      kinds: e.rigged || e.motion ? ['hero', ...THING_KINDS] : [...THING_KINDS],
+      kinds: e.rigged || e.motion || e.sprite ? ['hero', ...THING_KINDS] : [...THING_KINDS],
       words: e.words,
       whole: true,
       ...(e.motion && { motion: e.motion }),
+      ...(e.sprite && { sprite: true }),
     }));
 }
 
@@ -508,6 +513,11 @@ export async function makeWorldThings(options: {
   limit?: number;
   pieces?: readonly WorldPiece[];
   family?: boolean;
+  /**
+   * For a flat (2D) game: pieces are pictures, not models (pass `makeSprite` as `makeModel`), so
+   * the model packs and the library's models are skipped and nothing is rigged.
+   */
+  flat?: boolean;
   /** Draw the things together on sheets of nine (`thing-sheet.ts`) instead of one by one. */
   sheet?: boolean;
   /** The game's art style (`pieceStyle`); the house style by default. */
@@ -544,17 +554,18 @@ export async function makeWorldThings(options: {
       triangles: THING_TRIANGLES[thing.size ?? 'medium'],
     })),
     ...pieces.map((thing, i) => ({
-      idea: thing,
+      idea: options.flat ? { ...thing, moves: false } : thing,
       id: `piece-${i + 1}`,
-      prompt: piecePrompt(thing, from.length > 0, options.style),
+      prompt: piecePrompt(thing, from.length > 0, options.style, options.flat),
       triangles: THING_TRIANGLES.piece,
     })),
   ];
   // Earlier worlds' models first, then the packs (unless the world makes its own family).
   const results: (MadeThing | undefined)[] = jobs.map(({ idea }) => {
-    const reused = fromWorldLibrary(options.library, idea, options.look);
+    const reused = fromWorldLibrary(options.library, idea, options.look, options.flat);
     if (reused) return { name: idea.name, ...reused, from: 'library' };
-    if (!options.family && packsHave(packs, idea)) return { name: idea.name, from: 'packs' };
+    if (!options.family && !options.flat && packsHave(packs, idea))
+      return { name: idea.name, from: 'packs' };
     return undefined;
   });
   const todo = jobs.filter((_, i) => !results[i]);

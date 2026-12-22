@@ -1,19 +1,28 @@
 /**
- * The kid's own hero in a flat (2D) game: the "Make my own" picture they picked, cut out from its
- * plain background as a sprite and put in the player's asset slot (the 3D games get a model made
- * from the same picture instead).
+ * The kid's own pictures in a flat (2D) game, cut out from their plain backgrounds as sprites and
+ * put in the asset slots: the "Make my own" hero they picked as the player, and the pieces they
+ * named (dangers, things to collect, power-ups, the pet) wherever a slot names them. The 3D
+ * games get models made from the same kind of picture instead.
  *
- * Safe: the picture is the one the kid already saw, which passed the picture checks (safety and
- * lookalikes) when it was drawn; cutting it out only removes its background. Deterministic: plain
- * pixel code, and a sprite changes only how the hero is drawn, never the game's logic.
+ * Safe: every picture passed the picture checks (safety and lookalikes) when it was drawn;
+ * cutting it out only removes its background. Deterministic: plain pixel code, and a sprite
+ * changes only how a thing is drawn, never the game's logic.
  */
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { IMAGE_SLOT_KINDS, type GameManifest } from '@sparkplay/spec';
-import type { MadeModel } from './models.js';
+import type { PathMakers } from './made-path.js';
+import {
+  madeModelFits,
+  MODEL_KINDS,
+  slotWords,
+  wordsOf,
+  type MadeModel,
+  type ModelKind,
+} from './models.js';
 
-/** Sprite size in pixels (square): sharp at the largest a flat game draws a hero. */
+/** A sprite's longest side in pixels: sharp at the largest a flat game draws a hero. */
 export const SPRITE_SIZE = 256;
 /** Where the sprite is served from, inside the game's folder. */
 export const HERO_SPRITE_FILE = 'sprites/hero.png';
@@ -24,15 +33,15 @@ const BACKGROUND_DISTANCE = 48;
 const WORK_SIZE = 512;
 
 /**
- * Cuts a hero out of its picture: a picture with a see-through background keeps it; otherwise
+ * Cuts a hero (or a piece) out of its picture: a picture with a see-through background keeps it; otherwise
  * the plain background (the hero prompt asks for light grey) is flood-filled from the edges and
  * made see-through, with a soft edge. The hero is cropped, set on a square with its feet at the
- * bottom, and shrunk to `SPRITE_SIZE`. Undefined when no hero stands out from a background (all
+ * bottom (`square: false` keeps the crop's own proportions), and shrunk to `SPRITE_SIZE`. Undefined when no hero stands out from a background (all
  * one color, or no background found), so the game keeps its usual look.
  */
 export async function cutOutSprite(
   picture: Buffer,
-  size: number = SPRITE_SIZE,
+  options: { square?: boolean } = {},
 ): Promise<Buffer | undefined> {
   const { data, info } = await sharp(picture)
     .rotate()
@@ -73,6 +82,8 @@ export async function cutOutSprite(
     .extract({ left, top, width: cropW, height: cropH })
     .png()
     .toBuffer();
+  if (options.square === false)
+    return sharp(hero).resize(SPRITE_SIZE, SPRITE_SIZE, { fit: 'inside' }).png().toBuffer();
   // Centered left to right, feet on the bottom edge (where the hero's box meets the ground).
   // (Two steps: sharp always resizes before it extends.)
   const padLeft = Math.floor((side - cropW) / 2);
@@ -86,7 +97,7 @@ export async function cutOutSprite(
     })
     .png()
     .toBuffer();
-  return sharp(square).resize(size, size).png().toBuffer();
+  return sharp(square).resize(SPRITE_SIZE, SPRITE_SIZE).png().toBuffer();
 }
 
 /**
@@ -140,24 +151,83 @@ function removeBackground(px: Uint8Array, w: number, h: number, border: readonly
 }
 
 /**
- * Puts the kid's hero sprite (a `sprite` made model marked `player`) in a flat game's player slot:
- * copied to `public/sprites/hero.png`, returning its asset pack entry. Nothing for a 3D game, a
- * game with no made sprite, or a player with no image slot.
+ * The made path's "maker" for a flat game (`PathMakers.makeModel`): the checked picture cut out
+ * as a sprite, in its own proportions (the SDK fits it to its box). Throws when nothing stands
+ * out from the background, so the piece keeps its shape.
  */
-export function attachHeroSprite(
+export const makeSprite: PathMakers['makeModel'] = async ({ picture, id, outDir }) => {
+  const sprite = await cutOutSprite(picture, { square: false });
+  if (!sprite) throw new Error("couldn't cut it out of its picture");
+  mkdirSync(outDir, { recursive: true });
+  const file = join(outDir, `${id}-sprite.png`);
+  writeFileSync(file, sprite);
+  return { file, rigged: false };
+};
+
+/** Slot kinds a piece's sprite can fill (solid terrain is ground, so it keeps its look). */
+const PIECE_SLOTS: readonly string[] = MODEL_KINDS;
+
+/**
+ * Puts the kid's sprites in a flat game's asset slots, copied to `public/sprites/`, and returns
+ * their asset pack entries: the hero (marked `player`) in the player's slot, whatever it's called,
+ * and each piece (a danger, a thing to collect, a pet) in the slots that name it (`madeModelFits`,
+ * as made models are matched in 3D). A slot nothing names keeps its shape. Nothing for a 3D game.
+ */
+export function attachSprites(
   manifest: GameManifest,
   gameDir: string,
   made: readonly MadeModel[] = [],
 ): Record<string, string> {
   if (manifest.display?.view === '3d') return {};
-  const sprite = made.find((m) => m.sprite && m.player);
-  const slot = manifest.entities[manifest.player]?.asset;
-  if (!sprite || !slot || !existsSync(sprite.file)) return {};
-  const kind = manifest.assets[slot]?.kind;
-  if (!kind || !(IMAGE_SLOT_KINDS as readonly string[]).includes(kind)) return {};
-  if (kind === 'background' || kind === 'ui') return {};
-  const to = join(gameDir, 'public', HERO_SPRITE_FILE);
-  mkdirSync(join(to, '..'), { recursive: true });
-  copyFileSync(sprite.file, to);
-  return { [slot]: HERO_SPRITE_FILE };
+  const sprites = made.filter((m) => m.sprite && existsSync(m.file));
+  const pack: Record<string, string> = {};
+  const put = (slot: string, sprite: MadeModel, name: string) => {
+    const to = join(gameDir, 'public', name);
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(sprite.file, to);
+    pack[slot] = name;
+  };
+  const player = manifest.entities[manifest.player]?.asset;
+  const hero = sprites.find((m) => m.player);
+  const playerKind = player && manifest.assets[player]?.kind;
+  if (
+    hero &&
+    playerKind &&
+    (IMAGE_SLOT_KINDS as readonly string[]).includes(playerKind) &&
+    playerKind !== 'background' &&
+    playerKind !== 'ui'
+  )
+    put(player, hero, HERO_SPRITE_FILE);
+  const pieces = sprites.filter((m) => !m.player);
+  for (const [slot, { kind }] of Object.entries(manifest.assets)) {
+    if (slot === player || !PIECE_SLOTS.includes(kind)) continue;
+    const users = Object.entries(manifest.entities).filter(([, e]) => e.asset === slot);
+    if (users.some(([, e]) => e.behaviors.some((b) => b.type === 'solid'))) continue;
+    const piece = bestPiece([slot, ...users.map(([id]) => id)], kind as ModelKind, pieces);
+    if (piece) put(slot, piece, `sprites/${piece.id}.png`);
+  }
+  return pack;
+}
+
+/** The piece a slot's names call for: most words in common, the game's own before the library's. */
+function bestPiece(
+  names: readonly string[],
+  kind: ModelKind,
+  pieces: readonly MadeModel[],
+): MadeModel | undefined {
+  const { words, heads } = slotWords(names, kind);
+  // Colors never pick a piece, but they tell a red mushroom from a blue one.
+  const all = new Set(names.flatMap(wordsOf));
+  let best: MadeModel | undefined;
+  let bestScore = 0;
+  for (const piece of pieces) {
+    const own = piece.words.flatMap(wordsOf);
+    if (!piece.kinds.includes(kind) || !madeModelFits(own, words, heads, piece.whole)) continue;
+    const score = own.filter((w) => all.has(w)).length + own.filter((w) => heads.has(w)).length;
+    if (score > bestScore) {
+      best = piece;
+      bestScore = score;
+    }
+  }
+  return best;
 }

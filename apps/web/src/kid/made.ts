@@ -245,7 +245,12 @@ export interface Drawing {
     light?: string;
     glowing?: string[];
   }>;
-  /** Makes the game's pieces as models (undefined: no 3D maker; the packs' models are used). */
+  /** The game is flat (2D): its pieces are pictures cut out as sprites, not models. */
+  flat?: boolean;
+  /**
+   * Makes the game's pieces: models with the 3D maker, or sprites for a flat game (undefined: no
+   * 3D maker, or no real pictures; the packs' models or shapes are used).
+   */
   makePieces?: (input: {
     pieces: GamePiece[];
     /** The kid's world picture to match, if they made one. */
@@ -526,6 +531,9 @@ export function readPieces(gameId: string): PiecesState | undefined {
 /** Whether a game's piece is in this look (one from before looks were kept counts as in it). */
 const pieceInLook = (piece: MadeThingFile, look: string) => (piece.look ?? look) === look;
 
+/** A flat game's piece is a picture; any other is a model. */
+const isSprite = (file: string) => file.endsWith('.png');
+
 const piecesKey = (gameId: string) => `${gameId}:pieces`;
 
 function writePieces(gameId: string, state: PiecesState): void {
@@ -537,8 +545,9 @@ function writePieces(gameId: string, state: PiecesState): void {
  * Makes the plan's pieces nobody has a model for yet (a shark the kid typed as a danger: the
  * adult test's stayed a stand-in shape), in the background: matched against the shared library
  * and the model packs first, else drawn (to match the kid's world picture when there is one)
- * and made with the 3D maker. Started when the plan is ready and again when a build starts (it
- * picks up what's new); builds wait for it. Without a 3D maker (or real pictures) it does nothing.
+ * and made with the 3D maker. A flat game's are drawn and cut out as sprites instead. Started when
+ * the plan is ready and again when a build starts (it picks up what's new); builds wait for it.
+ * Without real pictures (or a 3D maker, for a 3D game) it does nothing.
  */
 export function startPieces(
   gameId: string,
@@ -555,10 +564,11 @@ export function startPieces(
   const job = (async () => {
     // After the last round of pieces, but never stuck behind one that doesn't finish.
     if (before) await (await coderAgent()).beforeDeadline(before, Date.now() + MADE_WAIT_MS);
-    // A piece made in another look (the kid changed their mind) is made again in this one.
-    const tried = new Set(
-      (readPieces(gameId)?.things ?? []).filter((t) => pieceInLook(t, look)).map((t) => t.name),
-    );
+    // A piece made in another look (the kid changed their mind) is made again in this one, and
+    // so is a model when the game is now flat (or a sprite when it no longer is).
+    const serves = (t: MadeThingFile) =>
+      pieceInLook(t, look) && (!t.file || isSprite(t.file) === (drawing.flat ?? false));
+    const tried = new Set((readPieces(gameId)?.things ?? []).filter(serves).map((t) => t.name));
     const pieces = piecesOf(draft, design).filter((p) => !tried.has(p.name));
     if (pieces.length === 0) return;
     const world = readMade(gameId, 'world');
@@ -697,6 +707,7 @@ export async function madeFor(
         kinds: [...MODEL_KINDS],
         words: piece.name.toLowerCase().match(/[a-z]+/g) ?? [],
         ...(piece.motion && { motion: piece.motion }),
+        ...(isSprite(piece.file) && { sprite: true }),
       });
   // Then everything earlier worlds made (the shared library), wherever a slot names it.
   const own = new Set(models.map((m) => m.file));
@@ -822,8 +833,9 @@ export function askedLookWords(draft: GameSpecDraft | undefined): string | undef
 /**
  * The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment.
  * A flat (2D) game ("Flat, like a drawing") gets its pictures drawn flat and nothing 3D: no hero
- * model, no world art, things or land, no pieces (a flat game draws none of them, so they would
- * only cost money).
+ * model, no world art, things or land (a flat game draws none of them, so they would only cost
+ * money). Its pieces are drawn, checked and cut out as sprites (about 5 cents each), with no 3D
+ * maker needed.
  */
 export function madeDrawing(
   env: Record<string, string | undefined> = process.env,
@@ -846,6 +858,7 @@ export function madeDrawing(
   const wanted = artStyle?.trim() ? { style, alone } : undefined;
   return {
     look: madeLook,
+    ...(flat && { flat }),
     async draw(input) {
       if (!real) return devPictures(input);
       const pixel = await import('@sparkplay/pixel');
@@ -1054,9 +1067,10 @@ export function madeDrawing(
       checkPiece: async (picture: Buffer, idea: CoderAgentModule.PieceIdea) =>
         (await pieceCheck(env, wanted?.alone))(picture, idea),
     }),
-    // The game's pieces: drawn (to match the world picture when there is one) and made.
+    // The game's pieces: drawn (to match the world picture when there is one) and made, or cut
+    // out as sprites for a flat game.
     ...(real &&
-      maker && {
+      (maker ?? flat) && {
         async makePieces({
           pieces,
           picture,
@@ -1070,7 +1084,7 @@ export function madeDrawing(
         }) {
           const ca = await coderAgent();
           const spend = await pictureSpend();
-          const body = await bodyPlanFor(maker, env);
+          const body = maker && (await bodyPlanFor(maker, env));
           const asPiece = (t: CoderAgentModule.MadeThing): MadeThingFile => ({
             name: t.name,
             ...(t.file && { file: t.file }),
@@ -1093,15 +1107,18 @@ export function madeDrawing(
             check: await pieceCheck(env, wanted?.alone),
             log: (line) => console.log(`[made] ${line}`),
             ...(body && { bodyPlan: body }),
-            makeModel: ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
-              makeWith(maker, {
-                picture: p,
-                id,
-                outDir: dir,
-                rig,
-                moves,
-                ...(triangles !== undefined && { triangles }),
-              }),
+            ...(flat && { flat }),
+            makeModel: maker
+              ? ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
+                  makeWith(maker, {
+                    picture: p,
+                    id,
+                    outDir: dir,
+                    rig,
+                    moves,
+                    ...(triangles !== undefined && { triangles }),
+                  })
+              : ca.makeSprite,
             ...(onLate && { onLate: (t: CoderAgentModule.MadeThing) => onLate(asPiece(t)) }),
           });
           return made.map(asPiece);

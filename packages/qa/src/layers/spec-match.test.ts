@@ -111,6 +111,8 @@ describe('spec-match layer', { timeout: 120_000 }, () => {
 
   it('flags things drawn in the background colour', async () => {
     const dir = copyGame('bunny-garden-dash');
+    // Shapes only: its pictures would show whatever the placeholders' color.
+    editFile(dir, 'src/asset-pack.json', () => '{}');
     editManifest(dir, (m) => {
       for (const slot of Object.values(m.assets))
         if ('placeholder' in slot || isImage(slot))

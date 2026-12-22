@@ -222,7 +222,8 @@ export class Hud {
     if (goalTexture)
       this.goalIcon
         .setTexture(goalTexture)
-        .setDisplaySize(ICON, ICON)
+        // As big as fits: a picture keeps its own proportions.
+        .setScale(ICON / Math.max(this.goalIcon.width, this.goalIcon.height))
         .setPosition(width / 2 - 30, this.y(56));
     this.texts.goal.setVisible(goal !== null);
     if (goal) {

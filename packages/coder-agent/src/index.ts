@@ -134,7 +134,13 @@ export {
   type MadeModel,
   type ModelKind,
 } from './models.js';
-export { attachHeroSprite, cutOutSprite, HERO_SPRITE_FILE, SPRITE_SIZE } from './hero-sprite.js';
+export {
+  attachSprites,
+  cutOutSprite,
+  HERO_SPRITE_FILE,
+  makeSprite,
+  SPRITE_SIZE,
+} from './sprites.js';
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';

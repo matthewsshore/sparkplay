@@ -22,7 +22,7 @@ human-shaped (Ludo animates no other), else kept without a rig and moved in code
   `games/generated/.bench-made/`.
 
 Ideas take the looks in turn: Cartoon, Flat, Toys and clay, Blocks. Flat games make nothing 3D (as
-in the app): their pieces are only drawn and checked, and the hero is cut out as a sprite. Every
+in the app): their pieces are drawn, checked and cut out as sprites. Every
 run starts from an empty shared library, so nothing is reused.
 
 A moving piece takes 18 Ludo credits, a still one 4, a picture and its check about 5 cents. The

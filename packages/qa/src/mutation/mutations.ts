@@ -374,12 +374,15 @@ export const MUTATIONS: Mutation[] = [
     description: 'everything drawn in the background color',
     game: 'bunny-garden-dash',
     expectedLayer: 'spec-match',
-    apply: (d) =>
+    apply: (d) => {
+      // Shapes only: its pictures would show whatever the placeholders' color.
+      editFile(d, 'src/asset-pack.json', () => '{}');
       editManifest(d, (m) => {
         for (const slot of Object.values(m.assets)) {
           if (slot.kind !== 'sfx' && slot.kind !== 'music')
             slot.placeholder = { shape: 'rect', color: '#2f6b3a' };
         }
-      }),
+      });
+    },
   },
 ];

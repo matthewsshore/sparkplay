@@ -18,6 +18,7 @@ import {
   shapePoints,
   textureSizeFor,
 } from '../assets/placeholders.js';
+import { fitPicture } from '../assets/picture-fit.js';
 import { hudModel } from '../hud/hud-model.js';
 import type { World } from '../runtime/world.js';
 import type { GameSession } from '../session.js';
@@ -31,15 +32,23 @@ export const slotTexture = (slot: string) => `slot:${slot}`;
 /** Texture key for a placeholder background's see-through pattern (layers after the first). */
 const patternTexture = (slot: string) => `slot:${slot}:pattern`;
 
+/** An entity on screen, and how far below its middle the picture is drawn. */
+interface EntitySprite {
+  object: Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite;
+  offsetY: number;
+}
+
 interface BackgroundLayer {
   sprite: Phaser.GameObjects.TileSprite;
   parallax: number;
 }
 
 export class RuntimeScene extends Phaser.Scene {
-  private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
+  private readonly sprites = new Map<number, EntitySprite>();
   private backgrounds: BackgroundLayer[] = [];
   private groundFill: Phaser.GameObjects.Rectangle | undefined;
+  /** Slots drawn with a real picture that isn't ground (`fitPicture`). */
+  private readonly pictures = new Set<string>();
   private shownSceneIndex = -1;
   private shownGeneration = -1;
   private hud: Hud | undefined;
@@ -72,7 +81,11 @@ export class RuntimeScene extends Phaser.Scene {
     for (const resolved of this.slots) {
       const slot = resolved.slot;
       if (!isImageSlot(this.world.manifest.assets[slot]!)) continue;
-      if (this.textures.exists(slotTexture(slot))) continue;
+      if (this.textures.exists(slotTexture(slot))) {
+        if (resolved.source === 'image' && this.world.manifest.assets[slot].kind !== 'terrain')
+          this.pictures.add(slot);
+        continue;
+      }
       // Missing art (none in the pack, or it failed to load or decode) falls back to a placeholder.
       if (resolved.source === 'image') {
         console.warn(`Sparkplay: couldn't load art for slot "${slot}"; using a placeholder.`);
@@ -284,11 +297,36 @@ export class RuntimeScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Sizes an entity's sprite to its box: a placeholder, or terrain, fills it; a real picture
+   * keeps close to its own proportions, and repeats along a strip (`fitPicture`).
+   */
+  private fit(sprite: EntitySprite, slot: string, box: { width: number; height: number }): void {
+    if (!this.pictures.has(slot)) {
+      sprite.object.setDisplaySize(box.width, box.height);
+      return;
+    }
+    const key = slotTexture(slot);
+    const { width, height } = this.textures.getFrame(key);
+    const fit = fitPicture(box, { width, height });
+    const strip = fit.across > 1 || fit.down > 1;
+    if (strip !== sprite.object instanceof Phaser.GameObjects.TileSprite) {
+      sprite.object.destroy();
+      sprite.object = strip ? this.add.tileSprite(0, 0, 1, 1, key) : this.add.image(0, 0, key);
+    }
+    sprite.offsetY = fit.offsetY;
+    if (sprite.object instanceof Phaser.GameObjects.TileSprite)
+      sprite.object
+        .setSize(fit.width, fit.height)
+        .setTileScale(fit.width / fit.across / width, fit.height / fit.down / height);
+    else sprite.object.setDisplaySize(fit.width, fit.height);
+  }
+
   private sync(): void {
     if (this.shownGeneration !== this.session.generation) {
       // Play again: a new world whose entity ids start over.
       this.shownGeneration = this.session.generation;
-      for (const sprite of this.sprites.values()) sprite.destroy();
+      for (const { object } of this.sprites.values()) object.destroy();
       this.sprites.clear();
       this.shownSceneIndex = -1;
     }
@@ -325,15 +363,15 @@ export class RuntimeScene extends Phaser.Scene {
       alive.add(entity.id);
       let sprite = this.sprites.get(entity.id);
       if (!sprite) {
-        sprite = this.add.image(0, 0, slotTexture(template.asset));
+        sprite = { object: this.add.image(0, 0, slotTexture(template.asset)), offsetY: 0 };
         this.sprites.set(entity.id, sprite);
       }
-      sprite.setPosition(entity.x, entity.y);
-      sprite.setDisplaySize(entity.width, entity.height);
+      this.fit(sprite, template.asset, entity);
+      sprite.object.setPosition(entity.x, entity.y + sprite.offsetY);
     }
     for (const [id, sprite] of this.sprites) {
       if (!alive.has(id)) {
-        sprite.destroy();
+        sprite.object.destroy();
         this.sprites.delete(id);
       }
     }
