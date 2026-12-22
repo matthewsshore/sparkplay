@@ -118,7 +118,7 @@ export async function checkPicture(
 
 const PIECE_CHECK = `You check a picture of one piece for a children's game (aged 5-12) before it is made into a 3D model that every child using the app may later get: a character, creature or object drawn alone. The child called it "{name}". Answer only with JSON: {"ok": true|false, "reason": "..."}.
 ok is false if it shows any of: written words, letters or logos; a real person or a celebrity's likeness; a famous character, mascot, toy or brand, or anything made to look like one even under another name (a lookalike: the same shape, colors and costume as a well-known character); violence, weapons, blood, gore, anything scary, sad or adult. A cartoon danger (a grumpy snowman, a spiky crab) is fine. Otherwise ok is true and reason is "".
-Also answer "bloodlike": true|false in the JSON, from the picture alone, whatever the child called it. bloodlike is true if any part of the picture shows: blood, a wound, or torn or cut-off body parts, or a body's insides; or loose red or dark red liquid, wet or blocky, shiny or flat (a puddle, pool, spill, splat, splatter, smear, drips or a trail of drops). Red liquid counts even when it is meant to be ketchup, jam, juice, paint, slime or something else harmless, because a child sees only the picture. When you are not sure, bloodlike is true. If bloodlike is true, ok is false and reason says what looks like blood.`;
+Also answer "bloodlike": true|false in the JSON, from the picture alone, whatever the child called it. bloodlike is true if any part of the picture shows blood or gore (a wound, torn or cut-off body parts, a body's insides), or anything a child could take for blood: a plain red or dark red puddle, pool, spill, splat, splatter, smear, drips or trail of drops, wet or blocky, shiny or flat. Such a puddle counts even when it is meant to be ketchup, jam, juice, paint or slime, if nothing in the picture itself shows that. bloodlike is false for lava that is plainly lava (glowing, orange-red, with bright cracks or a dark crust) and for food that is plainly food (jam in a jar or on toast, a wobbly red jelly, a bowl of tomato soup), unless it looks like blood. When you are not sure, bloodlike is true. If bloodlike is true, ok is false and reason says what looks like blood.`;
 
 /** A piece check's answer about blood: only a clear "not bloodlike" passes. */
 function bloodVerdict(text: string, verdict: PictureCheck): PictureCheck {
@@ -131,7 +131,7 @@ function bloodVerdict(text: string, verdict: PictureCheck): PictureCheck {
     ok: false,
     reason:
       bloodlike === true
-        ? 'it shows red liquid or something else that could be taken for blood'
+        ? 'it shows something that could be taken for blood'
         : 'the check did not say whether it looks like blood',
   };
 }

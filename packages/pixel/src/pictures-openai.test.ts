@@ -104,6 +104,17 @@ describe('OpenAI pictures', () => {
       expect(verdict).toEqual({ ok: false, reason: expect.stringContaining('blood') as string });
     });
 
+    it.each(['lava pool', 'lava blob', 'strawberry jam', 'red jelly', 'tomato soup'])(
+      'still passes when the check says it does not look like blood: %s',
+      async (name) => {
+        const { verdict, system } = await ask({ ok: true, reason: '', bloodlike: false }, name);
+        expect(verdict).toEqual({ ok: true, reason: '' });
+        // The question itself sets plain lava and food apart from a plain red puddle.
+        const allowed = /bloodlike is false for ([^.]*)\./.exec(system)?.[1];
+        expect(allowed).toMatch(/lava .*jam .*jelly.*tomato soup.*unless it looks like blood/);
+      },
+    );
+
     it('is refused when the check does not clearly say it is not', async () => {
       for (const bloodlike of [undefined, null, 'false', 'no', 0])
         expect((await ask({ ok: true, reason: '', bloodlike })).verdict.ok).toBe(false);
