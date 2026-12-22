@@ -1,0 +1,336 @@
+{
+  "date": "2026-12-22",
+  "caps": {
+    "credits": 150,
+    "openaiUsd": 3,
+    "claudeUsd": 2,
+    "totalUsd": 5
+  },
+  "spent": {
+    "credits": 132,
+    "openaiUsd": 0.7081040000000001,
+    "claudeUsd": 0.188712
+  },
+  "ideas": [
+    {
+      "id": "toaster-knight",
+      "idea": "I'm a toaster with a tiny sword and I fight angry burnt toast and collect butter pats",
+      "look": "cartoon",
+      "pieces": [
+        {
+          "name": "brave toaster",
+          "role": "hero",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.044246,
+          "claudeUsd": 0.018355999999999997,
+          "seconds": 289,
+          "motion": "hop",
+          "picture": "toaster-knight--brave-toaster.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "burnt toast",
+          "role": "enemy",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.016116,
+          "seconds": 180,
+          "motion": "hop",
+          "picture": "toaster-knight--burnt-toast.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "butter pat",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.007828,
+          "seconds": 170,
+          "picture": "toaster-knight--butter-pat.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "toaster-knight.jpg"
+    },
+    {
+      "id": "cloud-sheep",
+      "idea": "a fluffy cloud sheep that bounces on rainbows and dodges thunder bees",
+      "look": "flat",
+      "pieces": [
+        {
+          "name": "cloud sheep",
+          "role": "hero",
+          "end": "sprite",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.044246,
+          "claudeUsd": 0.007756,
+          "seconds": 6,
+          "picture": "cloud-sheep--cloud-sheep.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "thunder bee",
+          "role": "enemy",
+          "end": "sprite",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.044278,
+          "claudeUsd": 0.007752,
+          "seconds": 8,
+          "picture": "cloud-sheep--thunder-bee.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "raindrop gem",
+          "role": "collectible",
+          "end": "sprite",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.04427,
+          "claudeUsd": 0.007756,
+          "seconds": 7,
+          "picture": "cloud-sheep--raindrop-gem.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "cloud-sheep.jpg"
+    },
+    {
+      "id": "sock-monster",
+      "idea": "I'm a sock monster and I have to find all the lost socks under the bed but the dust bunnies chase me",
+      "look": "toy",
+      "pieces": [
+        {
+          "name": "sock monster",
+          "role": "hero",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044198,
+          "claudeUsd": 0.016404000000000002,
+          "seconds": 281,
+          "rigged": true,
+          "picture": "sock-monster--sock-monster.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "dust bunny",
+          "role": "enemy",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.04423,
+          "claudeUsd": 0.014747999999999999,
+          "seconds": 182,
+          "motion": "hop",
+          "picture": "sock-monster--dust-bunny.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "lost sock",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044182,
+          "claudeUsd": 0.00782,
+          "seconds": 94,
+          "picture": "sock-monster--lost-sock.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "sock-monster.jpg"
+    },
+    {
+      "id": "pickle-racer",
+      "idea": "a pickle in a race car going through a salad and jumping over spilled ketchup",
+      "look": "blocky",
+      "pieces": [
+        {
+          "name": "pickle driver",
+          "role": "hero",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.044318,
+          "claudeUsd": 0.016436,
+          "seconds": 302,
+          "motion": "hop",
+          "picture": "pickle-racer--pickle-driver.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "ketchup puddle",
+          "role": "hazard",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044334,
+          "claudeUsd": 0.01044,
+          "seconds": 186,
+          "picture": "pickle-racer--ketchup-puddle.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "crouton",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044326,
+          "claudeUsd": 0.007844,
+          "seconds": 173,
+          "picture": "pickle-racer--crouton.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "pickle-racer.jpg"
+    },
+    {
+      "id": "volcano-snail",
+      "idea": "a snail with a volcano for a shell who collects cooled lava cookies and avoids lava blobs",
+      "look": "cartoon",
+      "pieces": [
+        {
+          "name": "volcano snail",
+          "role": "hero",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.044278,
+          "claudeUsd": 0.014756,
+          "seconds": 279,
+          "motion": "slither",
+          "picture": "volcano-snail--volcano-snail.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "lava blob",
+          "role": "enemy",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 15,
+          "openaiUsd": 0.04423,
+          "claudeUsd": 0.016112,
+          "seconds": 291,
+          "motion": "slither",
+          "picture": "volcano-snail--lava-blob.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "lava cookie",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.007832,
+          "seconds": 162,
+          "picture": "volcano-snail--lava-cookie.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "obsidian spire",
+          "role": "scenery",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044254,
+          "claudeUsd": 0.010756,
+          "seconds": 160,
+          "picture": "volcano-snail--obsidian-spire.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "volcano-snail.jpg"
+    }
+  ],
+  "ludoCharged": 132
+}
