@@ -58,3 +58,41 @@ export function boxIn(
 export function standingHeight(kind: string | undefined, width: number, height: number): number {
   return kind === 'terrain' ? Math.max(width, height) * 2 : Math.min(width, height);
 }
+
+/** Things that lie flat on the ground, by the last word of their slot's name. */
+const FLAT_WATER = new Set(
+  'water pond lake river stream creek brook sea ocean puddle pool lagoon moat canal swamp mud lava'.split(
+    ' ',
+  ),
+);
+const FLAT_PATHS = new Set(
+  'path pathway footpath road roadway street trail sidewalk walkway pavement'.split(' '),
+);
+/** Words after the thing's name that say which piece of it this is ("river-bend", "path-2"). */
+const PIECE_WORDS = new Set(
+  'tile patch piece segment section strip surface bend corner curve straight end start middle center left right top bottom horizontal vertical small medium large big long short wide'.split(
+    ' ',
+  ),
+);
+
+/** How thick water and paths are drawn (world pixels): a path crossing water lies over it. */
+export const PATCH_HEIGHT = { water: 2, path: 3 } as const;
+
+/**
+ * Water and paths are flat by nature: in a walk-around game the view draws them this thick
+ * (world pixels), a low patch on the ground, rather than as tall as they are long (a pond was a
+ * tall blue box that walled off the view: benchmark/LOOKS-DROP.md). Undefined for everything
+ * else, a "water-tower" or a "river-rock" too: the last word is the thing itself. Drawing only: a
+ * `solid` pond still stops the hero at its edge (it collides by `standingHeight`).
+ */
+export function flatPatch(slot: string, kind: string | undefined): number | undefined {
+  if (kind !== 'terrain' && kind !== 'hazard') return undefined;
+  const words = slot
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 1 && !PIECE_WORDS.has(w));
+  const thing = words.at(-1)?.replace(/s$/, '');
+  if (thing === undefined) return undefined;
+  if (FLAT_WATER.has(thing)) return PATCH_HEIGHT.water;
+  return FLAT_PATHS.has(thing) ? PATCH_HEIGHT.path : undefined;
+}

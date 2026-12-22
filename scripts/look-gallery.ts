@@ -11,6 +11,12 @@
  * kid's world, and saves `land.png` (the game) and `land-map.png` (from above: water, paths, the
  * hero's start, the pieces and the scenery) to check that scenery keeps off the water and paths,
  * the hero starts on the biggest open land, and nothing is a placeholder shape.
+ *
+ * `--dressed` draws reference games in the ready worlds' looks, the way the builder dresses them
+ * and as a device with a GPU draws them: the side-view game (meadow-3d) in the forest, the jungle
+ * and the snow with their backdrop kits (are the trees a leafy green?), and the walk-around park
+ * with a pond, a river and a path the coder drew, on a flat floor and on a shaped ground (are they low
+ * patches, not tall boxes?). Saves `dressed-*.png` and `DRESSED.md`.
  */
 import {
   cpSync,
@@ -23,19 +29,20 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, relative } from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { parseArgs } from 'node:util';
+import { execFile, execFileSync } from 'node:child_process';
+import { parseArgs, promisify } from 'node:util';
 import { createRequire } from 'node:module';
 
 const root = join(import.meta.dirname, '..');
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, land: { type: 'boolean' } },
+  options: { only: { type: 'string' }, land: { type: 'boolean' }, dressed: { type: 'boolean' } },
 });
 const { LOOK_LIGHTS } = (await import(join(root, 'packages/spec/dist/index.js'))) as {
   LOOK_LIGHTS: readonly string[];
 };
-const lights = values.land ? [] : values.only ? values.only.split(',') : [...LOOK_LIGHTS];
+const lights =
+  values.land || values.dressed ? [] : values.only ? values.only.split(',') : [...LOOK_LIGHTS];
 const source = join(root, 'games/reference/hill-3d');
 const work = join(root, 'games/generated');
 const out = join(root, 'benchmark/look-gallery');
@@ -56,6 +63,7 @@ interface Page {
   waitForTimeout(ms: number): Promise<void>;
   keyboard: { down(key: string): Promise<void>; up(key: string): Promise<void> };
   screenshot(options: { path: string }): Promise<unknown>;
+  evaluate<T>(script: string): Promise<T>;
   close(): Promise<void>;
 }
 interface Browser {
@@ -115,8 +123,9 @@ for (const light of lights) {
   console.log(`${light}: benchmark/look-gallery/${light}.png`);
 }
 if (values.land) await landGallery();
+if (values.dressed) await dressedGallery();
 await browser.close();
-if (!values.land)
+if (!values.land && !values.dressed)
   writeFileSync(
     join(out, 'README.md'),
     [
@@ -381,4 +390,110 @@ async function landMap(
     png(): { toFile(path: string): Promise<unknown> };
   };
   await sharp(Buffer.from(svg)).png().toFile(file);
+}
+
+/** The parts of a reference game's manifest `--dressed` changes. */
+interface DressedManifest {
+  display: Record<string, unknown>;
+  assets: Record<string, { kind: string; placeholder?: { shape: string; color: string } }>;
+  entities: Record<string, unknown>;
+  scenes: { ground?: unknown; spawns: Record<string, unknown>[] }[];
+}
+
+/** `--dressed`: reference games in the ready worlds' looks, drawn as a device with a GPU does. */
+async function dressedGallery(): Promise<void> {
+  execFileSync('pnpm', ['--silent', '--filter', '@sparkplay/coder-agent...', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  const agent = (await import(join(root, 'packages/coder-agent/dist/index.js'))) as {
+    readyWorldLook(spec: unknown): unknown;
+    writeGame(
+      manifest: unknown,
+      scripts: string,
+      options: { id: string; root: string; look: unknown },
+    ): { dir: string };
+  };
+  const read = (game: string) => {
+    const src = join(root, 'games/reference', game, 'src');
+    return {
+      manifest: JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8')) as DressedManifest,
+      scripts: readFileSync(join(src, 'scripts.ts'), 'utf8'),
+    };
+  };
+  const side = (place: string) => {
+    const { manifest, scripts } = read('meadow-3d');
+    manifest.display.backdrop = place;
+    delete manifest.display.mood;
+    return { name: `side-${place}`, place, manifest, scripts };
+  };
+  /** The park with a pond, a river and a path as pieces, as the coder draws them. */
+  const water = (floor: 'flat' | 'hill') => {
+    const { manifest, scripts } = read('pup-park-3d');
+    delete manifest.display.mood;
+    const scene = manifest.scenes[0]!;
+    if (floor === 'flat') delete scene.ground;
+    else {
+      // The hillside in the world's own ground picture (a slot no kit model is named for).
+      manifest.assets.zone = { kind: 'terrain' };
+      scene.ground = { ...(scene.ground as object), slot: 'zone' };
+    }
+    const add = (
+      id: string,
+      color: string,
+      size: { width: number; height: number },
+      behaviors: unknown[],
+      ...at: [number, number][]
+    ) => {
+      manifest.assets[id] = { kind: 'terrain', placeholder: { shape: 'rect', color } };
+      manifest.entities[id] = { asset: id, size, behaviors };
+      for (const [x, y] of at) scene.spawns.push({ place: 'at', entity: id, x, y });
+    };
+    add('duck-pond', '#4dabf7', { width: 180, height: 130 }, [{ type: 'solid' }], [560, 930]);
+    add('river', '#339af0', { width: 200, height: 70 }, [], [120, 880]);
+    const steps = [1130, 1050, 970, 890, 810, 730].map((y): [number, number] => [360, y]);
+    add('garden-path', '#e0c08a', { width: 80, height: 80 }, [], ...steps);
+    return { name: `water-${floor}`, place: 'meadow', manifest, scripts };
+  };
+  const games = [side('forest'), side('jungle'), side('snow'), water('flat'), water('hill')];
+  await Promise.all(
+    games.map(async ({ name, place, manifest, scripts }) => {
+      const look = agent.readyWorldLook({ flavor: { setting: { value: place } } });
+      const id = `.look-gallery-dressed-${name}`;
+      const { dir } = agent.writeGame(manifest, scripts, { id, root: work, look });
+      // A test build: its test API draws a frame the way a device with a GPU does.
+      await promisify(execFile)(
+        join(source, 'node_modules/.bin/vite'),
+        ['build', '--mode', 'test', '--outDir', 'dist-test', '--logLevel', 'error'],
+        { cwd: dir },
+      );
+      const { url, stop } = await serve(join(dir, 'dist-test'));
+      const upright = name.startsWith('side');
+      const page = await browser.newPage({
+        viewport: upright ? { width: 720, height: 1280 } : { width: 1280, height: 720 },
+      });
+      await page.goto(url);
+      await page.waitForSelector('canvas', { timeout: 60_000 });
+      await page.waitForTimeout(6000);
+      const shot = await page.evaluate<string>('window.__spark.screenshot({ full: true })');
+      writeFileSync(
+        join(out, `dressed-${name}.png`),
+        Buffer.from(shot.split(',').pop()!, 'base64'),
+      );
+      await page.close();
+      stop();
+      rmSync(dir, { recursive: true, force: true });
+      console.log(`${name}: benchmark/look-gallery/dressed-${name}.png`);
+    }),
+  );
+  writeFileSync(
+    join(out, 'DRESSED.md'),
+    [
+      '# Look gallery: games in the ready worlds',
+      '',
+      'Reference games dressed in the ready worlds the way the builder does it (`pnpm look-gallery --dressed`), drawn as a device with a GPU draws them. In the side-view ones, check that the trees are a leafy green that fits the world; in the walk-around ones, that the pond, the river and the path are low patches on the ground.',
+      '',
+      ...games.map(({ name }) => `## ${name}\n\n![${name}](dressed-${name}.png)\n`),
+    ].join('\n'),
+  );
 }
