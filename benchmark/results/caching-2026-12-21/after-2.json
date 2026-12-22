@@ -464,9 +464,7 @@
           "cacheWriteTokens": 0
         },
         "costUsd": 0.09212060000000001,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 34415,
         "errors": []
       },
@@ -520,9 +518,7 @@
           "cacheWriteTokens": 3128
         },
         "costUsd": 0.1877606,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 69563,
         "errors": []
       },

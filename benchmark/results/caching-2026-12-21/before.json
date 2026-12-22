@@ -389,11 +389,7 @@
             "y": 1214
           }
         ],
-        "intro": [
-          "Fly, Ember, fly!",
-          "Tap to flap. Collect 50 stars!",
-          "Dodge the storm clouds!"
-        ]
+        "intro": ["Fly, Ember, fly!", "Tap to flap. Collect 50 stars!", "Dodge the storm clouds!"]
       }
     ],
     "hooks": [
@@ -472,9 +468,7 @@
           "cacheWriteTokens": 43346
         },
         "costUsd": 0.295894,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 29313,
         "errors": []
       },
@@ -528,9 +522,7 @@
           "cacheWriteTokens": 0
         },
         "costUsd": 0.14574920000000002,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 51102,
         "errors": []
       },

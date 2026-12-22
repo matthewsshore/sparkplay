@@ -364,10 +364,7 @@
             "y": 0
           }
         ],
-        "intro": [
-          "Fly, Ember, fly!",
-          "Collect 50 stars. Dodge the storm clouds!"
-        ]
+        "intro": ["Fly, Ember, fly!", "Collect 50 stars. Dodge the storm clouds!"]
       }
     ],
     "hooks": [
@@ -456,9 +453,7 @@
           "cacheWriteTokens": 1077
         },
         "costUsd": 0.0914502,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 31078,
         "errors": []
       },
@@ -512,9 +507,7 @@
           "cacheWriteTokens": 2971
         },
         "costUsd": 0.1436556,
-        "models": [
-          "claude-opus-5-5"
-        ],
+        "models": ["claude-opus-5-5"],
         "durationMs": 49499,
         "errors": []
       },
