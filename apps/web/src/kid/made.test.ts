@@ -312,8 +312,9 @@ describe('the 3D maker setting', () => {
       expect(flat.makePieces).toBeTypeOf('function');
       expect(flat.flat).toBe(true);
     }
-    // Its pieces are only pictures: no 3D maker is needed, but real pictures are.
-    expect(made.madeDrawing({ SPARKPLAY_PICTURES: 'openai' }, 'flat').makePieces).toBeDefined();
+    // Its pieces are only pictures, but a deploy never starts drawing them by itself: they need
+    // the same switch as 3D pieces, and real pictures.
+    expect(made.madeDrawing({ SPARKPLAY_PICTURES: 'openai' }, 'flat').makePieces).toBeUndefined();
     expect(made.madeDrawing({ SPARKPLAY_CHARACTERS: 'ludo' }, 'flat').makePieces).toBeUndefined();
     expect(solid.flat).toBeUndefined();
     // A picked 3D style wins over an old flat view.

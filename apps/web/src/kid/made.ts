@@ -248,8 +248,8 @@ export interface Drawing {
   /** The game is flat (2D): its pieces are pictures cut out as sprites, not models. */
   flat?: boolean;
   /**
-   * Makes the game's pieces: models with the 3D maker, or sprites for a flat game (undefined: no
-   * 3D maker, or no real pictures; the packs' models or shapes are used).
+   * Makes the game's pieces: models with the 3D maker, or sprites for a flat game (undefined:
+   * `SPARKPLAY_CHARACTERS` isn't set, or no real pictures; the packs' models or shapes are used).
    */
   makePieces?: (input: {
     pieces: GamePiece[];
@@ -547,7 +547,7 @@ function writePieces(gameId: string, state: PiecesState): void {
  * and the model packs first, else drawn (to match the kid's world picture when there is one)
  * and made with the 3D maker. A flat game's are drawn and cut out as sprites instead. Started when
  * the plan is ready and again when a build starts (it picks up what's new); builds wait for it.
- * Without real pictures (or a 3D maker, for a 3D game) it does nothing.
+ * Without real pictures and `SPARKPLAY_CHARACTERS` set it does nothing.
  */
 export function startPieces(
   gameId: string,
@@ -834,8 +834,8 @@ export function askedLookWords(draft: GameSpecDraft | undefined): string | undef
  * The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment.
  * A flat (2D) game ("Flat, like a drawing") gets its pictures drawn flat and nothing 3D: no hero
  * model, no world art, things or land (a flat game draws none of them, so they would only cost
- * money). Its pieces are drawn, checked and cut out as sprites (about 5 cents each), with no 3D
- * maker needed.
+ * money). Its pieces are drawn, checked and cut out as sprites (about 5 cents each) when
+ * `SPARKPLAY_CHARACTERS` is set, the same switch as 3D pieces, though no 3D maker is called.
  */
 export function madeDrawing(
   env: Record<string, string | undefined> = process.env,
@@ -848,7 +848,9 @@ export function madeDrawing(
 ): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
   const flat = (styleView(artStyle) ?? view) === '2d';
-  const maker = flat ? undefined : chosenMaker(env);
+  // Making pieces has one switch for every game: a deploy never starts new spending by itself.
+  const making = chosenMaker(env);
+  const maker = flat ? undefined : making;
   // Every picture and model for the game asks for its style, so its art is one family.
   const style = styleText(artStyle);
   // The same look for one thing drawn alone to become a model (no sky or place in it).
@@ -1070,7 +1072,7 @@ export function madeDrawing(
     // The game's pieces: drawn (to match the world picture when there is one) and made, or cut
     // out as sprites for a flat game.
     ...(real &&
-      (maker ?? flat) && {
+      making && {
         async makePieces({
           pieces,
           picture,
