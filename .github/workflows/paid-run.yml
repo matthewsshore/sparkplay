@@ -103,7 +103,11 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          git ls-files -z --modified --others --exclude-standard -- benchmark |
+          {
+            git ls-files -z --modified --others --exclude-standard -- benchmark
+            # The models made-5 paid for: git ignores them, so they're only in the artifact.
+            git ls-files -z --others --ignored --exclude-standard -- 'benchmark/made/*/library/*'
+          } |
             tar --null --files-from=- -czf "$RUNNER_TEMP/results/benchmark.tar.gz"
           tar -tzf "$RUNNER_TEMP/results/benchmark.tar.gz"
       - uses: actions/upload-artifact@v4

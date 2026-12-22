@@ -13,10 +13,25 @@ Each idea has the kid's words (`idea`) and its pieces, each with a `role`. The m
 - **Free (now):** `packages/coder-agent/src/made-path.test.ts` checks that nothing in the
   library answers to any piece's whole name, and runs every piece through the path with the
   fake makers.
-- **Paid (later, gate G5):** the same ideas with real pictures, the real check and the 3D maker,
-  recording per piece where it stopped, how long it took and what it cost (TASKS: "Made path,
-  part 2"). About 20 Ludo credits per moving piece and 4 per still one: roughly 1,000 Ludo
-  credits and $3 of pictures and checks for the whole list on an empty shared library.
+- **Paid:** `pnpm bench:made --limit 5` runs the ideas with the real pictures, the real check and
+  Ludo, and writes `../MADE.md` and `<date>/` here: each piece's picture, what the check said,
+  the step it stopped at, credits, dollars and time, and one game frame per idea (a small game
+  with its pieces in a row, built without a coder).
+- **Rehearsal (free):** `pnpm bench:made --fake` does the same with stand-ins, into
+  `games/generated/.bench-made/`.
+
+Ideas take the looks in turn: Cartoon, Flat, Toys and clay, Blocks. Flat games make nothing 3D (as
+in the app): their pieces are only drawn and checked, and the hero is cut out as a sprite. Every
+run starts from an empty shared library, so nothing is reused.
+
+A moving piece takes 18 Ludo credits, a still one 4, a picture and its check about 5 cents. The
+first five ideas take 150 credits and about $1; the whole list takes 574 and about $4 (raise the caps for it). The caps
+(`--max-credits 150`, `--max-openai-usd 3`, `--max-claude-usd 2`) hold what a call could cost
+before it's made; a piece the credits don't cover isn't drawn. A failed call counts in full, and
+the report also says what Ludo's own balance went down by.
+
+The models are kept in `<date>/library/`, which git ignores (on GitHub they're in the run's
+artifact). After a paid run, add its row to `../HISTORY.md` so its dollars count toward the month.
 
 When a piece here ends up in the packs or generated models, the free test fails: swap it for
 another idea the library lacks.
