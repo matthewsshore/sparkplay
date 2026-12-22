@@ -6,7 +6,7 @@ import Phaser from './vendor/phaser-sparkplay.js';
 import type { ResolvedSlot } from '../assets/asset-pack.js';
 import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
-import type { DrawnAnimation } from '../test-api/test-api.js';
+import type { DrawnAnimation, DrawnBox } from '../test-api/test-api.js';
 import { RuntimeScene } from './runtime-scene.js';
 
 export interface PhaserViewOptions {
@@ -29,6 +29,8 @@ export interface GameView {
   capture(options?: { full?: boolean }): Promise<string>;
   /** The animation each drawn model is playing (3D games; models with animations only). */
   animations?(): DrawnAnimation[];
+  /** Where each thing is drawn on the screen (3D games; in 2D the world's camera says it). */
+  onScreen?(): DrawnBox[];
   destroy(): void;
 }
 

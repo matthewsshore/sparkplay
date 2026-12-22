@@ -29,6 +29,9 @@ export async function screenStats(visible: string[]): Promise<ScreenStats> {
   const spark = window.__spark;
   const state = spark.getState();
   const dataUrl = await spark.screenshot();
+  // Where the frame shows each thing: in 3D not its world position less the world's camera (that
+  // read the ground beside a plainly visible knight).
+  const boxes = spark.onScreen();
   const image = new Image();
   await new Promise<void>((resolve, reject) => {
     image.onload = () => resolve();
@@ -63,10 +66,10 @@ export async function screenStats(visible: string[]): Promise<ScreenStats> {
   }
   const contrastOf = (e: { x: number; y: number; width: number; height: number }) => {
     // The middle 60% of the box: placeholder shapes have outlines at the edge.
-    const left = Math.max(0, Math.round(e.x - e.width * 0.3 - state.camera.x));
-    const top = Math.max(0, Math.round(e.y - e.height * 0.3 - state.camera.y));
-    const right = Math.min(canvas.width, Math.round(e.x + e.width * 0.3 - state.camera.x));
-    const bottom = Math.min(canvas.height, Math.round(e.y + e.height * 0.3 - state.camera.y));
+    const left = Math.max(0, Math.round(e.x - e.width * 0.3));
+    const top = Math.max(0, Math.round(e.y - e.height * 0.3));
+    const right = Math.min(canvas.width, Math.round(e.x + e.width * 0.3));
+    const bottom = Math.min(canvas.height, Math.round(e.y + e.height * 0.3));
     let inBox = 0;
     let differs = 0;
     for (let y = top; y < bottom; y++) {
@@ -77,11 +80,10 @@ export async function screenStats(visible: string[]): Promise<ScreenStats> {
     }
     return inBox > 0 ? differs / inBox : null;
   };
-  const playerContrast = state.player ? contrastOf(state.player) : null;
-  const others = state.entities
-    .filter(
-      (e) => e !== state.player && e.entity !== state.player?.entity && visible.includes(e.entity),
-    )
+  const player = boxes.find((b) => b.id === state.player?.id);
+  const playerContrast = player ? contrastOf(player) : null;
+  const others = boxes
+    .filter((e) => e.entity !== state.player?.entity && visible.includes(e.entity))
     .map(contrastOf)
     .filter((c): c is number => c !== null)
     .sort((a, b) => a - b);
