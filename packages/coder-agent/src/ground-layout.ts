@@ -13,7 +13,8 @@
  * - decorations the coder added are left out: the land model already shows the world's scenery;
  * - the world's own kinds of thing (made in the picture's style, `makeWorldThings`) are spread
  *   over the land as decorations, a few of each, away from the start and the pieces and never in
- *   front of the hero's start (the camera looks from behind it).
+ *   front of the hero's start (the camera looks from behind it); in an expansive or endless world
+ *   the first few of each stand on the land in clusters near its edges, the rest out on the hills.
  *
  * Plain code, run on the coder's manifest before the game is written, so QA's scenarios and
  * checks see the game as kids get it. Scenes with a tile map or generated levels keep their
@@ -496,6 +497,18 @@ const LANDMARK_GROUP = 3;
 const LANDMARK_SPACING = 5200;
 /** Scenery stays this far from the start (world pixels). */
 const SCENERY_CLEAR = 200;
+/** On an expansive world's land stand this many of each kind of thing, the rest around it... */
+export const LAND_COPIES = 3;
+/** ...in clusters, the first one this far from the start at least, so the hero sees it... */
+const FIRST_CLUSTER = 450;
+/** ...of about this many... */
+const CLUSTER_SIZE = 4;
+/** ...at most this many clusters... */
+const MOST_CLUSTERS = 6;
+/** ...this close to the land's edge (world pixels), leaving its middle open to play in. */
+export const CLUSTER_EDGE = 500;
+/** Things in a cluster stand within this of its middle (world pixels). */
+const CLUSTER_REACH = 400;
 
 /** A slot id for a world's thing ("lollipop tree" -> "lollipop-tree"), clear of the game's own. */
 function sceneryId(manifest: GameManifest, name: string, taken: Set<string>): string | undefined {
@@ -653,8 +666,54 @@ function sceneOnLand(
   );
   const copiesOf = (size: keyof typeof SCENERY_SIZES) => SCENERY_SIZES[size].copies * more;
   const most = Math.max(0, ...order.map((k) => copiesOf(k.size)));
+  // In an expansive world the farthest place from everything is nearly always out on the hills,
+  // which left the land itself bare: the first copies of each kind stand on the land, in
+  // clusters near its edges.
+  const edge = outside.length
+    ? places.filter(
+        (p) => !outsideSet.has(p) && outside.some((q) => distance(p, q) <= CLUSTER_EDGE),
+      )
+    : [];
+  const landCopies = order.reduce((sum, k) => sum + (k.outsideOnly ? 0 : LAND_COPIES), 0);
+  const clusters: Point[] = [];
+  const roomy = edge.filter((p) => offWaterAndPaths(p, SCENERY_SIZES.medium.pixels / 2 + gridStep));
+  while (clusters.length < Math.min(MOST_CLUSTERS, Math.ceil(landCopies / CLUSTER_SIZE))) {
+    if (!clusters.length) {
+      // The first where the hero can see it from the start (`places` are all ahead of it).
+      const seen = roomy.filter((p) => distance(p, start) >= FIRST_CLUSTER);
+      if (!seen.length) break;
+      clusters.push(seen.reduce((a, b) => (distance(b, start) < distance(a, start) ? b : a)));
+      continue;
+    }
+    // Each other cluster where it's farthest from the game's pieces and the other clusters.
+    let best: Point | undefined;
+    let bestGap = CLUSTER_REACH / 2;
+    for (const p of roomy) {
+      const gap = Math.min(...[...used, ...clusters].map((u) => distance(p, u)));
+      if (gap > bestGap) {
+        best = p;
+        bestGap = gap;
+      }
+    }
+    if (!best) break;
+    clusters.push(best);
+  }
+  /** The free place for a thing nearest a cluster's middle, if the cluster has room for it. */
+  const inCluster = (middle: Point, apart: number, clearing: number): Point | undefined => {
+    let best: Point | undefined;
+    let bestAway = CLUSTER_REACH;
+    for (const p of edge) {
+      const away = distance(p, middle);
+      if (away >= bestAway || !offWaterAndPaths(p, clearing)) continue;
+      if (used.some((u) => distance(p, u) < apart)) continue;
+      best = p;
+      bestAway = away;
+    }
+    return best;
+  };
   let added = 0;
   let spent = 0;
+  let clustered = 0;
   for (let copy = 0; copy < most; copy++)
     for (const { id, size, outsideOnly, light } of order) {
       const cost = light ? PACK_TRIANGLES : SCENERY_SIZES[size].triangles;
@@ -666,7 +725,12 @@ function sceneOnLand(
       const clearing = SCENERY_SIZES[size].pixels / 2 + gridStep;
       let best: Point | undefined;
       let bestGap = needs;
-      for (const p of places) {
+      if (clusters.length && !outsideOnly && copy < LAND_COPIES) {
+        const middle = clusters[(clustered + copy) % clusters.length]!;
+        best = inCluster(middle, Math.max(72, SCENERY_SIZES[size].pixels * 1.1), clearing);
+        if (best) clustered++;
+      }
+      for (const p of best ? [] : places) {
         if (outsideOnly && !outsideSet.has(p)) continue;
         if (!offWaterAndPaths(p, clearing)) continue;
         let gap = Infinity;

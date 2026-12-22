@@ -42,6 +42,7 @@ import {
   wallColor,
   type FloorStyle,
 } from './floor.js';
+import { naturalColors } from './kit-colors.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
@@ -67,6 +68,7 @@ import {
   aroundPoint,
   endlessHeight,
   footprintBase,
+  footprintTop,
   gridPoint,
   groundFit,
   groundHeight,
@@ -76,7 +78,7 @@ import {
   type SceneSize,
 } from '../runtime/ground-shape.js';
 import { scatterSites } from '../runtime/scatter.js';
-import { standingHeight } from '../runtime/drawn-size.js';
+import { flatPatch, standingHeight } from '../runtime/drawn-size.js';
 export { scatterPlaces } from '../runtime/scatter.js';
 import type { Ground, Motion } from '@sparkplay/spec';
 
@@ -570,7 +572,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const modelSlots = new Set(
     options.sketch ? [] : options.slots.filter((s) => s.source === 'model').map((s) => s.slot),
   );
-  const loader = new GLTFLoader();
+  const gltfLoader = new GLTFLoader();
+  /** A model, with the nature kit's trees and plants in natural colors (`kit-colors.ts`). */
+  const loadModel = async (url: string) => {
+    const gltf = await gltfLoader.loadAsync(url);
+    naturalColors(gltf.scene, url, worldLook.grass);
+    return gltf;
+  };
   let destroyed = false;
   // Every model loads before the game starts (as 2D games load their art first), so the
   // first frame a kid sees already has the real models. A model that fails to load falls
@@ -579,7 +587,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     .filter((r): r is Extract<ResolvedSlot, { source: 'model' }> => r.source === 'model')
     .filter(() => !options.sketch)
     .map((resolved) =>
-      loader.loadAsync(resolved.url).then(
+      loadModel(resolved.url).then(
         (gltf) => {
           let skinned = false;
           gltf.scene.traverse((child) => {
@@ -642,7 +650,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     loading.push(
       Promise.all(
         pieces.map((piece) =>
-          loader.loadAsync(`models/${theme.pack}/${piece}.glb`).then((gltf) => {
+          loadModel(`models/${theme.pack}/${piece}.glb`).then((gltf) => {
             themeParts.set(piece, gltf.scene);
           }),
         ),
@@ -669,7 +677,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   if (backdropId)
     for (const ref of backdropRefs(backdropId))
       loading.push(
-        loader.loadAsync(`models/${ref}.glb`).then(
+        loadModel(`models/${ref}.glb`).then(
           (gltf) => {
             backdropParts.set(ref, gltf.scene);
             shownScene = -1;
@@ -1696,7 +1704,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       placeSun(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
-        heroRing.position.set(hero.x * UNIT, hy + 0.02, hero.y * UNIT);
+        // (Over a path or shallow water the hero stands on: `flatPatch`.)
+        heroRing.position.set(hero.x * UNIT, hy + 0.06, hero.y * UNIT);
         heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
       }
     } else {
@@ -1753,12 +1762,19 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // On the floor: the 2D footprint lies flat and the height stands up. Drawn exactly the
         // box: what you see is what collides.
         // A solid thing sits on the lowest ground under it, where the hero collides with it.
-        const tall = standingHeight(kind, entity.width, entity.height);
+        // Water and paths are low patches on the ground (on a slope, from the lowest ground under
+        // them up to just over the highest, so the slope never hides them).
+        const patch = flatPatch(template.asset, kind);
         const shape = session.world.scene.ground;
+        const footprint = { ...entity, depth: entity.height };
         const base =
-          shape && template.behaviors.some((b) => b.type === 'solid')
-            ? footprintBase(shape, session.world.sceneSize, { ...entity, depth: entity.height })
+          shape && (patch !== undefined || template.behaviors.some((b) => b.type === 'solid'))
+            ? footprintBase(shape, session.world.sceneSize, footprint)
             : liftOf(entity);
+        const tall =
+          patch === undefined
+            ? standingHeight(kind, entity.width, entity.height)
+            : patch + (shape ? footprintTop(shape, session.world.sceneSize, footprint) - base : 0);
         d.object.position.set(entity.x * UNIT, (tall / 2 + base) * UNIT, entity.y * UNIT);
         d.object.scale.set(
           entity.width * UNIT * overlap,

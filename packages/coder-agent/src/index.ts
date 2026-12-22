@@ -170,6 +170,7 @@ export {
   type ThingSize,
   pictureColors,
   readWorldLook,
+  readyWorldLook,
   THING_KINDS,
   worldLibraryModels,
   worldThingsNote,
