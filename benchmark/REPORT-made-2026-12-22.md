@@ -25,7 +25,20 @@ One run of 5 ideas. Pictures are drawn fresh each time, so small differences bet
 - **Weaker ones.** The lava cookie's swirl became a scribbled ball, no longer a cookie. The butter pat is paler and plainer than its picture. The lost sock is washed out by the glow behind things to collect.
 - **Missing from the idea.** The toaster has no sword and the cloud sheep is an ordinary sheep. The benchmark's own description of the toaster leaves the sword out, so that one isn't the drawing's fault.
 
-**Not checked: how they move.** The frames are stills. Nobody has watched these creatures hop and slither yet, and a hop may look odd on a pickle driving a car.
+## How they move
+
+Added the same day, for free: two small games built from this run's models, a hero, a danger that patrols and a pet that follows in each, 7 seconds of game time. The pets are borrowed from other ideas, since none of the 5 names one.
+
+| Hero, danger, pet                                                                  | Clip                                                 | Frames                                                              |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
+| toaster (hops), burnt toast (hops), volcano snail (slithers)                       | [clip](made/2026-12-22-2/toaster-knight-moving.webp) | <img src="made/2026-12-22-2/toaster-knight-moving.jpg" width="480"> |
+| pickle in its car (hops), dust bunny (hops), sock monster (rigged: walks and runs) | [clip](made/2026-12-22-2/pickle-racer-moving.webp)   | <img src="made/2026-12-22-2/pickle-racer-moving.jpg" width="480">   |
+
+All six move, face the way they go, and the pets keep up with the hero. Three things look off:
+
+- **The pickle's car hops along** like a creature. Something with wheels should roll.
+- **The burnt toast is flat**, so from the side it's a thin dark strip, and its back is plain black. A danger that patrols sideways shows its side most of the time.
+- **The toaster's back is unfinished:** its red cape is mostly pale grey from behind, and behind is where the camera sits.
 
 ## What to fix
 
