@@ -1,0 +1,612 @@
+{
+  "ok": true,
+  "gameId": "caching-before",
+  "gameDir": "/private/var/folders/yq/zkt1mgbd0tn148zbdt2ymyc00000gn/T/sparkplay-caching-s7gJIx/repo/games/generated/caching-before",
+  "manifest": {
+    "manifestVersion": 1,
+    "title": "Dragon Star Dash",
+    "display": {
+      "width": 720,
+      "height": 1280,
+      "backgroundColor": "#0e1440"
+    },
+    "controls": "tap",
+    "assets": {
+      "dragon": {
+        "kind": "hero",
+        "placeholder": {
+          "shape": "circle",
+          "color": "#a66cff"
+        }
+      },
+      "star": {
+        "kind": "collectible",
+        "placeholder": {
+          "shape": "star",
+          "color": "#ffd84d"
+        }
+      },
+      "storm-cloud": {
+        "kind": "hazard",
+        "placeholder": {
+          "shape": "rect",
+          "color": "#5b6b8c"
+        }
+      },
+      "rainbow": {
+        "kind": "terrain",
+        "placeholder": {
+          "shape": "diamond",
+          "color": "#ff7ad9"
+        }
+      },
+      "night-sky": {
+        "kind": "background",
+        "placeholder": {
+          "shape": "rect",
+          "color": "#0e1440"
+        }
+      },
+      "twinkle-stars": {
+        "kind": "background",
+        "placeholder": {
+          "shape": "circle",
+          "color": "#3b3680"
+        }
+      },
+      "sleepy-hills": {
+        "kind": "background",
+        "placeholder": {
+          "shape": "circle",
+          "color": "#2e2a5c"
+        }
+      },
+      "moon": {
+        "kind": "terrain",
+        "placeholder": {
+          "shape": "circle",
+          "color": "#fff3bf"
+        }
+      },
+      "hill": {
+        "kind": "terrain",
+        "placeholder": {
+          "shape": "circle",
+          "color": "#251f4d"
+        }
+      },
+      "pine-tree": {
+        "kind": "terrain",
+        "placeholder": {
+          "shape": "triangle",
+          "color": "#1d4a3f"
+        }
+      },
+      "cottage": {
+        "kind": "terrain",
+        "placeholder": {
+          "shape": "rect",
+          "color": "#f4b860"
+        }
+      },
+      "star-ding": {
+        "kind": "sfx"
+      },
+      "zap": {
+        "kind": "sfx"
+      },
+      "achoo": {
+        "kind": "sfx"
+      },
+      "happy-tune": {
+        "kind": "music"
+      }
+    },
+    "entities": {
+      "dragon": {
+        "asset": "dragon",
+        "size": {
+          "width": 80,
+          "height": 80
+        },
+        "body": "circle",
+        "behaviors": [
+          {
+            "type": "flying",
+            "flapStrength": 420,
+            "gravity": 900,
+            "speed": 260
+          }
+        ]
+      },
+      "star": {
+        "asset": "star",
+        "size": {
+          "width": 52,
+          "height": 52
+        },
+        "body": "circle",
+        "behaviors": [
+          {
+            "type": "collectible",
+            "points": 1,
+            "sfx": "star-ding"
+          }
+        ]
+      },
+      "storm-cloud": {
+        "asset": "storm-cloud",
+        "size": {
+          "width": 140,
+          "height": 80
+        },
+        "behaviors": [
+          {
+            "type": "hazard",
+            "effect": "lose-life",
+            "sfx": "zap"
+          },
+          {
+            "type": "patrol",
+            "axis": "x",
+            "distance": 360,
+            "speed": 90
+          }
+        ]
+      },
+      "star-spawner": {
+        "behaviors": [
+          {
+            "type": "spawner",
+            "entity": "star",
+            "every": 1.2,
+            "max": 8,
+            "area": {
+              "x": 60,
+              "y": 240,
+              "width": 600,
+              "height": 880
+            }
+          }
+        ]
+      },
+      "rainbow": {
+        "asset": "rainbow",
+        "size": {
+          "width": 120,
+          "height": 60
+        },
+        "body": "none",
+        "behaviors": []
+      },
+      "moon": {
+        "asset": "moon",
+        "size": {
+          "width": 130,
+          "height": 130
+        },
+        "body": "none",
+        "behaviors": []
+      },
+      "hill": {
+        "asset": "hill",
+        "size": {
+          "width": 160,
+          "height": 80
+        },
+        "body": "none",
+        "behaviors": []
+      },
+      "pine-tree": {
+        "asset": "pine-tree",
+        "size": {
+          "width": 56,
+          "height": 100
+        },
+        "body": "none",
+        "behaviors": []
+      },
+      "cottage": {
+        "asset": "cottage",
+        "size": {
+          "width": 72,
+          "height": 64
+        },
+        "body": "none",
+        "behaviors": []
+      }
+    },
+    "player": "dragon",
+    "rules": {
+      "lives": 3,
+      "win": {
+        "type": "collect",
+        "entity": "star",
+        "count": 50
+      }
+    },
+    "scenes": [
+      {
+        "id": "night-sky",
+        "background": [
+          {
+            "slot": "night-sky",
+            "parallax": 0
+          },
+          {
+            "slot": "twinkle-stars",
+            "parallax": 0.1
+          },
+          {
+            "slot": "sleepy-hills",
+            "parallax": 0.3
+          }
+        ],
+        "music": "happy-tune",
+        "spawns": [
+          {
+            "place": "at",
+            "entity": "dragon",
+            "x": 180,
+            "y": 640
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 290,
+            "y": 610
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 370,
+            "y": 580
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 450,
+            "y": 600
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 520,
+            "y": 670
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 560,
+            "y": 1050
+          },
+          {
+            "place": "at",
+            "entity": "star",
+            "x": 615,
+            "y": 1085
+          },
+          {
+            "place": "at",
+            "entity": "storm-cloud",
+            "x": 400,
+            "y": 460
+          },
+          {
+            "place": "at",
+            "entity": "storm-cloud",
+            "x": 400,
+            "y": 920
+          },
+          {
+            "place": "at",
+            "entity": "star-spawner",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "place": "at",
+            "entity": "moon",
+            "x": 600,
+            "y": 290
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 60,
+            "y": 1245
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 180,
+            "y": 1250
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 300,
+            "y": 1242
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 420,
+            "y": 1250
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 540,
+            "y": 1245
+          },
+          {
+            "place": "at",
+            "entity": "hill",
+            "x": 660,
+            "y": 1250
+          },
+          {
+            "place": "at",
+            "entity": "pine-tree",
+            "x": 30,
+            "y": 1190
+          },
+          {
+            "place": "at",
+            "entity": "pine-tree",
+            "x": 250,
+            "y": 1195
+          },
+          {
+            "place": "at",
+            "entity": "pine-tree",
+            "x": 380,
+            "y": 1200
+          },
+          {
+            "place": "at",
+            "entity": "pine-tree",
+            "x": 690,
+            "y": 1190
+          },
+          {
+            "place": "at",
+            "entity": "cottage",
+            "x": 130,
+            "y": 1210
+          },
+          {
+            "place": "at",
+            "entity": "cottage",
+            "x": 470,
+            "y": 1212
+          },
+          {
+            "place": "at",
+            "entity": "cottage",
+            "x": 600,
+            "y": 1214
+          }
+        ],
+        "intro": ["Fly, Ember, fly!", "Tap to flap. Collect 50 stars!", "Dodge the storm clouds!"]
+      }
+    ],
+    "hooks": [
+      {
+        "on": "life-lost",
+        "script": "resetStreak"
+      },
+      {
+        "on": "collect",
+        "script": "sneezeRainbow",
+        "entity": "star"
+      }
+    ]
+  },
+  "scripts": "/**\n * Dragon Star Dash's only custom logic: the kid's idea \"the dragon sneezes rainbows when it\n * gets 10 stars in a row\". Everything else is SDK blocks in manifest.json.\n */\nimport type { ScriptFn } from '@sparkplay/sdk';\n\n/** Stars in a row (without losing a life) for each rainbow sneeze. */\nconst STARS_PER_RAINBOW = 10;\n/** How long a rainbow floats before it disappears, in game seconds. */\nconst RAINBOW_SECONDS = 1.5;\n/** Sparkle colors for the sneeze. */\nconst RAINBOW_COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc'];\n\nexport const scripts: Record<string, ScriptFn> = {\n  /** Hooked to \"life-lost\": the streak starts over. */\n  resetStreak: (context) => {\n    context.state.streak = 0;\n  },\n\n  /** Hooked to collecting a star: every 10th star in a row, a rainbow puffs up from Ember. */\n  sneezeRainbow: (context) => {\n    const streak = Number(context.state.streak ?? 0) + 1;\n    context.state.streak = streak;\n    if (streak % STARS_PER_RAINBOW !== 0) return;\n    const dragon = context.player;\n    if (!dragon) return;\n    const x = dragon.x;\n    const y = dragon.y - dragon.height;\n    const rainbow = context.spawn('rainbow', x, y);\n    context.setVelocity(rainbow, 0, -120);\n    for (let i = 0; i < RAINBOW_COLORS.length; i += 1) {\n      context.burst(x - 50 + i * 20, y, RAINBOW_COLORS[i]);\n    }\n    context.playSound('achoo');\n    context.say('Achoo! A rainbow!', 1.5);\n    context.timers.after(RAINBOW_SECONDS, (c) => {\n      c.despawn(rainbow);\n    });\n  },\n};\n",
+  "report": {
+    "gameId": "caching-before",
+    "version": 1,
+    "pass": true,
+    "failures": [],
+    "metrics": {
+      "fps": 42,
+      "bundleKb": 247,
+      "engineKb": 1622,
+      "durationMs": 10367
+    },
+    "layers": [
+      {
+        "layer": "static",
+        "ran": true,
+        "pass": true,
+        "durationMs": 9359,
+        "note": "bundle 247 KB gzip (+ ground physics 1622 KB)"
+      },
+      {
+        "layer": "smoke",
+        "ran": true,
+        "pass": true,
+        "durationMs": 9704,
+        "note": "42 fps; Safari: iPhone, iPad"
+      },
+      {
+        "layer": "play",
+        "ran": true,
+        "pass": true,
+        "durationMs": 1367,
+        "note": "seed 1: lost after 20s, score 21; seed 2: won after 56s, score 50"
+      },
+      {
+        "layer": "fairness",
+        "ran": true,
+        "pass": true,
+        "durationMs": 391,
+        "note": "cheats: won after 53s; seed 1: lost after 20s, seed 3: lost after 21s, seed 4: lost after 23s"
+      },
+      {
+        "layer": "spec-match",
+        "ran": true,
+        "pass": true,
+        "durationMs": 1590,
+        "note": "start: 80% one colour, player 100%, things 100%; playing: 79% one colour, player 100%, things 100%; end: 56% one colour, player 100%, things 99%"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "request": "build",
+      "coder": {
+        "ok": true,
+        "calls": 1,
+        "usage": {
+          "inputTokens": 1081,
+          "outputTokens": 3742,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 43346
+        },
+        "costUsd": 0.295894,
+        "models": ["claude-opus-5-5"],
+        "durationMs": 29313,
+        "errors": []
+      },
+      "scenarios": {
+        "ok": true,
+        "count": 7,
+        "calls": 1,
+        "costUsd": 0.094583,
+        "durationMs": 20935,
+        "errors": []
+      },
+      "qa": {
+        "pass": true,
+        "failures": 4,
+        "blockers": 0,
+        "durationMs": 19975,
+        "reportPath": "/private/var/folders/yq/zkt1mgbd0tn148zbdt2ymyc00000gn/T/sparkplay-caching-s7gJIx/repo/games/generated/.builds/caching-before/attempt-1/report.json",
+        "vision": {
+          "failures": 3,
+          "costUsd": 0.047301
+        },
+        "looks": {
+          "score": 3,
+          "notes": [
+            "Add the 'sleepy hills' from the spec: a row of dark rolling hill silhouettes along the bottom, with a few trees and little houses with lit windows, plus a big moon in the sky.",
+            "Draw the hero as a small purple dragon with tiny wings, and draw the storm clouds as puffy grey cloud shapes (maybe with a little lightning bolt) instead of a plain circle and rounded rectangles.",
+            "Place the stars in swooping trails and small clusters for the dragon to follow, so the big empty dark areas get filled."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 0
+            },
+            "scenery": 0,
+            "theme": null,
+            "view": "2d"
+          }
+        }
+      }
+    },
+    {
+      "attempt": 2,
+      "request": "improve-looks",
+      "coder": {
+        "ok": true,
+        "calls": 1,
+        "usage": {
+          "inputTokens": 4095,
+          "outputTokens": 6035,
+          "cacheReadTokens": 43346,
+          "cacheWriteTokens": 0
+        },
+        "costUsd": 0.14574920000000002,
+        "models": ["claude-opus-5-5"],
+        "durationMs": 51102,
+        "errors": []
+      },
+      "qa": {
+        "pass": true,
+        "failures": 0,
+        "blockers": 0,
+        "durationMs": 11213,
+        "reportPath": "/private/var/folders/yq/zkt1mgbd0tn148zbdt2ymyc00000gn/T/sparkplay-caching-s7gJIx/repo/games/generated/.builds/caching-before/attempt-2/report.json",
+        "vision": {
+          "failures": 0,
+          "costUsd": 0.030893
+        },
+        "looks": {
+          "score": 4,
+          "notes": [
+            "Draw Ember as a small purple dragon with tiny wings and a tail, and draw storm clouds as puffy dark clouds with a little lightning bolt instead of plain rounded rectangles.",
+            "Turn the orange squares along the bottom into sleepy cottages with roofs and lit windows, and add rolling hill outlines so the 'sleepy hills' read clearly.",
+            "Fill the big empty sky with a few soft drifting clouds, twinkling bigger stars and constellations, and stagger the storm clouds at different heights instead of lining them up in one column."
+          ],
+          "facts": {
+            "characters": {
+              "total": 3,
+              "withModel": 0
+            },
+            "scenery": 0,
+            "theme": null,
+            "view": "2d"
+          }
+        }
+      }
+    }
+  ],
+  "totals": {
+    "costUsd": 0.6144202,
+    "durationMs": 146727,
+    "usage": {
+      "inputTokens": 15391,
+      "outputTokens": 13848,
+      "cacheReadTokens": 45931,
+      "cacheWriteTokens": 53342
+    }
+  },
+  "logPath": "/private/var/folders/yq/zkt1mgbd0tn148zbdt2ymyc00000gn/T/sparkplay-caching-s7gJIx/repo/games/generated/.builds/caching-before/build-log.json",
+  "timeline": [
+    {
+      "event": "coding started",
+      "atMs": 5,
+      "attempt": 1
+    },
+    {
+      "event": "coding finished",
+      "atMs": 29318,
+      "attempt": 1
+    },
+    {
+      "event": "QA started",
+      "atMs": 50266,
+      "attempt": 1
+    },
+    {
+      "event": "QA finished",
+      "atMs": 70241,
+      "attempt": 1
+    },
+    {
+      "event": "coding started",
+      "atMs": 77943,
+      "attempt": 2
+    },
+    {
+      "event": "coding finished",
+      "atMs": 129045,
+      "attempt": 2
+    },
+    {
+      "event": "QA started",
+      "atMs": 129068,
+      "attempt": 2
+    },
+    {
+      "event": "QA finished",
+      "atMs": 140281,
+      "attempt": 2
+    }
+  ]
+}
