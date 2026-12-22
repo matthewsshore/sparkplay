@@ -22,4 +22,6 @@ Each game has `build` (production, `dist/`) and `build:test` (test build with th
 Run one with `pnpm dev --game <name>`. Each game has a headless test in `src/*.test.ts`
 that plays it with `@sparkplay/sdk/headless`.
 
-Fox Forest's hero is a picture in the hero slot (`public/sprites/hero.png`, from its asset pack): the fox from Pixel's cards (Kenney Cube Pets, CC0) cut out by `cutOutSprite` (`packages/coder-agent/src/hero-sprite.ts`), the same way a kid's own "Make my own" hero picture becomes the player in a flat game.
+Fox Forest's hero is a picture in the hero slot (`public/sprites/hero.png`, from its asset pack): the fox from Pixel's cards (Kenney Cube Pets, CC0) cut out by `cutOutSprite` (`packages/coder-agent/src/sprites.ts`), the same way a kid's own "Make my own" hero picture becomes the player in a flat game.
+
+Bunny Garden Dash is drawn all from pictures: its bunny, carrots, hedgehogs and clover are our own drawings (`art/*.svg`, on the plain background the piece prompt asks for) cut out by `cutOutSprite` and `makeSprite` (`packages/coder-agent/src/sprites.ts`), the way a flat game gets the dangers and things to collect a kid names.

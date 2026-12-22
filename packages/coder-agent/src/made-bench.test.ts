@@ -106,10 +106,10 @@ describe('the made benchmark', () => {
       ['lava blob', 'made'],
       ['lava cookie', 'made'],
       ['obsidian spire', 'made'],
-      // Flat: nothing goes to the 3D maker; the hero is cut out as the player's sprite.
+      // Flat: nothing goes to the 3D maker; every piece is cut out as a sprite.
       ['cloud sheep', 'sprite'],
-      ['thunder bee', 'drawn'],
-      ['raindrop gem', 'drawn'],
+      ['thunder bee', 'sprite'],
+      ['raindrop gem', 'sprite'],
     ]);
     expect(steps.calls.made).toHaveLength(4);
     expect(result.ideas[0]!.pieces.map((p) => [p.credits, p.rigged ?? false])).toEqual([
@@ -126,7 +126,7 @@ describe('the made benchmark', () => {
     expect([styled('cartoon'), styled('flat')]).toEqual([4, 3]);
     // The game draws what was made: none a placeholder.
     expect(result.ideas[0]!.pieces.map((p) => p.drawnAs)).toEqual(Array(4).fill('made'));
-    expect(result.ideas[1]!.pieces[0]!.drawnAs).toBe('made');
+    expect(result.ideas[1]!.pieces.map((p) => p.drawnAs)).toEqual(Array(3).fill('made'));
     // The frame is a real picture of the game (not one flat color), and every picture is there.
     const frame = await sharp(join(dir, result.ideas[0]!.frame!)).stats();
     expect(Math.max(...frame.channels.map((c) => c.stdev))).toBeGreaterThan(10);
@@ -249,7 +249,6 @@ describe('the made benchmark', () => {
     const one = { ...idea('cloud-sheep') };
     one.pieces = one.pieces.slice(1, 2);
     const again = () => run([one], fakeBenchSteps(check), {}, { outRoot });
-    // (Only a drawn piece: no frame is taken.)
     expect([(await again()).dir, (await again()).dir]).toEqual([
       join(outRoot, 'made', '2026-12-21'),
       join(outRoot, 'made', '2026-12-21-2'),

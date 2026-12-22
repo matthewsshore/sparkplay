@@ -321,6 +321,11 @@ generated assets:
   stay see-through. `parallax` sets how much each layer moves with the camera.
 - Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,
   or whose file fails to load, falls back to its placeholder. Game code never passes packs.
+- In a flat (2D) game the platform draws the dangers, things to collect, friends and goals the
+  kid named from their own pictures, matched by **name**: call each slot what the kid called the
+  thing (`thunder-bee`, `raindrop-gem`), not what it does (`enemy-1`, `item`). Give each entity
+  a box close to the thing's own shape. A long strip (2.5 times as long as it is tall, or more)
+  repeats its picture side by side, so one wide `spikes` entity reads as a row of spikes.
 
 ## 2D or 3D
 

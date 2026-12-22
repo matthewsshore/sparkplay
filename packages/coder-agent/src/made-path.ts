@@ -29,7 +29,7 @@
  * (`fakeMakers`) and the app passes the real drawing, check and 3D maker.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { HOUSE_LOOK, type Motion } from '@sparkplay/spec';
 import { guessMotion, type BodyPlan } from './body-plan.js';
 import { wordsOf } from './models.js';
@@ -337,7 +337,8 @@ export async function makePiecesInTime(
 
 /**
  * Things made for any game, shared by every game: `<dir>/index.json` lists each with its words
- * (and whether it's rigged), and `<dir>/<id>.glb` is its model. Only pieces that passed the
+ * (and whether it's rigged), and `<dir>/<id>.glb` is its model (`<id>.png` for a flat game's
+ * `sprite`, which only flat games use). Only pieces that passed the
  * safety and lookalike check are added. A later game with the same look (`lookId`) naming a
  * thing with the same words reuses it; a game with another look gets its own.
  */
@@ -355,7 +356,13 @@ interface LibraryEntry {
   motion?: Motion;
   /** The look it was made in (`lookId`); missing means the house style (or not known). */
   look?: string;
+  /** A flat game's piece: a picture cut out (`makeSprite`), not a model. */
+  sprite?: boolean;
 }
+
+/** A library piece's file: its model, or its picture for a `sprite`. */
+export const libraryFile = (library: WorldLibrary, entry: { id: string; sprite?: boolean }) =>
+  join(library.dir, `${entry.id}.${entry.sprite ? 'png' : 'glb'}`);
 
 /** Whether a library piece was made in this look. */
 export const inLook = (entry: { look?: string }, look: string = HOUSE_LOOK): boolean =>
@@ -369,21 +376,26 @@ export function readLibraryIndex(library: WorldLibrary): LibraryEntry[] {
 /**
  * The library's model for a piece, if one was made with the same name in the same look, and how it
  * moves. A piece that moves needs one that does, rigged or in code (a still model of it is made
- * again).
+ * again). With `flat`, only a sprite serves (it needs no rig or motion); otherwise only a model.
  */
 export function fromWorldLibrary(
   library: WorldLibrary,
   thing: Pick<PieceIdea, 'name' | 'role' | 'moves'>,
   look?: string,
+  flat = false,
 ): MovingFile | undefined {
   const words = wordsOf(thing.name).join(' ');
-  const moves = pieceMoves(thing);
+  const moves = !flat && pieceMoves(thing);
   const entries = readLibraryIndex(library).filter(
-    (e) => e.words.join(' ') === words && (!moves || e.rigged || e.motion) && inLook(e, look),
+    (e) =>
+      (e.sprite ?? false) === flat &&
+      e.words.join(' ') === words &&
+      (!moves || e.rigged || e.motion) &&
+      inLook(e, look),
   );
   // A rigged one first: it can stand still too.
   const entry = entries.find((e) => e.rigged) ?? entries[0];
-  const file = entry && join(library.dir, `${entry.id}.glb`);
+  const file = entry && libraryFile(library, entry);
   if (!file || !existsSync(file)) return undefined;
   if (!moves) return { file };
   return entry.rigged ? { file, rigged: true } : { file, motion: entry.motion! };
@@ -399,7 +411,8 @@ export function addToLibrary(
   const index = readLibraryIndex(library);
   const id = `${wordsOf(thing.name).join('-') || 'thing'}-${index.length + 1}`;
   mkdirSync(library.dir, { recursive: true });
-  const to = join(library.dir, `${id}.glb`);
+  const sprite = extname(made.file) === '.png';
+  const to = libraryFile(library, { id, sprite });
   writeFileSync(to, readFileSync(made.file));
   const entry: LibraryEntry = {
     id,
@@ -408,6 +421,7 @@ export function addToLibrary(
     ...(made.rigged && { rigged: true }),
     ...(made.motion && { motion: made.motion }),
     ...(look !== HOUSE_LOOK && { look }),
+    ...(sprite && { sprite }),
   };
   writeFileSync(join(library.dir, 'index.json'), `${JSON.stringify([...index, entry], null, 2)}\n`);
   return to;

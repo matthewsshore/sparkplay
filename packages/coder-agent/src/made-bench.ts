@@ -6,8 +6,8 @@
  *
  * - **3D looks** (Cartoon, Toys and clay, Blocks): every piece is drawn, checked and made
  *   (`makeOnePiece`), starting from an empty library so nothing is reused.
- * - **Flat**: nothing 3D is made, as in the app. Every piece is drawn and checked, and the hero's
- *   picture is cut out as the player's sprite. No Ludo credits.
+ * - **Flat**: nothing 3D is made, as in the app. Every piece is drawn, checked and cut out of its
+ *   picture as a sprite. No Ludo credits.
  *
  * Then the idea's pieces stand in one small game (no coder, no model call), and its frame shows
  * how each is really drawn. Money is bounded by three caps of the run's own (Ludo credits, OpenAI
@@ -38,7 +38,6 @@ import sharp from 'sharp';
 import { FATAL_ERROR } from './bench.js';
 import { BODY_PLAN_SYSTEM, readBodyPlan } from './body-plan.js';
 import type { MadeCharacter, MakeCharacterOptions } from './characters.js';
-import { cutOutSprite } from './hero-sprite.js';
 import { ludoCredits } from './ludo.js';
 import {
   drawUntilChecked,
@@ -55,6 +54,7 @@ import {
 import { repoRoot } from './manual.js';
 import { MADE_PACK, MODEL_KINDS, wordsOf, type MadeModel } from './models.js';
 import { IN_LOOK_AGAIN, piecePrompt, THING_TRIANGLES } from './world-look.js';
+import { makeSprite } from './sprites.js';
 import { writeGame } from './writer.js';
 
 /** A kid's idea and its pieces, as in `benchmark/made/ideas.json`. */
@@ -203,11 +203,10 @@ export interface BenchSteps {
 }
 
 /**
- * How a piece ended: `made` into a model, its picture used as the flat game's `sprite`, only
- * `drawn` (the rest of a flat game: the app makes nothing from it), `failed`, or `skipped`
- * because a cap was reached.
+ * How a piece ended: `made` into a model, its picture cut out as a flat game's `sprite`,
+ * `failed`, or `skipped` because a cap was reached.
  */
-export type PieceEnd = 'made' | 'sprite' | 'drawn' | 'failed' | 'skipped';
+export type PieceEnd = 'made' | 'sprite' | 'failed' | 'skipped';
 
 export interface PieceResult {
   name: string;
@@ -329,7 +328,7 @@ async function runPiece(
       ),
   };
   const draw = async (offLook = false) => {
-    const prompt = piecePrompt(idea, false, style) + (offLook ? IN_LOOK_AGAIN : '');
+    const prompt = piecePrompt(idea, false, style, flatLook(look)) + (offLook ? IN_LOOK_AGAIN : '');
     const drawn = await pay(
       'openai',
       PICTURE_USD,
@@ -348,16 +347,14 @@ async function runPiece(
     const checked = await drawUntilChecked(draw, check);
     if (!('picture' in checked))
       result.failed = { step: checked.step, reason: say(checked.reason) };
-    else if (idea.role !== 'hero') result.end = 'drawn';
     else {
-      const sprite = await cutOutSprite(checked.picture).catch(() => undefined);
-      if (sprite) {
-        file = join(options.workDir, `${id}-sprite.png`);
-        mkdirSync(options.workDir, { recursive: true });
-        writeFileSync(file, sprite);
+      try {
+        const cut = { picture: checked.picture, id, outDir: options.workDir };
+        file = (await makeSprite({ ...cut, rig: false, moves: false })).file;
         result.end = 'sprite';
-      } else
-        result.failed = { step: 'sprite', reason: "the hero couldn't be cut out of its picture" };
+      } catch (error) {
+        result.failed = { step: 'sprite', reason: say(error) };
+      }
     }
   } else {
     // The credits are held before anything is drawn: no picture is paid for that can't be made.
@@ -502,8 +499,6 @@ export async function lineUpFrame(
     if (!file) return [];
     const id = `made-${slug(p.name)}`;
     const words = wordsOf(p.name);
-    if (flatLook(idea.look))
-      return [{ id, file: file.file, kinds: ['hero'], words, player: true, sprite: true }];
     return [
       {
         id,
@@ -512,6 +507,7 @@ export async function lineUpFrame(
         words,
         whole: true,
         player: p.role === 'hero',
+        ...(flatLook(idea.look) && { sprite: true }),
         ...(file.motion && { motion: file.motion }),
       },
     ];
@@ -700,7 +696,7 @@ const STEP_WORDS: Record<NonNullable<PieceResult['failed']>['step'], string> = {
   look: "the look (it wasn't drawn in the kid's look)",
   make: 'making the model',
   deadline: 'the deadline',
-  sprite: 'cutting out the hero',
+  sprite: 'cutting it out',
   cap: 'a cap',
 };
 
@@ -712,17 +708,16 @@ export function madeMarkdown(run: MadeBenchRun, folder: string): string {
     `<img src="made/${folder}/${file}" width="${width}">`;
   const solid = run.ideas.filter((i) => !flatLook(i.look)).flatMap((i) => i.pieces);
   const flat = run.ideas.filter((i) => flatLook(i.look)).flatMap((i) => i.pieces);
+  const all = [...solid, ...flat];
   const count = (pieces: readonly PieceResult[], ...ends: PieceEnd[]) =>
     pieces.filter((p) => ends.includes(p.end)).length;
-  const shapes = solid.filter((p) => p.drawnAs === 'shape').length;
+  const shapes = all.filter((p) => p.drawnAs === 'shape').length;
   const slow = solid.filter((p) => p.end === 'made' && p.seconds * 1000 > PATH_DEADLINE_MS).length;
-  const all = [...solid, ...flat];
   const skipped = count(all, 'skipped');
   const ended = (p: PieceResult) => {
     if (p.end === 'made')
       return p.rigged ? 'made, rigged' : p.motion ? `made, moved in code (${p.motion})` : 'made';
-    if (p.end === 'sprite') return "drawn, the player's sprite";
-    if (p.end === 'drawn') return 'drawn (a flat game makes no model)';
+    if (p.end === 'sprite') return 'drawn and cut out as a sprite';
     return `**${p.end}** at ${STEP_WORDS[p.failed!.step]}: ${cell(p.failed!.reason)}`;
   };
   const checked = (p: PieceResult) => {
@@ -741,12 +736,12 @@ export function madeMarkdown(run: MadeBenchRun, folder: string): string {
     ...(run.fake
       ? ['**Made with the free stand-ins (`--fake`): it says nothing about the real path.**', '']
       : []),
-    `Run on ${run.date} with \`pnpm bench:made\`: ${run.ideas.length} kid ideas with nothing in the library, each in one of the four looks. Every piece is drawn, checked (safe, no lookalike, in the kid's look) and made by Ludo; a flat game makes nothing 3D, so its pieces are only drawn and checked and its hero becomes a sprite. Each idea's frame is a small game with its pieces in a row behind the hero. See \`made/README.md\`.`,
+    `Run on ${run.date} with \`pnpm bench:made\`: ${run.ideas.length} kid ideas with nothing in the library, each in one of the four looks. Every piece is drawn, checked (safe, no lookalike, in the kid's look) and made by Ludo; a flat game makes nothing 3D, so its pieces are drawn, checked and cut out as sprites. Each idea's frame is a small game with its pieces in a row behind the hero. See \`made/README.md\`.`,
     '',
     ...(run.stopped ? [`**Stopped early:** ${cell(run.stopped)}`, ''] : []),
     `- 3D pieces made: ${count(solid, 'made')} of ${solid.length}${slow ? ` (${slow} took longer than the ${PATH_DEADLINE_MS / 60_000} minutes a build gives them)` : ''}`,
-    `- Flat pieces drawn: ${count(flat, 'sprite', 'drawn')} of ${flat.length}`,
-    `- 3D pieces drawn as a placeholder shape in the frame: ${shapes}`,
+    `- Flat pieces drawn as sprites: ${count(flat, 'sprite')} of ${flat.length}`,
+    `- Pieces drawn as a placeholder shape in the frame: ${shapes}`,
     `- Failed: ${count(all, 'failed')}; skipped because a cap was reached: ${skipped}`,
     `- Ludo credits: ${run.spent.credits} of ${run.caps.credits}${run.ludoCharged === undefined ? '' : ` (Ludo's balance went down by ${run.ludoCharged})`}`,
     `- OpenAI: $${run.spent.openaiUsd.toFixed(2)} of $${run.caps.openaiUsd.toFixed(2)}; Claude: $${run.spent.claudeUsd.toFixed(2)} of $${run.caps.claudeUsd.toFixed(2)}${run.caps.totalUsd === undefined ? '' : ` ($${run.caps.totalUsd.toFixed(2)} in all)`}`,

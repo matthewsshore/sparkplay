@@ -19,7 +19,7 @@ import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
 import { attachSounds } from './sounds.js';
-import { attachHeroSprite } from './hero-sprite.js';
+import { attachSprites } from './sprites.js';
 
 const TEMPLATE = join(repoRoot, 'games', 'reference', 'blank');
 
@@ -105,8 +105,8 @@ export function writeGame(
   // A 3D side-view launch gets its backdrop's models (trees, towers, palms...).
   if (manifest.display?.view === '3d' && manifest.display.backdrop && !options.sneakPeek)
     attachBackdrop(manifest.display.backdrop, dir);
-  // A flat launch draws the kid's own hero picture (cut out) as the player.
-  const spritePack = options.sneakPeek ? {} : attachHeroSprite(manifest, dir, options.made);
+  // A flat launch draws the kid's own pictures (cut out): the hero and the pieces they named.
+  const spritePack = options.sneakPeek ? {} : attachSprites(manifest, dir, options.made);
   const lookPack = look ? attachWorldLook(manifest, dir, look, models, plainGround) : {};
   // The world's land model, when the game is laid out on it (`withGround`).
   const landPack: Record<string, string> = {};

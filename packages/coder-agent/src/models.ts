@@ -120,9 +120,9 @@ export interface MadeModel {
    */
   whole?: boolean;
   /**
-   * A flat picture, not a model: the kid's picked hero picture cut out as a sprite
-   * (`cutOutSprite`), drawn for the player in flat (2D) games only (`attachHeroSprite`). 3D games
-   * skip it.
+   * A flat picture, not a model: the kid's picked hero (`player`) or a piece they named, cut
+   * out of its picture as a sprite (`cutOutSprite`) and drawn in flat (2D) games only
+   * (`attachSprites`). 3D games skip it.
    */
   sprite?: boolean;
   /** It moves but has no animations: how the SDK moves it in code (`withMotions`). */
@@ -221,6 +221,25 @@ const GENERIC_TERRAIN_WORDS = new Set([
   'road',
   'sidewalk',
 ]);
+
+/** The words a slot is matched by, from its names (its id and those of what draws it). */
+export function slotWords(
+  names: readonly string[],
+  kind: ModelKind,
+): { words: Set<string>; heads: Set<string> } {
+  // A colour alone never picks a model: a "green-dragon" is not the green blob character.
+  // Nor does a generic ground word: "ground" in a snowy level isn't the grass block.
+  const plain = (w: string) =>
+    !COLOR_WORDS.has(w) && !(kind === 'terrain' && GENERIC_TERRAIN_WORDS.has(w));
+  return {
+    words: new Set(names.flatMap(wordsOf).filter(plain)),
+    // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
+    // a "lava-knight" a knight. It counts double.
+    heads: new Set(
+      names.map((n) => wordsOf(n).at(-1)).filter((w): w is string => w !== undefined && plain(w)),
+    ),
+  };
+}
 
 const STREET_WORDS = new Set(['street', 'road', 'sidewalk']);
 
@@ -322,16 +341,7 @@ export function pickModels(
     const def = { kind };
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
-    // A colour alone never picks a model: a "green-dragon" is not the green blob character.
-    // Nor does a generic ground word: "ground" in a snowy level isn't the grass block.
-    const plain = (w: string) =>
-      !COLOR_WORDS.has(w) && !(def.kind === 'terrain' && GENERIC_TERRAIN_WORDS.has(w));
-    const words = new Set(names.flatMap(wordsOf).filter(plain));
-    // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
-    // a "lava-knight" a knight. It counts double.
-    const heads = new Set(
-      names.map((n) => wordsOf(n).at(-1)).filter((w): w is string => w !== undefined && plain(w)),
-    );
+    const { words, heads } = slotWords(names, kind);
     let best: ModelRef | undefined;
     let bestScore = 0;
     for (const { ref, pack, model } of all) {

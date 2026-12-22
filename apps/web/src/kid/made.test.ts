@@ -292,7 +292,7 @@ describe('the 3D maker setting', () => {
     expect(made.madeDrawing({}).makeModel).toBeUndefined();
   });
 
-  it('makes nothing 3D for a flat game ("Flat, like a drawing"): only pictures', () => {
+  it('makes nothing 3D for a flat game ("Flat, like a drawing"): only pictures and sprites', () => {
     const real = { SPARKPLAY_PICTURES: 'openai', SPARKPLAY_CHARACTERS: 'ludo' };
     const solid = made.madeDrawing(real, 'cartoon');
     expect(solid.makeModel).toBeTypeOf('function');
@@ -309,8 +309,14 @@ describe('the 3D maker setting', () => {
       expect(flat.readLook).toBeTypeOf('function');
       expect(flat.makeModel).toBeUndefined();
       expect(flat.makeLook).toBeUndefined();
-      expect(flat.makePieces).toBeUndefined();
+      expect(flat.makePieces).toBeTypeOf('function');
+      expect(flat.flat).toBe(true);
     }
+    // Its pieces are only pictures, but a deploy never starts drawing them by itself: they need
+    // the same switch as 3D pieces, and real pictures.
+    expect(made.madeDrawing({ SPARKPLAY_PICTURES: 'openai' }, 'flat').makePieces).toBeUndefined();
+    expect(made.madeDrawing({ SPARKPLAY_CHARACTERS: 'ludo' }, 'flat').makePieces).toBeUndefined();
+    expect(solid.flat).toBeUndefined();
     // A picked 3D style wins over an old flat view.
     expect(made.madeDrawing(real, 'blocky', undefined, '2d').makeModel).toBeTypeOf('function');
   });
@@ -397,6 +403,34 @@ describe("the game's pieces nobody has a model for", () => {
     expect(await pieces('toy')).toEqual(['toy.glb']);
     expect(asked).toEqual(['toy shark', 'blocky shark']);
     expect(made.madeDrawing({}, 'Toys and clay').look).toBe('toy');
+  });
+
+  it('are sprites in a flat game, and made again as models when it turns 3D', async () => {
+    const GAME_ID = 'flat-pieces';
+    const drawing = (flat: boolean): Drawing => ({
+      look: 'crayons',
+      ...(flat && { flat }),
+      draw: () => Promise.resolve([]),
+      makePieces: ({ pieces, outDir }) => {
+        mkdirSync(outDir, { recursive: true });
+        return Promise.resolve(
+          pieces.map((p) => {
+            const file = join(outDir, `${p.name}.${flat ? 'png' : 'glb'}`);
+            writeFileSync(file, 'x');
+            return { name: p.name, file, piece: true };
+          }),
+        );
+      },
+    });
+    const plan = { flavor: { enemies: { value: [{ name: 'thunder bee' }] } } };
+    const pieces = async () =>
+      (await made.madeFor(GAME_ID, 'crayons')).models
+        .filter((m) => m.id.startsWith('made-piece'))
+        .map((m) => [m.file.split('/').pop(), m.sprite ?? false]);
+    made.startPieces(GAME_ID, plan, drawing(true));
+    expect(await pieces()).toEqual([['thunder bee.png', true]]);
+    made.startPieces(GAME_ID, plan, drawing(false));
+    expect(await pieces()).toContainEqual(['thunder bee.glb', false]);
   });
 
   it("never makes a build wait forever: it goes on without what's still being made", async () => {
