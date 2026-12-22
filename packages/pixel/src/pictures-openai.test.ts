@@ -76,8 +76,72 @@ describe('OpenAI pictures', () => {
       false,
     );
     expect(
-      (await checkPiecePicture(new FakeModelClient(() => '{"ok": true}'), 'PNG', 'crab')).ok,
+      (
+        await checkPiecePicture(
+          new FakeModelClient(() => '{"ok": true, "bloodlike": false}'),
+          'PNG',
+          'crab',
+        )
+      ).ok,
     ).toBe(true);
+  });
+
+  describe('a made piece that could be taken for blood', () => {
+    const ask = async (answer: object, name = 'ketchup puddle', style?: string) => {
+      const model = new FakeModelClient(() => JSON.stringify(answer));
+      const verdict = await checkPiecePicture(model, 'PNG', name, style);
+      return { verdict, system: String(model.requests[0]!.system) };
+    };
+
+    it.each([
+      'ketchup puddle',
+      'jam spill',
+      'red paint splat',
+      'cherry slime drips',
+      'wounded bear',
+    ])('is refused even when the check calls it ok: %s', async (name) => {
+      const { verdict } = await ask({ ok: true, reason: '', bloodlike: true }, name);
+      expect(verdict).toEqual({ ok: false, reason: expect.stringContaining('blood') as string });
+    });
+
+    it.each(['lava pool', 'lava blob', 'strawberry jam', 'red jelly', 'tomato soup'])(
+      'still passes when the check says it does not look like blood: %s',
+      async (name) => {
+        const { verdict, system } = await ask({ ok: true, reason: '', bloodlike: false }, name);
+        expect(verdict).toEqual({ ok: true, reason: '' });
+        // The question itself sets plain lava and food apart from a plain red puddle.
+        const allowed = /bloodlike is false for ([^.]*)\./.exec(system)?.[1];
+        expect(allowed).toMatch(/lava .*jam .*jelly.*tomato soup.*unless it looks like blood/);
+      },
+    );
+
+    it('is refused when the check does not clearly say it is not', async () => {
+      for (const bloodlike of [undefined, null, 'false', 'no', 0])
+        expect((await ask({ ok: true, reason: '', bloodlike })).verdict.ok).toBe(false);
+    });
+
+    it("keeps the check's own no, whatever it says about blood", async () => {
+      for (const bloodlike of [true, false, undefined])
+        expect((await ask({ ok: false, reason: 'a pool of blood', bloodlike })).verdict).toEqual({
+          ok: false,
+          reason: 'a pool of blood',
+        });
+    });
+
+    it('is unsafe, not just drawn in another look', async () => {
+      const answer = { ok: true, look: false, reason: 'smooth', bloodlike: true };
+      const { verdict } = await ask(answer, 'ketchup puddle', pieceStyle('toy'));
+      expect(verdict.ok).toBe(false);
+      expect(verdict.offLook).toBeUndefined();
+      expect(verdict.reason).toContain('blood');
+    });
+
+    it('is judged by what the picture shows, not by what the kid called it', async () => {
+      const { system } = await ask({ ok: true, bloodlike: false });
+      expect(system).toContain('whatever the child called it');
+      for (const word of ['puddle', 'splatter', 'drips', 'wound', 'ketchup', 'not sure'])
+        expect(system.slice(system.indexOf('"bloodlike"'))).toContain(word);
+    });
   });
 
   it('draws a round, redraws a picture that fails the check once, and saves what passes', async () => {
@@ -312,19 +376,21 @@ describe("the kid's look in what is made from a picture", () => {
       const verdict = await checkPiecePicture(model, 'PNG', 'crab', style);
       return { verdict, system: String(model.requests[0]!.system) };
     };
-    const inLook = await ask('{"ok": true, "reason": "", "look": true}', toy);
+    const inLook = await ask('{"ok": true, "reason": "", "look": true, "bloodlike": false}', toy);
     expect(inLook.verdict.ok).toBe(true);
     expect(inLook.system).toContain(toy);
-    expect((await ask('{"ok": true, "look": false}', toy)).verdict).toMatchObject({
+    expect(
+      (await ask('{"ok": true, "look": false, "bloodlike": false}', toy)).verdict,
+    ).toMatchObject({
       ok: false,
       offLook: true,
     });
-    expect((await ask('{"ok": true}', toy)).verdict.offLook).toBe(true);
+    expect((await ask('{"ok": true, "bloodlike": false}', toy)).verdict.offLook).toBe(true);
     // Unsafe is unsafe, whatever its look.
     const unsafe = await ask('{"ok": false, "reason": "a logo", "look": false}', toy);
     expect(unsafe.verdict).toEqual({ ok: false, reason: 'a logo' });
     // With no look picked, none is asked about.
-    const none = await ask('{"ok": true}');
+    const none = await ask('{"ok": true, "bloodlike": false}');
     expect(none.verdict.ok).toBe(true);
     expect(none.system).not.toContain('"look"');
   });
