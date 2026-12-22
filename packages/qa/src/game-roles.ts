@@ -1,5 +1,6 @@
 /** What each manifest entity is for, so bots know what to chase and what to avoid. */
 import type { GameManifest, MovementStyle } from '@sparkplay/spec';
+import { jumpProfile } from '@sparkplay/sdk/headless';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 
 export interface GameRoles {
@@ -8,6 +9,8 @@ export interface GameRoles {
   hazards: string[];
   defeatable: string[];
   solids: string[];
+  /** Seconds the hero's jump lasts (jumping and running games), so bots can time their jumps. */
+  airtime?: number;
 }
 
 export function gameRoles(manifest: GameManifest): GameRoles {
@@ -30,5 +33,8 @@ export function gameRoles(manifest: GameManifest): GameRoles {
     hazards: withBehavior('hazard'),
     defeatable: withBehavior('defeatable'),
     solids: withBehavior('solid'),
+    ...((movement === 'platformer' || movement === 'auto-runner') && {
+      airtime: jumpProfile(manifest).airtime,
+    }),
   };
 }

@@ -395,6 +395,11 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   theme's kit by name: `console`, `computer`, `screen`, `crate`, `cargo`, `generator`,
   `reactor`, `tank`, `door`, `airlock`, `barrier`, `chair`, `pipe`, `planet`, `pad`.
 - Walk-around games without a theme get rolling hills on the horizon beyond the walls.
+- **Water and paths lie flat** in walk-around games: a `terrain` or `hazard` slot whose name ends in
+  what it is (`duck-pond`, `river`, `water`, `lava-pool`, `garden-path`, `road`) is drawn as a low
+  patch in its placeholder color, not a block, so give it a fitting color and a wide, natural size.
+  Rules don't change: a `solid` pond stops the hero at its edge, and a path has no behaviors.
+  A name ending in something else (`water-tower`, `river-rock`) stands up as usual.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
   consoles, barrels) that the hero walks around. Keep paths between them wide. Decorations

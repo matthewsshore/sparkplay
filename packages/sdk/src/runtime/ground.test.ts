@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
-import { footprintBase, groundFit, groundHeight, regionAt, topOfGround } from './ground-shape.js';
+import {
+  footprintBase,
+  footprintTop,
+  groundFit,
+  groundHeight,
+  regionAt,
+  topOfGround,
+} from './ground-shape.js';
 import { GroundWalker, loadGroundPhysics, needsGroundPhysics, type StandingBox } from './ground.js';
 import { insideScenery, sceneryPost, scatterSites } from './scatter.js';
 import { World } from './world.js';
@@ -432,6 +439,8 @@ describe('solid things on a walk-around ground (a crate you can stand on)', () =
   it('sits on the lowest ground under it, so it never floats off a slope', () => {
     // Across the ramp (0 at x 300, 30 at x 400): its low side is on the ground.
     expect(footprintBase(ground(), SIZE, { x: 350, y: 400, width: 100, depth: 64 })).toBeCloseTo(0);
+    // Its high side: where a path over the ramp reaches up to.
+    expect(footprintTop(ground(), SIZE, { x: 350, y: 400, width: 100, depth: 64 })).toBeCloseTo(30);
     expect(groundHeight(ground(), SIZE, 350, 400)).toBeCloseTo(15);
   });
 

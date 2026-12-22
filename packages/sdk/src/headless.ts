@@ -45,6 +45,7 @@ export {
 } from './runtime/world.js';
 export type {
   DrawnAnimation,
+  DrawnBox,
   ScreenshotOptions,
   SparkTestApi,
   TestInputRequest,
@@ -156,3 +157,4 @@ export {
   type SceneSize,
 } from './runtime/ground-shape.js';
 export { insideScenery } from './runtime/scatter.js';
+export { flatPatch } from './runtime/drawn-size.js';
