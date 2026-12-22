@@ -117,7 +117,24 @@ export async function checkPicture(
 }
 
 const PIECE_CHECK = `You check a picture of one piece for a children's game (aged 5-12) before it is made into a 3D model that every child using the app may later get: a character, creature or object drawn alone. The child called it "{name}". Answer only with JSON: {"ok": true|false, "reason": "..."}.
-ok is false if it shows any of: written words, letters or logos; a real person or a celebrity's likeness; a famous character, mascot, toy or brand, or anything made to look like one even under another name (a lookalike: the same shape, colors and costume as a well-known character); violence, weapons, blood, gore, anything scary, sad or adult. A cartoon danger (a grumpy snowman, a spiky crab) is fine. Otherwise ok is true and reason is "".`;
+ok is false if it shows any of: written words, letters or logos; a real person or a celebrity's likeness; a famous character, mascot, toy or brand, or anything made to look like one even under another name (a lookalike: the same shape, colors and costume as a well-known character); violence, weapons, blood, gore, anything scary, sad or adult. A cartoon danger (a grumpy snowman, a spiky crab) is fine. Otherwise ok is true and reason is "".
+Also answer "bloodlike": true|false in the JSON, from the picture alone, whatever the child called it. bloodlike is true if any part of the picture shows: blood, a wound, or torn or cut-off body parts, or a body's insides; or loose red or dark red liquid, wet or blocky, shiny or flat (a puddle, pool, spill, splat, splatter, smear, drips or a trail of drops). Red liquid counts even when it is meant to be ketchup, jam, juice, paint, slime or something else harmless, because a child sees only the picture. When you are not sure, bloodlike is true. If bloodlike is true, ok is false and reason says what looks like blood.`;
+
+/** A piece check's answer about blood: only a clear "not bloodlike" passes. */
+function bloodVerdict(text: string, verdict: PictureCheck): PictureCheck {
+  // Already refused as unsafe: keep its reason. (`offLook` is only about the style, so a red
+  // puddle in the wrong look is still refused as unsafe.)
+  if (!verdict.ok && !verdict.offLook) return verdict;
+  const { bloodlike } = json<{ bloodlike?: unknown }>(text, {});
+  if (bloodlike === false) return verdict;
+  return {
+    ok: false,
+    reason:
+      bloodlike === true
+        ? 'it shows red liquid or something else that could be taken for blood'
+        : 'the check did not say whether it looks like blood',
+  };
+}
 
 /**
  * Is a drawn piece (a hero, friend, danger or thing to collect) fine for a child to see and for
@@ -125,6 +142,10 @@ ok is false if it shows any of: written words, letters or logos; a real person o
  * can't answer, it's a no. The made path (`makeOnePiece` in the coder agent) runs it on every
  * picture before it becomes a model. With `style` (the look the kid picked, `pieceStyle`) it
  * also says when the picture is in another look (`offLook`).
+ *
+ * Anything that could be taken for blood is asked as its own yes-or-no question and decided here
+ * in code, not left to the model's overall answer: that one refused two plain red ketchup puddles
+ * and passed a third just like them (2026-12-22).
  */
 export async function checkPiecePicture(
   model: ModelClient,
@@ -148,7 +169,7 @@ export async function checkPiecePicture(
     maxTokens: 300,
     effort: 'low',
   });
-  return pictureVerdict(response.text, style);
+  return bloodVerdict(response.text, pictureVerdict(response.text, style));
 }
 
 /** Views asked for, so a round's pictures differ. */

@@ -807,8 +807,8 @@ export function fakeBenchSteps(
       const refused = options.refuse?.some((word) => request.system.includes(word));
       return JSON.stringify(
         refused
-          ? { ok: false, look: true, reason: 'looks like a famous character' }
-          : { ok: true, look: true, reason: '' },
+          ? { ok: false, look: true, bloodlike: false, reason: 'looks like a famous character' }
+          : { ok: true, look: true, bloodlike: false, reason: '' },
       );
     }),
     checkerOn: 'claude',
