@@ -373,3 +373,19 @@ export const modelSpend = pgTable(
   },
   (t) => [index('model_spend_created_idx').on(t.createdAt)],
 );
+
+/**
+ * 3D maker credits used (Ludo, Tripo), one row per finished job: credits, not dollars, so they are
+ * kept apart from `model_spend` and shown next to it (`@sparkplay/agents` `spend.ts`).
+ */
+export const makerCredits = pgTable(
+  'maker_credits',
+  {
+    id: id(),
+    /** `MAKERS` in `@sparkplay/agents`: ludo or tripo. */
+    maker: text('maker').notNull(),
+    credits: real('credits').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('maker_credits_created_idx').on(t.createdAt)],
+);

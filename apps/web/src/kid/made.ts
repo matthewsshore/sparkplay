@@ -32,6 +32,7 @@ import {
 import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
+import type { Maker } from '@sparkplay/agents';
 import type { ModelClient } from '@sparkplay/model';
 import { petOf, type WorldPicture } from '@sparkplay/pixel';
 import {
@@ -45,7 +46,7 @@ import {
   type GameSpecDraft,
 } from '@sparkplay/spec';
 import { APP_DIR, getDb } from '@/db/client';
-import { recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
+import { recordCreditsLater, recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
 import { singleton } from '@/singleton';
 
 export const MADE_DIR = process.env.SPARKPLAY_MADE_DIR ?? join(APP_DIR, '.data', 'made');
@@ -765,6 +766,35 @@ export async function heroSprite(
   }
 }
 
+/** The title card shows the hero about 200 pixels tall: sharp on a tablet's screen. */
+const CUTOUT_SIZE = 512;
+
+/**
+ * The page address of the kid's picked hero picture cut out from its background, for the title
+ * card (`hero-cutout-<picture id>.png`, made once; ready as soon as a picture is picked, while the
+ * 3D character is still being made). The picture itself when nothing stands out to cut out.
+ */
+export async function heroCutout(gameId: string): Promise<string | undefined> {
+  const chosen = chosenPicture(readMade(gameId, 'hero'));
+  if (!chosen) return undefined;
+  const picture = pictureFile(gameId, chosen);
+  const name = `hero-cutout-${chosen.id}.png`;
+  const file = join(dirOf(gameId), name);
+  const url = `${chosen.url.slice(0, chosen.url.lastIndexOf('/'))}/${name}`;
+  if (existsSync(file)) return url;
+  try {
+    const cut = await (
+      await coderAgent()
+    ).cutOutSprite(readFileSync(picture), { square: false, size: CUTOUT_SIZE });
+    if (!cut) return chosen.url;
+    writeFileSync(file, cut);
+    return url;
+  } catch (error) {
+    console.log(`[made] ${gameId}: hero cut-out failed (${String(error)}); the picture as it is`);
+    return chosen.url;
+  }
+}
+
 /**
  * One art family per world (TASKS 13, part 2): the world's 20-30 kinds of thing and the game's
  * pieces each drawn from the picture and made, the kinds spread over the land. Off: measured on
@@ -811,7 +841,6 @@ async function sceneryFor(
  * 2026-12-21), `ludo` or `tripo` names one. Unset (or anything else) makes nothing: a deploy
  * never starts spending credits without someone turning it on.
  */
-export type Maker = 'ludo' | 'tripo';
 export const DEFAULT_MAKER: Maker = 'ludo';
 export function chosenMaker(env: Record<string, string | undefined>): Maker | undefined {
   const value = env.SPARKPLAY_CHARACTERS;
@@ -819,10 +848,17 @@ export function chosenMaker(env: Record<string, string | undefined>): Maker | un
   return value === 'ludo' || value === 'tripo' ? value : undefined;
 }
 
-/** Makes a model with the chosen maker: both take the same options and give the same result. */
+/**
+ * Makes a model with the chosen maker (both take the same options and give the same result), its
+ * credits written to the credit log.
+ */
 async function makeWith(maker: Maker, options: CoderAgentModule.MakeCharacterOptions) {
   const ca = await coderAgent();
-  return maker === 'ludo' ? ca.makeLudoModel(options) : ca.makeCharacter(options);
+  const counted: CoderAgentModule.MakeCharacterOptions = {
+    ...options,
+    onCredits: (credits) => recordCreditsLater(getDb, maker, credits),
+  };
+  return maker === 'ludo' ? ca.makeLudoModel(counted) : ca.makeCharacter(counted);
 }
 
 /** The look the kid asked for in a plan, in words for a picture ("black sky, at night"), if any. */

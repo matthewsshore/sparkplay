@@ -5,10 +5,21 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameSpec } from '@sparkplay/spec';
 import { costOf, type ModelClient } from '@sparkplay/model';
 import { openDb, type Db } from '@/db/client';
-import { builds, games, kids, modelSpend, parents, promptRuns, promptVersions } from '@/db/schema';
 import {
+  builds,
+  games,
+  kids,
+  makerCredits,
+  modelSpend,
+  parents,
+  promptRuns,
+  promptVersions,
+} from '@/db/schema';
+import {
+  appCredits,
   appSpend,
   budgetUsd,
+  recordCreditsLater,
   recordSpend,
   spendingClient,
   spendingDraw,
@@ -124,6 +135,23 @@ describe('model spend', () => {
     });
     expect(tight.warning).toBe(true);
     expect(Math.round(tight.share * 100)).toBe(85);
+  });
+
+  it("adds up the month's 3D maker credits by maker, never as dollars", async () => {
+    const before = (await spendThisMonth(db, { env: {}, repo: '/no/such/repo' })).totalUsd;
+    const writer = () => Promise.resolve(db);
+    recordCreditsLater(writer, 'ludo', 16);
+    recordCreditsLater(writer, 'ludo', 0.5);
+    recordCreditsLater(writer, 'tripo', 30);
+    recordCreditsLater(writer, 'tripo', 0);
+    recordCreditsLater(writer, 'tripo', Number.NaN);
+    await expect.poll(() => db.$count(makerCredits)).toBe(3);
+    await db.insert(makerCredits).values({ maker: 'ludo', credits: 500, createdAt: LAST_MONTH });
+    const month = new Date().toISOString().slice(0, 7);
+    expect(await appCredits(db, month)).toEqual({ ludo: 16.5, tripo: 30 });
+    const spend = await spendThisMonth(db, { env: {}, repo: '/no/such/repo' });
+    expect(spend.credits.total).toEqual({ ludo: 16.5, tripo: 30 });
+    expect(spend.totalUsd).toBe(before);
   });
 
   it('takes the budget from the environment, else the roadmap, else $150', () => {

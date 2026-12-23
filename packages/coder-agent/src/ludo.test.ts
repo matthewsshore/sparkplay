@@ -77,7 +77,9 @@ describe('making a model with Ludo', () => {
     const ludo = fakeLudo({ failDownloads: 2, dropPolls: 3 });
     const out = mkdtempSync(join(tmpdir(), 'ludo-'));
     let combined: ReturnType<typeof read> | undefined;
+    const counted: number[] = [];
     const made = await makeLudoModel({
+      onCredits: (n) => counted.push(n),
       picture: Buffer.from('png'),
       id: 'purple-mermaid',
       outDir: out,
@@ -117,6 +119,8 @@ describe('making a model with Ludo', () => {
     });
     expect(made.file).toBe(join(out, 'purple-mermaid.glb'));
     expect(made.credits).toBe(15 + 1 + 4 * 0.5);
+    // Told job by job, so credits already used count even if a later step fails.
+    expect(counted).toEqual([16, 0.5, 0.5, 0.5, 0.5]);
   });
 
   it('makes a thing as a cheap unrigged prop', async () => {

@@ -190,6 +190,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
         return job('/assets/3d-model', model);
       },
     );
+    options.onCredits?.(ludoCredits(hasRig, { quality, animations: 0 }));
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(url(made, 'model_url'), files.model);
     if (hasRig && animations.length) {
@@ -204,6 +205,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
               // Loops stay on the spot (the game moves the character); a jump keeps its arc.
               ...(name !== 'jump' && { in_place: true }),
             });
+            options.onCredits?.(LUDO_CREDITS.animation);
             const animation = (result?.animations as { glb_url?: string }[] | undefined)?.[0];
             const to = join(work, `${name}.glb`);
             await download(animation?.glb_url ?? url(result, 'glb_url'), to);

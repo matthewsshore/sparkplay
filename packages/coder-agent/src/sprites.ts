@@ -27,8 +27,18 @@ export const SPRITE_SIZE = 256;
 /** Where the sprite is served from, inside the game's folder. */
 export const HERO_SPRITE_FILE = 'sprites/hero.png';
 
-/** How far (RGB distance) a pixel can be from the background color and still be background. */
+/** How far (RGB distance) an edge pixel can be from the background color to start clearing there. */
 const BACKGROUND_DISTANCE = 48;
+/** This close to the background color is background, when nothing separates it from the rest. */
+const SAME_COLOR = 9;
+/** The largest change from one background pixel to the next; the hero's outline changes more. */
+const SAME_STEP = 8;
+/** The same inside a soft shadow or a gentle change of light, which can end up far darker. */
+const SHADE_STEP = 6;
+/** How far a shade's color can lean from the background's own (a cream shell leans further). */
+const SHADE_HUE = 5;
+/** Leftover specks smaller than this share of the picture go with the background. */
+const SPECK = 0.0004;
 /** Largest side the picture is worked on at (the sprite is smaller). */
 const WORK_SIZE = 512;
 
@@ -36,13 +46,15 @@ const WORK_SIZE = 512;
  * Cuts a hero (or a piece) out of its picture: a picture with a see-through background keeps it; otherwise
  * the plain background (the hero prompt asks for light grey) is flood-filled from the edges and
  * made see-through, with a soft edge. The hero is cropped, set on a square with its feet at the
- * bottom (`square: false` keeps the crop's own proportions), and shrunk to `SPRITE_SIZE`. Undefined when no hero stands out from a background (all
+ * bottom (`square: false` keeps the crop's own proportions), and sized to `size` (`SPRITE_SIZE` by
+ * default) on its longest side. Undefined when no hero stands out from a background (all
  * one color, or no background found), so the game keeps its usual look.
  */
 export async function cutOutSprite(
   picture: Buffer,
-  options: { square?: boolean } = {},
+  options: { square?: boolean; size?: number } = {},
 ): Promise<Buffer | undefined> {
+  const size = options.size ?? SPRITE_SIZE;
   const { data, info } = await sharp(picture)
     .rotate()
     .resize(WORK_SIZE, WORK_SIZE, { fit: 'inside', withoutEnlargement: true })
@@ -55,7 +67,14 @@ export async function cutOutSprite(
   for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
   for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
   const clearEdges = border.filter((i) => px[i * 4 + 3]! < 128).length / border.length;
-  if (clearEdges < 0.9) removeBackground(px, w, h, border);
+  if (clearEdges < 0.9) {
+    // Judged on a copy without the picture's noise (a median keeps the outlines sharp).
+    const smooth = await sharp(px, { raw: { width: w, height: h, channels: 4 } })
+      .median(3)
+      .raw()
+      .toBuffer();
+    removeBackground(px, smooth, w, h, border);
+  }
   // The hero's box: every pixel that's mostly there.
   let left = w;
   let right = -1;
@@ -83,7 +102,7 @@ export async function cutOutSprite(
     .png()
     .toBuffer();
   if (options.square === false)
-    return sharp(hero).resize(SPRITE_SIZE, SPRITE_SIZE, { fit: 'inside' }).png().toBuffer();
+    return sharp(hero).resize(size, size, { fit: 'inside' }).png().toBuffer();
   // Centered left to right, feet on the bottom edge (where the hero's box meets the ground).
   // (Two steps: sharp always resizes before it extends.)
   const padLeft = Math.floor((side - cropW) / 2);
@@ -97,15 +116,23 @@ export async function cutOutSprite(
     })
     .png()
     .toBuffer();
-  return sharp(square).resize(SPRITE_SIZE, SPRITE_SIZE).png().toBuffer();
+  return sharp(square).resize(size, size).png().toBuffer();
 }
 
 /**
- * Makes the background see-through: the edges' usual color, flood-filled from every edge pixel
- * close to it (so a grey inside the hero, cut off by its outline, stays). Pixels just inside
+ * Makes the background see-through: flood-filled from the picture's edges, one pixel to the next
+ * only where the color barely changes, so it stops at the hero's outline even when the hero is
+ * nearly the background's color (a white robot on light grey). It takes the background's own color
+ * and its shades (a soft shadow on the ground); a grey inside the hero stays. Pixels just inside
  * that are near the background color fade, so the edge isn't jagged.
  */
-function removeBackground(px: Uint8Array, w: number, h: number, border: readonly number[]): void {
+function removeBackground(
+  picture: Uint8Array,
+  px: Uint8Array,
+  w: number,
+  h: number,
+  border: readonly number[],
+): void {
   const median = (channel: number) => {
     const values = border.map((i) => px[i * 4 + channel]!).sort((a, b) => a - b);
     return values[Math.floor(values.length / 2)]!;
@@ -113,6 +140,19 @@ function removeBackground(px: Uint8Array, w: number, h: number, border: readonly
   const bg = [median(0), median(1), median(2)] as const;
   const distance = (i: number) =>
     Math.hypot(px[i * 4]! - bg[0], px[i * 4 + 1]! - bg[1], px[i * 4 + 2]! - bg[2]);
+  const step = (i: number, n: number) =>
+    Math.hypot(
+      px[i * 4]! - px[n * 4]!,
+      px[i * 4 + 1]! - px[n * 4 + 1]!,
+      px[i * 4 + 2]! - px[n * 4 + 2]!,
+    );
+  // The background's color, only darker or a little lighter: its light changes, not its hue.
+  const light = Math.max(1, bg[0] + bg[1] + bg[2]);
+  const isShade = (i: number) => {
+    const k = (px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]!) / light;
+    if (k < 0.45 || k > 1.1) return false;
+    return bg.every((c, channel) => Math.abs(px[i * 4 + channel]! - c * k) < SHADE_HUE);
+  };
   const isBackground = new Uint8Array(w * h);
   const stack: number[] = [];
   for (const i of border)
@@ -125,15 +165,19 @@ function removeBackground(px: Uint8Array, w: number, h: number, border: readonly
     const x = i % w;
     const y = (i - x) / w;
     const next = [x > 0 && i - 1, x < w - 1 && i + 1, y > 0 && i - w, y < h - 1 && i + w];
-    for (const n of next)
-      if (n !== false && !isBackground[n] && distance(n) < BACKGROUND_DISTANCE) {
+    for (const n of next) {
+      if (n === false || isBackground[n]) continue;
+      const change = step(i, n);
+      if ((change < SAME_STEP && distance(n) < SAME_COLOR) || (change < SHADE_STEP && isShade(n))) {
         isBackground[n] = 1;
         stack.push(n);
       }
+    }
   }
+  clearSpecks(isBackground, w, h);
   for (let i = 0; i < w * h; i++) {
     if (isBackground[i]) {
-      px[i * 4 + 3] = 0;
+      picture[i * 4 + 3] = 0;
       continue;
     }
     const x = i % w;
@@ -143,10 +187,29 @@ function removeBackground(px: Uint8Array, w: number, h: number, border: readonly
       (i >= w && isBackground[i - w]) ||
       (i < w * (h - 1) && isBackground[i + w]);
     const d = distance(i);
-    if (touches && d < BACKGROUND_DISTANCE * 2)
-      px[i * 4 + 3] = Math.round(
-        (px[i * 4 + 3]! * (d - BACKGROUND_DISTANCE)) / BACKGROUND_DISTANCE,
-      );
+    if (touches && d < BACKGROUND_DISTANCE)
+      picture[i * 4 + 3] = Math.round((picture[i * 4 + 3]! * d) / BACKGROUND_DISTANCE);
+  }
+}
+
+/** Gives the background every small island of leftover pixels (noise around the hero). */
+function clearSpecks(isBackground: Uint8Array, w: number, h: number): void {
+  const seen = Uint8Array.from(isBackground);
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start]) continue;
+    seen[start] = 1;
+    const island = [start];
+    for (let at = 0; at < island.length; at++) {
+      const i = island[at]!;
+      const x = i % w;
+      const next = [x > 0 && i - 1, x < w - 1 && i + 1, i >= w && i - w, i < w * (h - 1) && i + w];
+      for (const n of next)
+        if (n !== false && !seen[n]) {
+          seen[n] = 1;
+          island.push(n);
+        }
+    }
+    if (island.length < w * h * SPECK) for (const i of island) isBackground[i] = 1;
   }
 }
 
