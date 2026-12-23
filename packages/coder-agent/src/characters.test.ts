@@ -90,8 +90,9 @@ describe('making a character from a picture', () => {
   });
 
   /** A run where one kind of task fails. */
-  const failing = (failTask: string) =>
+  const failing = (failTask: string, onCredits?: (n: number) => void) =>
     makeCharacter({
+      ...(onCredits && { onCredits }),
       picture: Buffer.from('png'),
       id: 'x',
       outDir: mkdtempSync(join(tmpdir(), 'made-')),
@@ -111,7 +112,9 @@ describe('making a character from a picture', () => {
       ['animate_rig', 30],
       ['animate_retarget', 55],
     ] as const) {
-      const made = await failing(task);
+      const counted: number[] = [];
+      const made = await failing(task, (n) => counted.push(n));
+      expect(counted.reduce((a, b) => a + b, 0)).toBe(credits);
       expect(made).toMatchObject({ rigged: false, credits });
       expect(readFileSync(made.file, 'utf8')).toBe('image_to_model-1 0');
     }

@@ -10,7 +10,7 @@ import { briefFacts, briefMarkdown } from './chief-of-staff.js';
 import { weeklyBriefMarkdown, weeklyFacts, wordCount } from './weekly-brief.js';
 import { devDbDir, withDevDbCopy } from './dev-db.js';
 import { AgentStore } from './store.js';
-import { monthOf, readAppSpend } from './spend.js';
+import { monthOf, readAppCredits, readAppSpend } from './spend.js';
 import { queueCases, readFlagged, reviewMarkdown, reviewQueue } from './trust-and-safety.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
@@ -46,16 +46,15 @@ switch (agent.name) {
   case 'chief-of-staff': {
     const facts = briefFacts({ repo, store, agents });
     // The app's model spend this month, from a copy of its database (none: benchmarks only).
-    const appSpend = await withDevDbCopy(repo, devDbDir(repo), (query) =>
-      readAppSpend(query, monthOf(facts.date)),
-    ).catch((error: unknown) => {
+    const app = await withDevDbCopy(repo, devDbDir(repo), async (query) => ({
+      appSpend: await readAppSpend(query, monthOf(facts.date)),
+      // A database from before credits were logged has no table for them.
+      appCredits: await readAppCredits(query, monthOf(facts.date)).catch(() => undefined),
+    })).catch((error: unknown) => {
       console.error(`Couldn't read the app's spend: ${(error as Error).message}`);
       return undefined;
     });
-    const brief = weeklyBriefMarkdown(
-      weeklyFacts({ repo, facts, ...(appSpend && { appSpend }) }),
-      true,
-    );
+    const brief = weeklyBriefMarkdown(weeklyFacts({ repo, facts, ...app }), true);
     const path = store.writeOutput(agent.name, `brief-${facts.date}.md`, brief);
     const details = store.writeOutput(
       agent.name,

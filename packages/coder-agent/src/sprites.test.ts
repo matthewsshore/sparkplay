@@ -68,6 +68,22 @@ describe('the kid’s hero as a flat sprite', () => {
     expect(alpha(SPRITE_SIZE / 2, Math.round(SPRITE_SIZE * 0.4))).toBe(255);
   });
 
+  it('keeps a pale hero whole on light grey, and takes its soft shadow away', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">
+      <defs><radialGradient id="s"><stop offset="0" stop-color="#b4b4b4"/><stop offset="1" stop-color="#d6d6d6"/></radialGradient></defs>
+      <rect width="400" height="400" fill="#d6d6d6"/>
+      <ellipse cx="200" cy="340" rx="180" ry="36" fill="url(#s)"/>
+      <rect x="140" y="60" width="120" height="280" fill="#ebe4de"/>
+    </svg>`;
+    const picture = await sharp(Buffer.from(svg)).png().toBuffer();
+    const sprite = await cutOutSprite(picture, { square: false, size: 280 });
+    const { info, alpha } = await pixels(sprite!);
+    // Just the hero (120 by 280): no shadow beside it, and nothing missing inside.
+    expect(info.height).toBe(280);
+    expect(Math.abs(info.width - 120)).toBeLessThan(4);
+    for (const y of [20, 140, 260]) expect(alpha(Math.round(info.width / 2), y)).toBe(255);
+  });
+
   it('keeps a see-through picture as it is', async () => {
     const card = readFileSync(
       join(repoRoot, 'apps/web/public/cards/kenney-cube-pets--animal-fox.png'),

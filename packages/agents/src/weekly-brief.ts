@@ -11,11 +11,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BriefFacts } from './chief-of-staff.js';
 import {
+  benchmarkCredits,
   benchmarkSpend,
   monthlyBudgetUsd,
   monthOf,
   monthSpend,
   spendLines,
+  type MakerCredits,
   type MonthSpend,
   type SpendSource,
 } from './spend.js';
@@ -203,6 +205,8 @@ export function weeklyFacts(options: {
   openPrs?: () => OpenPr[] | undefined;
   /** The app's spend this month by source (`readAppSpend`); undefined when it couldn't be read. */
   appSpend?: Partial<Record<SpendSource, number>>;
+  /** The app's 3D maker credits this month (`readAppCredits`); undefined when unreadable. */
+  appCredits?: MakerCredits | undefined;
   env?: Record<string, string | undefined>;
 }): WeeklyFacts {
   const { repo, facts } = options;
@@ -227,6 +231,8 @@ export function weeklyFacts(options: {
         app: options.appSpend,
         benchmarksUsd: benchmarkSpend(historyText, month).usd,
         budgetUsd: budget,
+        appCredits: options.appCredits,
+        benchmarkCredits: benchmarkCredits(historyText, month),
       }),
     },
     gates: openGates(roadmap),

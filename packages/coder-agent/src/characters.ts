@@ -46,6 +46,8 @@ export interface MakeCharacterOptions {
     out: string,
   ) => Promise<void>;
   log?: (message: string) => void;
+  /** Told the maker's credits as each of its jobs finishes, so a model that fails later still counts. */
+  onCredits?: (credits: number) => void;
 }
 
 export interface MadeCharacter {
@@ -99,6 +101,7 @@ export async function makeCharacter(options: MakeCharacterOptions): Promise<Made
       const task = await call<Task>(`/task/${task_id}`);
       if (task.status === 'success') {
         credits += task.consumed_credit ?? 0;
+        options.onCredits?.(task.consumed_credit ?? 0);
         return task;
       }
       if (FAILED.has(task.status))

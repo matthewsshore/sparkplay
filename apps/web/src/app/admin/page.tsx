@@ -15,7 +15,7 @@ import {
 import { requireAdmin } from '@/admin/server';
 import { GuBadge, GuCard, guButtonClass, type GuTone } from '@/components/gu/ui';
 import { getDb } from '@/db/client';
-import { BUDGET_WARN_AT, SPEND_LABELS, SPEND_SOURCES } from '@sparkplay/agents';
+import { BUDGET_WARN_AT, creditsBreakdown, SPEND_LABELS, SPEND_SOURCES } from '@sparkplay/agents';
 import { spendThisMonth } from '@/spend/spend';
 
 const RANGES = [
@@ -157,10 +157,14 @@ export default async function AdminOverview({
               ))}
             </ul>
           )}
+          <p data-testid="maker-credits">
+            <span className="font-bold">3D maker credits</span> {creditsBreakdown(spend)}
+          </p>
           <p className="text-sm text-gu-muted">
             Claude and OpenAI: builds, background builds, Pixel, the Game Director, pictures and the
             prompt workbench from this server, plus benchmark runs in benchmark/HISTORY.md. Budget
-            from SPARKPLAY_MONTHLY_BUDGET_USD. Not counted: agent sessions and 3D maker credits.
+            from SPARKPLAY_MONTHLY_BUDGET_USD. 3D maker credits (Ludo and Tripo) are credits, not
+            dollars, so they sit outside the budget. Not counted: agent sessions.
           </p>
         </div>
       </GuCard>
