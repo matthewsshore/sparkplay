@@ -24,6 +24,27 @@ describe("a creature's body plan", () => {
     expect(parseBodyPlan('{"human": false, "motion": "moonwalk"}', 'toaster').motion).toBe('hop');
   });
 
+  it('rolls anything on wheels, a creature in a car too', async () => {
+    let system = '';
+    const model = new FakeModelClient((request) => {
+      system = JSON.stringify(request.system);
+      return '{"human": false, "motion": "roll"}';
+    });
+    expect(await readBodyPlan(model, Buffer.from('png'), 'pickle driver')).toEqual({
+      human: false,
+      motion: 'roll',
+    });
+    expect(system).toMatch(
+      /roll.{0,20}if it has wheels or is riding in or on something with wheels/,
+    );
+    expect(['pickle race car', 'grumpy trucks', 'ghost train', 'carrot'].map(guessMotion)).toEqual([
+      'roll',
+      'roll',
+      'roll',
+      'hop',
+    ]);
+  });
+
   it('falls back to a guess from the name: anything unknown hops', () => {
     expect(['cloud sheep', 'lava snails', 'brave toaster', ''].map(guessMotion)).toEqual([
       'bob',

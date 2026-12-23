@@ -201,7 +201,8 @@
                 "enum": [
                   "hop",
                   "bob",
-                  "slither"
+                  "slither",
+                  "roll"
                 ]
               },
               "placeholder": {

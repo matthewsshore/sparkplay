@@ -15,6 +15,7 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { keepBackColors, showOpenSides } from './backs.js';
 
 /** The animation names the SDK plays by how a character moves (`clipFor`). */
 export const ANIMATIONS = ['idle', 'walk', 'run', 'jump'] as const;
@@ -24,6 +25,8 @@ export interface ShrinkOptions {
   triangles?: number;
   /** Largest texture side in pixels (default 512; Tripo gives 2048). */
   texture?: number;
+  /** Mend the backs the 3D maker had to guess (`backs.ts`): for pieces, not for land. */
+  backs?: boolean;
 }
 
 export function triangleCount(doc: Document): number {
@@ -92,6 +95,12 @@ export async function shrink(doc: Document, options: ShrinkOptions = {}): Promis
       ratio: before > 0 ? Math.min(1, target / before) : 1,
       error: 0.02,
     }),
+  );
+  if (options.backs) {
+    await keepBackColors(doc);
+    showOpenSides(doc);
+  }
+  await doc.transform(
     resample(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: 80 }),
     dedup(),

@@ -26,6 +26,7 @@ import {
   lookTextsOf,
   specKidLook,
 } from '@sparkplay/spec';
+import { foodHint } from './food.js';
 import { repoRoot } from './manual.js';
 import { loadLibrary, wordsOf, type MadeModel, type ModelLibrary } from './models.js';
 import {
@@ -263,6 +264,7 @@ export function thingPrompt(thing: WorldThing, style: string = HOUSE_STYLE): str
 /**
  * A piece of the game (a danger, the thing to collect, a friend) drawn for this world: the kid
  * named it, the picture may not show it, so it's drawn to belong there, in the picture's style.
+ * Food is asked to look like the food it is (`foodHint`).
  */
 export function piecePrompt(
   piece: WorldThing,
@@ -274,7 +276,8 @@ export function piecePrompt(
   const fit = withPicture
     ? 'made for the world in this picture: in exactly the same art style, colors and materials'
     : "for a children's game";
-  return `${flat ? 'A flat 2D drawing of a' : 'A'} ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${style}`;
+  const food = foodHint(piece);
+  return `${flat ? 'A flat 2D drawing of a' : 'A'} ${piece.name} (${piece.description}) ${fit}, alone, the whole of it in view, facing forward, plain light grey background, no ground, no other characters, no text. ${food ? `${food} ` : ''}${style}`;
 }
 
 /** Added to a prompt when the last drawing wasn't in the game's look. */

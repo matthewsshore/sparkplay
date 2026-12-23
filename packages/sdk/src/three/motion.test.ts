@@ -45,6 +45,17 @@ describe('moving a model in code', () => {
     expect(range(crawl.map((p) => p.yaw))).toBeGreaterThan(0.5);
   });
 
+  it('rolls on wheels: never off the ground, never squashed, only shaking a little', () => {
+    const drive = poses('roll', WALK);
+    expect(drive.every((p) => p.lift === 0 && p.yaw === 0)).toBe(true);
+    expect(range(drive.map((p) => p.stretch))).toBeLessThan(0.03);
+    expect(range(drive.map((p) => p.stretch))).toBeGreaterThan(0.01);
+    expect(Math.max(...drive.map((p) => Math.abs(p.pitch)))).toBeLessThan(0.1);
+    // A jump side-on: nose up, then nose down.
+    expect(motionPose('roll', 1, 3, { vx: 200, vy: -400 }, false).pitch).toBeLessThan(0);
+    expect(motionPose('roll', 1, 3, { vx: 200, vy: 400 }, false).pitch).toBeGreaterThan(0);
+  });
+
   it("counts up and down as walking on a floor, and as a jump side-on (which isn't hopped)", () => {
     const up = { vx: 0, vy: -200 };
     expect(range(poses('hop', up, true).map((p) => p.lift))).toBeGreaterThan(0.1);

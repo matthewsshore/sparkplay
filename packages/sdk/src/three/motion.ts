@@ -1,6 +1,6 @@
 /**
  * Moving a model in code (3D games): a creature whose body has no rig (a toaster, a snail, a lava
- * blob) hops, bobs or slithers instead of sliding along like a statue. The slot's `motion` in the
+ * blob) hops, bobs or slithers, and something on wheels rolls, instead of sliding along like a statue. The slot's `motion` in the
  * manifest says which. A pure function of the game's clock and the entity's speed, so the same
  * moment is always drawn the same way. Drawing only: the box, the rules and the state don't move.
  */
@@ -55,8 +55,23 @@ export function motionPose(
       roll: 0.07 * Math.sin(t * 1.7),
     };
   const air = !ground && (velocity.vy < RISING || velocity.vy > FALLING);
+  // Something on wheels doesn't stretch: its nose goes up, then down.
+  if (air && motion === 'roll')
+    return { lift: 0, stretch: 1, pitch: velocity.vy < 0 ? -0.2 : 0.2, yaw: 0, roll: 0 };
   // In the air the jump itself lifts it: it only stretches.
   if (air) return { lift: 0, stretch: 1.1, pitch: 0, yaw: 0, roll: 0 };
+  if (motion === 'roll') {
+    // Wheels stay on the ground: the body only shakes a little on its springs, more as it goes.
+    const shake = Math.sin(t * 23) * (0.3 + 0.7 * go);
+    return {
+      lift: 0,
+      stretch: 1 + 0.012 * shake,
+      // Leaning back as it drives off.
+      pitch: -0.05 * go + 0.01 * go * Math.sin(t * 9),
+      yaw: 0,
+      roll: 0.02 * go * Math.sin(t * 6),
+    };
+  }
   const idle = 1 + 0.025 * breath * (1 - go);
   if (motion === 'slither') {
     const wave = t * 7;

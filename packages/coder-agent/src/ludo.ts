@@ -252,6 +252,6 @@ async function combineRigged(
   for (const animation of doc.getRoot().listAnimations()) animation.dispose();
   for (const [name, file] of Object.entries(files.animations))
     copyAnimation(doc, await io.read(file), name);
-  await shrink(doc, budget(triangles));
+  await shrink(doc, { ...budget(triangles), backs: true });
   await io.write(out, doc);
 }

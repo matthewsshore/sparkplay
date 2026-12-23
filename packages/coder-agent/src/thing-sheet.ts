@@ -5,6 +5,7 @@
  * into one picture per thing, each made into a model like before.
  */
 import { HOUSE_STYLE } from '@sparkplay/spec';
+import { foodHint } from './food.js';
 import type { WorldThing } from './world-look.js';
 
 export const SHEET_COLUMNS = 3;
@@ -17,10 +18,14 @@ export function sheetPrompt(
   things: readonly (WorldThing & { piece?: boolean })[],
   style: string = HOUSE_STYLE,
 ): string {
+  const food = (t: WorldThing) => {
+    const hint = foodHint(t);
+    return hint && `. ${hint}`;
+  };
   const list = things
     .map(
       (t, i) =>
-        `${i + 1}. ${t.name}: ${t.description}${t.piece ? ' (made to fit this world)' : ''}`,
+        `${i + 1}. ${t.name}: ${t.description}${t.piece ? ` (made to fit this world)${food(t)}` : ''}`,
     )
     .join('\n');
   const empty =
