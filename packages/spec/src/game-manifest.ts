@@ -112,9 +112,9 @@ export const PlaceholderShapeSchema = z.enum(['rect', 'circle', 'triangle', 'sta
 
 /**
  * How a model with no animations of its own moves in a 3D game, in code: hops along, floats and
- * bobs, or slithers. For creatures whose body can't be rigged (a toaster, a snail, a blob).
+ * bobs, slithers, or rolls on its wheels. For what can't be rigged (a toaster, a snail, a car).
  */
-export const MOTIONS = ['hop', 'bob', 'slither'] as const;
+export const MOTIONS = ['hop', 'bob', 'slither', 'roll'] as const;
 export const MotionSchema = z.enum(MOTIONS);
 export type Motion = z.infer<typeof MotionSchema>;
 

@@ -13,7 +13,7 @@
  * 3. **Make** the model with the 3D maker (Ludo or Tripo). One that moves (a friend, a pet, a
  *    danger that walks; `pieceMoves`) is **rigged and animated** if its body can be: with Ludo
  *    only a human shape (`bodyPlan`, asked first). Any other body, or one whose rig fails, keeps
- *    its model and is **moved in code** (its `motion`: hop, bob or slither). A model that was
+ *    its model and is **moved in code** (its `motion`: hop, bob, slither or roll). A model that was
  *    paid for is never dropped.
  * 4. **Share** it: a made piece that passed the check joins the shared library (`WorldLibrary`),
  *    so the next kid who names it in a game with the same look gets it for free. The build then puts it in the game's asset

@@ -31,6 +31,7 @@ import type { DrawnAnimation, DrawnBox } from '../test-api/test-api.js';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
+import { facingTurn, FLAT_SHARE, sideShare } from './facing.js';
 import { motionPose } from './motion.js';
 import { Sounds } from './sound.js';
 import { groundFillColor } from '../ground-fill.js';
@@ -272,6 +273,8 @@ interface LoadedModel {
   root: THREE.Object3D;
   /** The root's own size (it fits the unit box by its width or height). */
   size: THREE.Vector3;
+  /** Thin from the side (a slice of toast): never turned edge-on (`facingTurn`). */
+  flat: boolean;
   clips: THREE.AnimationClip[];
   skinned: boolean;
 }
@@ -605,6 +608,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             person,
             root,
             size: new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()),
+            flat: sideShare(root) < FLAT_SHARE,
             clips: gltf.animations,
             skinned,
           });
@@ -1832,16 +1836,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       }
       // Models of things that move turn to face where they're going (shapes stay face-on).
       if (kind !== 'terrain' && models.has(d.slot) && !d.waitingForModel) {
-        const moving = Math.hypot(entity.vx, entity.vy) > 20;
-        const target = ground
-          ? moving
-            ? Math.atan2(entity.vx, entity.vy)
-            : d.object.rotation.y
-          : entity.vx > 20
-            ? Math.PI / 3
-            : entity.vx < -20
-              ? -Math.PI / 3
-              : d.object.rotation.y;
+        const flat = models.get(d.slot)!.flat;
+        const target = facingTurn(entity, d.object.rotation.y, { ground, flat });
         // Turn the short way round.
         const turn = Math.atan2(
           Math.sin(target - d.object.rotation.y),

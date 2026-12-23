@@ -8,6 +8,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openGame } from '@sparkplay/qa';
 import { loadManifest, type SparkTestApi } from '@sparkplay/sdk/headless';
@@ -19,8 +20,10 @@ import {
   type PathOutcome,
   type PieceIdea,
 } from './made-path.js';
+import { CAPE_RED, writeStandIn } from './made-fixture.js';
 import { repoRoot } from './manual.js';
 import { MODEL_KINDS, wordsOf, type MadeModel } from './models.js';
+import { shrink } from './shrink.js';
 import { writeGame } from './writer.js';
 
 /** A committed generated model, rigged and animated (idle, walk, run, jump). */
@@ -108,6 +111,7 @@ async function play(name: string, made: MadeModel[], expected: Record<string, st
     undefined,
     60_000,
   );
+  let frame: Buffer;
   try {
     expect(session.started).toBe(true);
     // The hero walks off, so the pet follows; the lizard patrols on its own.
@@ -127,10 +131,25 @@ async function play(name: string, made: MadeModel[], expected: Record<string, st
     for (const [entity, clip] of Object.entries(expected))
       expect([...(seen.get(entity) ?? [])], entity).toContain(clip);
     expect(session.errors).toEqual([]);
+    // The picture is of one fixed moment, however fast this machine is: from the start again, the
+    // hero walks away for 40 steps, then the game stands still while the models finish turning.
+    await session.page.evaluate(async () => {
+      const spark = (window as unknown as SparkWindow).__spark;
+      spark.setTimeScale(0);
+      spark.restart();
+      spark.sendInput({ actions: ['up'] });
+      spark.step(40);
+      for (let i = 0; i < 40; i++) await new Promise((done) => requestAnimationFrame(done));
+    });
+    frame = await session.page.screenshot(
+      process.env.MADE_MOVES_SHOTS
+        ? { path: join(process.env.MADE_MOVES_SHOTS, `${name}.png`) }
+        : {},
+    );
   } finally {
     await session.close();
   }
-  return { manifest, pack: JSON.parse(read('asset-pack.json')) as Record<string, string> };
+  return { frame, manifest, pack: JSON.parse(read('asset-pack.json')) as Record<string, string> };
 }
 
 describe('made pieces that move', { timeout: 180_000 }, () => {
@@ -198,5 +217,35 @@ describe('made pieces that move', { timeout: 180_000 }, () => {
       [1, 2, 3].map((n) => `models/made/made-piece-${n}.glb`),
     );
     expect(manifest.assets.hero).toMatchObject({ motion: 'hop' });
+  });
+
+  it('a car rolls, flat toast keeps its width, and a cape is red from behind', async () => {
+    const dir = temp();
+    const mend = (doc: Parameters<typeof shrink>[0]) => shrink(doc, { backs: true });
+    const [hero, enemy, pet] = await Promise.all([
+      writeStandIn('caped-toaster', join(dir, 'hero.glb'), mend),
+      writeStandIn('burnt-toast', join(dir, 'enemy.glb'), mend),
+      writeStandIn('pickle-car', join(dir, 'pet.glb'), mend),
+    ]);
+    const made: MadeModel[] = [
+      { id: 'hero', file: hero, words: ['toaster'], player: true, motion: 'hop' as const },
+      { id: 'enemy', file: enemy, words: ['lizard'], motion: 'hop' as const },
+      { id: 'pet', file: pet, words: ['moth'], motion: 'roll' as const },
+    ].map((m) => ({ ...m, kinds: [...MODEL_KINDS] }));
+    const expected = { hero: 'hop', lizard: 'hop', moth: 'roll' };
+    const { manifest, frame } = await play('made-looks-test', made, expected);
+    expect(manifest.assets.moth).toMatchObject({ motion: 'roll' });
+    // The hero walks away from the camera, so its cape fills the middle of the picture.
+    const { data, info } = await sharp(frame)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    let red = 0;
+    for (let i = 0; i < data.length; i += info.channels) {
+      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+      if (r > CAPE_RED[0] * 0.5 && g < r * 0.45 && b < r * 0.45) red++;
+    }
+    // 0.0034 with the cape mended, 0.00002 without.
+    expect(red / (info.width * info.height)).toBeGreaterThan(0.001);
   });
 });

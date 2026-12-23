@@ -230,6 +230,6 @@ async function combineAndShrink(
   const doc = await io.read(names[0] ? files.animations[names[0]]! : files.model);
   for (const name of names.slice(1))
     copyAnimation(doc, await io.read(files.animations[name]!), name);
-  await shrink(doc, budget(triangles));
+  await shrink(doc, { ...budget(triangles), backs: true });
   await io.write(out, doc);
 }

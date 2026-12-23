@@ -30,7 +30,7 @@ All methods throw an `Error` starting with `__spark.<method>:` and saying what w
 | `screenshot()`                      | Promise of a PNG data URL of the current frame                                                                                                                                                                                                      |
 | `restart(seed?)`                    | Starts the game over from the first scene, with the same seed (or the one given); returns the new state                                                                                                                                             |
 | `onScreen()`                        | Where the frame `screenshot()` returns shows each thing with a picture, as `{ id, entity, x, y, width, height }` (its middle and size in the frame's pixels). In 3D this isn't its world position less the camera; read it right after a screenshot |
-| `animations()`                      | The animation each drawn model is playing as of the last frame drawn, as `{ id, entity, clip }` (3D games; models with animations, or the `motion` (`hop`, `bob`, `slither`) of one moved in code)                                                  |
+| `animations()`                      | The animation each drawn model is playing as of the last frame drawn, as `{ id, entity, clip }` (3D games; models with animations, or the `motion` (`hop`, `bob`, `slither`, `roll`) of one moved in code)                                          |
 
 Tips for QA:
 

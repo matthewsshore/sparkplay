@@ -412,12 +412,14 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   model. Models of things that move turn toward where they're heading, and characters play
   their walk, run, jump and fall animations by themselves. Hero and enemy models are drawn
   1.5 times their box (items 1.35, hazards 1.25) with their feet on the box's bottom, so they
-  read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
+  read well on a phone; a flat model (a slice of toast) turns only part of the way, so it's never
+  seen edge-on. Collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
 - **Motion.** A creature with no arms and legs (a toaster, a snail, a blob) has no walk animation,
   so its image slot can say how the SDK moves its model: `"motion": "hop"` (hops along), `"bob"`
-  (floats and bobs) or `"slither"` (wriggles along the ground). The platform sets it for the
+  (floats and bobs), `"slither"` (wriggles along the ground) or `"roll"` (drives along on its
+  wheels: cars, carts, trains). The platform sets it for the
   models it makes, so leave it as it is when you edit a game. Drawing only: the box and the rules
   don't move, and a model with animations of its own plays those instead. 2D games ignore it.
 - **Moods.** A 3D game has one look that ties everything together, set by the platform in
