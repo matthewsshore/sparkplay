@@ -131,6 +131,16 @@ async function play(name: string, made: MadeModel[], expected: Record<string, st
     for (const [entity, clip] of Object.entries(expected))
       expect([...(seen.get(entity) ?? [])], entity).toContain(clip);
     expect(session.errors).toEqual([]);
+    // The picture is of one fixed moment, however fast this machine is: from the start again, the
+    // hero walks away for 40 steps, then the game stands still while the models finish turning.
+    await session.page.evaluate(async () => {
+      const spark = (window as unknown as SparkWindow).__spark;
+      spark.setTimeScale(0);
+      spark.restart();
+      spark.sendInput({ actions: ['up'] });
+      spark.step(40);
+      for (let i = 0; i < 40; i++) await new Promise((done) => requestAnimationFrame(done));
+    });
     frame = await session.page.screenshot(
       process.env.MADE_MOVES_SHOTS
         ? { path: join(process.env.MADE_MOVES_SHOTS, `${name}.png`) }
@@ -235,6 +245,7 @@ describe('made pieces that move', { timeout: 180_000 }, () => {
       const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
       if (r > CAPE_RED[0] * 0.5 && g < r * 0.45 && b < r * 0.45) red++;
     }
-    expect(red / (info.width * info.height)).toBeGreaterThan(0.003);
+    // 0.0034 with the cape mended, 0.00002 without.
+    expect(red / (info.width * info.height)).toBeGreaterThan(0.001);
   });
 });
