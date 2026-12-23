@@ -27,7 +27,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { GameDesign, GameSpec, GameSpecDraft } from '@sparkplay/spec';
-import type { BuildRescue } from '@/builds/builder';
+import type { BuildLooks, BuildRescue } from '@/builds/builder';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -117,6 +117,8 @@ export const builds = pgTable(
      * game in the kid's hero and world), with what the kid is told.
      */
     rescue: jsonb('rescue').$type<BuildRescue>(),
+    /** Launches: the looks and picture-match scores of the game kids got (from the build log). */
+    looks: jsonb('looks').$type<BuildLooks>(),
     /** A rescued game's full idea, tried again in the background (capped; `builds/background.ts`). */
     background: boolean('background').notNull().default(false),
     attempts: integer('attempts').notNull().default(0),
@@ -370,4 +372,20 @@ export const modelSpend = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('model_spend_created_idx').on(t.createdAt)],
+);
+
+/**
+ * 3D maker credits used (Ludo, Tripo), one row per finished job: credits, not dollars, so they are
+ * kept apart from `model_spend` and shown next to it (`@sparkplay/agents` `spend.ts`).
+ */
+export const makerCredits = pgTable(
+  'maker_credits',
+  {
+    id: id(),
+    /** `MAKERS` in `@sparkplay/agents`: ludo or tripo. */
+    maker: text('maker').notNull(),
+    credits: real('credits').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('maker_credits_created_idx').on(t.createdAt)],
 );

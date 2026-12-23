@@ -1,17 +1,26 @@
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { groundHeight, insideScenery } from '@sparkplay/sdk/headless';
+import { groundHeight, insideScenery, landHeight } from '@sparkplay/sdk/headless';
 import { ENDLESS_SIZE, GameManifestSchema, type GameManifest, type Ground } from '@sparkplay/spec';
 import {
+  CLUSTER_EDGE,
   EXPANSE,
   expanse,
   endlessWorld,
+  LAND_COPIES,
   LAND_SLOT,
+  prepareLand,
   SCENERY_SIZES,
+  startOnLand,
   SCENERY_TRIANGLES,
   walkableArea,
   withGround,
   type PreparedLand,
 } from './ground-layout.js';
+import { writeFixtureLand } from './land-fixture.js';
+import { writeGame } from './writer.js';
 
 /** A round island 1600 x 1200 (a point every 50 px): flat at 100, with a steep tower on it. */
 function island(): PreparedLand {
@@ -114,7 +123,7 @@ describe('a game laid out on its land', () => {
     expect(points.every((p) => Math.hypot(p.x - 800, p.y - 300) >= 60)).toBe(true);
   });
 
-  it('starts the hero at the front middle, moves everything onto the land, drops decorations', () => {
+  it('starts the hero in front of the middle, moves everything onto the land, drops decorations', () => {
     const land = island();
     const laid = withGround(game(), land);
     expect(GameManifestSchema.safeParse(laid).success).toBe(true);
@@ -128,9 +137,10 @@ describe('a game laid out on its land', () => {
         (s): s is Extract<typeof s, { place: 'at' }> => s.entity === entity && s.place === 'at',
       );
     const [robot] = at('robot');
-    // The front (bottom) of the island, toward the middle.
+    // In front of the island's middle (the bottom half), with room all round: not at its edge.
     expect(Math.abs(robot!.x - 800)).toBeLessThan(300);
-    expect(robot!.y).toBeGreaterThan(900);
+    expect(robot!.y).toBeGreaterThan(700);
+    expect(robot!.y).toBeLessThan(1000);
     // Every candy (the scattered ones too) is on the land; nothing is left to chance.
     expect(scene.spawns.every((s) => s.place === 'at')).toBe(true);
     expect(at('candy')).toHaveLength(5);
@@ -365,5 +375,193 @@ describe('a game laid out on its land', () => {
     const flat = { ...game(), display: { view: '2d' as const } };
     expect(withGround(flat, land)).toBe(flat);
     expect(withGround(game(), undefined)).toEqual(game());
+  });
+});
+
+describe('a game laid out around water and paths (D3)', () => {
+  const fixture = writeFixtureLand(mkdtempSync(join(tmpdir(), 'land-')));
+  /** The game, plus a pond the coder drew as a danger and a sandy path. */
+  function wetGame(): GameManifest {
+    const manifest = game();
+    manifest.assets.pond = { kind: 'terrain' };
+    manifest.assets['sand-path'] = { kind: 'terrain' };
+    manifest.entities.pond = {
+      asset: 'pond',
+      behaviors: [{ type: 'hazard', effect: 'lose-life' }],
+    };
+    manifest.entities['sand-path'] = { asset: 'sand-path', behaviors: [] };
+    manifest.scenes[0]!.spawns.push(
+      { place: 'at', entity: 'pond', x: 500, y: 600 },
+      { place: 'at', entity: 'sand-path', x: 300, y: 900 },
+    );
+    return GameManifestSchema.parse(manifest);
+  }
+  const scenery = [
+    { name: 'mushroom', size: 'small' as const },
+    { name: 'flower bush', size: 'small' as const },
+    { name: 'candy tree', size: 'medium' as const },
+    { name: 'gumdrop', size: 'medium' as const },
+  ];
+
+  it('reads the pond and the path from the land model', async () => {
+    const land = await prepareLand(await fixture, { world: 'land' });
+    const kinds = land.surface!.kinds;
+    expect(kinds).toHaveLength(land.ground.heights.data.length);
+    expect(kinds.filter((k) => k === 'water').length).toBeGreaterThan(100);
+    expect(kinds.filter((k) => k === 'path').length).toBeGreaterThan(100);
+    // Most of the land is still ground.
+    expect(kinds.filter((k) => k === 'ground').length).toBeGreaterThan(kinds.length / 3);
+  });
+
+  for (const world of ['land', 'endless'] as const)
+    it(`keeps scenery off water and paths, pieces out of the water (${world})`, async () => {
+      const land = await prepareLand(await fixture, { world });
+      const laid = withGround(wetGame(), land, scenery);
+      expect(GameManifestSchema.safeParse(laid).success).toBe(true);
+      const { columns, rows } = land.ground.heights;
+      const area = land.ground.area ?? { x: 0, y: 0, ...land.size };
+      const step = area.width / (columns - 1);
+      const kindAt = (x: number, y: number) => {
+        const c = Math.round((x - area.x) / step);
+        const r = Math.round(((y - area.y) * (rows - 1)) / area.height);
+        if (c < 0 || r < 0 || c >= columns || r >= rows) return 'outside';
+        return land.surface!.kinds[r * columns + c]!;
+      };
+      const wetOrPath: { x: number; y: number }[] = [];
+      land.surface!.kinds.forEach((k, i) => {
+        if (k === 'water' || k === 'path')
+          wetOrPath.push({
+            x: area.x + (i % columns) * step,
+            y: area.y + (Math.floor(i / columns) * area.height) / (rows - 1),
+          });
+      });
+      const spawns = laid.scenes[0]!.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.place === 'at',
+      );
+      // The pond and path the coder drew are gone: the land shows its own.
+      expect(spawns.some((s) => s.entity === 'pond' || s.entity === 'sand-path')).toBe(false);
+      // Scenery: some placed, none on water or a path or right beside them.
+      const ids = ['mushroom', 'flower-bush', 'candy-tree', 'gumdrop'];
+      const placed = spawns.filter((s) => ids.includes(s.entity));
+      expect(placed.length).toBeGreaterThan(4);
+      for (const s of placed) {
+        const pixels = laid.entities[s.entity]!.size!.width;
+        const nearest = Math.min(...wetOrPath.map((p) => Math.hypot(p.x - s.x, p.y - s.y)));
+        expect(nearest).toBeGreaterThanOrEqual(pixels / 2 + step - 1);
+      }
+      // The game's pieces and the hero: never in the water.
+      for (const s of spawns.filter((s) => ['robot', 'candy', 'bee', 'unicorn'].includes(s.entity)))
+        expect(kindAt(s.x, s.y)).not.toBe('water');
+    });
+
+  for (const world of ['endless', 'expanse'] as const)
+    it(`keeps some of the world's things on the land, in clusters near its edges (${world})`, async () => {
+      const land = await prepareLand(await fixture, { world });
+      const laid = withGround(wetGame(), land, scenery);
+      const area = land.ground.area!;
+      const spawns = laid.scenes[0]!.spawns.filter(
+        (s): s is Extract<typeof s, { place: 'at' }> => s.place === 'at',
+      );
+      const ids = ['mushroom', 'flower-bush', 'candy-tree', 'gumdrop'];
+      const things = spawns.filter((s) => ids.includes(s.entity));
+      const inside = (s: { x: number; y: number }) =>
+        landHeight(land.ground, land.size, s.x, s.y) !== null;
+      const onLand = things.filter(inside);
+      // A few of each kind, and more out on the hills around it.
+      for (const id of ids)
+        expect(onLand.filter((s) => s.entity === id).length).toBeGreaterThanOrEqual(LAND_COPIES);
+      expect(things.length).toBeGreaterThan(onLand.length);
+      for (const s of onLand) {
+        // Near the land's edge: some way out within reach has no land.
+        const near = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).some(
+          (a) =>
+            !inside({
+              x: s.x + Math.cos(a) * (CLUSTER_EDGE + 50),
+              y: s.y + Math.sin(a) * (CLUSTER_EDGE + 50),
+            }),
+        );
+        expect(near).toBe(true);
+        // In a cluster: another thing close by, but not inside it.
+        const next = Math.min(
+          ...things.filter((o) => o !== s).map((o) => Math.hypot(o.x - s.x, o.y - s.y)),
+        );
+        expect(next).toBeGreaterThanOrEqual(72 - 1);
+        expect(next).toBeLessThan(300);
+      }
+      // One cluster is in sight ahead of the hero's start.
+      const hero = spawns.find((s) => s.entity === 'robot')!;
+      const ahead = onLand.map((s) => Math.hypot(s.x - hero.x, s.y - hero.y));
+      expect(Math.min(...ahead)).toBeLessThan(1200);
+      // The clusters are spread out, not all in one corner.
+      const xs = onLand.map((s) => s.x);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(area.width / 4);
+    });
+
+  it('starts the hero on the biggest open dry land, not the high terrace or by the water', async () => {
+    const land = await prepareLand(await fixture, { world: 'land' });
+    const walk = walkableArea(land.ground, land.size, land.surface);
+    const start = startOnLand(walk)!;
+    // On the main land (the terrace is 0.9 units up: 360 px at this scale; the grass about 40).
+    expect(groundHeight(land.ground, land.size, start.x, start.y)!).toBeLessThan(100);
+    // In the front half, with room all round (at least half as open as the widest point).
+    expect(start.y).toBeGreaterThan(land.size.height / 2);
+    const i = walk.points.indexOf(start);
+    expect(walk.open[i]!).toBeGreaterThanOrEqual(Math.max(...walk.open) / 2);
+    // The water isn't walkable land, so nothing of the walkable area is in the pond.
+    const robot = withGround(wetGame(), land).scenes[0]!.spawns.find((s) => s.entity === 'robot');
+    expect(robot).toMatchObject({ x: Math.round(start.x), y: Math.round(start.y) });
+  });
+
+  it('starts on the biggest area even when a smaller one is in front', () => {
+    // Two flat areas joined by nothing: a small one at the front, a big one behind.
+    const size = { width: 1600, height: 1200 };
+    const columns = 33;
+    const rows = 25;
+    const data: number[] = [];
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < columns; c++)
+        data.push(
+          r >= 2 && r <= 15 && c >= 3 && c <= 29
+            ? 100
+            : r >= 19 && r <= 22 && c >= 14 && c <= 18
+              ? 400
+              : -1,
+        );
+    const ground: Ground = { slot: LAND_SLOT, heights: { columns, rows, data } };
+    const start = startOnLand(walkableArea(ground, size))!;
+    expect(groundHeight(ground, size, start.x, start.y)).toBe(100);
+  });
+
+  it('writes the game with no placeholder shapes: every piece has a model', async () => {
+    const file = await fixture;
+    const land = await prepareLand(file, { world: 'endless' });
+    const manifest = wetGame();
+    // A danger and a thing to collect no model is named for.
+    manifest.assets.snarl = { kind: 'enemy' };
+    manifest.entities.snarl = { asset: 'snarl', behaviors: [{ type: 'chase', speed: 60 }] };
+    manifest.assets.candy = { kind: 'collectible' };
+    manifest.scenes[0]!.spawns.push({ place: 'at', entity: 'snarl', x: 200, y: 200 });
+    const laid = withGround(manifest, land, scenery);
+    const root = mkdtempSync(join(tmpdir(), 'land-game-'));
+    const { dir } = writeGame(laid, undefined, { id: 'land-game', root, land: file });
+    const written = GameManifestSchema.parse(
+      JSON.parse(readFileSync(join(dir, 'src/manifest.json'), 'utf8')),
+    );
+    const pack = JSON.parse(readFileSync(join(dir, 'src/asset-pack.json'), 'utf8')) as Record<
+      string,
+      string
+    >;
+    const scene = written.scenes[0]!;
+    const slots = new Set(scene.spawns.flatMap((s) => written.entities[s.entity]?.asset ?? []));
+    for (const f of scene.ground?.endless?.scatter ?? []) slots.add(f.slot);
+    // Spawned by the game as it runs (the thing to collect keeps appearing ahead).
+    for (const e of Object.values(written.entities))
+      for (const b of e.behaviors)
+        if (b.type === 'spawner') slots.add(written.entities[b.entity]!.asset!);
+    expect(slots.size).toBeGreaterThan(3);
+    for (const slot of slots) expect(pack[slot], slot).toMatch(/\.glb$/);
+    // A world's thing with no model (nothing was made here): left out, not drawn as a box.
+    expect(scene.spawns.some((s) => s.entity === 'gumdrop')).toBe(false);
+    expect(laid.scenes[0]!.spawns.some((s) => s.entity === 'gumdrop')).toBe(true);
   });
 });

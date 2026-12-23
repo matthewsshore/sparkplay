@@ -324,6 +324,7 @@ describe('the weekly brief in the roadmap format', () => {
       openPrs: () => [],
       env: { SPARKPLAY_MONTHLY_BUDGET_USD: '100' },
       appSpend: { builds: 70, pixel: 5, pictures: 6 },
+      appCredits: { tripo: 95 },
     });
     const brief = weeklyBriefMarkdown(weekly, true);
     expect(weekly.spent.month?.budgetUsd).toBe(100);
@@ -332,6 +333,7 @@ describe('the weekly brief in the roadmap format', () => {
       /- \d{4}-\d{2}: \$\d+\.\d{2} of the \$100\.00 budget \(\d+%\): builds \$70\.00/,
     );
     expect(brief).toContain('**Warning: ');
+    expect(brief).toMatch(/- 3D makers: .*Tripo 95 credits/);
     expect(wordCount(brief)).toBeLessThan(BRIEF_WORD_LIMIT);
   });
 });

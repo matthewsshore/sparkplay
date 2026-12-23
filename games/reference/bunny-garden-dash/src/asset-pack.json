@@ -1,1 +1,6 @@
-{}
+{
+  "bunny": "sprites/hero.png",
+  "carrot": "sprites/carrot.png",
+  "hedgehog": "sprites/hedgehog.png",
+  "clover": "sprites/clover.png"
+}

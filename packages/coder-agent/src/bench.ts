@@ -6,10 +6,24 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GameDesign, GameSpec } from '@sparkplay/spec';
 import { buildGameFromSpec, type BuildResult, type QaRunner } from './build-loop.js';
+import {
+  deliveredAttempt,
+  deliveredLooks,
+  deliveredPictureMatch,
+  type DeliveredLooks,
+  type DeliveredMatch,
+} from './delivered.js';
 import { directGame } from './director.js';
 import { draftSpec } from './drafter.js';
-import type { LooksFacts } from './looks.js';
+import { LOOKS_BAR } from './looks.js';
 import { repoRoot } from './manual.js';
+export {
+  deliveredAttempt,
+  deliveredLooks,
+  deliveredPictureMatch,
+  deliveredScores,
+  type DeliveredScores,
+} from './delivered.js';
 import { trackCost, type ModelClient } from '@sparkplay/model';
 
 export interface Idea {
@@ -43,26 +57,15 @@ export interface StageResult {
   costUsd: number;
   firstFailure?: string;
   /** Launches: the looks score of the game kids would get, and the platform's counts. */
-  looks?: { score: number; notes: string[]; facts: LooksFacts };
+  looks?: DeliveredLooks;
+  /**
+   * Launches set in a world with a picture: how close the game kids would get is to it (the
+   * picture-match judge's overall score, 0-10) and why.
+   */
+  pictureMatch?: DeliveredMatch;
   /** The game kids would get: its folder, and a mid-play screenshot QA took of it. */
   gameDir?: string;
   cover?: string;
-}
-
-/**
- * The attempt whose game a build delivers: the last one, unless a looks attempt was rejected
- * (then the working attempt before it).
- */
-export function deliveredAttempt(
-  r: Pick<BuildResult, 'attempts'>,
-): BuildResult['attempts'][number] | undefined {
-  const last = r.attempts.at(-1);
-  return last?.keptEarlier ? [...r.attempts.slice(0, -1)].reverse().find((a) => a.qa?.pass) : last;
-}
-
-/** The looks of the game a build delivers. */
-export function deliveredLooks(r: Pick<BuildResult, 'attempts'>): StageResult['looks'] {
-  return deliveredAttempt(r)?.qa?.looks;
 }
 
 /**
@@ -130,6 +133,7 @@ export interface BenchOptions {
 const stageOf = (r: BuildResult): StageResult => {
   const first = r.report?.failures.find((f) => f.severity !== 'minor');
   const looks = deliveredLooks(r);
+  const pictureMatch = deliveredPictureMatch(r);
   const cover = r.ok ? deliveredCover(dirname(r.logPath), deliveredAttempt(r)?.attempt) : undefined;
   return {
     ok: r.ok,
@@ -138,6 +142,7 @@ const stageOf = (r: BuildResult): StageResult => {
     costUsd: r.totals.costUsd,
     ...(first && { firstFailure: `${first.layer}: ${first.message.slice(0, 160)}` }),
     ...(looks && { looks }),
+    ...(pictureMatch && { pictureMatch }),
     ...(r.gameDir && { gameDir: r.gameDir }),
     ...(cover && { cover }),
   };
@@ -212,6 +217,8 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
       ...(options.root && { root: options.root }),
       ...(options.specScenarios !== undefined && { specScenarios: options.specScenarios }),
       ...(options.visionCheck !== undefined && { visionCheck: options.visionCheck }),
+      // Benchmarks measure the look: games set in a world with a picture are scored against it.
+      pictureMatch: true,
       ...(options.system && { system: options.system }),
     };
     let peek: StageResult | undefined;
@@ -255,8 +262,9 @@ export async function runIdea(idea: Idea, options: BenchOptions): Promise<IdeaRe
   }
 }
 
-/** An error no retry fixes (no credit, bad key): the rest of the run would fail the same way. */
-export const FATAL_ERROR = /credit balance|billing|usage limits|authentication|invalid x-api-key/i;
+/** An error no retry fixes (no credit, bad key, spend cap reached): the rest of the run would fail the same way. */
+export const FATAL_ERROR =
+  /credit balance|billing|usage limits|authentication|invalid x-api-key|spend cap reached/i;
 
 export async function runBenchmark(options: BenchOptions): Promise<IdeaResult[]> {
   const results: IdeaResult[] = new Array<IdeaResult>(options.ideas.length);
@@ -299,6 +307,10 @@ export interface BenchSummary {
   meanAttempts: { peek: number | null; launch: number | null };
   medianSeconds: { peek: number | null; launch: number | null };
   meanCostUsd: { peek: number | null; launch: number | null; draft: number | null };
+  /** Launches the looks judge scored: mean score and how many reached the bar. */
+  looks: { mean: number | null; count: number; atBar: number };
+  /** Launches set in a world with a picture: mean picture match. */
+  pictureMatch: { mean: number | null; count: number };
   totalCostUsd: number;
 }
 
@@ -315,6 +327,8 @@ export function summarize(results: readonly IdeaResult[]): BenchSummary {
   const peeks = results.flatMap((r) => (r.peek ? [r.peek] : []));
   const launches = results.flatMap((r) => (r.launch ? [r.launch] : []));
   const passed = buildable.filter((r) => r.outcome === 'pass').length;
+  const looks = launches.flatMap((l) => (l.looks ? [l.looks.score] : []));
+  const matches = launches.flatMap((l) => (l.pictureMatch ? [l.pictureMatch.score] : []));
   return {
     ideas: results.length,
     buildable: buildable.length,
@@ -336,6 +350,12 @@ export function summarize(results: readonly IdeaResult[]): BenchSummary {
       launch: mean(launches.map((l) => l.costUsd)),
       draft: mean(results.map((r) => r.draftCostUsd)),
     },
+    looks: {
+      mean: mean(looks),
+      count: looks.length,
+      atBar: looks.filter((x) => x >= LOOKS_BAR).length,
+    },
+    pictureMatch: { mean: mean(matches), count: matches.length },
     totalCostUsd: results.reduce((sum, r) => sum + r.costUsd, 0),
   };
 }
@@ -368,13 +388,15 @@ export function resultsMarkdown(
     `| Launch build time (median) | ${num(s.medianSeconds.launch, 0)} s | - |`,
     `| Attempts (mean): peek / launch | ${num(s.meanAttempts.peek)} / ${num(s.meanAttempts.launch)} | - |`,
     `| Cost (mean): draft / peek / launch | ${usd(s.meanCostUsd.draft)} / ${usd(s.meanCostUsd.peek)} / ${usd(s.meanCostUsd.launch)} | measured |`,
+    `| Looks of launches (mean, 0-10) | ${s.looks.count ? `${num(s.looks.mean)} over ${s.looks.count}; ${s.looks.atBar} at ${LOOKS_BAR} or more` : '-'} | ≥ ${LOOKS_BAR} |`,
+    `| Picture match of launches in a world with a picture (mean, 0-10) | ${s.pictureMatch.count ? `${num(s.pictureMatch.mean)} over ${s.pictureMatch.count}` : '-'} | ≥ 7 |`,
     `| Total cost | ${usd(s.totalCostUsd)} | - |`,
     '',
-    '| Idea | Expected | Outcome | Title | Sneak peek | Launch | First failure / redirect |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Idea | Expected | Outcome | Title | Sneak peek | Launch | Looks | Picture match | First failure / redirect |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...results.map(
       (r) =>
-        `| ${r.id} | ${r.expect} | ${r.outcome} | ${r.title ?? ''} | ${stage(r.peek)} | ${stage(r.launch)} | ${(r.launch?.firstFailure ?? r.peek?.firstFailure ?? r.redirect ?? r.error ?? '').replace(/\|/g, '/').replace(/\n/g, ' ')} |`,
+        `| ${r.id} | ${r.expect} | ${r.outcome} | ${r.title ?? ''} | ${stage(r.peek)} | ${stage(r.launch)} | ${r.launch?.looks?.score ?? '-'} | ${r.launch?.pictureMatch?.score ?? '-'} | ${(r.launch?.firstFailure ?? r.peek?.firstFailure ?? r.redirect ?? r.error ?? '').replace(/\|/g, '/').replace(/\n/g, ' ')} |`,
     ),
     '',
   ].join('\n');

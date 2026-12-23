@@ -27,9 +27,12 @@ import { isImageSlot, lighten, placeholderFor } from '../assets/placeholders.js'
 import { hudModel } from '../hud/hud-model.js';
 import type { ScreenButton } from '../input/buttons.js';
 import type { GameSession } from '../session.js';
+import type { DrawnAnimation, DrawnBox } from '../test-api/test-api.js';
 import { MOVEMENT_BEHAVIORS } from '@sparkplay/spec';
 import { drawHud, type HudContext } from './canvas-hud.js';
 import { clipFor } from './animation.js';
+import { facingTurn, FLAT_SHARE, sideShare } from './facing.js';
+import { motionPose } from './motion.js';
 import { Sounds } from './sound.js';
 import { groundFillColor } from '../ground-fill.js';
 import {
@@ -40,6 +43,7 @@ import {
   wallColor,
   type FloorStyle,
 } from './floor.js';
+import { naturalColors } from './kit-colors.js';
 import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
@@ -65,6 +69,7 @@ import {
   aroundPoint,
   endlessHeight,
   footprintBase,
+  footprintTop,
   gridPoint,
   groundFit,
   groundHeight,
@@ -74,9 +79,9 @@ import {
   type SceneSize,
 } from '../runtime/ground-shape.js';
 import { scatterSites } from '../runtime/scatter.js';
-import { standingHeight } from '../runtime/drawn-size.js';
+import { flatModelHeight, flatPatch, standingHeight } from '../runtime/drawn-size.js';
 export { scatterPlaces } from '../runtime/scatter.js';
-import type { Ground } from '@sparkplay/spec';
+import type { Ground, Motion } from '@sparkplay/spec';
 
 export interface ThreeViewOptions {
   parent: HTMLElement;
@@ -97,13 +102,20 @@ export interface ThreeViewOptions {
 export interface ThreeView {
   /** The canvas on top, which receives pointer input. */
   readonly inputCanvas: HTMLCanvasElement;
-  /** The current frame (3D scene and HUD) as a PNG data URL. */
-  capture(): string;
+  /**
+   * The current frame (3D scene and HUD) as a PNG data URL. `full`: drawn the way a device with
+   * a GPU draws it (full resolution, shadows, glow, reflections), even without one.
+   */
+  capture(options?: { full?: boolean }): string;
   /**
    * A pointer on the screen as the world should read it: side-on games framed closer (see
    * `framing.ts`) map it back, so a finger points where it touches. Others pass it through.
    */
   mapPointer(p: { x: number; y: number }): { x: number; y: number };
+  /** The animation each drawn model is playing (models with animations only), for QA. */
+  animations(): DrawnAnimation[];
+  /** Where each thing is in the last frame drawn (screen pixels), for QA. */
+  onScreen(): DrawnBox[];
   destroy(): void;
 }
 
@@ -153,6 +165,11 @@ interface Drawn {
    * proportions, never stretched to its box, so a long dragon or a tall owl keeps its shape.
    */
   rigged?: boolean;
+  /**
+   * A model with no animations that moves in code (its slot's `motion`): posed around `feet`, in
+   * its own proportions like a rigged one.
+   */
+  moves?: { motion: Motion; feet: THREE.Object3D };
   /**
    * Collectibles: the drawing inside `object` (which spins if it's a model) and the soft glow
    * behind it. They bob gently, so kids spot what to collect. Drawing only: collisions keep the
@@ -254,6 +271,10 @@ interface LoadedModel {
   /** A rigged person (tall and thin). */
   person: boolean;
   root: THREE.Object3D;
+  /** The root's own size (it fits the unit box by its width or height). */
+  size: THREE.Vector3;
+  /** Thin from the side (a slice of toast): never turned edge-on (`facingTurn`). */
+  flat: boolean;
   clips: THREE.AnimationClip[];
   skinned: boolean;
 }
@@ -556,7 +577,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   const modelSlots = new Set(
     options.sketch ? [] : options.slots.filter((s) => s.source === 'model').map((s) => s.slot),
   );
-  const loader = new GLTFLoader();
+  const gltfLoader = new GLTFLoader();
+  /** A model, with the nature kit's trees and plants in natural colors (`kit-colors.ts`). */
+  const loadModel = async (url: string) => {
+    const gltf = await gltfLoader.loadAsync(url);
+    naturalColors(gltf.scene, url, worldLook.grass);
+    return gltf;
+  };
   let destroyed = false;
   // Every model loads before the game starts (as 2D games load their art first), so the
   // first frame a kid sees already has the real models. A model that fails to load falls
@@ -565,7 +592,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     .filter((r): r is Extract<ResolvedSlot, { source: 'model' }> => r.source === 'model')
     .filter(() => !options.sketch)
     .map((resolved) =>
-      loader.loadAsync(resolved.url).then(
+      loadModel(resolved.url).then(
         (gltf) => {
           let skinned = false;
           gltf.scene.traverse((child) => {
@@ -575,9 +602,13 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
             }
             if ((child as THREE.SkinnedMesh).isSkinnedMesh) skinned = true;
           });
+          const person = isPerson(gltf.scene, skinned);
+          const root = normalized(gltf.scene, person);
           models.set(resolved.slot, {
-            person: isPerson(gltf.scene, skinned),
-            root: normalized(gltf.scene, skinned && isPerson(gltf.scene, skinned)),
+            person,
+            root,
+            size: new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()),
+            flat: sideShare(root) < FLAT_SHARE,
             clips: gltf.animations,
             skinned,
           });
@@ -628,7 +659,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     loading.push(
       Promise.all(
         pieces.map((piece) =>
-          loader.loadAsync(`models/${theme.pack}/${piece}.glb`).then((gltf) => {
+          loadModel(`models/${theme.pack}/${piece}.glb`).then((gltf) => {
             themeParts.set(piece, gltf.scene);
           }),
         ),
@@ -655,7 +686,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   if (backdropId)
     for (const ref of backdropRefs(backdropId))
       loading.push(
-        loader.loadAsync(`models/${ref}.glb`).then(
+        loadModel(`models/${ref}.glb`).then(
           (gltf) => {
             backdropParts.set(ref, gltf.scene);
             shownScene = -1;
@@ -715,6 +746,14 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   };
   const makeDrawing = (slot: string): Drawn => {
     const model = models.get(slot);
+    const def = manifest.assets[slot];
+    const motion = def && 'motion' in def ? def.motion : undefined;
+    if (model && motion && model.clips.length === 0) {
+      const { object, feet } = onFeet(
+        model.skinned ? cloneSkinned(model.root) : model.root.clone(true),
+      );
+      return { object, slot, waitingForModel: false, moves: { motion, feet } };
+    }
     if (model) {
       const object = model.skinned ? cloneSkinned(model.root) : model.root.clone(true);
       const person = model.person;
@@ -1674,7 +1713,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       placeSun(hx, hy, hz);
       if (hero && heroRing) {
         heroRing.visible = true;
-        heroRing.position.set(hero.x * UNIT, hy + 0.02, hero.y * UNIT);
+        // (Over a path or shallow water the hero stands on: `flatPatch`.)
+        heroRing.position.set(hero.x * UNIT, hy + 0.06, hero.y * UNIT);
         heroRing.scale.setScalar(Math.max(hero.width, hero.height) * UNIT * 0.75);
       }
     } else {
@@ -1710,7 +1750,7 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const depth = depthFor(kind, entity.width, entity.height);
       // Ground models overlap a little so neighboring blocks read as one strip of ground.
       const overlap = kind === 'terrain' && !d.waitingForModel && models.has(d.slot) ? 1.14 : 1;
-      if ((d.person || d.rigged) && models.has(d.slot)) {
+      if ((d.person || d.rigged || d.moves) && models.has(d.slot)) {
         // Rigged models keep their own proportions, feet on the box's bottom (or on the floor),
         // as tall as the box (in 3D games characters' boxes are bigger: runtime/drawn-size.ts).
         const tall = riggedHeight(entity, ground);
@@ -1731,18 +1771,40 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         // On the floor: the 2D footprint lies flat and the height stands up. Drawn exactly the
         // box: what you see is what collides.
         // A solid thing sits on the lowest ground under it, where the hero collides with it.
-        const tall = standingHeight(kind, entity.width, entity.height);
+        // Water and paths are low patches on the ground (on a slope, from the lowest ground under
+        // them up to just over the highest, so the slope never hides them). One with a model (a
+        // made "mud puddle") fills its box and is as low as the model is, but stays as thin as a
+        // patch where the hero walks over it, so its feet never sink in.
+        const solid = template.behaviors.some((b) => b.type === 'solid');
+        const thin = flatPatch(template.asset, kind);
+        const flatModel = thin === undefined ? undefined : models.get(d.slot);
+        const patch =
+          thin !== undefined && flatModel && (solid || kind === 'hazard')
+            ? flatModelHeight(flatModel.size, entity.width, entity.height, thin)
+            : thin;
         const shape = session.world.scene.ground;
+        const footprint = { ...entity, depth: entity.height };
         const base =
-          shape && template.behaviors.some((b) => b.type === 'solid')
-            ? footprintBase(shape, session.world.sceneSize, { ...entity, depth: entity.height })
+          shape && (patch !== undefined || solid)
+            ? footprintBase(shape, session.world.sceneSize, footprint)
             : liftOf(entity);
+        const tall =
+          patch === undefined
+            ? standingHeight(kind, entity.width, entity.height)
+            : patch + (shape ? footprintTop(shape, session.world.sceneSize, footprint) - base : 0);
         d.object.position.set(entity.x * UNIT, (tall / 2 + base) * UNIT, entity.y * UNIT);
-        d.object.scale.set(
-          entity.width * UNIT * overlap,
-          tall * UNIT,
-          entity.height * UNIT * overlap,
-        );
+        if (flatModel)
+          d.object.scale.set(
+            (entity.width * UNIT) / Math.max(flatModel.size.x, 1e-6),
+            (tall * UNIT) / Math.max(flatModel.size.y, 1e-6),
+            (entity.height * UNIT) / Math.max(flatModel.size.z, 1e-6),
+          );
+        else
+          d.object.scale.set(
+            entity.width * UNIT * overlap,
+            tall * UNIT,
+            entity.height * UNIT * overlap,
+          );
       } else {
         // Drawn exactly the box: what you see is what collides. A jump-through platform is a
         // thin ledge along its top (you land on its top and jump up through it), never a block.
@@ -1764,18 +1826,18 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         }
         d.mixer.update(frameSeconds);
       }
+      if (d.moves) {
+        const { motion, feet } = d.moves;
+        const pose = motionPose(motion, world.time, entity.id, entity, ground);
+        feet.position.y = -0.5 + pose.lift;
+        feet.rotation.set(pose.pitch, pose.yaw, pose.roll);
+        const side = 1 / Math.sqrt(pose.stretch);
+        feet.scale.set(side, pose.stretch, side);
+      }
       // Models of things that move turn to face where they're going (shapes stay face-on).
       if (kind !== 'terrain' && models.has(d.slot) && !d.waitingForModel) {
-        const moving = Math.hypot(entity.vx, entity.vy) > 20;
-        const target = ground
-          ? moving
-            ? Math.atan2(entity.vx, entity.vy)
-            : d.object.rotation.y
-          : entity.vx > 20
-            ? Math.PI / 3
-            : entity.vx < -20
-              ? -Math.PI / 3
-              : d.object.rotation.y;
+        const flat = models.get(d.slot)!.flat;
+        const target = facingTurn(entity, d.object.rotation.y, { ground, flat });
         // Turn the short way round.
         const turn = Math.atan2(
           Math.sin(target - d.object.rotation.y),
@@ -1805,6 +1867,60 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         entityColor,
       });
     }
+  };
+
+  /**
+   * The looks judge sees what kids see (benchmark/LOOKS-DROP.md). Without a GPU (QA's headless
+   * browser) the game draws at half resolution with no shadows, glow or reflections, to keep it at
+   * speed; one frame for the judge is drawn with all of them, as a phone with a GPU draws it.
+   * Turns them on and returns how to turn them off again: nothing about the game changes, and the
+   * frames after it are drawn exactly as before.
+   */
+  let fullGlow: ReturnType<typeof glowComposer>;
+  let fullEnvironment: THREE.Texture | undefined;
+  const refreshMaterials = () =>
+    scene.traverse((object) => {
+      const material = (object as Partial<THREE.Mesh>).material;
+      for (const m of Array.isArray(material) ? material : material ? [material] : [])
+        m.needsUpdate = true;
+    });
+  const asOnDevice = (): (() => void) => {
+    const deviceLook = resolveLook(manifest.display, 'gpu');
+    const before = {
+      ratio: renderer.getPixelRatio(),
+      shadows: renderer.shadowMap.enabled,
+      shadowType: renderer.shadowMap.type,
+      environment: scene.environment,
+      environmentIntensity: scene.environmentIntensity,
+      radius: sun.shadow.radius,
+    };
+    renderer.setPixelRatio(pixel ? PIXEL_RATIO : 1);
+    renderer.shadowMap.enabled = deviceLook.effects.shadows;
+    renderer.shadowMap.needsUpdate = true;
+    if (film && deviceLook.effects.softShadows) {
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (!fullEnvironment) {
+        const environment = new THREE.PMREMGenerator(renderer);
+        fullEnvironment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+        environment.dispose();
+      }
+      scene.environment = fullEnvironment;
+      scene.environmentIntensity = 0.25;
+      sun.shadow.radius = 4;
+    }
+    // Made once, at the full pixel ratio it keeps.
+    if (film && fullGlow === undefined)
+      fullGlow = glowComposer(renderer, scene, camera, deviceLook, width, height);
+    refreshMaterials();
+    return () => {
+      renderer.setPixelRatio(before.ratio);
+      renderer.shadowMap.enabled = before.shadows;
+      renderer.shadowMap.type = before.shadowType;
+      scene.environment = before.environment;
+      scene.environmentIntensity = before.environmentIntensity;
+      sun.shadow.radius = before.radius;
+      refreshMaterials();
+    };
   };
 
   let last: number | undefined;
@@ -1845,15 +1961,49 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         ? p
         : framedPointer(p, framing, session.world.camera, { width, height });
     },
-    capture() {
-      renderer.render(scene, camera);
-      const out = document.createElement('canvas');
-      out.width = width;
-      out.height = height;
-      const ctx = out.getContext('2d');
-      ctx?.drawImage(renderer.domElement, 0, 0, width, height);
-      ctx?.drawImage(hudCanvas, 0, 0, width, height);
-      return out.toDataURL('image/png');
+    animations() {
+      const names = new Map(session.world.liveEntities.map((e) => [e.id, e.entity]));
+      return [...drawn]
+        .map(([id, d]) => ({ id, entity: names.get(id), clip: d.playing ?? d.moves?.motion }))
+        .filter((a): a is DrawnAnimation => a.entity !== undefined && a.clip !== undefined);
+    },
+    onScreen() {
+      camera.updateMatrixWorld();
+      const boxes: DrawnBox[] = [];
+      for (const e of session.world.liveEntities) {
+        const d = drawn.get(e.id);
+        if (!d) continue;
+        // Rigged models are scaled evenly (by height); the others to their box.
+        const { position, scale } = d.object;
+        const box = screenBox(position, { width: e.width * UNIT, height: scale.y }, camera, {
+          width,
+          height,
+        });
+        if (box) boxes.push({ id: e.id, entity: e.entity, ...box });
+      }
+      return boxes;
+    },
+    capture(captureOptions) {
+      const full = captureOptions?.full === true && !options.sketch;
+      const undo = full && noGpu ? asOnDevice() : undefined;
+      try {
+        if (full && (fullGlow ?? composer)) (fullGlow ?? composer)!.render();
+        else renderer.render(scene, camera);
+        const out = document.createElement('canvas');
+        out.width = width;
+        out.height = height;
+        const ctx = out.getContext('2d');
+        ctx?.drawImage(renderer.domElement, 0, 0, width, height);
+        ctx?.drawImage(hudCanvas, 0, 0, width, height);
+        return out.toDataURL('image/png');
+      } finally {
+        if (undo) {
+          undo();
+          // Leave the canvas showing the frame the game itself draws.
+          if (composer) composer.render();
+          else renderer.render(scene, camera);
+        }
+      }
     },
     destroy() {
       destroyed = true;
@@ -1874,6 +2024,33 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
 /** How thick a jump-through platform is drawn, at most (world pixels). */
 export const LEDGE_THICKNESS = 14;
 
+/**
+ * Where an upright box in the 3D world (its middle and size) shows on a screen of `view` pixels:
+ * its middle and size there, or null when it is behind the camera.
+ */
+export function screenBox(
+  middle: THREE.Vector3,
+  size: { width: number; height: number },
+  camera: THREE.Camera,
+  view: { width: number; height: number },
+): { x: number; y: number; width: number; height: number } | null {
+  if (middle.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return null;
+  const at = (x: number, y: number) => {
+    const p = new THREE.Vector3(middle.x + x, middle.y + y, middle.z).project(camera);
+    return { x: ((p.x + 1) / 2) * view.width, y: ((1 - p.y) / 2) * view.height };
+  };
+  const top = at(0, size.height / 2);
+  const bottom = at(0, -size.height / 2);
+  const left = at(-size.width / 2, 0);
+  const right = at(size.width / 2, 0);
+  return {
+    x: (left.x + right.x) / 2,
+    y: (top.y + bottom.y) / 2,
+    width: Math.abs(right.x - left.x),
+    height: Math.abs(bottom.y - top.y),
+  };
+}
+
 /** A jump-through platform (`solid` with `oneWay`): drawn as a thin ledge. */
 export function ledge(template: {
   behaviors: readonly { type: string; oneWay?: boolean | undefined }[];
@@ -1892,6 +2069,27 @@ export function ledgeThickness(height: number): number {
  */
 export function riggedHeight(box: { width: number; height: number }, ground: boolean): number {
   return ground ? Math.max(box.width, box.height) : box.height;
+}
+
+/**
+ * A model that moves in code, in its own proportions inside the 1 x 1 x 1 box and standing on the
+ * box's bottom: `feet` is where it touches the ground, so it leans, squashes and hops from there.
+ */
+export function onFeet(model: THREE.Object3D): { object: THREE.Object3D; feet: THREE.Object3D } {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const s = 1 / Math.max(size.x, size.y, size.z, 1e-6);
+  const inner = new THREE.Group();
+  inner.add(model);
+  inner.scale.setScalar(s);
+  inner.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+  const feet = new THREE.Group();
+  feet.position.y = -0.5;
+  feet.add(inner);
+  const object = new THREE.Group();
+  object.add(feet);
+  return { object, feet };
 }
 
 /** A rigged model much taller than it is deep: a person (not a roundish creature). */

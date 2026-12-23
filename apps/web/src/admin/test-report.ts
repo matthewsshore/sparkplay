@@ -36,6 +36,9 @@ const str = (v: unknown): string =>
       ? `${v}`
       : (JSON.stringify(v) ?? '');
 
+/** Text for a Markdown table cell. */
+const cell = (text: string) => text.replace(/\|/g, '/').replace(/\s+/g, ' ');
+
 interface Message {
   from: 'kid' | 'pixel';
   text: string;
@@ -50,6 +53,33 @@ function qaReasons(report: unknown): string[] {
     .filter((f) => f.severity !== 'minor' && typeof f.message === 'string')
     .map((f) => f.message!.slice(0, 220))
     .slice(0, 3);
+}
+
+/** The looks judge's bar (the build loop's `LOOKS_BAR`): below it a launch gets a looks attempt. */
+export const LOOKS_BAR = 7;
+
+/** A launch's looks score as shown: "5 → 7" when its looks attempt changed it. */
+function looksCell(looks: Row<typeof builds>['looks']): string {
+  if (looks?.looks === undefined) return '-';
+  return looks.looksBefore !== undefined && looks.looksBefore !== looks.looks
+    ? `${looks.looksBefore} → ${looks.looks}`
+    : `${looks.looks}`;
+}
+
+/** How close a launch is to its world's picture, with the judge's reason. */
+function matchCell(looks: Row<typeof builds>['looks']): string {
+  if (looks?.pictureMatch === undefined) return '-';
+  return `${looks.pictureMatch}${looks.pictureMatchWhy ? `: ${looks.pictureMatchWhy.slice(0, 160)}` : ''}`;
+}
+
+/** The summary line on how the launches looked. */
+export function looksSummary(rows: readonly Pick<Row<typeof builds>, 'looks'>[]): string {
+  const looks = rows.flatMap((b) => (b.looks?.looks === undefined ? [] : [b.looks.looks]));
+  const matches = rows.flatMap((b) =>
+    b.looks?.pictureMatch === undefined ? [] : [b.looks.pictureMatch],
+  );
+  if (looks.length === 0) return '- Looks of launches: none scored';
+  return `- Looks of launches (0-10): median ${median(looks)}, ${looks.filter((x) => x >= LOOKS_BAR).length} of ${looks.length} at ${LOOKS_BAR} or more; picture match: ${matches.length ? `median ${median(matches)} over ${matches.length} in a world with a picture` : 'none scored'}`;
 }
 
 /** Below this many frames a second a game feels choppy to a kid. */
@@ -170,6 +200,7 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
     `- Kids: ${order.length}; games: ${gameRows.length}`,
     `- Sneak peeks: ${count('sneak-peek', 'passed')} of ${count('sneak-peek')} built; launches: ${count('launch', 'passed')} of ${count('launch')}; changes: ${count('edit', 'passed')} of ${count('edit')}`,
     rescue.summary,
+    looksSummary(buildRows.filter((b) => b.createdAt >= since && b.status === 'passed')),
     `- Wait for a build (asked to done): median ${mmss(median(waits))}, longest ${mmss(waits.length ? Math.max(...waits) : null)}`,
     `- Game runs finished: ${plays.length} (${plays.filter((p) => p.data.result === 'won').length} won, ${plays.filter((p) => p.data.result === 'lost').length} lost)`,
     `- Frame rate on the kids' devices: ${frameReports.length ? `median ${Math.round(median(frameReports.map(fpsOf)) ?? 0)} frames a second, ${frameReports.filter((f) => fpsOf(f) < SMOOTH_FPS).length} of ${frameReports.length} reports under ${SMOOTH_FPS}` : 'no reports yet'}`,
@@ -207,14 +238,14 @@ export async function testReport(db: Db, since: Date, now = new Date()): Promise
         out.push(
           '**Builds:**',
           '',
-          '| Asked | Kind | Waited | Result | Tries | Cost | Why it failed |',
-          '| ----- | ---- | ------ | ------ | ----- | ---- | ------------- |',
+          '| Asked | Kind | Waited | Result | Tries | Cost | Looks | Picture match | Why it failed |',
+          '| ----- | ---- | ------ | ------ | ----- | ---- | ----- | ------------- | ------------- |',
           ...theirBuilds.map((b) => {
             const why =
               b.status === 'failed'
                 ? [b.error, ...qaReasons(b.qaReport)].filter(Boolean).join(' / ')
                 : '';
-            return `| ${time(b.createdAt)} | ${b.kind}${b.request ? `: "${anon(b.request)}"` : ''} | ${mmss(seconds(b.createdAt, b.finishedAt))} | ${b.status} | ${b.attempts} | ${usd(b.costUsd)} | ${why.replace(/\|/g, '/').replace(/\s+/g, ' ')} |`;
+            return `| ${time(b.createdAt)} | ${b.kind}${b.request ? `: "${anon(b.request)}"` : ''} | ${mmss(seconds(b.createdAt, b.finishedAt))} | ${b.status} | ${b.attempts} | ${usd(b.costUsd)} | ${looksCell(b.looks)} | ${cell(matchCell(b.looks))} | ${cell(why)} |`;
           }),
           '',
         );

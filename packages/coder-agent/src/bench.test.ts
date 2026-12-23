@@ -10,11 +10,12 @@ import {
   runBenchmark,
   summarize,
   type Idea,
+  type IdeaResult,
 } from './bench.js';
 import type { QaRunner } from './build-loop.js';
 import { draftSpec, DRAFTER_ROLE } from './drafter.js';
 import { repoRoot } from './manual.js';
-import { FakeModelClient, type ModelRequest } from '@sparkplay/model';
+import { FakeModelClient, SpendCapError, type ModelRequest } from '@sparkplay/model';
 
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
 const specJson = read('packages/spec/examples/dragon-star-dash.json');
@@ -190,6 +191,50 @@ describe('runBenchmark', () => {
     const md = resultsMarkdown(results, '2026-11-02', 'fake');
     expect(md).toContain('| Buildable ideas passing within 3 attempts | 1 / 3 (33%) | ≥ 80% |');
     expect(md).toContain('| broken | build | fail |');
+    // No launch was scored by the looks judge (the vision check is off here).
+    expect(md).toContain('| Looks of launches (mean, 0-10) | - | ≥ 7 |');
+  });
+
+  it('shows the looks and picture-match scores of the launches', () => {
+    const launch = (looks: number, match?: number) => ({
+      ok: true,
+      attempts: 1,
+      durationMs: 1000,
+      costUsd: 1,
+      looks: { score: looks, notes: [], facts: {} },
+      ...(match !== undefined && { pictureMatch: { score: match, why: 'Close.' } }),
+    });
+    const results = [
+      {
+        id: 'a',
+        expect: 'build',
+        outcome: 'pass',
+        launch: launch(8, 6),
+        draftCostUsd: 0,
+        costUsd: 1,
+        durationMs: 1,
+      },
+      {
+        id: 'b',
+        expect: 'build',
+        outcome: 'pass',
+        launch: launch(5),
+        draftCostUsd: 0,
+        costUsd: 1,
+        durationMs: 1,
+      },
+    ] as unknown as IdeaResult[];
+    expect(summarize(results)).toMatchObject({
+      looks: { mean: 6.5, count: 2, atBar: 1 },
+      pictureMatch: { mean: 6, count: 1 },
+    });
+    const md = resultsMarkdown(results, '2026-12-19', 'fake');
+    expect(md).toContain('| Looks of launches (mean, 0-10) | 6.5 over 2; 1 at 7 or more | ≥ 7 |');
+    expect(md).toContain(
+      '| Picture match of launches in a world with a picture (mean, 0-10) | 6.0 over 1 | ≥ 7 |',
+    );
+    expect(md).toContain('| pass (1x, 1 s, $1.000) | 8 | 6 |  |');
+    expect(md).toContain('| pass (1x, 1 s, $1.000) | 5 | - |  |');
   });
 });
 
@@ -214,6 +259,7 @@ describe('a fatal error stops the run', () => {
         '400 You have reached your specified API usage limits. You will regain access on 2026-12-01.',
       ),
     ).toBe(true);
+    expect(FATAL_ERROR.test(new SpendCapError(20.1, 20).message)).toBe(true);
     expect(FATAL_ERROR.test('QA failed')).toBe(false);
   });
 });

@@ -34,6 +34,16 @@ const EMOJI: Record<string, string> = {
   'icon:fun-race': '🏁',
 };
 
+/** The file a card's picture is drawn from, or undefined for an emoji. */
+export function pictureSrc(picture: string): string | undefined {
+  if (picture.startsWith('/made/')) return picture;
+  if (picture.startsWith('world:')) return `/cards/world--${picture.slice('world:'.length)}.jpg`;
+  if (picture.startsWith('style:')) return `/cards/style--${picture.slice('style:'.length)}.jpg`;
+  if (picture.startsWith('model:'))
+    return `/cards/${picture.slice('model:'.length).replace('/', '--')}.png`;
+  return undefined;
+}
+
 export function CardPicture({
   picture,
   size = 'card',
@@ -57,7 +67,7 @@ export function CardPicture({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- small static pictures
       <img
-        src={`/cards/world--${picture.slice('world:'.length)}.jpg`}
+        src={pictureSrc(picture)}
         alt=""
         className={`aspect-[3/2] w-full rounded-xl object-cover ${size === 'big' ? 'max-w-72' : ''}`}
       />
@@ -68,18 +78,17 @@ export function CardPicture({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- small static pictures
       <img
-        src={`/cards/style--${picture.slice('style:'.length)}.jpg`}
+        src={pictureSrc(picture)}
         alt=""
         className={`aspect-square w-full rounded-xl object-cover ${size === 'big' ? 'max-w-56' : ''}`}
       />
     );
   }
   if (picture.startsWith('model:')) {
-    const file = picture.slice('model:'.length).replace('/', '--');
     return (
       // eslint-disable-next-line @next/next/no-img-element -- small static pictures
       <img
-        src={`/cards/${file}.png`}
+        src={pictureSrc(picture)}
         alt=""
         className={size === 'big' ? 'size-36 object-contain' : 'size-20 object-contain lg:size-24'}
       />

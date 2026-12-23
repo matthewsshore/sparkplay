@@ -3,6 +3,7 @@
  * only runs when explicitly asked for (`SPARKPLAY_BUILDER=real`) and a key is set, so testing
  * the app never spends money by accident.
  */
+import { lookId } from '@sparkplay/spec';
 import { join } from 'node:path';
 import { APP_DIR, getDb } from '@/db/client';
 import type { Builder } from './builder';
@@ -93,7 +94,7 @@ export function getBuildRunner(): Promise<BuildRunner> {
           madeDrawing(process.env, spec.flavor.artStyle?.value, undefined, spec.flavor.view?.value),
           design ?? undefined,
         );
-        return madeFor(gameId);
+        return madeFor(gameId, lookId(spec.flavor.artStyle?.value));
       },
       // A launch rescued as a simpler version: its full idea is tried again in the background,
       // within the caps.

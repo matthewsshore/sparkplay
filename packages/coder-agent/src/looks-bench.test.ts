@@ -2,7 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deliveredCover, deliveredLooks, type Idea, type IdeaResult } from './bench.js';
+import {
+  deliveredCover,
+  deliveredLooks,
+  deliveredScores,
+  type Idea,
+  type IdeaResult,
+} from './bench.js';
 import type { BuildResult } from './build-loop.js';
 import {
   loadLooksIdeas,
@@ -50,6 +56,28 @@ describe('looks benchmark', () => {
     expect(deliveredLooks(kept)?.score).toBe(5);
     const improved = { attempts: [attempt(5), attempt(7)] } as unknown as BuildResult;
     expect(deliveredLooks(improved)?.score).toBe(7);
+    // For reports: the looks before and after the looks attempt, and the picture match.
+    expect(deliveredScores(kept)).toEqual({ looks: 5 });
+    const tried = {
+      attempts: [
+        { request: 'build', ...attempt(5) },
+        {
+          request: 'improve-looks',
+          ...attempt(7),
+          qa: {
+            pass: true,
+            looks: looks(7),
+            pictureMatch: { overall: 6, why: 'Same hills.' },
+          },
+        },
+      ],
+    } as unknown as BuildResult;
+    expect(deliveredScores(tried)).toEqual({
+      looks: 7,
+      looksBefore: 5,
+      pictureMatch: 6,
+      pictureMatchWhy: 'Same hills.',
+    });
 
     const dir = mkdtempSync(join(tmpdir(), 'looks-bench-'));
     mkdirSync(join(dir, 'attempt-1', 'checkpoints'), { recursive: true });

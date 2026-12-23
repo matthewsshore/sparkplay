@@ -4,7 +4,13 @@ import { FixedStepLoop } from '../runtime/loop.js';
 import { minimalManifest } from '../runtime/test-manifests.js';
 import { replay, type ScriptFn } from '../runtime/world.js';
 import { GameSession } from '../session.js';
-import { createTestApi, installTestApi, MAX_STEPS_PER_CALL, TEST_API_VERSION } from './test-api.js';
+import {
+  createTestApi,
+  installTestApi,
+  MAX_STEPS_PER_CALL,
+  TEST_API_VERSION,
+  type ScreenshotOptions,
+} from './test-api.js';
 import { TestInput } from './test-input.js';
 
 /** Wires a world, loop and test API the same way createGame does in a test build. */
@@ -20,12 +26,39 @@ function setup(scripts: Record<string, ScriptFn> = {}) {
     session.world.step();
   };
   const loop = new FixedStepLoop(runStep);
-  const screenshot = vi.fn(() => Promise.resolve('data:image/png;base64,AAAA'));
+  const screenshot = vi.fn<(options?: ScreenshotOptions) => Promise<string>>(() =>
+    Promise.resolve('data:image/png;base64,AAAA'),
+  );
   const api = createTestApi({ session, loop, testInput, runStep, screenshot });
-  return { api, session, device, loop, manifest, scripts };
+  return { api, session, device, loop, manifest, scripts, screenshot };
 }
 
 describe('window.__spark', () => {
+  it('says where things are on the screen: by the camera in 2D, as the view says in 3D', () => {
+    const { api, session, loop } = setup();
+    const { camera } = api.getState();
+    const hero = api.getState().player!;
+    const { id, entity, x, y, width, height } = hero;
+    expect(api.onScreen()).toContainEqual({
+      id,
+      entity,
+      x: x - camera.x,
+      y: y - camera.y,
+      width,
+      height,
+    });
+    const drawn = [{ id, entity, x: 1, y: 2, width: 3, height: 4 }];
+    const in3d = createTestApi({
+      session,
+      loop,
+      testInput: new TestInput(),
+      runStep: () => {},
+      screenshot: () => Promise.resolve(''),
+      onScreen: () => drawn,
+    });
+    expect(in3d.onScreen()).toEqual(drawn);
+  });
+
   it('reports version, seed and state', () => {
     const { api } = setup();
     expect(api.version).toBe(TEST_API_VERSION);
@@ -135,6 +168,12 @@ describe('window.__spark', () => {
     await expect(setup().api.screenshot()).resolves.toMatch(/^data:image\/png/);
   });
 
+  it("takes screenshots drawn the way a kid's device draws them (the looks judge's)", async () => {
+    const { api, screenshot } = setup();
+    await api.screenshot({ full: true });
+    expect(screenshot).toHaveBeenLastCalledWith({ full: true });
+  });
+
   it('restarts with the same seed, or a new one', () => {
     const { api, session } = setup();
     api.step(100);
@@ -152,6 +191,21 @@ describe('window.__spark', () => {
   it('is frozen', () => {
     const { api } = setup();
     expect(Object.isFrozen(api)).toBe(true);
+  });
+
+  it("reports the view's animations, none before a 3D view draws", () => {
+    const { api, session, loop } = setup();
+    expect(api.animations()).toEqual([]);
+    const playing = [{ id: 1, entity: 'hero', clip: 'walk' }];
+    const withView = createTestApi({
+      session,
+      loop,
+      testInput: new TestInput(),
+      runStep: () => session.world.step(),
+      screenshot: () => Promise.resolve(''),
+      animations: () => playing,
+    });
+    expect(withView.animations()).toEqual(playing);
   });
 });
 

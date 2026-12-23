@@ -196,6 +196,15 @@
                   "ui"
                 ]
               },
+              "motion": {
+                "type": "string",
+                "enum": [
+                  "hop",
+                  "bob",
+                  "slither",
+                  "roll"
+                ]
+              },
               "placeholder": {
                 "type": "object",
                 "properties": {

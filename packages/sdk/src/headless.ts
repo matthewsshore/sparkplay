@@ -43,7 +43,14 @@ export {
   type WorldOptions,
   type WorldState,
 } from './runtime/world.js';
-export type { SparkTestApi, TestInputRequest, TestState } from './test-api/test-api.js';
+export type {
+  DrawnAnimation,
+  DrawnBox,
+  ScreenshotOptions,
+  SparkTestApi,
+  TestInputRequest,
+  TestState,
+} from './test-api/test-api.js';
 export {
   isAllowedAssetUrl,
   resolveAssets,
@@ -150,3 +157,4 @@ export {
   type SceneSize,
 } from './runtime/ground-shape.js';
 export { insideScenery } from './runtime/scatter.js';
+export { flatPatch } from './runtime/drawn-size.js';

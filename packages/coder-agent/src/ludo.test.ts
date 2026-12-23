@@ -8,7 +8,9 @@ import { LUDO_API, makeLudoModel } from './ludo.js';
 function fakeLudo(
   options: {
     failDownloads?: number;
-    failJob?: string;
+    failJob?: string[];
+    /** What a failed job says. */
+    message?: string;
     failTimes?: number;
     dropPolls?: number;
   } = {},
@@ -49,8 +51,8 @@ function fakeLudo(
     checks.set(id, n);
     if (n < 2) return json({ id, status: 'running' });
     const kind = kinds.get(id)!;
-    if (options.failJob === kind && failsLeft-- > 0)
-      return json({ id, status: 'failed', error: { message: 'no' } });
+    if (options.failJob?.includes(kind) && failsLeft-- > 0)
+      return json({ id, status: 'failed', error: { message: options.message ?? 'no' } });
     return json({
       id,
       status: 'succeeded',
@@ -75,7 +77,9 @@ describe('making a model with Ludo', () => {
     const ludo = fakeLudo({ failDownloads: 2, dropPolls: 3 });
     const out = mkdtempSync(join(tmpdir(), 'ludo-'));
     let combined: ReturnType<typeof read> | undefined;
+    const counted: number[] = [];
     const made = await makeLudoModel({
+      onCredits: (n) => counted.push(n),
       picture: Buffer.from('png'),
       id: 'purple-mermaid',
       outDir: out,
@@ -115,6 +119,8 @@ describe('making a model with Ludo', () => {
     });
     expect(made.file).toBe(join(out, 'purple-mermaid.glb'));
     expect(made.credits).toBe(15 + 1 + 4 * 0.5);
+    // Told job by job, so credits already used count even if a later step fails.
+    expect(counted).toEqual([16, 0.5, 0.5, 0.5, 0.5]);
   });
 
   it('makes a thing as a cheap unrigged prop', async () => {
@@ -173,7 +179,7 @@ describe('making a model with Ludo', () => {
   });
 
   it('tries a failed job once more, as a new job', async () => {
-    const ludo = fakeLudo({ failJob: 'model', failTimes: 1 });
+    const ludo = fakeLudo({ failJob: ['model'], failTimes: 1 });
     const made = await makeLudoModel({
       picture: Buffer.from('png'),
       id: 'shark',
@@ -192,17 +198,68 @@ describe('making a model with Ludo', () => {
     expect(ids[0]).not.toBe(ids[1]);
   });
 
-  it('says which job failed', async () => {
-    const ludo = fakeLudo({ failJob: 'run_forward' });
-    await expect(
-      makeLudoModel({
-        picture: Buffer.from('png'),
-        id: 'x',
-        outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
-        fetch: ludo.fetch,
-        pollMs: 0,
-        combine: () => Promise.resolve(),
-      }),
-    ).rejects.toThrow('animate-preset failed: no');
+  /** Makes one with this fake Ludo; gives the result and which files were put together. */
+  const make = async (
+    ludo: ReturnType<typeof fakeLudo>,
+    more: Partial<Parameters<typeof makeLudoModel>[0]> = {},
+  ) => {
+    const combined: ReturnType<typeof read>[] = [];
+    const made = await makeLudoModel({
+      picture: Buffer.from('png'),
+      id: 'x',
+      outDir: mkdtempSync(join(tmpdir(), 'ludo-')),
+      fetch: ludo.fetch,
+      pollMs: 0,
+      combine: (files, file) => {
+        combined.push(read(files));
+        writeFileSync(file, 'glb');
+        return Promise.resolve();
+      },
+      ...more,
+    });
+    const posts = ludo.calls.filter((c) => c.body);
+    return { made, combined, posts };
+  };
+
+  it("keeps the paid model when Ludo can't animate its body", async () => {
+    const ludo = fakeLudo({
+      failJob: ['idle_loop_quaternius', 'walk_forward', 'run_forward', 'jump_full'],
+      message: '3D model is not supported. Animations need a full humanoid skeleton',
+    });
+    const { made, combined, posts } = await make(ludo);
+    expect(readFileSync(made.file, 'utf8')).toBe('glb');
+    expect(made.rigged).toBe(false);
+    expect(combined).toEqual([{ model: 'model', animations: {} }]);
+    // Asked once each (a body it can't animate stays one), and only what was charged is counted.
+    expect(posts).toHaveLength(5);
+    expect(made.credits).toBe(16);
+  });
+
+  it('keeps its rig when only a run or a jump fails, and not without a walk', async () => {
+    const noRun = await make(fakeLudo({ failJob: ['run_forward'] }));
+    expect(noRun.made.rigged).toBe(true);
+    expect(Object.keys(noRun.combined[0]!.animations).sort()).toEqual(['idle', 'jump', 'walk']);
+    const noWalk = await make(fakeLudo({ failJob: ['walk_forward'] }));
+    expect(noWalk.made.rigged).toBe(false);
+    expect(noWalk.combined[0]!.animations).toEqual({});
+  });
+
+  it('makes the model alone when the rig fails with it', async () => {
+    const ludo = fakeLudo({ failJob: ['model'], failTimes: 1, message: 'Rigging failed' });
+    const { made, posts } = await make(ludo);
+    expect(made).toMatchObject({ rigged: false, credits: 15 });
+    expect(posts.map((p) => p.body?.rig)).toEqual([true, undefined]);
+  });
+
+  it('models a creature without a rig as carefully as a rigged one', async () => {
+    const { made, posts } = await make(fakeLudo(), { rig: false, moves: true });
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.body).toMatchObject({ model: 'hero' });
+    expect(posts[0]!.body).not.toHaveProperty('rig');
+    expect(made).toMatchObject({ rigged: false, credits: 15 });
+  });
+
+  it('says which job failed when there is no model', async () => {
+    await expect(make(fakeLudo({ failJob: ['model'] }))).rejects.toThrow('3d-model failed: no');
   });
 });

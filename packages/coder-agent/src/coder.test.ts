@@ -63,6 +63,32 @@ describe('generateGame', () => {
     expect(model.requests[1]!.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
   });
 
+  it('caches the manual for an hour and the growing conversation on every call', async () => {
+    const broken = dragonManifest.replace('"player": "dragon"', '"player": "dragn"');
+    const model = new FakeModelClient(
+      (_req, call) =>
+        call === 0 ? answer(broken, dragonScripts) : answer(dragonManifest, dragonScripts),
+      { cache: true },
+    );
+    const first = await generateGame({ spec, model });
+    // A QA fix continues the same conversation (as the build loop does).
+    const fix = await generateGame({
+      spec,
+      model,
+      continueWith: { messages: first.messages, request: 'QA found a problem; fix it.' },
+    });
+    for (const request of model.requests)
+      expect(request).toMatchObject({ systemCache: '1h', cacheConversation: true });
+    // The first call writes the manual (1 hour) and the spec; the fix round reads them.
+    const manual = Math.ceil(model.requests[0]!.system.length / 4);
+    expect(first.usage.cacheWrite1hTokens).toBe(manual);
+    expect(first.usage.cacheReadTokens).toBeGreaterThan(manual);
+    // The QA fix reads the whole earlier conversation, the game the coder wrote included.
+    expect(fix.usage.cacheReadTokens).toBeGreaterThan(first.usage.cacheReadTokens);
+    expect(fix.usage.cacheWrite1hTokens).toBeUndefined();
+    expect(fix.usage.inputTokens).toBe(0);
+  });
+
   it('gives up after the fix rounds and reports the remaining errors', async () => {
     const model = new FakeModelClient(() => 'I am not sure.');
     const result = await generateGame({ spec, model, maxFixRounds: 1 });

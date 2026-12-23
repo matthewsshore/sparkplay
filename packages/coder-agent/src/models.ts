@@ -8,9 +8,10 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { GameDesign, GameManifest, GameMood, GameSpec } from '@sparkplay/spec';
+import type { GameDesign, GameManifest, GameMood, GameSpec, Motion } from '@sparkplay/spec';
 import { repoRoot } from './manual.js';
 import { pickBackdrop, placeOf } from './backdrops.js';
+import { flatPatch } from '@sparkplay/sdk/headless';
 import { pickTheme, THEME_FRIENDS, walksAround } from './themes.js';
 
 export const MODEL_PACKS_DIR = join(repoRoot, 'assets', 'packs');
@@ -107,7 +108,7 @@ export function madeModelFits(
 
 export interface MadeModel {
   id: string;
-  /** The GLB on disk. */
+  /** The GLB on disk (a PNG for a `sprite`). */
   file: string;
   kinds: ModelKind[];
   words: string[];
@@ -118,6 +119,49 @@ export interface MadeModel {
    * words, so one world's "candy castle" isn't a spooky game's castle.
    */
   whole?: boolean;
+  /**
+   * A flat picture, not a model: the kid's picked hero (`player`) or a piece they named, cut
+   * out of its picture as a sprite (`cutOutSprite`) and drawn in flat (2D) games only
+   * (`attachSprites`). 3D games skip it.
+   */
+  sprite?: boolean;
+  /** It moves but has no animations: how the SDK moves it in code (`withMotions`). */
+  motion?: Motion;
+}
+
+/** Behaviors that make an entity go somewhere or act alive. */
+const ALIVE = new Set(['follow', 'chase', 'patrol', 'shoot', 'defeatable']);
+
+/**
+ * The game with each moving slot drawn by a made model without animations told how to move it
+ * (`motion`), from the asset pack `attachModels` gave. Scenery and things to collect made from the
+ * same model stay as they are.
+ */
+export function withMotions(
+  manifest: GameManifest,
+  pack: Readonly<Record<string, string>>,
+  made: readonly MadeModel[] = [],
+): GameManifest {
+  const motions = new Map<string, Motion>(
+    made.flatMap((m) => (m.motion ? [[`models/${MADE_PACK}/${m.id}.glb`, m.motion] as const] : [])),
+  );
+  const alive = (slot: string, kind: string) =>
+    kind === 'hero' ||
+    kind === 'enemy' ||
+    Object.entries(manifest.entities).some(
+      ([id, e]) =>
+        e.asset === slot && (id === manifest.player || e.behaviors.some((b) => ALIVE.has(b.type))),
+    );
+  const assets = Object.entries(manifest.assets).map(([slot, def]) => {
+    const motion = motions.get(pack[slot] ?? '');
+    return [
+      slot,
+      motion && def.kind !== 'sfx' && def.kind !== 'music' && alive(slot, def.kind)
+        ? { ...def, motion }
+        : def,
+    ] as const;
+  });
+  return { ...manifest, assets: Object.fromEntries(assets) };
 }
 
 /** A picked model: `pack/model`. */
@@ -178,6 +222,25 @@ const GENERIC_TERRAIN_WORDS = new Set([
   'sidewalk',
 ]);
 
+/** The words a slot is matched by, from its names (its id and those of what draws it). */
+export function slotWords(
+  names: readonly string[],
+  kind: ModelKind,
+): { words: Set<string>; heads: Set<string> } {
+  // A colour alone never picks a model: a "green-dragon" is not the green blob character.
+  // Nor does a generic ground word: "ground" in a snowy level isn't the grass block.
+  const plain = (w: string) =>
+    !COLOR_WORDS.has(w) && !(kind === 'terrain' && GENERIC_TERRAIN_WORDS.has(w));
+  return {
+    words: new Set(names.flatMap(wordsOf).filter(plain)),
+    // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
+    // a "lava-knight" a knight. It counts double.
+    heads: new Set(
+      names.map((n) => wordsOf(n).at(-1)).filter((w): w is string => w !== undefined && plain(w)),
+    ),
+  };
+}
+
 const STREET_WORDS = new Set(['street', 'road', 'sidewalk']);
 
 /** Plain blocks of ground, whatever name picked them ("dirt", "grass"). */
@@ -228,6 +291,13 @@ export function pickModels(
   library: ModelLibrary,
   /** Filled with the terrain slots given plain ground (a ground block, nothing named for them). */
   plainGround?: Set<string>,
+  /**
+   * Never a placeholder shape for a piece of the game (a game on a world's land, where a colored
+   * box among the made models looks broken): a slot with no match gets a plain stand-in for
+   * what it does (`STAND_INS`). Decorations (no behaviors) get none: they are left out instead
+   * (`withoutShapes`).
+   */
+  options: { noShapes?: boolean } = {},
 ): Record<string, ModelRef> {
   const picks: Record<string, ModelRef> = {};
   const usedCharacters = new Set<string>();
@@ -263,26 +333,23 @@ export function pickModels(
     .map(([slot, def]) => ({ slot, kind: kindOf(slot, def.kind) }))
     .filter((e): e is { slot: string; kind: ModelKind } => e.kind !== undefined)
     .sort((a, b) => Number(b.kind === 'hero') - Number(a.kind === 'hero'));
+  const walk = walksAround(manifest);
   for (const { slot, kind } of slots) {
+    // Water and paths in a walk-around game take only a model that is one itself (a made "mud
+    // puddle"), else they're flat patches in their own color: a "garden-path" isn't a row of
+    // garden bushes.
+    const flat = walk && flatPatch(slot, kind) !== undefined;
     const def = { kind };
     const users = usersOf(slot);
     const names = [slot, ...users.map(([id]) => id)];
-    // A colour alone never picks a model: a "green-dragon" is not the green blob character.
-    // Nor does a generic ground word: "ground" in a snowy level isn't the grass block.
-    const plain = (w: string) =>
-      !COLOR_WORDS.has(w) && !(def.kind === 'terrain' && GENERIC_TERRAIN_WORDS.has(w));
-    const words = new Set(names.flatMap(wordsOf).filter(plain));
-    // The last word of a name is the thing itself: a "ninja-cat" is a cat, a "gold-coin" a coin,
-    // a "lava-knight" a knight. It counts double.
-    const heads = new Set(
-      names.map((n) => wordsOf(n).at(-1)).filter((w): w is string => w !== undefined && plain(w)),
-    );
+    const { words, heads } = slotWords(names, kind);
     let best: ModelRef | undefined;
     let bestScore = 0;
     for (const { ref, pack, model } of all) {
       if (!model.kinds.includes(def.kind) || (isCharacter(ref) && usedCharacters.has(ref)))
         continue;
       if (pack === MADE_PACK && !madeModelFits(model.words, words, heads, model.whole)) continue;
+      if (flat && flatPatch(model.words.join('-'), kind) === undefined) continue;
       const matches =
         model.words.filter((w) => words.has(w)).length +
         model.words.filter((w) => heads.has(w)).length;
@@ -296,7 +363,7 @@ export function pickModels(
       }
     }
     let pick = best;
-    if (!pick && def.kind === 'terrain') {
+    if (!pick && !flat && def.kind === 'terrain') {
       // One-way platforms look like platforms; other ground like ground.
       const oneWay = users.some(([, e]) =>
         e.behaviors.some((b) => b.type === 'solid' && 'oneWay' in b && b.oneWay === true),
@@ -332,7 +399,165 @@ export function pickModels(
     usedPacks.add(pick.split('/')[0]!);
     if (isCharacter(pick)) usedCharacters.add(pick);
   }
+  if (!options.noShapes) return picks;
+  const has = new Set(all.map((m) => m.ref));
+  const taken = new Set(Object.values(picks));
+  for (const [slot, def] of Object.entries(manifest.assets)) {
+    if (picks[slot] || !isImageSlotKind(def.kind)) continue;
+    if (walk && flatPatch(slot, def.kind) !== undefined) continue;
+    const role = roleOf(manifest, slot);
+    if (!role) continue;
+    const choices = STAND_INS[role].filter((ref) => has.has(ref));
+    // A character not used yet (kids tell them apart), else the first one.
+    const pick = choices.find((ref) => !taken.has(ref) && !usedCharacters.has(ref)) ?? choices[0];
+    if (!pick) continue;
+    picks[slot] = pick;
+    taken.add(pick);
+    if (isCharacter(pick)) usedCharacters.add(pick);
+  }
   return picks;
+}
+
+/** What a piece does in the game, for its stand-in model. */
+type Role =
+  | 'hero'
+  | 'pet'
+  | 'enemy'
+  | 'collectible'
+  | 'power-up'
+  | 'goal'
+  | 'hazard'
+  | 'moving-hazard'
+  | 'shot'
+  | 'ground';
+
+/**
+ * Plain stand-ins by what a piece does, first choice first: used only when nothing in the
+ * library matches its name, in a game where a placeholder shape would look broken. They say
+ * what the piece does (a star to collect, spikes that hurt), never what it is.
+ */
+export const STAND_INS: Record<Role, readonly ModelRef[]> = {
+  hero: [
+    'kenney-platformer-3d/character-oobi',
+    'kenney-platformer-3d/character-oodi',
+    'kenney-platformer-3d/character-ooli',
+  ],
+  pet: [
+    'kenney-cube-pets/animal-dog',
+    'kenney-cube-pets/animal-cat',
+    'kenney-cube-pets/animal-bunny',
+  ],
+  enemy: [
+    'kenney-platformer-3d/character-oozi',
+    'kenney-platformer-3d/character-oopi',
+    'kenney-platformer-3d/character-ooli',
+    'kenney-platformer-3d/character-oodi',
+  ],
+  collectible: [
+    'kenney-platformer-3d/star',
+    'kenney-platformer-3d/jewel',
+    'kenney-platformer-3d/coin-gold',
+  ],
+  'power-up': ['kenney-platformer-3d/heart', 'kenney-platformer-3d/jewel'],
+  goal: ['kenney-platformer-3d/flag'],
+  hazard: ['kenney-platformer-3d/trap-spikes', 'kenney-platformer-3d/trap-spikes-large'],
+  'moving-hazard': ['kenney-platformer-3d/spike-block', 'kenney-platformer-3d/saw'],
+  shot: ['kenney-platformer-3d/bomb', 'kenney-platformer-3d/star'],
+  ground: ['kenney-platformer-3d/platform'],
+};
+
+/** Image slot kinds a model can draw (everything but backgrounds). */
+function isImageSlotKind(kind: string): boolean {
+  return (MODEL_KINDS as readonly string[]).includes(kind) || kind === 'ui';
+}
+
+/**
+ * What the entities drawing a slot do, or undefined for a decoration (nothing but looks) or a
+ * slot nothing draws.
+ */
+function roleOf(manifest: GameManifest, slot: string): Role | undefined {
+  const users = Object.entries(manifest.entities).filter(([, e]) => e.asset === slot);
+  if (users.length === 0) return undefined;
+  const types = new Set(users.flatMap(([, e]) => e.behaviors.map((b) => b.type)));
+  const ids = new Set(users.map(([id]) => id));
+  if (ids.has(manifest.player)) return 'hero';
+  const goal = [manifest.rules.win, ...manifest.scenes.map((sc) => sc.win)].some(
+    (w) => w?.type === 'reach-goal' && ids.has(w.entity),
+  );
+  if (goal) return 'goal';
+  const shot = Object.values(manifest.entities).some((e) =>
+    e.behaviors.some((b) => (b.type === 'shoot' || b.type === 'blaster') && ids.has(b.projectile)),
+  );
+  if (shot) return 'shot';
+  if (types.has('power-up')) return 'power-up';
+  if (types.has('collectible')) return 'collectible';
+  const moves = ['chase', 'patrol', 'flying', 'shoot', 'defeatable'].some((t) =>
+    types.has(t as never),
+  );
+  if (types.has('hazard')) return moves ? 'moving-hazard' : 'hazard';
+  if (moves) return 'enemy';
+  if (types.size === 1 && types.has('follow')) return 'pet';
+  if (types.size === 0)
+    return referencedIds(manifest).some((id) => ids.has(id)) ? 'collectible' : undefined;
+  return manifest.assets[slot]?.kind === 'terrain' ? 'ground' : 'collectible';
+}
+
+/** Every entity id the rules, a scene's win or a behavior names (a goal, a spawner's target). */
+function referencedIds(manifest: GameManifest): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (typeof v === 'string') {
+      if (v in manifest.entities) out.push(v);
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(manifest.rules);
+  for (const scene of manifest.scenes) walk(scene.win);
+  for (const entity of Object.values(manifest.entities)) walk(entity.behaviors);
+  return out;
+}
+
+/**
+ * A game with no placeholder shapes (a game on a world's land): decorations whose slot has no
+ * model (`drawn`) are left out of every scene and the scattered scenery, rather than standing
+ * there as colored boxes. Pieces that do something always have a model (`pickModels` with
+ * `noShapes`).
+ */
+export function withoutShapes(manifest: GameManifest, drawn: ReadonlySet<string>): GameManifest {
+  const needed = new Set(referencedIds(manifest));
+  const bare = (entity: string) => {
+    const e = manifest.entities[entity];
+    return (
+      e !== undefined &&
+      e.asset !== undefined &&
+      !drawn.has(e.asset) &&
+      e.behaviors.length === 0 &&
+      entity !== manifest.player &&
+      !needed.has(entity)
+    );
+  };
+  const keepField = (f: { slot: string }) => drawn.has(f.slot);
+  return {
+    ...manifest,
+    scenes: manifest.scenes.map((scene) => {
+      const ground = scene.ground;
+      return {
+        ...scene,
+        spawns: scene.spawns.filter((sp) => !bare(sp.entity)),
+        ...(ground && {
+          ground: {
+            ...ground,
+            ...(ground.around?.scatter && {
+              around: { ...ground.around, scatter: ground.around.scatter.filter(keepField) },
+            }),
+            ...(ground.endless?.scatter && {
+              endless: { ...ground.endless, scatter: ground.endless.scatter.filter(keepField) },
+            }),
+          },
+        }),
+      };
+    }),
+  };
 }
 
 /**
@@ -505,9 +730,11 @@ export function attachModels(
   generatedDir: string = GENERATED_MODELS_DIR,
   /** Filled with the terrain slots given plain ground (see `pickModels`). */
   plainGround?: Set<string>,
+  /** No placeholder shapes for the game's pieces (see `pickModels`). */
+  options: { noShapes?: boolean } = {},
 ): Record<string, string> {
   // The kid's own models first (they win ties), then the generated ones Pixel's cards show.
-  const made = [...kidMade, ...generatedModels(generatedDir)];
+  const made = [...kidMade.filter((m) => !m.sprite), ...generatedModels(generatedDir)];
   if (!existsSync(join(dir, 'index.json')) && made.length === 0) return {};
   const packs0 = existsSync(join(dir, 'index.json')) ? loadLibrary(dir).packs : [];
   // Made models are searched first, so on a tie the kid's own model wins.
@@ -535,7 +762,7 @@ export function attachModels(
       ...packs0,
     ],
   };
-  const picks = pickModels(manifest, library, plainGround);
+  const picks = pickModels(manifest, library, plainGround, options);
   // The kid's made hero is the player, whatever the slot is called.
   const hero = made.find((m) => m.player);
   const playerSlot = manifest.entities[manifest.player]?.asset;

@@ -43,6 +43,7 @@ import {
   type MadeModel,
 } from './models.js';
 import { readyWorldLook, type WorldArt } from './world-look.js';
+import { gamePicture, judgePictureMatch, type PictureMatch } from './picture-match.js';
 import { withKidLook } from './kid-look.js';
 import { lastAnswer, saveAttemptCode } from './attempt-code.js';
 import { prepareLand, withGround } from './ground-layout.js';
@@ -99,6 +100,11 @@ export interface AttemptLog {
     vision?: { failures: number; costUsd: number };
     /** Launches: the judge's looks score (0-10) and notes, and the platform's counts. */
     looks?: { score: number; notes: string[]; facts: LooksFacts };
+    /**
+     * Launches set in a world with a picture (the kid's own or a ready world's), when the
+     * attempt passed: how close QA's frames are to that picture (0-10, `picture-match.ts`).
+     */
+    pictureMatch?: PictureMatch & { costUsd: number };
   };
   /**
    * Set on a looks attempt that broke the game: the build kept the earlier, working attempt.
@@ -234,6 +240,12 @@ export interface BuildOptions {
    * anything (default true; needs the vision check).
    */
   looksCheck?: boolean;
+  /**
+   * Launches set in a world with a picture: score how close each passing attempt is to that
+   * picture with the picture-match judge (about 2 cents an attempt; default false: the web app
+   * turns it on with `SPARKPLAY_BUILD_PICTURE_MATCH=on`, the benchmarks always do).
+   */
+  pictureMatch?: boolean;
   /** Called after each attempt (progress for the CLI or the app). */
   onAttempt?: (log: AttemptLog) => void;
   /**
@@ -526,6 +538,25 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
         }
       }
       ok = report?.pass ?? false;
+      // How close a passing launch is to its world's picture (never fails a game).
+      let match: (PictureMatch & { costUsd: number }) | undefined;
+      const picture = gamePicture(gameDir);
+      if (ok && looks && picture && options.pictureMatch) {
+        const frames = loadCheckpoints(workDir)
+          .map((c) => c.file)
+          .slice(0, 4);
+        const matchModel = trackCost(options.qaModel ?? options.model);
+        try {
+          if (frames.length > 0) {
+            const judged = await judgePictureMatch(matchModel, picture, frames);
+            match = { ...judged, costUsd: matchModel.costUsd };
+          }
+        } catch {
+          // No score this time: the judge is a measure, not a check.
+        }
+        usage = addUsage(usage, matchModel.usage);
+        costUsd += matchModel.costUsd;
+      }
       log.qa = {
         pass: ok,
         failures: report?.failures.length ?? 0,
@@ -538,6 +569,7 @@ export async function buildGameFromSpec(options: BuildOptions): Promise<BuildRes
           last.manifest && {
             looks: { ...looks, facts: looksFacts(last.manifest, gameDir) },
           }),
+        ...(match && { pictureMatch: match }),
       };
       // A launch that works but looks bare: one extra attempt to look better (only once). The
       // working version is kept in case that attempt breaks it.

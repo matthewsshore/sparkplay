@@ -1,0 +1,439 @@
+[
+  {
+    "id": "toaster-knight",
+    "idea": "I'm a toaster with a tiny sword and I fight angry burnt toast and collect butter pats",
+    "pieces": [
+      {
+        "name": "brave toaster",
+        "description": "a toaster hero with little arms and legs",
+        "role": "hero"
+      },
+      {
+        "name": "burnt toast",
+        "description": "an angry walking slice of burnt toast",
+        "role": "enemy"
+      },
+      {
+        "name": "butter pat",
+        "description": "a shiny square of butter to collect",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "cloud-sheep",
+    "idea": "a fluffy cloud sheep that bounces on rainbows and dodges thunder bees",
+    "pieces": [
+      {
+        "name": "cloud sheep",
+        "description": "a sheep made of a fluffy white cloud",
+        "role": "hero"
+      },
+      {
+        "name": "thunder bee",
+        "description": "a bee with a little lightning bolt tail that buzzes around",
+        "role": "enemy"
+      },
+      {
+        "name": "raindrop gem",
+        "description": "a sparkly blue raindrop-shaped gem",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "sock-monster",
+    "idea": "I'm a sock monster and I have to find all the lost socks under the bed but the dust bunnies chase me",
+    "pieces": [
+      {
+        "name": "sock monster",
+        "description": "a friendly striped sock with googly eyes",
+        "role": "hero"
+      },
+      {
+        "name": "dust bunny",
+        "description": "a grey fuzzy ball of dust with ears that chases you",
+        "role": "enemy"
+      },
+      {
+        "name": "lost sock",
+        "description": "a single colorful sock to find",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "pickle-racer",
+    "idea": "a pickle in a race car going through a salad and jumping over spilled ketchup",
+    "pieces": [
+      {
+        "name": "pickle driver",
+        "description": "a cheerful pickle driving a tiny race car",
+        "role": "hero"
+      },
+      {
+        "name": "ketchup puddle",
+        "description": "a slippery puddle of ketchup on the ground",
+        "role": "hazard"
+      },
+      {
+        "name": "crouton",
+        "description": "a golden crunchy crouton to collect",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "volcano-snail",
+    "idea": "a snail with a volcano for a shell who collects cooled lava cookies and avoids lava blobs",
+    "pieces": [
+      {
+        "name": "volcano snail",
+        "description": "a slow happy snail with a little smoking volcano for a shell",
+        "role": "hero"
+      },
+      { "name": "lava blob", "description": "a bouncing orange blob of lava", "role": "enemy" },
+      {
+        "name": "lava cookie",
+        "description": "a round cookie with orange swirls",
+        "role": "collectible"
+      },
+      {
+        "name": "obsidian spire",
+        "description": "a tall shiny black rock spire",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "pencil-artist",
+    "idea": "I'm a pencil drawing my own world and erasers try to rub me out",
+    "pieces": [
+      {
+        "name": "pencil kid",
+        "description": "a yellow pencil with a smiling face and sneakers",
+        "role": "hero"
+      },
+      {
+        "name": "grumpy eraser",
+        "description": "a pink eraser with an angry face that slides around",
+        "role": "enemy"
+      },
+      {
+        "name": "paint drop",
+        "description": "a bright drop of paint to collect",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "jelly-castle",
+    "idea": "a castle made of jelly where a gummy prince collects sugar cubes and avoids wobbling jelly guards",
+    "pieces": [
+      {
+        "name": "gummy prince",
+        "description": "a little gummy candy prince with a crown",
+        "role": "hero"
+      },
+      {
+        "name": "jelly guard",
+        "description": "a wobbly green jelly guard that marches back and forth",
+        "role": "enemy"
+      },
+      { "name": "sugar cube", "description": "a sparkling sugar cube", "role": "collectible" },
+      {
+        "name": "jelly tower",
+        "description": "a wobbly tower made of layered jelly",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "moon-mole",
+    "idea": "a mole who digs tunnels on the moon and finds moon cheese and has a robot hamster friend",
+    "pieces": [
+      { "name": "space mole", "description": "a mole in a round space helmet", "role": "hero" },
+      {
+        "name": "robot hamster",
+        "description": "a little robot hamster that follows you",
+        "role": "pet"
+      },
+      {
+        "name": "moon cheese",
+        "description": "a glowing wedge of pale yellow cheese",
+        "role": "collectible"
+      },
+      {
+        "name": "crater rock",
+        "description": "a grey bumpy moon rock with little craters",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "broccoli-forest",
+    "idea": "a forest of giant broccoli where a pea explorer collects carrots and hides from a hungry fork",
+    "pieces": [
+      {
+        "name": "pea explorer",
+        "description": "a small green pea with an explorer hat",
+        "role": "hero"
+      },
+      {
+        "name": "hungry fork",
+        "description": "a silver fork that hops around looking for peas",
+        "role": "enemy"
+      },
+      {
+        "name": "baby carrot",
+        "description": "a small orange carrot to collect",
+        "role": "collectible"
+      },
+      { "name": "giant broccoli", "description": "a broccoli as tall as a tree", "role": "scenery" }
+    ]
+  },
+  {
+    "id": "teapot-dragon",
+    "idea": "a teapot that breathes steam and flies around a kitchen collecting sugar lumps while sneaky spoons try to catch it",
+    "pieces": [
+      {
+        "name": "flying teapot",
+        "description": "a round teapot with little wings that puffs steam",
+        "role": "hero"
+      },
+      {
+        "name": "sneaky spoon",
+        "description": "a tall spoon that tiptoes after you",
+        "role": "enemy"
+      },
+      { "name": "sugar lump", "description": "a small white sugar lump", "role": "collectible" }
+    ]
+  },
+  {
+    "id": "snow-cone-penguin",
+    "idea": "a penguin selling snow cones on a hot beach who has to collect ice cubes before the sun melts them",
+    "pieces": [
+      {
+        "name": "snow cone",
+        "description": "a rainbow snow cone in a paper cup",
+        "role": "collectible"
+      },
+      {
+        "name": "melting sun",
+        "description": "a hot grumpy sun with a face that floats down and shines",
+        "role": "enemy"
+      },
+      {
+        "name": "beach umbrella",
+        "description": "a striped beach umbrella stuck in the sand",
+        "role": "scenery"
+      },
+      { "name": "ice cube", "description": "a clear shiny ice cube", "role": "power-up" }
+    ]
+  },
+  {
+    "id": "button-town",
+    "idea": "a town where everyone is a button and a thread snake ties people up",
+    "pieces": [
+      {
+        "name": "button kid",
+        "description": "a round red button with four holes and little legs",
+        "role": "hero"
+      },
+      {
+        "name": "thread worm",
+        "description": "a long wiggly worm of colored thread",
+        "role": "enemy"
+      },
+      {
+        "name": "sewing thimble",
+        "description": "a shiny silver thimble to collect",
+        "role": "collectible"
+      },
+      {
+        "name": "spool cottage",
+        "description": "a little cottage made from a big wooden thread spool",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "bubble-tea-cat",
+    "idea": "a cat living in a bubble tea cup that jumps on tapioca balls and avoids straws poking down",
+    "pieces": [
+      {
+        "name": "tea cat",
+        "description": "a small round cat sitting in a cup of bubble tea",
+        "role": "hero"
+      },
+      {
+        "name": "poking straw",
+        "description": "a fat striped straw that pokes down from above",
+        "role": "hazard"
+      },
+      { "name": "tapioca ball", "description": "a dark chewy tapioca ball", "role": "collectible" }
+    ]
+  },
+  {
+    "id": "cactus-cowkid",
+    "idea": "a cactus cowkid in a desert of cupcakes who herds tumbleweeds",
+    "pieces": [
+      {
+        "name": "cactus cowkid",
+        "description": "a friendly cactus wearing a cowboy hat and boots",
+        "role": "hero"
+      },
+      {
+        "name": "runaway tumbleweed",
+        "description": "a rolling tumbleweed that bounces around",
+        "role": "enemy"
+      },
+      {
+        "name": "cupcake dune",
+        "description": "a sand dune shaped like a giant cupcake",
+        "role": "scenery"
+      },
+      {
+        "name": "silver spur",
+        "description": "a shiny silver spur to collect",
+        "role": "collectible"
+      }
+    ]
+  },
+  {
+    "id": "lightbulb-ghost",
+    "idea": "a friendly lightbulb ghost who lights up a dark attic and collects fireflies while shadow puddles slow you down",
+    "pieces": [
+      {
+        "name": "lightbulb ghost",
+        "description": "a glowing lightbulb with a little smiling ghost tail",
+        "role": "hero"
+      },
+      {
+        "name": "shadow puddle",
+        "description": "a dark wobbly puddle on the floor that slows you",
+        "role": "hazard"
+      },
+      { "name": "firefly", "description": "a tiny glowing bug", "role": "collectible" },
+      { "name": "dusty trunk", "description": "an old wooden attic trunk", "role": "scenery" }
+    ]
+  },
+  {
+    "id": "waffle-island",
+    "idea": "an island made of a waffle with syrup lakes where a blueberry pirate looks for whipped cream treasure",
+    "pieces": [
+      {
+        "name": "blueberry pirate",
+        "description": "a blueberry wearing a pirate hat",
+        "role": "hero"
+      },
+      { "name": "syrup lake", "description": "a sticky pool of golden syrup", "role": "hazard" },
+      {
+        "name": "whipped cream swirl",
+        "description": "a fluffy swirl of whipped cream",
+        "role": "collectible"
+      },
+      {
+        "name": "waffle cliff",
+        "description": "a cliff made of a big crispy waffle",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "gear-garden",
+    "idea": "a garden where flowers are made of gears and a wind-up frog hops between them and rusty beetles crawl",
+    "pieces": [
+      {
+        "name": "wind-up frog",
+        "description": "a tin wind-up frog with a key on its back",
+        "role": "hero"
+      },
+      {
+        "name": "rusty beetle",
+        "description": "an orange rusty metal beetle that crawls around",
+        "role": "enemy"
+      },
+      {
+        "name": "gear flower",
+        "description": "a flower whose petals are shiny gears",
+        "role": "scenery"
+      },
+      { "name": "oil drop", "description": "a shiny black drop of oil", "role": "collectible" }
+    ]
+  },
+  {
+    "id": "noodle-river",
+    "idea": "a river of noodles where a chopstick canoe paddles and meatballs roll in",
+    "pieces": [
+      {
+        "name": "chopstick canoe",
+        "description": "a little canoe made of two chopsticks with a dumpling rowing it",
+        "role": "hero"
+      },
+      {
+        "name": "rolling meatball",
+        "description": "a big meatball that rolls toward you",
+        "role": "enemy"
+      },
+      { "name": "fortune cookie", "description": "a golden fortune cookie", "role": "collectible" },
+      {
+        "name": "noodle waterfall",
+        "description": "a waterfall of wavy noodles",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "crayon-kingdom",
+    "idea": "a kingdom of crayons where a melting crayon queen needs her lost colors back from scribble goblins",
+    "pieces": [
+      {
+        "name": "crayon queen",
+        "description": "a purple crayon with a crown and a cape",
+        "role": "hero"
+      },
+      {
+        "name": "scribble goblin",
+        "description": "a messy scribble with eyes that zooms around",
+        "role": "enemy"
+      },
+      {
+        "name": "color orb",
+        "description": "a glowing ball of bright color",
+        "role": "collectible"
+      },
+      {
+        "name": "crayon box castle",
+        "description": "a castle made from an open crayon box",
+        "role": "scenery"
+      }
+    ]
+  },
+  {
+    "id": "mushroom-delivery",
+    "idea": "a mushroom mail carrier delivering acorn letters while a sneezing pollen cloud blows you away",
+    "pieces": [
+      {
+        "name": "mushroom mail carrier",
+        "description": "a red-capped mushroom with a mail bag",
+        "role": "hero"
+      },
+      {
+        "name": "pollen cloud",
+        "description": "a yellow sneezy cloud of pollen that drifts",
+        "role": "hazard"
+      },
+      {
+        "name": "acorn letter",
+        "description": "an acorn with a tiny envelope tied to it",
+        "role": "collectible"
+      },
+      {
+        "name": "snail helper",
+        "description": "a helpful snail that carries packages and follows you",
+        "role": "helper"
+      }
+    ]
+  }
+]

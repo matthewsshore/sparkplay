@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   appSpendSql,
+  benchmarkCredits,
   benchmarkSpend,
   monthBounds,
   monthlyBudgetUsd,
   monthSpend,
+  readAppCredits,
   readAppSpend,
   spendBreakdown,
   spendLines,
@@ -68,6 +70,7 @@ describe('spend', () => {
     expect(under.warning).toBe(false);
     expect(spendLines(under)).toEqual([
       '- 2026-12: $119.99 of the $150.00 budget (80%): builds $100.00, benchmarks $19.99.',
+      "- 3D makers: none (the app's couldn't be read).",
     ]);
     const over = monthSpend({
       month: '2026-12',
@@ -79,6 +82,45 @@ describe('spend', () => {
     expect(spendBreakdown(over)).toBe('builds $100.00, benchmarks $15.00, Pixel $5.00');
     expect(spendLines(over)[1]).toBe(
       "- **Warning: 80% of the month's budget is spent** (alert at 80%).",
+    );
+  });
+
+  it("counts the 3D makers' credits apart from the dollars", async () => {
+    const made = [
+      history,
+      '',
+      '## Make anything (roadmap D5)',
+      '',
+      '| Date | Commit | Ideas | Ludo credits | OpenAI and Claude |',
+      '| --- | --- | --- | --- | --- |',
+      '| 2026-11-30 | abc | 5 | 50 | $0.90 |',
+      '| 2026-12-21 | def | 5 | 132 (balance), 146 counted | $0.90 |',
+      '| 2026-12-22 | ghi | 5 | 132 | $0.90 |',
+    ].join('\n');
+    expect(benchmarkCredits(made, '2026-12')).toEqual({ ludo: 264 });
+    expect(benchmarkCredits(history, '2026-12')).toEqual({});
+    const asked: string[] = [];
+    const appCredits = await readAppCredits((sql) => {
+      asked.push(sql);
+      return Promise.resolve([
+        { maker: 'tripo', credits: 95 },
+        { maker: 'ludo', credits: '32.5' },
+        { maker: 'mystery', credits: 9 },
+      ]);
+    }, '2026-12');
+    expect(appCredits).toEqual({ ludo: 32.5, tripo: 95 });
+    expect(asked[0]).toContain("'2027-01-01T00:00:00.000Z'");
+    const s = monthSpend({
+      month: '2026-12',
+      app: { builds: 10 },
+      benchmarksUsd: 0,
+      budgetUsd: 150,
+      appCredits,
+      benchmarkCredits: benchmarkCredits(made, '2026-12'),
+    });
+    expect(s.totalUsd).toBe(10);
+    expect(spendLines(s)).toContain(
+      '- 3D makers: Ludo 296.5 credits (264 in benchmarks), Tripo 95 credits.',
     );
   });
 

@@ -1,9 +1,11 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   ledge,
   ledgeThickness,
   LEDGE_THICKNESS,
   riggedHeight,
+  screenBox,
   SHINE_BOB,
   shineBob,
 } from './view.js';
@@ -13,6 +15,27 @@ describe('rigged models (people and generated creatures)', () => {
     const wide = { width: 60, height: 30 };
     expect(riggedHeight(wide, false)).toBe(30);
     expect(riggedHeight(wide, true)).toBe(60);
+  });
+});
+
+describe('where a thing shows on the screen', () => {
+  const view = { width: 720, height: 1280 };
+  const camera = new THREE.PerspectiveCamera(90, view.width / view.height, 0.1, 100);
+  camera.position.set(0, 0, 10); // Sees 20 units of height at z = 0: 64 px a unit.
+  camera.updateMatrixWorld();
+
+  it('is its middle and size in screen pixels, y down', () => {
+    const box = screenBox(new THREE.Vector3(2, 3, 0), { width: 1, height: 2 }, camera, view)!;
+    expect(box.x).toBeCloseTo(360 + 128);
+    expect(box.y).toBeCloseTo(640 - 192);
+    expect(box.width).toBeCloseTo(64);
+    expect(box.height).toBeCloseTo(128);
+  });
+
+  it('is nowhere behind the camera', () => {
+    expect(
+      screenBox(new THREE.Vector3(0, 0, 20), { width: 1, height: 1 }, camera, view),
+    ).toBeNull();
   });
 });
 

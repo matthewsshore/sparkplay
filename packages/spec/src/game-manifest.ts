@@ -110,8 +110,18 @@ export const AUDIO_SLOT_KINDS = ['sfx', 'music'] as const;
 
 export const PlaceholderShapeSchema = z.enum(['rect', 'circle', 'triangle', 'star', 'diamond']);
 
+/**
+ * How a model with no animations of its own moves in a 3D game, in code: hops along, floats and
+ * bobs, slithers, or rolls on its wheels. For what can't be rigged (a toaster, a snail, a car).
+ */
+export const MOTIONS = ['hop', 'bob', 'slither', 'roll'] as const;
+export const MotionSchema = z.enum(MOTIONS);
+export type Motion = z.infer<typeof MotionSchema>;
+
 export const ImageSlotSchema = z.strictObject({
   kind: z.enum(IMAGE_SLOT_KINDS),
+  /** Moves the slot's model in code when it has no animations (3D games; drawing only). */
+  motion: MotionSchema.optional(),
   /** Colored shape drawn until real art fills the slot. The SDK picks one if omitted. */
   placeholder: z.strictObject({ shape: PlaceholderShapeSchema, color: ColorSchema }).optional(),
 });
@@ -1288,7 +1298,10 @@ export const HOUSE_STYLE =
  * The same at every age. Cartoon is the bright classic platform-game look (Matt: the soft
  * animated-film look didn't read as cartoon); that softer look stays the house style for what no
  * kid picked (the shared library). All stay friendly for young children. Each says how the game
- * is drawn (`view`): Flat, like a drawing, is the one flat (2D) game; the others are 3D.
+ * is drawn (`view`): Flat, like a drawing, is the one flat (2D) game; the others are 3D. `piece`
+ * is the same look for one thing drawn alone (a hero, a danger, a pet, the land) before the 3D
+ * maker turns the picture into a model: only its shapes, materials and colors, never a sky or a
+ * place, which would end up in the model (`pieceStyle`).
  */
 export const ART_STYLES = [
   {
@@ -1297,6 +1310,8 @@ export const ART_STYLES = [
     view: '3d',
     prompt:
       'Art style: a bright classic cartoon platform game for kids: bold flat saturated colors, simple chunky rounded shapes, thick dark outlines, a clear blue sky with puffy white clouds and round green hills, cheerful and bouncy; an original look, no famous game or character.',
+    piece:
+      'Art style: a bright classic cartoon game for kids: bold flat saturated colors, simple chunky rounded shapes, thick dark outlines, no realistic texture or detail, cheerful and bouncy; an original look, no famous game or character.',
   },
   {
     id: 'toy',
@@ -1304,6 +1319,8 @@ export const ART_STYLES = [
     view: '3d',
     prompt:
       'Art style: a 3D game for kids made of toys: everything looks like soft modeling clay and painted plastic toys, rounded handmade shapes, visible clay texture, bright cheerful colors, soft studio light.',
+    piece:
+      'Art style: a handmade toy: sculpted from soft modeling clay and painted plastic, thick rounded handmade shapes, visible clay texture with soft fingerprints, bright cheerful colors, no outlines, soft studio light.',
   },
   {
     id: 'blocky',
@@ -1311,6 +1328,8 @@ export const ART_STYLES = [
     view: '3d',
     prompt:
       'Art style: a 3D game for kids built from blocks: everything made of chunky cubes and simple boxy shapes, flat bright colors, crisp edges, a few simple patterns, bright even light; an original look, no famous game.',
+    piece:
+      'Art style: built from blocks: the whole thing made only of chunky cubes and simple boxes with square corners, no round or smooth parts, flat bright colors, crisp edges, a few simple patterns, bright even light; an original look, no famous game or toy brand.',
   },
   {
     id: 'flat',
@@ -1318,9 +1337,17 @@ export const ART_STYLES = [
     view: '2d',
     prompt:
       'Art style: a flat 2D game for kids, like a bright picture-book drawing: flat shapes with clean dark outlines, bold cheerful colors, simple painted backgrounds, no 3D shading; an original look, no famous game or character.',
+    piece:
+      'Art style: a flat 2D picture-book drawing: flat shapes with clean dark outlines, bold cheerful colors, no 3D shading; an original look, no famous game or character.',
   },
 ] as const;
 export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
+
+/** The look a kid picked, by its id or label; undefined for their own words or none. */
+function pickedStyle(artStyle: string | undefined) {
+  const words = (artStyle ?? '').trim().toLowerCase();
+  return ART_STYLES.find((s) => s.id === words || s.label.toLowerCase() === words);
+}
 
 /**
  * How a game with this art style is drawn, when it's one of the picked styles (its id or label):
@@ -1328,10 +1355,7 @@ export type ArtStyleId = (typeof ART_STYLES)[number]['id'];
  * (the plan's own view decides).
  */
 export function styleView(artStyle: string | undefined): '2d' | '3d' | undefined {
-  const words = (artStyle ?? '').trim().toLowerCase();
-  if (!words) return undefined;
-  const picked = ART_STYLES.find((s) => s.id === words || s.label.toLowerCase() === words);
-  return picked?.view;
+  return pickedStyle(artStyle)?.view;
 }
 
 /**
@@ -1341,13 +1365,35 @@ export function styleView(artStyle: string | undefined): '2d' | '3d' | undefined
 export function styleText(artStyle: string | undefined): string {
   const words = (artStyle ?? '').trim();
   if (!words) return HOUSE_STYLE;
-  const picked = ART_STYLES.find(
-    (s) => s.id === words.toLowerCase() || s.label.toLowerCase() === words.toLowerCase(),
-  );
+  const picked = pickedStyle(words);
   if (picked) return picked.prompt;
   const own = words
     .replace(/[^\w ,.'-]/g, ' ')
     .replace(/\s+/g, ' ')
     .slice(0, 80);
   return `Art style: ${own}, as a 3D game for kids: clean shapes, clear colors, friendly and never scary.`;
+}
+
+/**
+ * The style sentence for one thing drawn alone to become a model (a hero, a danger, a thing to
+ * collect, a pet, the land): the picked look's `piece` sentence, else the same as `styleText`.
+ */
+export function pieceStyle(artStyle: string | undefined): string {
+  return pickedStyle(artStyle)?.piece ?? styleText(artStyle);
+}
+
+/** The look id of what was made in the house style, for a game whose kid picked no look. */
+export const HOUSE_LOOK = 'house';
+
+/**
+ * A short id for a game's look, kept with every piece made for it so a piece is only used again
+ * in a game with the same look: the picked style's id, the kid's own words, or `HOUSE_LOOK`.
+ */
+export function lookId(artStyle: string | undefined): string {
+  const own = (artStyle ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
+    .replace(/^-|-$/g, '');
+  return pickedStyle(artStyle)?.id ?? (own || HOUSE_LOOK);
 }

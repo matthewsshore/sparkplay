@@ -1,7 +1,7 @@
 /**
  * Reads the `[perf]` lines the web server writes (`apps/web/src/perf/server.ts`) and sums them up:
- * the slowest routes and server actions, freezes (and how many builds were running), and the
- * server's CPU and memory.
+ * the slowest routes and server actions, freezes (and how many builds were running), the
+ * server's CPU and memory, and how long the database took to open at each start.
  */
 
 export interface PerfEntry {
@@ -104,5 +104,15 @@ export function summarizePerf(
       `Server (${health.length} health lines): app CPU median ${Math.round(quantile(cpu, 0.5))}%, highest ${Math.max(...cpu)}% (100% = one core of ${health.at(-1)!.fields.cores ?? '?'}); load highest ${Math.max(...load).toFixed(2)}; memory used highest ${Math.max(...mem)} of ${total} MB`,
     );
   }
+
+  // The database opens when the server starts (`apps/web/src/db/warm.ts`), before any kid taps.
+  const opens = list
+    .filter((e) => e.what === 'db-open')
+    .map((e) => n(e.fields.ms))
+    .filter(Number.isFinite);
+  if (opens.length)
+    out.push(
+      `Server starts: ${opens.length}; the database opened in ${ms(quantile(opens, 0.5))} (median), slowest ${ms(Math.max(...opens))}, before the first request`,
+    );
   return out.join('\n');
 }

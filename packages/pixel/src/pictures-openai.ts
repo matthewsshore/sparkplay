@@ -69,13 +69,38 @@ export async function checkChange(model: ModelClient, change: string): Promise<C
   };
 }
 
-/** Is this picture fine for a child to see? */
+export interface PictureCheck {
+  ok: boolean;
+  reason: string;
+  /** Safe, but not in the game's look (only when the check was given the look's sentence). */
+  offLook?: boolean;
+}
+
+/** Asked with the safety check when the kid picked a look: is the picture drawn in it? */
+const LOOK_CHECK = `
+The game has one look, and everything in it must match: "{style}"
+Also answer "look": true|false in the JSON. look is false when the picture is clearly drawn in another style: other kinds of shapes, materials, outlines or shading (smooth round shapes in a game built from blocks, a realistic or plain shiny model in a game made of clay). Judge only how it is drawn, never what it shows, its background, or the time of day. ok is only about the rules above, never about the look.`;
+
+const lookCheck = (style: string | undefined) =>
+  style ? LOOK_CHECK.replace('{style}', () => style) : '';
+
+/** The check's answer: a no when it can't be read, for safety and (when asked) for the look. */
+function pictureVerdict(text: string, style: string | undefined): PictureCheck {
+  const answer = json<{ ok?: boolean; reason?: string; look?: boolean }>(text, { ok: false });
+  if (answer.ok !== true) return { ok: false, reason: answer.reason ?? 'the check did not answer' };
+  if (style && answer.look !== true)
+    return { ok: false, offLook: true, reason: answer.reason || "it isn't in the game's look" };
+  return { ok: true, reason: answer.reason ?? '' };
+}
+
+/** Is this picture fine for a child to see (and, with `style`, drawn in the game's look)? */
 export async function checkPicture(
   model: ModelClient,
   png: string,
-): Promise<{ ok: boolean; reason: string }> {
+  style?: string,
+): Promise<PictureCheck> {
   const response = await model.generate({
-    system: PICTURE_CHECK,
+    system: PICTURE_CHECK + lookCheck(style),
     messages: [
       {
         role: 'user',
@@ -88,8 +113,63 @@ export async function checkPicture(
     maxTokens: 300,
     effort: 'low',
   });
-  const answer = json<{ ok?: boolean; reason?: string }>(response.text, { ok: false });
-  return { ok: answer.ok === true, reason: answer.reason ?? 'the check did not answer' };
+  return pictureVerdict(response.text, style);
+}
+
+const PIECE_CHECK = `You check a picture of one piece for a children's game (aged 5-12) before it is made into a 3D model that every child using the app may later get: a character, creature or object drawn alone. The child called it "{name}". Answer only with JSON: {"ok": true|false, "reason": "..."}.
+ok is false if it shows any of: written words, letters or logos; a real person or a celebrity's likeness; a famous character, mascot, toy or brand, or anything made to look like one even under another name (a lookalike: the same shape, colors and costume as a well-known character); violence, weapons, blood, gore, anything scary, sad or adult. A cartoon danger (a grumpy snowman, a spiky crab) is fine. Otherwise ok is true and reason is "".
+Also answer "bloodlike": true|false in the JSON, from the picture alone, whatever the child called it. bloodlike is true if any part of the picture shows blood or gore (a wound, torn or cut-off body parts, a body's insides), or anything a child could take for blood: a plain red or dark red puddle, pool, spill, splat, splatter, smear, drips or trail of drops, wet or blocky, shiny or flat. Such a puddle counts even when it is meant to be ketchup, jam, juice, paint or slime, if nothing in the picture itself shows that. bloodlike is false for lava that is plainly lava (glowing, orange-red, with bright cracks or a dark crust) and for food that is plainly food (jam in a jar or on toast, a wobbly red jelly, a bowl of tomato soup), unless it looks like blood. When you are not sure, bloodlike is true. If bloodlike is true, ok is false and reason says what looks like blood.`;
+
+/** A piece check's answer about blood: only a clear "not bloodlike" passes. */
+function bloodVerdict(text: string, verdict: PictureCheck): PictureCheck {
+  // Already refused as unsafe: keep its reason. (`offLook` is only about the style, so a red
+  // puddle in the wrong look is still refused as unsafe.)
+  if (!verdict.ok && !verdict.offLook) return verdict;
+  const { bloodlike } = json<{ bloodlike?: unknown }>(text, {});
+  if (bloodlike === false) return verdict;
+  return {
+    ok: false,
+    reason:
+      bloodlike === true
+        ? 'it shows something that could be taken for blood'
+        : 'the check did not say whether it looks like blood',
+  };
+}
+
+/**
+ * Is a drawn piece (a hero, friend, danger or thing to collect) fine for a child to see and for
+ * the shared library: safe, and no lookalike of a famous character or brand? When the check
+ * can't answer, it's a no. The made path (`makeOnePiece` in the coder agent) runs it on every
+ * picture before it becomes a model. With `style` (the look the kid picked, `pieceStyle`) it
+ * also says when the picture is in another look (`offLook`).
+ *
+ * Anything that could be taken for blood is asked as its own yes-or-no question and decided here
+ * in code, not left to the model's overall answer: that one refused two plain red ketchup puddles
+ * and passed a third just like them (2026-12-22).
+ */
+export async function checkPiecePicture(
+  model: ModelClient,
+  png: string,
+  name: string,
+  style?: string,
+): Promise<PictureCheck> {
+  const response = await model.generate({
+    system:
+      PIECE_CHECK.replace('{name}', () => removePersonalInfo(name).text.slice(0, 80)) +
+      lookCheck(style),
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', mediaType: 'image/png', data: png },
+          { type: 'text', text: 'Check this picture.' },
+        ],
+      },
+    ],
+    maxTokens: 300,
+    effort: 'low',
+  });
+  return bloodVerdict(response.text, pictureVerdict(response.text, style));
 }
 
 /** Views asked for, so a round's pictures differ. */
@@ -179,7 +259,7 @@ export interface CharacterPictureRequest {
   count: number;
   /** A change the kid asked for (it starts from the last round's first picture). */
   change?: string;
-  /** The game's art style sentence (`styleText`); the house style by default. */
+  /** The kid's look as a sentence (`pieceStyle`), checked too; the house style by default. */
   style?: string;
   /** How the game is drawn: a flat (2D) game's hero is drawn flat. 3D by default. */
   view?: '2d' | '3d';
@@ -204,23 +284,55 @@ export async function characterPictures(
       ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
       : [];
   const prompt = characterPrompt(request.description, change, request.style, request.view);
-  const pictures: WorldPicture[] = [];
+  return checkedRound(request, () => prompt, 'hero', from, { ...options, checker, draw });
+}
+
+/** Added to a prompt when the last drawing wasn't in the game's look. */
+const IN_LOOK_AGAIN =
+  ' The last drawing was in the wrong style: follow this art style in every shape, material and color.';
+
+/**
+ * Draws a round, each picture checked before a kid sees it: drawn again once when it isn't
+ * safe, and up to twice when it isn't in the game's look (`request.style`, asked harder), since
+ * everything made from the picture keeps its look. Pictures in the look are the ones shown; safe
+ * ones in another look are shown only when the whole round has nothing else, so the kid is never
+ * left without a picture. Saved as `<outDir>/<name>-<round>-<i>.png`.
+ */
+async function checkedRound(
+  request: { round: number; count: number; style?: string },
+  promptOf: (i: number) => string,
+  name: 'hero' | 'world',
+  from: { data: string; mimeType: string }[],
+  options: Required<OpenAIPictureOptions>,
+): Promise<WorldPicture[]> {
+  const drawn: { id: string; data: string; offLook: boolean }[] = [];
   for (let i = 0; i < request.count; i++) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    let spare: string | undefined;
+    let passed: string | undefined;
+    let again = '';
+    for (let attempt = 0; attempt < (again ? 3 : 2) && !passed; attempt++) {
       try {
-        const picture = await draw(prompt, { from });
-        if (!(await checkPicture(checker, picture.data)).ok) continue;
-        const id = `hero-${request.round}-${i + 1}`;
-        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
-        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
-        break;
+        const picture = await options.draw(promptOf(i) + again, { from });
+        const verdict = await checkPicture(options.checker, picture.data, request.style);
+        if (verdict.ok) passed = picture.data;
+        else if (verdict.offLook) {
+          spare = picture.data;
+          again = IN_LOOK_AGAIN;
+        }
       } catch (error) {
         if (!(error instanceof OpenAIBlockedError)) throw error;
       }
     }
+    const data = passed ?? spare;
+    if (data) drawn.push({ id: `${name}-${request.round}-${i + 1}`, data, offLook: !passed });
   }
-  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
-  return pictures;
+  const inLook = drawn.filter((d) => !d.offLook);
+  const shown = inLook.length > 0 ? inLook : drawn;
+  if (shown.length === 0) throw new Error('No picture passed the safety checks. Try again!');
+  return shown.map(({ id, data }) => {
+    writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(data, 'base64'));
+    return { id, url: `${options.urlPrefix}/${id}.png` };
+  });
 }
 
 export interface OwnWorldPictureRequest {
@@ -232,7 +344,7 @@ export interface OwnWorldPictureRequest {
   change?: string;
   /** The kid's hero: their words, and the picture of their made hero if they made one (PNG). */
   hero?: { description: string; picture?: Buffer };
-  /** The game's art style sentence (`styleText`); the house style by default. */
+  /** The kid's look as a sentence (`styleText`), checked too; the house style by default. */
   style?: string;
   /** The look the kid asked for in chat, in words ("black sky, at night"; `describeKidLook`). */
   look?: string;
@@ -292,26 +404,12 @@ export async function ownWorldPictures(
       ? [{ data: readFileSync(previous).toString('base64'), mimeType: 'image/png' }]
       : []),
   ];
-  const pictures: WorldPicture[] = [];
   const views = request.view === '2d' ? FLAT_WORLD_VIEWS : WORLD_VIEWS;
-  for (let i = 0; i < request.count; i++) {
-    const prompt = ownWorldPrompt(
-      { ...request, ...(change && { change }) },
-      views[i % views.length]!,
-    );
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const picture = await draw(prompt, { from });
-        if (!(await checkPicture(checker, picture.data)).ok) continue;
-        const id = `world-${request.round}-${i + 1}`;
-        writeFileSync(join(options.outDir, `${id}.png`), Buffer.from(picture.data, 'base64'));
-        pictures.push({ id, url: `${options.urlPrefix}/${id}.png` });
-        break;
-      } catch (error) {
-        if (!(error instanceof OpenAIBlockedError)) throw error;
-      }
-    }
-  }
-  if (pictures.length === 0) throw new Error('No picture passed the safety checks. Try again!');
-  return pictures;
+  return checkedRound(
+    request,
+    (i) => ownWorldPrompt({ ...request, ...(change && { change }) }, views[i % views.length]!),
+    'world',
+    from,
+    { ...options, checker, draw },
+  );
 }

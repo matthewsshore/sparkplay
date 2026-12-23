@@ -13,6 +13,7 @@ import {
   toggle,
   withGuided,
   type GuidedAnswers,
+  type GuidedCard,
   type GuidedStepId,
   type GuidedStepView,
 } from '@sparkplay/pixel/journey';
@@ -190,4 +191,58 @@ export function journeyScreen(state: JourneyState, asked?: string): JourneyScree
  */
 export function needsServer(screen: JourneyScreen | undefined): boolean {
   return !screen || (screen.named !== undefined && !screen.open);
+}
+
+/** A gallery the kid could see next, to fetch its pictures ahead (`nextGalleries`). */
+export interface NextGallery {
+  step: GuidedStepId;
+  cards: readonly GuidedCard[];
+}
+
+/**
+ * The galleries the next tap (or the kid's first words) can lead to, so the browser can fetch
+ * their pictures and clips while the kid looks at this step. Works out each card's tap with the
+ * same plain code a tap runs; "how many" is passed through to the step after it.
+ */
+export function nextGalleries(state: JourneyState, asked?: string): NextGallery[] {
+  const here = journeyScreen(state, asked);
+  if (!here) return [];
+  const found = new Map<GuidedStepId, NextGallery>();
+  const add = (screen: JourneyScreen | undefined) => {
+    const step = screen?.step;
+    if (!screen || !step || screen.open || needsServer(screen)) return;
+    if (step.id === here.step?.id && !here.open) return;
+    if (!found.has(step.id)) found.set(step.id, { step: step.id, cards: step.cards });
+  };
+  const after = (from: JourneyState, tap: JourneyTap): JourneyState | undefined => {
+    const result = afterTap(from, tap);
+    return 'error' in result ? undefined : result.state;
+  };
+  // Nothing said yet: the kid's words lead to the first gallery still needed.
+  if (here.open) {
+    add(journeyScreen({ ...state, kidSpoke: true }));
+    return [...found.values()];
+  }
+  const taps: JourneyTap[] = here.counts
+    ? here.counts.slice(0, 1).map((count) => ({ kind: 'count', count }))
+    : [
+        ...(here.step?.cards ?? []).map((card): JourneyTap => ({
+          kind: 'tap',
+          step: here.step!.id,
+          card: card.id,
+          on: true,
+        })),
+        { kind: 'done' },
+      ];
+  for (const tap of taps) {
+    const next = after(state, tap);
+    if (!next) continue;
+    const screen = journeyScreen(next);
+    // A collect goal asks how many on the same step first: look one tap further.
+    if (screen?.counts && screen.step?.id === here.step?.id) {
+      const counted = after(next, { kind: 'count', count: screen.counts[0]! });
+      if (counted) add(journeyScreen(counted));
+    } else add(screen);
+  }
+  return [...found.values()];
 }

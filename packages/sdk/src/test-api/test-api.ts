@@ -58,10 +58,48 @@ export interface SparkTestApi {
   teleport(x: number, y: number): void;
   /** Every input change (and cheat/teleport) so far, for replays. */
   getInputLog(): InputLogEntry[];
-  /** A PNG data URL of the current frame. */
-  screenshot(): Promise<string>;
+  /**
+   * A PNG data URL of the current frame. `full`: in a 3D game, draw it the way a phone with a
+   * GPU does (full resolution, shadows, glow, reflections) even where the browser has none
+   * (QA's headless browser draws its own frames faster and plainer). Changes nothing else.
+   */
+  screenshot(options?: ScreenshotOptions): Promise<string>;
   /** Starts the game over from the first scene, with the same seed or the one given. */
   restart(seed?: number): TestState;
+  /**
+   * The animation each drawn model is playing, as of the last frame drawn (3D games; only
+   * models with animations, such as a rigged hero, pet or danger). Empty in 2D games.
+   */
+  animations(): DrawnAnimation[];
+  /**
+   * Where each thing with a picture is in the frame `screenshot()` returns, in its pixels. In a 3D
+   * game that is where the 3D camera shows it, not its world position less `camera` (a side-on
+   * level is framed closer, a walk-around one is seen from behind the hero). Read it right after a
+   * screenshot. Things outside the frame are listed too, with a spot outside it.
+   */
+  onScreen(): DrawnBox[];
+}
+
+/** One drawn entity's box on the screen (`__spark.onScreen()`): its middle and its size. */
+export interface DrawnBox {
+  /** The entity's id in the world (`EntityState.id`). */
+  id: number;
+  /** Its entity name in the manifest. */
+  entity: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** One drawn entity's animation (`__spark.animations()`). */
+export interface DrawnAnimation {
+  /** The entity's id in the world (`EntityState.id`). */
+  id: number;
+  /** Its entity name in the manifest. */
+  entity: string;
+  /** The animation playing (`idle`, `walk`, `run`, `jump`...), or the slot's `motion`. */
+  clip: string;
 }
 
 export interface TestApiDeps {
@@ -70,7 +108,16 @@ export interface TestApiDeps {
   testInput: TestInput;
   /** Runs one game step exactly like the game loop does (input, then world step). */
   runStep: () => void;
-  screenshot: () => Promise<string>;
+  screenshot: (options?: ScreenshotOptions) => Promise<string>;
+  /** The view's drawn animations (none until a 3D view is drawing). */
+  animations?: () => DrawnAnimation[];
+  /** Where a 3D view draws things; undefined in 2D, where the world's camera is the screen's. */
+  onScreen?: () => DrawnBox[] | undefined;
+}
+
+export interface ScreenshotOptions {
+  /** Draw the frame the way a kid's device does: full resolution, shadows and glow. */
+  full?: boolean;
 }
 
 function fail(message: string): never {
@@ -158,7 +205,23 @@ export function createTestApi(deps: TestApiDeps): SparkTestApi {
       session.world.teleportPlayer(p.x, p.y);
     },
     getInputLog: () => session.world.inputLog,
-    screenshot: () => deps.screenshot(),
+    screenshot: (options?: ScreenshotOptions) => deps.screenshot(options),
+    animations: () => deps.animations?.() ?? [],
+    onScreen() {
+      const drawn = deps.onScreen?.();
+      if (drawn) return drawn;
+      const { camera, manifest, liveEntities } = session.world;
+      return liveEntities
+        .filter((e) => manifest.entities[e.entity]?.asset !== undefined)
+        .map((e) => ({
+          id: e.id,
+          entity: e.entity,
+          x: e.x - camera.x,
+          y: e.y - camera.y,
+          width: e.width,
+          height: e.height,
+        }));
+    },
     restart(seed?: number) {
       let next = session.world.seed;
       if (seed !== undefined) {

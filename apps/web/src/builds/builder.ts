@@ -71,6 +71,20 @@ export interface BuildOutput {
   error?: string;
   /** Set when the full idea kept failing and a simpler or template version passed instead. */
   rescue?: BuildRescue;
+  /** Launches: the looks and picture-match scores of the game kids get. */
+  looks?: BuildLooks;
+}
+
+/**
+ * The scores of the game a launch delivers, from the build log: the looks judge's score (0-10),
+ * the score before the build's one looks attempt when it had one, and, for a game set in a world
+ * with a picture, how close it is to that picture (0-10) and why.
+ */
+export interface BuildLooks {
+  looks?: number;
+  looksBefore?: number;
+  pictureMatch?: number;
+  pictureMatchWhy?: string;
 }
 
 /**

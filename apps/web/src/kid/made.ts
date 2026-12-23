@@ -5,7 +5,8 @@
  *
  * - **Hero**: the character alone. The picked picture becomes an animated 3D character in the
  *   background (`makeCharacter` in `@sparkplay/coder-agent`) while the kid carries on; builds
- *   wait for it (`madeModelsFor`) and put it in the game as the player.
+ *   wait for it (`madeModelsFor`) and put it in the game as the player. Once its picture passes
+ *   the made path's piece check it joins the shared library too (`shareHero`).
  * - **World**: the place, with the kid's hero in it (their made hero's picture is passed along,
  *   so it looks like the same character). The build uses the kid's words for the setting.
  *
@@ -15,8 +16,9 @@
  * Pictures come from OpenAI with `SPARKPLAY_PICTURES=openai` (and its key), checked by Claude when
  * a Claude key is set (else OpenAI's mid model); otherwise from the free dev pictures (the hero
  * cards' and ready worlds' pictures). The 3D character, the world's things and its land are made
- * with the 3D maker the setting picks: `SPARKPLAY_CHARACTERS=ludo` (Ludo.ai, about 18 credits a
- * character, 4 a thing) or `tripo` (about 95 and 20); otherwise the build uses library models.
+ * with the 3D maker `SPARKPLAY_CHARACTERS` turns on (`chosenMaker`): `on` is Ludo.ai (about 18
+ * credits a character, 4 a thing), `tripo` is Tripo (about 95 and 20); without one the build uses library
+ * models. Everything is drawn, checked and made in the look the kid picked (`pieceStyle`).
  */
 import {
   copyFileSync,
@@ -30,23 +32,33 @@ import {
 import { join } from 'node:path';
 import type * as CoderAgentModule from '@sparkplay/coder-agent';
 import type { LookFromPicture, MadeModel } from '@sparkplay/coder-agent';
+import type { Maker } from '@sparkplay/agents';
 import type { ModelClient } from '@sparkplay/model';
 import { petOf, type WorldPicture } from '@sparkplay/pixel';
 import {
   describeKidLook,
+  HOUSE_LOOK,
+  lookId,
+  pieceStyle,
   specKidLook,
   styleText,
   styleView,
   type GameSpecDraft,
 } from '@sparkplay/spec';
 import { APP_DIR, getDb } from '@/db/client';
-import { recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
+import { recordCreditsLater, recordSpendLater, spendingClient, spendingDraw } from '@/spend/spend';
 import { singleton } from '@/singleton';
 
 export const MADE_DIR = process.env.SPARKPLAY_MADE_DIR ?? join(APP_DIR, '.data', 'made');
 /** Pictures per round, and at most this many rounds (like world pictures). */
 export const MADE_PICTURES = 3;
 export const MAX_MADE_ROUNDS = 5;
+/**
+ * How long a build waits for what's being made for its game (the hero, the world's art, the
+ * pieces) before going on without it: `SPARKPLAY_MADE_WAIT_S`, 10 minutes by default. The
+ * pieces' own path stops waiting sooner (`PATH_DEADLINE_MS`, 6 minutes).
+ */
+export const MADE_WAIT_MS = (Number(process.env.SPARKPLAY_MADE_WAIT_S) || 600) * 1000;
 
 export type MadeKind = 'hero' | 'world';
 export type MadeStatus = 'describing' | 'drawing' | 'pictures' | 'making' | 'ready' | 'failed';
@@ -69,6 +81,10 @@ export interface Made {
   chosen?: string;
   /** The hero's 3D model, once made. */
   model?: string;
+  /** The model moves without a rig: how the SDK moves it in code (`MadeModel.motion`). */
+  motion?: CoderAgentModule.MovingFile['motion'];
+  /** The hero's model in the shared library, once its picture passed the piece check. */
+  shared?: string;
   /** A world's look, read from the picked picture (what to collect, its key things). */
   look?: {
     collect: string;
@@ -91,6 +107,14 @@ export interface MadeThingFile {
   piece?: boolean;
   /** How big the thing is (from the picture's reading): its size and copies on the land. */
   size?: ThingSize;
+  /** Made with a rig and animations (it moves: a friend, a pet, a walking danger). */
+  rigged?: boolean;
+  /** It moves without a rig: how the SDK moves it in code. */
+  motion?: CoderAgentModule.MovingFile['motion'];
+  /** The look a game's piece was made in (`lookId`): made again if the kid picks another. */
+  look?: string;
+  /** Why it wasn't made (the made path's step and reason): the build used a fallback. */
+  failed?: { step: string; reason: string };
 }
 
 /** One of a world's things as read from its picture. */
@@ -106,6 +130,8 @@ export interface GamePiece {
   name: string;
   /** What it is in the game ("a danger", "something to collect"). */
   description: string;
+  /** Its role: the moving ones (an enemy, a pet, a friend) are made rigged and animated. */
+  role?: CoderAgentModule.PieceRole;
 }
 
 /** How many of the world's things the plan names (as many as are made for it). */
@@ -195,10 +221,22 @@ export interface DrawInput {
 }
 
 export interface Drawing {
+  /** The game's look (`lookId`), kept with every piece made; the house style by default. */
+  look?: string;
   /** Draws a round (real pictures or dev ones). */
   draw: (input: DrawInput) => Promise<WorldPicture[]>;
   /** Makes the hero's 3D model from the picked picture, or undefined to use a library model. */
-  makeModel?: (input: { picture: string; outDir: string }) => Promise<string>;
+  makeModel?: (input: {
+    picture: string;
+    outDir: string;
+    /** The kid's words for it. */
+    description: string;
+  }) => Promise<CoderAgentModule.MovingFile>;
+  /**
+   * The made path's safety, lookalike and look check (`checkPiecePicture`): a made hero whose picture
+   * passes it joins the shared library. Undefined: the hero is used in this game only.
+   */
+  checkPiece?: CoderAgentModule.PathMakers['check'];
   /** Reads a world's look from its picked picture (undefined: the plan keeps the kid's words). */
   readLook?: (input: { picture: string; words: string }) => Promise<{
     collect: string;
@@ -208,12 +246,19 @@ export interface Drawing {
     light?: string;
     glowing?: string[];
   }>;
-  /** Makes the game's pieces as models (undefined: no 3D maker; the packs' models are used). */
+  /** The game is flat (2D): its pieces are pictures cut out as sprites, not models. */
+  flat?: boolean;
+  /**
+   * Makes the game's pieces: models with the 3D maker, or sprites for a flat game (undefined:
+   * `SPARKPLAY_CHARACTERS` isn't set, or no real pictures; the packs' models or shapes are used).
+   */
   makePieces?: (input: {
     pieces: GamePiece[];
     /** The kid's world picture to match, if they made one. */
     picture?: string;
     outDir: string;
+    /** A piece made after the path's deadline (the build went on without it). */
+    onLate?: (piece: MadeThingFile) => void;
   }) => Promise<MadeThingFile[]>;
   /** Draws a world's art from the picture and makes its things (undefined: the usual look). */
   makeLook?: (input: {
@@ -304,10 +349,51 @@ export function chooseMade(
   }
   save(gameId, kind, { ...made, chosen: pictureId, status: 'making' });
   const make = drawing.makeModel;
+  const check = drawing.checkPiece;
   runJob(gameId, kind, async () => {
-    const model = await make({ picture: pictureFile(gameId, picture), outDir: dirOf(gameId) });
-    save(gameId, kind, { ...readMade(gameId, kind)!, status: 'ready', model });
+    const file = pictureFile(gameId, picture);
+    const model = await make({
+      picture: file,
+      outDir: dirOf(gameId),
+      description: made.description ?? '',
+    });
+    save(gameId, kind, {
+      ...readMade(gameId, kind)!,
+      status: 'ready',
+      model: model.file,
+      ...(model.motion && { motion: model.motion }),
+    });
+    if (check && made.description)
+      await shareHero(gameId, made.description, file, model, check, drawing.look);
   });
+}
+
+/**
+ * The kid's made hero joins the shared library once its picture passes the same safety and
+ * lookalike check as every made piece (`shareChecked`), so the next kid who names it gets it.
+ * One that fails, or a check that can't answer, stays in this game only.
+ */
+async function shareHero(
+  gameId: string,
+  description: string,
+  picture: string,
+  model: CoderAgentModule.MovingFile,
+  check: CoderAgentModule.PathMakers['check'],
+  look?: string,
+): Promise<void> {
+  const { shareChecked } = await coderAgent();
+  const result = await shareChecked({
+    library: { dir: LIBRARY_DIR },
+    idea: { name: plainName(description), description, role: 'hero' },
+    picture: readFileSync(picture),
+    made: model,
+    check,
+    ...(look && { look }),
+  });
+  if (result.shared) {
+    save(gameId, 'hero', { ...readMade(gameId, 'hero')!, shared: result.shared });
+    console.log(`[made] the hero joined the shared library: ${result.shared}`);
+  } else console.log(`[made] the hero wasn't shared: ${result.refused ?? ''}`);
 }
 
 /**
@@ -385,21 +471,30 @@ export function piecesOf(
   },
   design?: { things: readonly { id: string; role: string; description: string }[] },
 ): GamePiece[] {
-  const named = (list: readonly { name: string }[] | undefined, description: string) =>
-    (list ?? []).map((d) => ({ name: plainName(d.name), description }));
+  const named = (
+    list: readonly { name: string }[] | undefined,
+    description: string,
+    role: CoderAgentModule.PieceRole,
+  ) => (list ?? []).map((d) => ({ name: plainName(d.name), description, role }));
   const pet = draft.notes && petOf(draft.notes);
   // The Game Director's design names every thing in the game (a danger the kid typed may only be
   // in a note of the plan: the full run's grumpy snowmen), with its own description to draw from.
   const designed = (design?.things ?? [])
     .filter((t) => DESIGN_PIECE_ROLES.has(t.role))
-    .map((t) => ({ name: plainName(t.id.replace(/-/g, ' ')), description: t.description }));
-  const pieces = [
+    .map((t) => ({
+      name: plainName(t.id.replace(/-/g, ' ')),
+      description: t.description,
+      role: t.role as CoderAgentModule.PieceRole,
+    }));
+  const pieces: GamePiece[] = [
     ...designed,
-    ...named(draft.flavor.hazards?.value, 'a danger in the game'),
-    ...named(draft.flavor.enemies?.value, 'a danger in the game'),
-    ...named(draft.flavor.collectibles?.value, 'something to collect'),
-    ...named(draft.flavor.powerUps?.value, 'a power-up'),
-    ...(pet ? [{ name: plainName(pet), description: 'a pet that follows the hero' }] : []),
+    ...named(draft.flavor.hazards?.value, 'a danger in the game', 'hazard'),
+    ...named(draft.flavor.enemies?.value, 'a danger in the game', 'enemy'),
+    ...named(draft.flavor.collectibles?.value, 'something to collect', 'collectible'),
+    ...named(draft.flavor.powerUps?.value, 'a power-up', 'power-up'),
+    ...(pet
+      ? [{ name: plainName(pet), description: 'a pet that follows the hero', role: 'pet' as const }]
+      : []),
   ];
   return pieces.filter((p, i) => p.name && pieces.findIndex((o) => o.name === p.name) === i);
 }
@@ -434,14 +529,26 @@ export function readPieces(gameId: string): PiecesState | undefined {
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PiecesState) : undefined;
 }
 
+/** Whether a game's piece is in this look (one from before looks were kept counts as in it). */
+const pieceInLook = (piece: MadeThingFile, look: string) => (piece.look ?? look) === look;
+
+/** A flat game's piece is a picture; any other is a model. */
+const isSprite = (file: string) => file.endsWith('.png');
+
 const piecesKey = (gameId: string) => `${gameId}:pieces`;
+
+function writePieces(gameId: string, state: PiecesState): void {
+  mkdirSync(dirOf(gameId), { recursive: true });
+  writeFileSync(piecesFile(gameId), `${JSON.stringify(state, null, 2)}\n`);
+}
 
 /**
  * Makes the plan's pieces nobody has a model for yet (a shark the kid typed as a danger: the
  * adult test's stayed a stand-in shape), in the background: matched against the shared library
  * and the model packs first, else drawn (to match the kid's world picture when there is one)
- * and made with the 3D maker. Started when the plan is ready and again when a build starts (it
- * picks up what's new); builds wait for it. Without a 3D maker (or real pictures) it does nothing.
+ * and made with the 3D maker. A flat game's are drawn and cut out as sprites instead. Started when
+ * the plan is ready and again when a build starts (it picks up what's new); builds wait for it.
+ * Without real pictures and `SPARKPLAY_CHARACTERS` set it does nothing.
  */
 export function startPieces(
   gameId: string,
@@ -451,11 +558,18 @@ export function startPieces(
 ): void {
   const make = drawing.makePieces;
   if (!make) return;
+  const look = drawing.look ?? HOUSE_LOOK;
   const running = jobs();
   const key = piecesKey(gameId);
-  const before = running.get(key) ?? Promise.resolve();
-  const job = before.then(async () => {
-    const tried = new Set((readPieces(gameId)?.things ?? []).map((t) => t.name));
+  const before = running.get(key);
+  const job = (async () => {
+    // After the last round of pieces, but never stuck behind one that doesn't finish.
+    if (before) await (await coderAgent()).beforeDeadline(before, Date.now() + MADE_WAIT_MS);
+    // A piece made in another look (the kid changed their mind) is made again in this one, and
+    // so is a model when the game is now flat (or a sprite when it no longer is).
+    const serves = (t: MadeThingFile) =>
+      pieceInLook(t, look) && (!t.file || isSprite(t.file) === (drawing.flat ?? false));
+    const tried = new Set((readPieces(gameId)?.things ?? []).filter(serves).map((t) => t.name));
     const pieces = piecesOf(draft, design).filter((p) => !tried.has(p.name));
     if (pieces.length === 0) return;
     const world = readMade(gameId, 'world');
@@ -465,14 +579,26 @@ export function startPieces(
       pieces,
       ...(picture && existsSync(picture) && { picture }),
       outDir: join(dirOf(gameId), 'pieces'),
+      // A piece made after the deadline: this game's next build gets it (the library has it).
+      onLate: (late) => {
+        if (!late.file) return;
+        const before = readPieces(gameId)?.things ?? [];
+        const same = (t: MadeThingFile) => t.name === late.name && pieceInLook(t, look);
+        const piece = { ...late, look };
+        const things = before.some(same)
+          ? before.map((t) => (same(t) && !t.file ? piece : t))
+          : [...before, piece];
+        writePieces(gameId, { things });
+        console.log(`[made] ${late.name} was made after its build started`);
+      },
     });
     console.log(
-      `[made] the game's pieces: ${made.map((t) => `${t.name} (${t.file ? 'made' : 'packs'})`).join(', ')}`,
+      `[made] the game's pieces: ${made.map((t) => `${t.name} (${t.file ? 'made' : (t.failed?.step ?? 'packs')})`).join(', ')}`,
     );
-    mkdirSync(dirOf(gameId), { recursive: true });
-    const things = [...(readPieces(gameId)?.things ?? []), ...made];
-    writeFileSync(piecesFile(gameId), `${JSON.stringify({ things }, null, 2)}\n`);
-  });
+    writePieces(gameId, {
+      things: [...(readPieces(gameId)?.things ?? []), ...made.map((t) => ({ ...t, look }))],
+    });
+  })();
   const quiet = job.catch((error: unknown) => {
     console.error(`[made] ${gameId} pieces:`, error);
   });
@@ -503,16 +629,20 @@ export function heroForWorld(
  * The models made for a game, for its build: the kid's hero once it's made (waiting for it if
  * it's still being made). A hero that failed to make is left out (the build uses a library model).
  */
-export async function madeModelsFor(gameId: string): Promise<MadeModel[]> {
-  return (await madeFor(gameId)).models;
+export async function madeModelsFor(gameId: string, look?: string): Promise<MadeModel[]> {
+  return (await madeFor(gameId, look)).models;
 }
 
 /**
  * What a game's build gets from "Make my own" (waiting for anything still being made): the kid's
  * hero as the player, the world's made things (matched to the level's slots by their names), the
- * shared library's things, and the world's art. Anything that failed to make is left out (the build uses the usual look).
+ * shared library's things, and the world's art. Pieces and library things only in the game's
+ * `look` (`lookId`). Anything that failed to make is left out (the build uses the usual look).
  */
-export async function madeFor(gameId: string): Promise<{
+export async function madeFor(
+  gameId: string,
+  look: string = HOUSE_LOOK,
+): Promise<{
   models: MadeModel[];
   look?: Omit<WorldArtFiles, 'look'> & {
     picture?: string;
@@ -520,16 +650,41 @@ export async function madeFor(gameId: string): Promise<{
     scenery?: CoderAgentModule.SceneryThing[];
   };
 }> {
-  await Promise.all([
-    madeJob(gameId, 'hero'),
-    madeJob(gameId, 'world'),
-    jobs().get(piecesKey(gameId)),
-  ]);
+  // A build never waits forever: what's still being made then is left out (the usual look).
+  const { beforeDeadline } = await coderAgent();
+  const waited = await beforeDeadline(
+    Promise.all([madeJob(gameId, 'hero'), madeJob(gameId, 'world'), jobs().get(piecesKey(gameId))]),
+    Date.now() + MADE_WAIT_MS,
+  );
+  if (!waited)
+    console.log(
+      `[made] ${gameId}: still making after ${MADE_WAIT_MS / 1000} s, the build goes on without it`,
+    );
   const models: MadeModel[] = [];
   const hero = readMade(gameId, 'hero');
   if (hero?.status === 'ready' && hero.model && existsSync(hero.model)) {
     const words = (hero.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
-    models.push({ id: 'made-hero', file: hero.model, kinds: ['hero'], words, player: true });
+    models.push({
+      id: 'made-hero',
+      file: hero.model,
+      kinds: ['hero'],
+      words,
+      player: true,
+      ...(hero.motion && { motion: hero.motion }),
+    });
+  }
+  // The picked hero picture, cut out: a flat (2D) game draws it as the player (3D games skip it).
+  const sprite = await heroSprite(gameId, hero);
+  if (sprite) {
+    const words = (hero?.description ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
+    models.push({
+      id: 'made-hero-sprite',
+      file: sprite,
+      kinds: ['hero'],
+      words,
+      player: true,
+      sprite: true,
+    });
   }
   const world = readMade(gameId, 'world');
   const { THING_KINDS, worldLibraryModels } = await coderAgent();
@@ -541,22 +696,25 @@ export async function madeFor(gameId: string): Promise<{
         file: thing.file,
         kinds: [...THING_KINDS],
         words: thing.name.toLowerCase().match(/[a-z]+/g) ?? [],
+        ...(thing.motion && { motion: thing.motion }),
       });
   // The game's own pieces (a shark, a pet), wherever a slot names them.
   const { MODEL_KINDS } = await coderAgent();
   for (const [i, piece] of (readPieces(gameId)?.things ?? []).entries())
-    if (piece.file && existsSync(piece.file))
+    if (piece.file && pieceInLook(piece, look) && existsSync(piece.file))
       models.push({
         id: `made-piece-${i + 1}`,
         file: piece.file,
         kinds: [...MODEL_KINDS],
         words: piece.name.toLowerCase().match(/[a-z]+/g) ?? [],
+        ...(piece.motion && { motion: piece.motion }),
+        ...(isSprite(piece.file) && { sprite: true }),
       });
   // Then everything earlier worlds made (the shared library), wherever a slot names it.
   const own = new Set(models.map((m) => m.file));
-  models.push(...worldLibraryModels({ dir: LIBRARY_DIR }).filter((m) => !own.has(m.file)));
+  models.push(...worldLibraryModels({ dir: LIBRARY_DIR }, look).filter((m) => !own.has(m.file)));
   const art = world?.status === 'ready' ? world.art : undefined;
-  const scenery = await sceneryFor(world, madeThings);
+  const scenery = await sceneryFor(world, madeThings, look);
   // The picked picture goes with the look, kept beside the game for the picture-match judge.
   const chosen = chosenPicture(world);
   const picture = chosen && pictureFile(gameId, chosen);
@@ -580,6 +738,64 @@ export async function madeFor(gameId: string): Promise<{
 }
 
 /**
+ * The kid's picked hero picture cut out as a sprite for flat games (`cutOutSprite`), kept beside
+ * the pictures (`hero-sprite-<picture id>.png`) and made once. Undefined when there's no picked
+ * picture or no hero stands out from its background (the game keeps its usual look).
+ */
+export async function heroSprite(
+  gameId: string,
+  hero: Made | undefined,
+): Promise<string | undefined> {
+  const chosen = hero?.status === 'ready' ? chosenPicture(hero) : undefined;
+  if (!chosen) return undefined;
+  const picture = pictureFile(gameId, chosen);
+  if (!existsSync(picture)) return undefined;
+  const file = join(dirOf(gameId), `hero-sprite-${chosen.id}.png`);
+  if (existsSync(file)) return file;
+  try {
+    const sprite = await (await coderAgent()).cutOutSprite(readFileSync(picture));
+    if (!sprite) {
+      console.log(`[made] ${gameId}: couldn't cut the hero out of its picture; usual look`);
+      return undefined;
+    }
+    writeFileSync(file, sprite);
+    return file;
+  } catch (error) {
+    console.log(`[made] ${gameId}: hero sprite failed (${String(error)}); usual look`);
+    return undefined;
+  }
+}
+
+/** The title card shows the hero about 200 pixels tall: sharp on a tablet's screen. */
+const CUTOUT_SIZE = 512;
+
+/**
+ * The page address of the kid's picked hero picture cut out from its background, for the title
+ * card (`hero-cutout-<picture id>.png`, made once; ready as soon as a picture is picked, while the
+ * 3D character is still being made). The picture itself when nothing stands out to cut out.
+ */
+export async function heroCutout(gameId: string): Promise<string | undefined> {
+  const chosen = chosenPicture(readMade(gameId, 'hero'));
+  if (!chosen) return undefined;
+  const picture = pictureFile(gameId, chosen);
+  const name = `hero-cutout-${chosen.id}.png`;
+  const file = join(dirOf(gameId), name);
+  const url = `${chosen.url.slice(0, chosen.url.lastIndexOf('/'))}/${name}`;
+  if (existsSync(file)) return url;
+  try {
+    const cut = await (
+      await coderAgent()
+    ).cutOutSprite(readFileSync(picture), { square: false, size: CUTOUT_SIZE });
+    if (!cut) return chosen.url;
+    writeFileSync(file, cut);
+    return url;
+  } catch (error) {
+    console.log(`[made] ${gameId}: hero cut-out failed (${String(error)}); the picture as it is`);
+    return chosen.url;
+  }
+}
+
+/**
  * One art family per world (TASKS 13, part 2): the world's 20-30 kinds of thing and the game's
  * pieces each drawn from the picture and made, the kinds spread over the land. Off: measured on
  * the candy world (2026-11-24, `benchmark/results/art-family-2026-11-24/`) it looked less like one
@@ -597,6 +813,7 @@ export const ONE_FAMILY = process.env.SPARKPLAY_ONE_FAMILY === 'on';
 async function sceneryFor(
   world: Made | undefined,
   madeThings: readonly MadeThingFile[],
+  look: string,
 ): Promise<CoderAgentModule.SceneryThing[]> {
   const kinds = madeThings.filter((t) => !t.piece);
   if (ONE_FAMILY) return kinds.map((t) => ({ name: t.name, ...(t.size && { size: t.size }) }));
@@ -606,7 +823,8 @@ async function sceneryFor(
   const others = (world?.look?.things ?? []).filter(
     (t) =>
       !made.has(t.name) &&
-      (ca.packsFit(packs, t.name) || ca.fromWorldLibrary({ dir: LIBRARY_DIR }, t) !== undefined),
+      (ca.packsFit(packs, t.name) ||
+        ca.fromWorldLibrary({ dir: LIBRARY_DIR }, t, look) !== undefined),
   );
   const sizeOf = (name: string) => world?.look?.things.find((t) => t.name === name)?.size;
   const madeKinds = kinds.map((t) => ({ name: t.name, light: false }));
@@ -618,17 +836,29 @@ async function sceneryFor(
   });
 }
 
-/** The 3D maker the setting picks (`SPARKPLAY_CHARACTERS=ludo|tripo`), or none. */
-export type Maker = 'ludo' | 'tripo';
+/**
+ * The 3D maker `SPARKPLAY_CHARACTERS` turns on: `on` is Ludo, the default maker (Matt's pick,
+ * 2026-12-21), `ludo` or `tripo` names one. Unset (or anything else) makes nothing: a deploy
+ * never starts spending credits without someone turning it on.
+ */
+export const DEFAULT_MAKER: Maker = 'ludo';
 export function chosenMaker(env: Record<string, string | undefined>): Maker | undefined {
   const value = env.SPARKPLAY_CHARACTERS;
+  if (value === 'on') return DEFAULT_MAKER;
   return value === 'ludo' || value === 'tripo' ? value : undefined;
 }
 
-/** Makes a model with the chosen maker: both take the same options and give the same result. */
+/**
+ * Makes a model with the chosen maker (both take the same options and give the same result), its
+ * credits written to the credit log.
+ */
 async function makeWith(maker: Maker, options: CoderAgentModule.MakeCharacterOptions) {
   const ca = await coderAgent();
-  return maker === 'ludo' ? ca.makeLudoModel(options) : ca.makeCharacter(options);
+  const counted: CoderAgentModule.MakeCharacterOptions = {
+    ...options,
+    onCredits: (credits) => recordCreditsLater(getDb, maker, credits),
+  };
+  return maker === 'ludo' ? ca.makeLudoModel(counted) : ca.makeCharacter(counted);
 }
 
 /** The look the kid asked for in a plan, in words for a picture ("black sky, at night"), if any. */
@@ -639,8 +869,9 @@ export function askedLookWords(draft: GameSpecDraft | undefined): string | undef
 /**
  * The real drawing (OpenAI pictures, Ludo or Tripo models) or the free dev one, from the environment.
  * A flat (2D) game ("Flat, like a drawing") gets its pictures drawn flat and nothing 3D: no hero
- * model, no world art, things or land, no pieces (a flat game draws none of them, so they would
- * only cost money).
+ * model, no world art, things or land (a flat game draws none of them, so they would only cost
+ * money). Its pieces are drawn, checked and cut out as sprites (about 5 cents each) when
+ * `SPARKPLAY_CHARACTERS` is set, the same switch as 3D pieces, though no 3D maker is called.
  */
 export function madeDrawing(
   env: Record<string, string | undefined> = process.env,
@@ -653,10 +884,19 @@ export function madeDrawing(
 ): Drawing {
   const real = env.SPARKPLAY_PICTURES === 'openai';
   const flat = (styleView(artStyle) ?? view) === '2d';
-  const maker = flat ? undefined : chosenMaker(env);
+  // Making pieces has one switch for every game: a deploy never starts new spending by itself.
+  const making = chosenMaker(env);
+  const maker = flat ? undefined : making;
   // Every picture and model for the game asks for its style, so its art is one family.
   const style = styleText(artStyle);
+  // The same look for one thing drawn alone to become a model (no sky or place in it).
+  const alone = pieceStyle(artStyle);
+  const madeLook = lookId(artStyle);
+  // Only a look the kid picked (or said) is checked for; without one there's none to miss.
+  const wanted = artStyle?.trim() ? { style, alone } : undefined;
   return {
+    look: madeLook,
+    ...(flat && { flat }),
     async draw(input) {
       if (!real) return devPictures(input);
       const pixel = await import('@sparkplay/pixel');
@@ -675,13 +915,16 @@ export function madeDrawing(
         draw: spend.draw,
       };
       if (input.kind === 'hero')
-        return pixel.characterPictures({ ...input, style, ...(flat && { view: '2d' }) }, options);
+        return pixel.characterPictures(
+          { ...input, ...(wanted && { style: wanted.alone }), ...(flat && { view: '2d' }) },
+          options,
+        );
       return pixel.ownWorldPictures(
         {
           description: input.description,
           round: input.round,
           count: input.count,
-          style,
+          ...(wanted && { style: wanted.style }),
           ...(flat && { view: '2d' as const }),
           ...(look && { look }),
           ...(input.change && { change: input.change }),
@@ -737,6 +980,8 @@ export function madeDrawing(
           const ca = await coderAgent();
           const model = { openaiImage: (await pictureSpend()).draw };
           const image = readFileSync(picture);
+          const check = await pieceCheck(env, wanted?.alone);
+          const body = maker && (await bodyPlanFor(maker, env));
           const [art, made, land] = await Promise.all([
             ca.drawWorldArt({
               picture: image,
@@ -748,7 +993,8 @@ export function madeDrawing(
             maker
               ? ca.makeWorldThings({
                   things,
-                  style,
+                  style: alone,
+                  look: madeLook,
                   // One art family (when on): the world's kinds and the game's pieces in its style.
                   ...(ONE_FAMILY && {
                     pieces: pieces ?? [],
@@ -761,17 +1007,18 @@ export function madeDrawing(
                   outDir: join(outDir, 'things'),
                   library: { dir: LIBRARY_DIR },
                   draw: model.openaiImage,
+                  check,
                   // Each thing at its budget by size when the world makes its whole family.
-                  makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
-                    (
-                      await makeWith(maker, {
-                        picture: p,
-                        id,
-                        outDir: dir,
-                        rig: false,
-                        ...(ONE_FAMILY && { triangles }),
-                      })
-                    ).file,
+                  ...(body && { bodyPlan: body }),
+                  makeModel: ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
+                    makeWith(maker, {
+                      picture: p,
+                      id,
+                      outDir: dir,
+                      rig,
+                      moves,
+                      ...(ONE_FAMILY && triangles !== undefined && { triangles }),
+                    }),
                 })
               : Promise.resolve([]),
             // The world's land as a model (a diorama of the picture): walk-around games are
@@ -780,7 +1027,8 @@ export function madeDrawing(
               ? ca
                   .makeLand({
                     picture: image,
-                    style,
+                    style: alone,
+                    check,
                     outDir: join(outDir, 'land'),
                     draw: model.openaiImage,
                     makeModel: async ({ picture: p, id, outDir: dir }) => {
@@ -818,6 +1066,7 @@ export function madeDrawing(
             things: made.map((t) => ({
               name: t.name,
               ...(t.file && { file: t.file }),
+              ...(t.motion && { motion: t.motion }),
               ...(!things.some((k) => k.name === t.name) && { piece: true }),
               ...(things.find((k) => k.name === t.name)?.size && {
                 size: things.find((k) => k.name === t.name)!.size,
@@ -827,39 +1076,90 @@ export function madeDrawing(
         },
       }),
     ...(maker && {
-      async makeModel({ picture, outDir }: { picture: string; outDir: string }) {
-        const made = await makeWith(maker, { picture: readFileSync(picture), id: 'hero', outDir });
-        console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
-        return made.file;
+      async makeModel({
+        picture,
+        outDir,
+        description,
+      }: {
+        picture: string;
+        outDir: string;
+        description: string;
+      }) {
+        const ca = await coderAgent();
+        const body = await bodyPlanFor(maker, env);
+        return ca.makeMoving(
+          { name: plainName(description), description, role: 'hero' },
+          { picture: readFileSync(picture), id: 'hero', outDir },
+          {
+            ...(body && { bodyPlan: body }),
+            async makeModel(input) {
+              const made = await makeWith(maker, input);
+              console.log(`[made] made a character: ${made.credits} credits, ${made.seconds} s`);
+              return made;
+            },
+          },
+          (line) => console.log(`[made] ${line}`),
+        );
       },
+      // The made hero joins the shared library once it passes the pieces' check.
+      checkPiece: async (picture: Buffer, idea: CoderAgentModule.PieceIdea) =>
+        (await pieceCheck(env, wanted?.alone))(picture, idea),
     }),
-    // The game's pieces: drawn (to match the world picture when there is one) and made.
+    // The game's pieces: drawn (to match the world picture when there is one) and made, or cut
+    // out as sprites for a flat game.
     ...(real &&
-      maker && {
+      making && {
         async makePieces({
           pieces,
           picture,
           outDir,
+          onLate,
         }: {
           pieces: GamePiece[];
           picture?: string;
           outDir: string;
+          onLate?: (piece: MadeThingFile) => void;
         }) {
           const ca = await coderAgent();
-          const model = { openaiImage: (await pictureSpend()).draw };
+          const spend = await pictureSpend();
+          const body = maker && (await bodyPlanFor(maker, env));
+          const asPiece = (t: CoderAgentModule.MadeThing): MadeThingFile => ({
+            name: t.name,
+            ...(t.file && { file: t.file }),
+            piece: true,
+            ...(t.rigged && { rigged: true }),
+            ...(t.motion && { motion: t.motion }),
+            ...(t.failed && { failed: t.failed }),
+          });
+          // The made path: drawn, checked for safety and lookalikes, made (rigged if it
+          // moves), shared; what isn't made in time falls back and joins the library later.
           const made = await ca.makeWorldThings({
             things: [],
             pieces,
-            style,
+            style: alone,
+            look: madeLook,
             ...(picture && { picture: readFileSync(picture) }),
             outDir,
             library: { dir: LIBRARY_DIR },
-            draw: model.openaiImage,
+            draw: spend.draw,
+            check: await pieceCheck(env, wanted?.alone),
             log: (line) => console.log(`[made] ${line}`),
-            makeModel: async ({ picture: p, id, outDir: dir, triangles }) =>
-              (await makeWith(maker, { picture: p, id, outDir: dir, rig: false, triangles })).file,
+            ...(body && { bodyPlan: body }),
+            ...(flat && { flat }),
+            makeModel: maker
+              ? ({ picture: p, id, outDir: dir, triangles, rig, moves }) =>
+                  makeWith(maker, {
+                    picture: p,
+                    id,
+                    outDir: dir,
+                    rig,
+                    moves,
+                    ...(triangles !== undefined && { triangles }),
+                  })
+              : ca.makeSprite,
+            ...(onLate && { onLate: (t: CoderAgentModule.MadeThing) => onLate(asPiece(t)) }),
           });
-          return made.map((t) => ({ name: t.name, ...(t.file && { file: t.file }), piece: true }));
+          return made.map(asPiece);
         },
       }),
   };
@@ -885,6 +1185,35 @@ async function pictureSpend() {
 
 /** Things worlds have made, shared by every world (see `WorldLibrary`). */
 export const LIBRARY_DIR = process.env.SPARKPLAY_LIBRARY_DIR ?? join(APP_DIR, '.data', 'library');
+
+/**
+ * The made path's safety and lookalike check on each drawn piece (`checkPiecePicture`): Claude
+ * when a Claude key is set, else OpenAI's mid model, its cost in the spend log. With `style`
+ * (the look the kid picked) it also refuses a picture in another look.
+ */
+async function pieceCheck(
+  env: Record<string, string | undefined>,
+  style?: string,
+): Promise<CoderAgentModule.PathMakers['check']> {
+  const pixel = await import('@sparkplay/pixel');
+  const checker = (await pictureSpend()).client(await lookReader(env));
+  return (picture, idea) =>
+    pixel.checkPiecePicture(checker, picture.toString('base64'), idea.name, style);
+}
+
+/**
+ * Whether a creature's body can be rigged, asked from its picture before Ludo is paid for a rig
+ * (it only animates human shapes; `readBodyPlan`). Tripo rigs animals too, so it isn't asked.
+ */
+async function bodyPlanFor(
+  maker: Maker,
+  env: Record<string, string | undefined>,
+): Promise<CoderAgentModule.PathMakers['bodyPlan']> {
+  if (maker !== 'ludo') return undefined;
+  const { readBodyPlan } = await coderAgent();
+  const reader = (await pictureSpend()).client(await lookReader(env));
+  return (picture, idea) => readBodyPlan(reader, picture, idea.name);
+}
 
 /** The model that reads a world's picture: Claude when a Claude key is set, else OpenAI's. */
 async function lookReader(env: Record<string, string | undefined>) {

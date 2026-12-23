@@ -1,4 +1,10 @@
-export { coderSystemPrompt, generateGame, type CoderOptions, type CoderResult } from './coder.js';
+export {
+  buildRequest,
+  coderSystemPrompt,
+  generateGame,
+  type CoderOptions,
+  type CoderResult,
+} from './coder.js';
 export { loadManual, repoRoot } from './manual.js';
 export {
   addUsage,
@@ -102,6 +108,7 @@ export {
   type DirectOptions,
 } from './director.js';
 export {
+  deliveredScores,
   loadIdeas,
   resultsMarkdown,
   runBenchmark,
@@ -110,6 +117,7 @@ export {
   summarize,
   type BenchOptions,
   type BenchSummary,
+  type DeliveredScores,
   type Idea,
   type IdeaResult,
   type Outcome,
@@ -118,12 +126,21 @@ export {
 } from './bench.js';
 export {
   attachModels,
+  STAND_INS,
+  withoutShapes,
   loadLibrary,
   MADE_PACK,
   MODEL_KINDS,
   type MadeModel,
   type ModelKind,
 } from './models.js';
+export {
+  attachSprites,
+  cutOutSprite,
+  HERO_SPRITE_FILE,
+  makeSprite,
+  SPRITE_SIZE,
+} from './sprites.js';
 export { buildWorld, pickArt, worldMissingArt } from './world-build.js';
 export { checkWorld, checkWorlds, generatedModel, resolveThing } from './worlds.js';
 export { devPictureProvider, pictureViews, pictureWorld } from './world-pictures.js';
@@ -131,6 +148,7 @@ export { makeCharacter, type MadeCharacter, type MakeCharacterOptions } from './
 export {
   LUDO_API,
   LUDO_CREDITS,
+  ludoCredits,
   LUDO_PRESETS,
   makeLudoModel,
   type LudoQuality,
@@ -148,7 +166,6 @@ export {
   makeWorldThings,
   packsHave,
   packsFit,
-  fromWorldLibrary,
   EXPANSE_KINDS,
   MAX_WORLD_THINGS,
   MAX_PIECES,
@@ -159,21 +176,60 @@ export {
   type ThingSize,
   pictureColors,
   readWorldLook,
+  readyWorldLook,
   THING_KINDS,
   worldLibraryModels,
   worldThingsNote,
   type MadeThing,
   type WorldArt,
   type WorldColors,
-  type WorldLibrary,
+  type WorldPiece,
   type WorldLook,
   type WorldThing,
 } from './world-look.js';
-export { bakeGround, GROUND_COLUMNS } from './ground-bake.js';
+export {
+  addToLibrary,
+  beforeDeadline,
+  fakeMakers,
+  fromWorldLibrary,
+  makeMoving,
+  makeOnePiece,
+  makePiecesInTime,
+  MOVING_ROLES,
+  PATH_DEADLINE_MS,
+  PIECE_ROLES,
+  pieceMoves,
+  drawUntilChecked,
+  readLibraryIndex,
+  shareChecked,
+  type MadeFile,
+  type MovingFile,
+  type PathMakers,
+  type PathOutcome,
+  type PathStep,
+  type PieceIdea,
+  type PieceRole,
+  type PictureVerdict,
+  type WorldLibrary,
+} from './made-path.js';
+export { guessMotion, readBodyPlan, type BodyPlan } from './body-plan.js';
+export {
+  fakeBenchSteps,
+  loadMadeIdeas,
+  madeBenchPlan,
+  parseMadeBenchOptions,
+  runMadeBench,
+  type BenchSteps,
+  type MadeBenchRun,
+} from './made-bench.js';
+export { bakeGround, bakeLand, GROUND_COLUMNS } from './ground-bake.js';
+export { landSurface, type LandSurface, type SurfaceKind } from './land-surface.js';
+export { writeFixtureLand } from './land-fixture.js';
 export {
   LAND_FILE,
   LAND_SLOT,
   prepareLand,
+  startOnLand,
   walkableArea,
   withGround,
   expanse,

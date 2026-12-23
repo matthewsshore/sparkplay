@@ -1,11 +1,22 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { openDb, type Db } from '@/db/client';
 import { games } from '@/db/schema';
 import { addKid, findOrCreateParent, recordConsent } from '@/family/family';
 import { createGame, NEW_GAME_TITLE, type Game } from './games';
 import { readyByChat } from './ready-plan.test-helper';
 import { nameChecker, nameGame, titleCardFor } from './title-card';
+import { GET } from '@/app/made/[id]/[file]/route';
+
+// Set before anything imports the made things' folder.
+await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  process.env.SPARKPLAY_MADE_DIR = mkdtempSync(`${tmpdir()}/title-made-`);
+});
 
 let db: Db;
 // PGlite starts a WebAssembly Postgres: slow when several test files start at once.
@@ -79,6 +90,37 @@ describe('the title card', () => {
     const after = await reload(game.id);
     expect(after.title).toBe('Bubble Dash');
     expect(after.titleStyle).toBe('bubbly');
+  });
+
+  it('cuts a made hero out of its grey background, while its character is still being made', async () => {
+    const game = await plannedGame();
+    const dir = join(process.env.SPARKPLAY_MADE_DIR!, game.id);
+    const pickHero = async (svg: string, id: string) => {
+      mkdirSync(dir, { recursive: true });
+      await sharp(Buffer.from(svg))
+        .png()
+        .toFile(join(dir, `${id}.png`));
+      const pictures = [{ id, url: `/made/${game.id}/${id}.png` }];
+      const hero = { status: 'making', chosen: id, rounds: [{ pictures }] };
+      writeFileSync(join(dir, 'hero.json'), JSON.stringify(hero));
+    };
+    const grey = '<rect width="300" height="300" fill="#dcdcdc"/>';
+    const svg = (inside: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">${inside}</svg>`;
+    await pickHero(svg(`${grey}<circle cx="150" cy="150" r="80" fill="#e33"/>`), 'hero-1-2');
+    const { art } = await titleCardFor(db, game);
+    expect(art.hero).toBe(`/made/${game.id}/hero-cutout-hero-1-2.png`);
+    // The address is served, with see-through corners.
+    const params = Promise.resolve({ id: game.id, file: 'hero-cutout-hero-1-2.png' });
+    const response = await GET(new Request('http://test.local'), { params });
+    expect(response.status).toBe(200);
+    const { data } = await sharp(Buffer.from(await response.arrayBuffer()))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(data[3]).toBe(0);
+    // Nothing to cut out: the picture as it is.
+    await pickHero(svg(grey), 'hero-1-3');
+    expect((await titleCardFor(db, game)).art.hero).toBe(`/made/${game.id}/hero-1-3.png`);
   });
 
   it('asks for a name and a lettering it knows', async () => {

@@ -32,6 +32,8 @@ const reference = (game: string): GameManifest =>
     JSON.parse(readFileSync(join(repoRoot, 'games/reference', game, 'src/manifest.json'), 'utf8')),
   );
 
+/** The safety and lookalike check, passing everything (the made path's own tests try it). */
+const passes = () => Promise.resolve({ ok: true, reason: '' });
 describe("a world's look from the kid's picture", () => {
   it('takes the palette from the pixels: the top is the sky, the bottom the ground', () => {
     const size = 10;
@@ -105,7 +107,7 @@ describe("a world's look from the kid's picture", () => {
       made++;
       const file = join(outDir, `${id}.glb`);
       writeFileSync(file, 'GLB');
-      return Promise.resolve(file);
+      return Promise.resolve({ file, rigged: false });
     };
     const things = [
       { name: 'lollipop tree', description: 'a tall swirly lollipop' },
@@ -117,6 +119,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
     });
@@ -131,6 +134,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
     });
@@ -153,7 +157,7 @@ describe("a world's look from the kid's picture", () => {
       if (id === 'thing-3') return Promise.reject(new Error('Ludo said no'));
       const file = join(outDir, `${id}.glb`);
       writeFileSync(file, 'GLB');
-      return Promise.resolve(file);
+      return Promise.resolve({ file, rigged: false });
     };
     const things = ['lollipop tree', 'gold coin', 'gumdrop bush', 'candy cane', 'jelly rock'].map(
       (name) => ({ name, description: `a ${name}` }),
@@ -169,6 +173,7 @@ describe("a world's look from the kid's picture", () => {
       outDir: temp(),
       library,
       draw,
+      check: passes,
       makeModel,
       packs: loadLibrary(),
       limit: 4,
@@ -232,12 +237,13 @@ describe("a world's look from the kid's picture", () => {
       outDir: out,
       library: { dir: temp() },
       draw,
+      check: passes,
       makeModel: ({ picture, id, outDir, triangles }) => {
         pictures.push(picture.length);
-        budgets.push(triangles);
+        budgets.push(triangles!);
         const file = join(outDir, `${id}.glb`);
         writeFileSync(file, 'GLB');
-        return Promise.resolve(file);
+        return Promise.resolve({ file, rigged: false });
       },
       packs: loadLibrary(),
       limit: 11,

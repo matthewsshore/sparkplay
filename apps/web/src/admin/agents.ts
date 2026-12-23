@@ -15,6 +15,7 @@ import {
   type Agent,
   type Approval,
   type Change,
+  type MakerCredits,
   type OpenPr,
   type SpendSource,
 } from '@sparkplay/agents';
@@ -65,14 +66,14 @@ export function agentsOverview(store = agentStore(), dir = AGENTS_DIR): AgentsOv
 /**
  * Makes this week's brief now (a dry run: written to the store, sent to no one): the short brief in
  * the roadmap's format, and the full lists next to it. `openPrs` reads GitHub unless given;
- * `appSpend` is the app's model spend this month (`appSpend` in `@/spend/spend`).
+ * `app` is the app's model spend and 3D maker credits this month (`@/spend/spend`).
  */
 export function makeBrief(
   store = agentStore(),
   repo = REPO_DIR,
   now = new Date(),
   openPrs?: () => OpenPr[] | undefined,
-  appSpend?: Partial<Record<SpendSource, number>>,
+  app?: { appSpend: Partial<Record<SpendSource, number>>; appCredits: MakerCredits },
 ): string {
   const facts = briefFacts({ repo, store, agents: loadAgents(join(repo, 'agents')), now });
   const file = `brief-${facts.date}.md`;
@@ -80,7 +81,7 @@ export function makeBrief(
     repo,
     facts,
     ...(openPrs && { openPrs }),
-    ...(appSpend && { appSpend }),
+    ...app,
   });
   store.writeOutput('chief-of-staff', file, weeklyBriefMarkdown(weekly, true));
   store.writeOutput('chief-of-staff', `brief-${facts.date}-details.md`, briefMarkdown(facts, true));

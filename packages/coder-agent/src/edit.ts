@@ -10,7 +10,7 @@ import { saveSpecScenarios, writeScenarios, type QaReport, type Scenario } from 
 import { validateGameManifest, type GameManifest, type GameSpec } from '@sparkplay/spec';
 import type { QaRunner } from './build-loop.js';
 import { sandboxQaRunner } from './build-loop.js';
-import { coderSystemPrompt } from './coder.js';
+import { buildRequest, coderSystemPrompt } from './coder.js';
 import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
 import { withLandscape, withSpecView, type MadeModel } from './models.js';
@@ -203,7 +203,7 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
     let errors: string[] = [];
     let accepted: typeof best;
     for (let round = 0; round <= (options.maxFixRounds ?? 2); round++) {
-      const response = await model.generate({ system, messages: [...messages] });
+      const response = await model.generate(buildRequest(system, messages));
       calls++;
       messages.push({ role: 'assistant', content: response.text });
       const edit = parseEditAnswer(response.text);

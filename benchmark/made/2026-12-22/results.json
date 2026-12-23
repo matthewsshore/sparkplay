@@ -1,0 +1,365 @@
+{
+  "date": "2026-12-22",
+  "caps": {
+    "credits": 150,
+    "openaiUsd": 3,
+    "claudeUsd": 2,
+    "totalUsd": 4
+  },
+  "spent": {
+    "credits": 146,
+    "openaiUsd": 0.75227,
+    "claudeUsd": 0.145924
+  },
+  "ideas": [
+    {
+      "id": "toaster-knight",
+      "idea": "I'm a toaster with a tiny sword and I fight angry burnt toast and collect butter pats",
+      "look": "cartoon",
+      "pieces": [
+        {
+          "name": "brave toaster",
+          "role": "hero",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044246,
+          "claudeUsd": 0.007832,
+          "seconds": 273,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "toaster-knight--brave-toaster.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "burnt toast",
+          "role": "enemy",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.007832,
+          "seconds": 196,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "toaster-knight--burnt-toast.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "butter pat",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.007828,
+          "seconds": 189,
+          "picture": "toaster-knight--butter-pat.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "toaster-knight.jpg"
+    },
+    {
+      "id": "cloud-sheep",
+      "idea": "a fluffy cloud sheep that bounces on rainbows and dodges thunder bees",
+      "look": "flat",
+      "pieces": [
+        {
+          "name": "cloud sheep",
+          "role": "hero",
+          "end": "sprite",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.04419,
+          "claudeUsd": 0.007756,
+          "seconds": 7,
+          "picture": "cloud-sheep--cloud-sheep.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "thunder bee",
+          "role": "enemy",
+          "end": "drawn",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.044222,
+          "claudeUsd": 0.007752,
+          "seconds": 8,
+          "picture": "cloud-sheep--thunder-bee.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "raindrop gem",
+          "role": "collectible",
+          "end": "drawn",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.044214,
+          "claudeUsd": 0.007756,
+          "seconds": 7,
+          "picture": "cloud-sheep--raindrop-gem.jpg",
+          "drawnAs": "shape"
+        }
+      ],
+      "frame": "cloud-sheep.jpg"
+    },
+    {
+      "id": "sock-monster",
+      "idea": "I'm a sock monster and I have to find all the lost socks under the bed but the dust bunnies chase me",
+      "look": "toy",
+      "pieces": [
+        {
+          "name": "sock monster",
+          "role": "hero",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044198,
+          "claudeUsd": 0.00782,
+          "seconds": 250,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "sock-monster--sock-monster.jpg",
+          "drawnAs": "library model"
+        },
+        {
+          "name": "dust bunny",
+          "role": "enemy",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.04423,
+          "claudeUsd": 0.007824,
+          "seconds": 148,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "sock-monster--dust-bunny.jpg",
+          "drawnAs": "library model"
+        },
+        {
+          "name": "lost sock",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044182,
+          "claudeUsd": 0.00782,
+          "seconds": 94,
+          "picture": "sock-monster--lost-sock.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "sock-monster.jpg"
+    },
+    {
+      "id": "pickle-racer",
+      "idea": "a pickle in a race car going through a salad and jumping over spilled ketchup",
+      "look": "blocky",
+      "pieces": [
+        {
+          "name": "pickle driver",
+          "role": "hero",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044318,
+          "claudeUsd": 0.010612,
+          "seconds": 222,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "pickle-racer--pickle-driver.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "ketchup puddle",
+          "role": "hazard",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": false,
+              "reason": "A plain red splattered puddle with scattered drops looks like a pool of blood. Nothing shows it is ketchup, such as a bottle, fries or a darker tomato-red tone."
+            },
+            {
+              "ok": false,
+              "reason": "A plain bright-red puddle with scattered splatter drops and nothing that marks it as ketchup (no bottle, fries or tomato cues) reads as a pool of blood, which is not suitable for young children."
+            }
+          ],
+          "credits": 0,
+          "openaiUsd": 0.088668,
+          "claudeUsd": 0.02592,
+          "seconds": 18,
+          "failed": {
+            "step": "check",
+            "reason": "A plain bright-red puddle with scattered splatter drops and nothing that marks it as ketchup (no bottle, fries or tomato cues) reads as a pool of blood, which is not suitable for young children."
+          },
+          "picture": "pickle-racer--ketchup-puddle.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "crouton",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044326,
+          "claudeUsd": 0.007844,
+          "seconds": 145,
+          "picture": "pickle-racer--crouton.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "pickle-racer.jpg"
+    },
+    {
+      "id": "volcano-snail",
+      "idea": "a snail with a volcano for a shell who collects cooled lava cookies and avoids lava blobs",
+      "look": "cartoon",
+      "pieces": [
+        {
+          "name": "volcano snail",
+          "role": "hero",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.044278,
+          "claudeUsd": 0.007832,
+          "seconds": 458,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "volcano-snail--volcano-snail.jpg",
+          "drawnAs": "shape"
+        },
+        {
+          "name": "lava blob",
+          "role": "enemy",
+          "end": "failed",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 18,
+          "openaiUsd": 0.04423,
+          "claudeUsd": 0.007828,
+          "seconds": 452,
+          "failed": {
+            "step": "make",
+            "reason": "Ludo /assets/3d-model/animate-preset failed: 3D model is not supported. Animations need a full humanoid skeleton (hips, spine, arms and legs), and this model's rig is not one, so animating it would deform the asset. Try rigging the model again, or use a humanoid character."
+          },
+          "picture": "volcano-snail--lava-blob.jpg",
+          "drawnAs": "library model"
+        },
+        {
+          "name": "lava cookie",
+          "role": "collectible",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044238,
+          "claudeUsd": 0.007832,
+          "seconds": 265,
+          "picture": "volcano-snail--lava-cookie.jpg",
+          "drawnAs": "made"
+        },
+        {
+          "name": "obsidian spire",
+          "role": "scenery",
+          "end": "made",
+          "checks": [
+            {
+              "ok": true,
+              "reason": ""
+            }
+          ],
+          "credits": 4,
+          "openaiUsd": 0.044254,
+          "claudeUsd": 0.007836,
+          "seconds": 450,
+          "picture": "volcano-snail--obsidian-spire.jpg",
+          "drawnAs": "made"
+        }
+      ],
+      "frame": "volcano-snail.jpg"
+    }
+  ],
+  "ludoCharged": 132
+}

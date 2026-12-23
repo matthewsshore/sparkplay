@@ -16,7 +16,13 @@ export interface BotOptions {
   seconds: number;
   invincible: boolean;
   /** Entity names by role, from the manifest. */
-  roles: { collectibles: string[]; hazards: string[]; defeatable: string[]; solids: string[] };
+  roles: {
+    collectibles: string[];
+    hazards: string[];
+    defeatable: string[];
+    solids: string[];
+    airtime?: number;
+  };
   /**
    * Keep a picture of the game every `every` steps while it plays (at most `max`, `width` pixels
    * wide), for the journey's clips (`pnpm clips`). Off for QA.
@@ -121,9 +127,8 @@ export async function runBot(o: BotOptions): Promise<BotRun> {
         flapped = flap;
         break;
       }
-      case 'platformer':
-      case 'auto-runner': {
-        if (o.style === 'platformer' && target) {
+      case 'platformer': {
+        if (target) {
           if (target.x > p.x + 15) actions.push('right');
           if (target.x < p.x - 15) actions.push('left');
         }
@@ -136,6 +141,47 @@ export async function runBot(o: BotOptions): Promise<BotRun> {
         );
         const above = target !== undefined && target.y < p.y - 40 && Math.abs(target.x - p.x) < 200;
         if (state.grounded && (ahead || above || stuckSteps > 20)) actions.push('up');
+        break;
+      }
+      case 'auto-runner': {
+        // It runs by itself, so all there is to play is when to jump: as a kid does, so that the
+        // top of the jump is over the obstacle. (Jumping at a fixed distance, and at the ground's
+        // own tiles, hopped non-stop and landed on the logs of a fair game.)
+        if (!state.grounded) break;
+        const rise = (o.roles.airtime ?? 0.8) / 2;
+        const feet = p.y + p.height / 2;
+        const head = p.y - p.height / 2;
+        const speed = Math.max(p.vx, 1);
+        /** Seconds until the hero is level with it, or Infinity once it's behind. */
+        const until = (e: { x: number; vx: number }) => {
+          const closing = speed - e.vx;
+          return e.x > p.x && closing > 0 ? (e.x - p.x) / closing : Infinity;
+        };
+        const obstacles = state.entities.filter(
+          (e) =>
+            (o.roles.hazards.includes(e.entity) || o.roles.solids.includes(e.entity)) &&
+            // In the way of its body: not the ground it runs on, or a ledge overhead.
+            e.y - e.height / 2 < feet - 6 &&
+            e.y + e.height / 2 > head,
+        );
+        const blocked = obstacles.some((e) => until(e) <= rise);
+        // Something to collect up there, when it can come down and still time the next jump.
+        const treat = wanted.some((e) => e.y < head && until(e) <= rise);
+        const landing = obstacles.some((e) => until(e) > rise && until(e) < rise * 3);
+        // The end of the ground it runs on (the scene's bottom edge is ground too).
+        const under = state.entities.filter(
+          (e) =>
+            o.roles.solids.includes(e.entity) &&
+            Math.abs(e.y - e.height / 2 - feet) < 6 &&
+            e.x + e.width / 2 > p.x,
+        );
+        const edge =
+          under.length > 0 &&
+          !under.some((e) => {
+            const x = p.x + p.width / 2 + speed * 0.05;
+            return e.x - e.width / 2 <= x && e.x + e.width / 2 >= x;
+          });
+        if (blocked || edge || (treat && !landing) || stuckSteps > 20) actions.push('up');
         break;
       }
       case 'top-down':

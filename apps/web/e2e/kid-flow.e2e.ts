@@ -473,3 +473,39 @@ describe('journey taps answer at once', () => {
     await context.close();
   });
 });
+
+describe('the journey page stays small and fetches ahead', () => {
+  it("never loads the speech library, and fetches the next step's clips before the tap", async () => {
+    const { context, page, errors } = await phone();
+    await signUpFamily(page, 'ahead@example.test', 'Ivy', '7');
+    await page.goto(app.url);
+    await page.click('button:has-text("Ivy")');
+    const scripts: string[] = [];
+    const files: string[] = [];
+    page.on('response', (res) => {
+      const url = new URL(res.url());
+      files.push(url.pathname);
+      if (url.pathname.endsWith('.js'))
+        void res.text().then(
+          (text) => scripts.push(text),
+          () => {},
+        );
+    });
+    await page.click('button:has-text("Create a game")');
+    await page.fill('#idea', 'a chick that flies');
+    await page.click('button[aria-label="Tell Pixel"]');
+    await page.waitForSelector('[data-testid=journey][data-step=style]');
+    // The look step is showing: the "how you win" clips come in while the kid looks.
+    await expect
+      .poll(() => files.filter((f) => f.startsWith('/clips/')).length, { timeout: 10_000 })
+      .toBeGreaterThan(2);
+    await page.reload();
+    await page.waitForSelector('[data-testid=journey][data-step=style]');
+    await page.waitForLoadState('networkidle');
+    // The speech model's library (onnxruntime, ~530 KB) loads only in the speech worker.
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(scripts.filter((s) => s.includes('onnxruntime'))).toEqual([]);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+});

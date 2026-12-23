@@ -2,6 +2,7 @@
  * Records the microphone and turns the result into what Whisper hears: 16 kHz mono samples.
  * Nothing is stored or sent: the samples go straight to the on-device recognizer.
  */
+import { canRecord } from './available';
 import { VOICE_SAMPLE_RATE } from './config';
 
 export type MicProblem = 'unsupported' | 'denied' | 'no-mic';
@@ -10,15 +11,6 @@ export class MicError extends Error {
   constructor(readonly problem: MicProblem) {
     super(problem);
   }
-}
-
-export function canRecord(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof MediaRecorder !== 'undefined' &&
-    !!navigator.mediaDevices?.getUserMedia &&
-    typeof OfflineAudioContext !== 'undefined'
-  );
 }
 
 export interface Recording {

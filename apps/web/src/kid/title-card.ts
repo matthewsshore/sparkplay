@@ -2,14 +2,14 @@
  * The game's title card (TASKS.md, "While the game builds"): while the game builds, the kid names
  * it (types, says or picks one of Pixel's ideas) and picks the lettering. The card shows the hero
  * and the world they already picked, so its colors always match the game; only the lettering is
- * theirs to choose. It shows on the build screen and when the game is ready.
+ * theirs to choose. A hero they made is cut out of its picture's plain background. It shows on the build screen and when the game is ready.
  */
 import { checkGameName, gameNameIdeas, HEROES, PLACES, type TextModel } from '@sparkplay/pixel';
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { games } from '@/db/schema';
 import { getDesign, NEW_GAME_TITLE, type Game } from './games';
-import { chosenPicture, readMade } from './made';
+import { chosenPicture, heroCutout, readMade } from './made';
 import { isTitleStyle, type TitleCardData } from './title-styles';
 
 export {
@@ -38,7 +38,7 @@ export async function titleCardFor(db: Db, game: Game): Promise<TitleCardData> {
       : undefined;
   const heroCard = HEROES.find((h) => h.id === pick(guided?.hero));
   const placeCard = PLACES.find((p) => p.id === pick(guided?.place));
-  const hero = chosenPicture(readMade(game.id, 'hero'))?.url ?? cardFile(heroCard?.picture);
+  const hero = (await heroCutout(game.id)) ?? cardFile(heroCard?.picture);
   const world = chosenPicture(readMade(game.id, 'world'))?.url ?? cardFile(placeCard?.picture);
   const draft = design?.state.draft;
   const named = game.title !== NEW_GAME_TITLE ? game.title : undefined;

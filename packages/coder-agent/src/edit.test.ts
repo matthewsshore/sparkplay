@@ -181,6 +181,9 @@ describe('editGame', () => {
     expect(result.ok).toBe(true);
     expect(result.attempts[0]!.coder.calls).toBe(2);
     expect(model.requests[1]!.messages.at(-1)!.content).toContain('The controls must stay "tap".');
+    // Each round caches the manual for an hour and the conversation so far.
+    for (const request of model.requests)
+      expect(request).toMatchObject({ systemCache: '1h', cacheConversation: true });
     expect(qa.dirs).toHaveLength(1);
   });
 

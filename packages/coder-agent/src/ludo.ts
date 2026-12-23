@@ -4,7 +4,9 @@
  * picture becomes a textured model (`prop` quality, 4 credits, for things and land; `hero`
  * quality, 15, for characters); a character is rigged in the same call and given idle, walk,
  * run and jump from Ludo's animation presets (0.5 credits each, animation-only files copied onto
- * the rig by bone name). Measured 2026-11-24 (`benchmark/results/ludo-trial-2026-11-24/`).
+ * the rig by bone name). Measured 2026-11-24 (`benchmark/results/ludo-trial-2026-11-24/`). Ludo
+ * animates human-shaped bodies only, and says so after the model is made: a rig or a move that
+ * fails leaves the finished model without animations (`rigged: false`), never nothing.
  *
  * The key is a network secret on the environment for api.ludo.ai (the proxy adds it), or
  * `LUDO_API_KEY`. Jobs run on Ludo's queue: submit, then long-poll the job until it's done.
@@ -13,7 +15,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MadeCharacter, MakeCharacterOptions } from './characters.js';
+import { combineOrKeep, type MadeCharacter, type MakeCharacterOptions } from './characters.js';
 import { ANIMATIONS } from './shrink.js';
 
 export const LUDO_API = 'https://api.ludo.ai/api';
@@ -24,6 +26,19 @@ export type LudoQuality = 'prop' | 'hero';
 /** Ludo's credits per job (from its /credits/costs, 2026-11-24). */
 export const LUDO_CREDITS = { prop: 4, hero: 15, rig: 1, animation: 0.5 } as const;
 
+/** What one model costs in Ludo credits: 18 for a rigged character with its moves, 4 for a thing. */
+export function ludoCredits(
+  rigged: boolean,
+  options: { quality?: LudoQuality; animations?: number } = {},
+): number {
+  const quality = options.quality ?? (rigged ? 'hero' : 'prop');
+  return (
+    LUDO_CREDITS[quality] +
+    (rigged ? LUDO_CREDITS.rig : 0) +
+    (rigged ? (options.animations ?? ANIMATIONS.length) : 0) * LUDO_CREDITS.animation
+  );
+}
+
 /** The Ludo animation preset for each move the SDK plays. */
 export const LUDO_PRESETS: Readonly<Record<(typeof ANIMATIONS)[number], string>> = {
   idle: 'idle_loop_quaternius',
@@ -33,7 +48,7 @@ export const LUDO_PRESETS: Readonly<Record<(typeof ANIMATIONS)[number], string>>
 };
 
 export interface MakeLudoOptions extends MakeCharacterOptions {
-  /** Default: `hero` for a rigged character, `prop` for a thing. */
+  /** Default: `hero` for a character or creature (rigged or not), `prop` for a thing. */
   quality?: LudoQuality;
   /** How long one job may take (default 20 minutes). */
   timeoutMs?: number;
@@ -52,6 +67,9 @@ interface Job {
 /** Ludo ran a job and it failed or was cancelled (worth one more try, as a new job). */
 class LudoJobFailed extends Error {}
 
+/** Ludo's words for a body it can't rig or animate. */
+const NO_RIG = /not supported|\brig|skelet|humanoid/i;
+
 /** A job's id from what it asks for (Ludo returns the existing job for an id it has seen). */
 export function requestId(path: string, body: Record<string, unknown>): string {
   return createHash('sha256').update(path).update(JSON.stringify(body)).digest('hex').slice(0, 32);
@@ -69,7 +87,7 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const rigged = options.rig !== false;
   const animations = rigged ? (options.animations ?? ANIMATIONS) : [];
-  const quality = options.quality ?? (rigged ? 'hero' : 'prop');
+  const quality = options.quality ?? (rigged || options.moves ? 'hero' : 'prop');
 
   /**
    * A job, tried again once when Ludo's own server fails it ("AI server timeout. Please try
@@ -79,7 +97,8 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
     try {
       return await jobOnce(path, body, requestId(path, body));
     } catch (error) {
-      if (!(error instanceof LudoJobFailed)) throw error;
+      // A body it can't animate stays one it can't: asking again only takes time.
+      if (!(error instanceof LudoJobFailed) || NO_RIG.test(error.message)) throw error;
       log(`${path} failed (${error.message}); trying once more`);
       return jobOnce(path, body, `${requestId(path, body).slice(0, 30)}-2`);
     }
@@ -152,43 +171,66 @@ export async function makeLudoModel(options: MakeLudoOptions): Promise<MadeChara
   const work = mkdtempSync(join(tmpdir(), `ludo-${options.id}-`));
   try {
     log('modeling');
-    const made = await job('/assets/3d-model', {
+    const model = {
       image: options.picture.toString('base64'),
       model: quality,
-      ...(rigged && { rig: true }),
       // Made near its budget (Ludo's target can come out a few percent over; at least 1,000).
       ...(options.triangles && {
         target_num_faces: Math.max(1000, Math.round(options.triangles * 0.95)),
         texture_size: 1024,
       }),
-    });
+    };
+    let hasRig = rigged;
+    const made = await job('/assets/3d-model', { ...model, ...(rigged && { rig: true }) }).catch(
+      (error: unknown) => {
+        // The rig is what it couldn't do: the model alone.
+        if (!(rigged && error instanceof LudoJobFailed && NO_RIG.test(error.message))) throw error;
+        log(`${error.message}; making it without a rig`);
+        hasRig = false;
+        return job('/assets/3d-model', model);
+      },
+    );
+    options.onCredits?.(ludoCredits(hasRig, { quality, animations: 0 }));
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(url(made, 'model_url'), files.model);
-    if (animations.length) {
-      const model = readFileSync(files.model).toString('base64');
+    if (hasRig && animations.length) {
+      const rig = readFileSync(files.model).toString('base64');
       await Promise.all(
         animations.map(async (name) => {
           log(name);
-          const result = await job('/assets/3d-model/animate-preset', {
-            model,
-            preset_id: LUDO_PRESETS[name],
-            // Loops stay on the spot (the game moves the character); a jump keeps its arc.
-            ...(name !== 'jump' && { in_place: true }),
-          });
-          const animation = (result?.animations as { glb_url?: string }[] | undefined)?.[0];
-          files.animations[name] = join(work, `${name}.glb`);
-          await download(animation?.glb_url ?? url(result, 'glb_url'), files.animations[name]);
+          try {
+            const result = await job('/assets/3d-model/animate-preset', {
+              model: rig,
+              preset_id: LUDO_PRESETS[name],
+              // Loops stay on the spot (the game moves the character); a jump keeps its arc.
+              ...(name !== 'jump' && { in_place: true }),
+            });
+            options.onCredits?.(LUDO_CREDITS.animation);
+            const animation = (result?.animations as { glb_url?: string }[] | undefined)?.[0];
+            const to = join(work, `${name}.glb`);
+            await download(animation?.glb_url ?? url(result, 'glb_url'), to);
+            files.animations[name] = to;
+          } catch (error) {
+            // The model is paid for: it's kept, and moved in code without this move.
+            log(`${name} failed (${(error as Error).message}); keeping the model`);
+          }
         }),
       );
     }
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
-    await (options.combine ?? ((f, out) => combineRigged(f, out, options.triangles)))(files, file);
-    const credits =
-      LUDO_CREDITS[quality] +
-      (rigged ? LUDO_CREDITS.rig : 0) +
-      animations.length * LUDO_CREDITS.animation;
-    return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
+    const animated = await combineOrKeep(
+      files,
+      file,
+      options.combine ?? ((f, out) => combineRigged(f, out, options.triangles)),
+      log,
+    );
+    // A failed animation isn't charged (Ludo's balance, 2026-12-21).
+    const credits = ludoCredits(hasRig, {
+      quality,
+      animations: Object.keys(files.animations).length,
+    });
+    return { file, rigged: animated, credits, seconds: Math.round((Date.now() - start) / 1000) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -212,6 +254,6 @@ async function combineRigged(
   for (const animation of doc.getRoot().listAnimations()) animation.dispose();
   for (const [name, file] of Object.entries(files.animations))
     copyAnimation(doc, await io.read(file), name);
-  await shrink(doc, budget(triangles));
+  await shrink(doc, { ...budget(triangles), backs: true });
   await io.write(out, doc);
 }

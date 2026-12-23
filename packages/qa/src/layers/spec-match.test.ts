@@ -7,6 +7,7 @@ import { loadManifest } from '@sparkplay/sdk/headless';
 import type { GameManifest } from '@sparkplay/spec';
 import { copyGame, editFile, removeCopies } from '../mutation/workspace.js';
 import type { QaContext } from './layer.js';
+import { openGame } from '../browser-session.js';
 import { invisibleEntities, specMatch } from './spec-match.js';
 
 let browser: Browser;
@@ -72,8 +73,69 @@ describe('spec-match layer', { timeout: 120_000 }, () => {
     expect(result.checkpoints[0]!.thingsContrast).toBeGreaterThan(0.5);
   });
 
+  it("saves a 3D game's checkpoints drawn the way a kid's device draws them", async () => {
+    // QA's headless browser has no GPU, so the game draws itself at half resolution with no
+    // shadows or glow; the judge's frames are drawn with them (benchmark/LOOKS-DROP.md).
+    const ctx = context(copyGame('meadow-3d'));
+    const session = await openGame(ctx, browser);
+    try {
+      expect(session.started).toBe(true);
+      const shots = await session.page.evaluate(async () => {
+        const spark = window.__spark;
+        spark.setTimeScale(0);
+        spark.restart(1);
+        spark.step(30);
+        const state = JSON.stringify(spark.getState());
+        const fast = await spark.screenshot();
+        const full = await spark.screenshot({ full: true });
+        return {
+          fast,
+          full,
+          fastAgain: await spark.screenshot(),
+          same: JSON.stringify(spark.getState()) === state,
+        };
+      });
+      // A different picture of the same moment...
+      expect(shots.full).toMatch(/^data:image\/png/);
+      expect(shots.full).not.toBe(shots.fast);
+      // ...that changes nothing: the game and QA's own frames are as they were.
+      expect(shots.same).toBe(true);
+      expect(shots.fastAgain).toBe(shots.fast);
+    } finally {
+      await session.close();
+    }
+    const result = await specMatch(context(copyGame('meadow-3d')), browser);
+    expect(result.failures).toEqual([]);
+    for (const c of result.checkpoints) expect(existsSync(c.file)).toBe(true);
+  });
+
+  it('looks for the hero where a 3D side view draws it, not where the 2D camera would', async () => {
+    // A low level on a deep, flat-colored ground (knight-castle, 2026-12-21): the 3D view moves in
+    // closer, so the hero is drawn well above its world position less the camera, which is ground.
+    const dir = copyGame('meadow-3d');
+    editFile(dir, 'src/asset-pack.json', (s) => {
+      const pack = JSON.parse(s) as Record<string, string>;
+      delete pack.dirt;
+      return JSON.stringify(pack);
+    });
+    editManifest(dir, (m) => {
+      Object.assign(m.assets.dirt!, { placeholder: { shape: 'rect', color: '#e07a3a' } });
+      const scene = m.scenes[0]!;
+      const top = 17;
+      scene.tiles!.rows = scene.tiles!.rows.map((r, i) => (i >= top ? '#' : '.').repeat(r.length));
+      for (const s of scene.spawns) if (s.place === 'at') s.y = top * 64 - 60;
+    });
+    const result = await specMatch(context(dir), browser);
+    // Neither the hero nor (the ground is most of what's on screen) the things.
+    expect(result.failures).toEqual([]);
+    expect(result.checkpoints[0]!.playerContrast).toBeGreaterThan(0.5);
+    expect(result.checkpoints[0]!.thingsContrast).toBeGreaterThan(0.5);
+  });
+
   it('flags things drawn in the background colour', async () => {
     const dir = copyGame('bunny-garden-dash');
+    // Shapes only: its pictures would show whatever the placeholders' color.
+    editFile(dir, 'src/asset-pack.json', () => '{}');
     editManifest(dir, (m) => {
       for (const slot of Object.values(m.assets))
         if ('placeholder' in slot || isImage(slot))

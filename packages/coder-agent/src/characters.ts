@@ -30,6 +30,8 @@ export interface MakeCharacterOptions {
   animations?: readonly (typeof ANIMATIONS)[number][];
   /** False for a thing (a lollipop tree, a candy rock): modeled only, no rig or animations. */
   rig?: boolean;
+  /** A creature, even without a rig (moved in code): modeled as carefully as a rigged one. */
+  moves?: boolean;
   /**
    * About how many triangles the finished model keeps (default 6,000, a character): a world's
    * small things get far fewer (`THING_TRIANGLES`), so a land full of them stays quick to draw.
@@ -44,10 +46,14 @@ export interface MakeCharacterOptions {
     out: string,
   ) => Promise<void>;
   log?: (message: string) => void;
+  /** Told the maker's credits as each of its jobs finishes, so a model that fails later still counts. */
+  onCredits?: (credits: number) => void;
 }
 
 export interface MadeCharacter {
   file: string;
+  /** It has its rig and animations. False for a thing, or when only the rig or a move failed. */
+  rigged: boolean;
   credits: number;
   seconds: number;
 }
@@ -95,6 +101,7 @@ export async function makeCharacter(options: MakeCharacterOptions): Promise<Made
       const task = await call<Task>(`/task/${task_id}`);
       if (task.status === 'success') {
         credits += task.consumed_credit ?? 0;
+        options.onCredits?.(task.consumed_credit ?? 0);
         return task;
       }
       if (FAILED.has(task.status))
@@ -141,35 +148,68 @@ export async function makeCharacter(options: MakeCharacterOptions): Promise<Made
     const files = { model: join(work, 'model.glb'), animations: {} as Record<string, string> };
     await download(modelUrl(model), files.model);
     const animations = options.rig === false ? [] : (options.animations ?? ANIMATIONS);
-    const rig = animations.length
-      ? (log('rigging'),
-        await run({
+    // The model is paid for: a rig or a move that fails leaves it without animations, not lost.
+    if (animations.length) {
+      try {
+        log('rigging');
+        const rig = await run({
           type: 'animate_rig',
           original_model_task_id: model.task_id,
           out_format: 'glb',
-        }))
-      : undefined;
-    for (const name of animations) {
-      log(name);
-      const anim = await run({
-        type: 'animate_retarget',
-        original_model_task_id: rig!.task_id,
-        out_format: 'glb',
-        animation: `preset:${name}`,
-      });
-      files.animations[name] = join(work, `${name}.glb`);
-      await download(modelUrl(anim), files.animations[name]);
+        });
+        for (const name of animations) {
+          log(name);
+          const anim = await run({
+            type: 'animate_retarget',
+            original_model_task_id: rig.task_id,
+            out_format: 'glb',
+            animation: `preset:${name}`,
+          });
+          const to = join(work, `${name}.glb`);
+          await download(modelUrl(anim), to);
+          files.animations[name] = to;
+        }
+      } catch (error) {
+        log(`the rig failed (${(error as Error).message}); keeping the model`);
+      }
     }
     mkdirSync(options.outDir, { recursive: true });
     const file = join(options.outDir, `${options.id}.glb`);
-    await (options.combine ?? ((f, out) => combineAndShrink(f, out, options.triangles)))(
+    const rigged = await combineOrKeep(
       files,
       file,
+      options.combine ?? ((f, out) => combineAndShrink(f, out, options.triangles)),
+      log,
     );
-    return { file, credits, seconds: Math.round((Date.now() - start) / 1000) };
+    return { file, rigged, credits, seconds: Math.round((Date.now() - start) / 1000) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/** The animations a rig needs to be worth using: standing and walking (the rest fall back). */
+const NEEDED = ['idle', 'walk'] as const;
+
+/**
+ * Writes a made model with its animations, or, when one it needs is missing or they can't be put
+ * together, just the model (it's moved in code instead). Gives whether it has its animations.
+ */
+export async function combineOrKeep(
+  files: { model: string; animations: Record<string, string> },
+  out: string,
+  combine: NonNullable<MakeCharacterOptions['combine']>,
+  log: (message: string) => void,
+): Promise<boolean> {
+  if (NEEDED.every((name) => files.animations[name])) {
+    try {
+      await combine(files, out);
+      return true;
+    } catch (error) {
+      log(`the animations failed (${(error as Error).message}); keeping the model`);
+    }
+  }
+  await combine({ model: files.model, animations: {} }, out);
+  return false;
 }
 
 /** A triangle budget and the texture size that suits it (small things get small textures). */
@@ -190,6 +230,6 @@ async function combineAndShrink(
   const doc = await io.read(names[0] ? files.animations[names[0]]! : files.model);
   for (const name of names.slice(1))
     copyAnimation(doc, await io.read(files.animations[name]!), name);
-  await shrink(doc, budget(triangles));
+  await shrink(doc, { ...budget(triangles), backs: true });
   await io.write(out, doc);
 }

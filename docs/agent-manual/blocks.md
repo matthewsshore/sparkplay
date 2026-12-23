@@ -321,6 +321,11 @@ generated assets:
   stay see-through. `parallax` sets how much each layer moves with the camera.
 - Real art arrives as an **asset pack** (slot id → file) from the platform. A slot with no art,
   or whose file fails to load, falls back to its placeholder. Game code never passes packs.
+- In a flat (2D) game the platform draws the dangers, things to collect, friends and goals the
+  kid named from their own pictures, matched by **name**: call each slot what the kid called the
+  thing (`thunder-bee`, `raindrop-gem`), not what it does (`enemy-1`, `item`). Give each entity
+  a box close to the thing's own shape. A long strip (2.5 times as long as it is tall, or more)
+  repeats its picture side by side, so one wide `spikes` entity reads as a row of spikes.
 
 ## 2D or 3D
 
@@ -390,6 +395,13 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   theme's kit by name: `console`, `computer`, `screen`, `crate`, `cargo`, `generator`,
   `reactor`, `tank`, `door`, `airlock`, `barrier`, `chair`, `pipe`, `planet`, `pad`.
 - Walk-around games without a theme get rolling hills on the horizon beyond the walls.
+- **Water and paths lie flat** in walk-around games: a `terrain` or `hazard` slot whose name ends in
+  what it is (`duck-pond`, `river`, `water`, `lava-pool`, `garden-path`, `road`) is drawn as a low
+  patch in its placeholder color, not a block, so give it a fitting color and a wide, natural size.
+  Rules don't change: a `solid` pond stops the hero at its edge, and a path has no behaviors.
+  A puddle or pool made for the kid's idea is drawn with its own model instead, just as low, so
+  name the slot after it (`mud-puddle`).
+  A name ending in something else (`water-tower`, `river-rock`) stands up as usual.
 - Make a walk-around world feel like a place: scatter collectibles naturally (clusters and
   trails, not a neat grid) and add a few pieces of scenery as `terrain` (crates, rocks, trees,
   consoles, barrels) that the hero walks around. Keep paths between them wide. Decorations
@@ -400,9 +412,16 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   model. Models of things that move turn toward where they're heading, and characters play
   their walk, run, jump and fall animations by themselves. Hero and enemy models are drawn
   1.5 times their box (items 1.35, hazards 1.25) with their feet on the box's bottom, so they
-  read well on a phone; collisions still use the box, so keep sizes as you would in 2D (don't
+  read well on a phone; a flat model (a slice of toast) turns only part of the way, so it's never
+  seen edge-on. Collisions still use the box, so keep sizes as you would in 2D (don't
   shrink boxes to make room). Backgrounds and `ui` slots can't use models. 2D games can't use
   models at all.
+- **Motion.** A creature with no arms and legs (a toaster, a snail, a blob) has no walk animation,
+  so its image slot can say how the SDK moves its model: `"motion": "hop"` (hops along), `"bob"`
+  (floats and bobs), `"slither"` (wriggles along the ground) or `"roll"` (drives along on its
+  wheels: cars, carts, trains). The platform sets it for the
+  models it makes, so leave it as it is when you edit a game. Drawing only: the box and the rules
+  don't move, and a model with animations of its own plays those instead. 2D games ignore it.
 - **Moods.** A 3D game has one look that ties everything together, set by the platform in
   `display.mood` (you may leave it out): `bright`, `cozy`, `adventure`, `spooky`, `calm`,
   `silly` or `space`. The mood sets the kind of light, so models and shapes look like one game;
@@ -434,4 +453,5 @@ true` draws a 3D game as chunky pixel art. Neither changes the rules.
   nature (`tree`, `rock`, `mushroom`, `flower`, `carrot`, `pumpkin`, `campfire`, `cactus`,
   `log`), space (`astronaut`, `alien`, `spaceship`, `meteor`, `crystal`, `moon`) and platformer
   pieces (`gold-coin`, `key`, `star`, `heart`, `gem`, `spikes`, `saw`, `grass`, `ledge`).
-  Slots with no matching model keep their placeholder shape (lava, for example).
+  Slots with no matching model keep their placeholder shape (lava, for example, unless
+  it was made for this game).

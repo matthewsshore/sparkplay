@@ -1,0 +1,149 @@
+# Paid measurements, started by hand (Actions > paid-run > Run workflow); never on a push or a
+# pull request. They run here because Claude's API refuses our key inside Claude cloud sessions.
+#
+# Needs the repository secret SPARKPLAY_ANTHROPIC_API_KEY (and OPENAI_API_KEY and LUDO_API_KEY for
+# made-5). Only the step that makes the paid calls gets them.
+#
+# Results are uploaded as an artifact and pushed to the branch paid-run/<run id> to review.
+name: paid-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: What to run
+        type: choice
+        required: true
+        options:
+          - caching
+          - looks
+          - made-5
+      cap_usd:
+        description: 'Model spend cap in dollars, 25 at most (empty: caching 5, looks 20, made-5 10)'
+        type: string
+        default: ''
+
+# One paid run at a time, and a new one never cancels one that is already spending.
+concurrency:
+  group: paid-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The caching measurement builds two older commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the inputs
+        id: plan
+        env:
+          RUN: ${{ inputs.run }}
+          CAP: ${{ inputs.cap_usd }}
+        run: |
+          case "$RUN" in
+            caching) script=bench:caching; default=5 ;;
+            looks) script=bench:looks; default=20 ;;
+            made-5) script=bench:made; default=10 ;;
+            *) echo "::error::Unknown run"; exit 1 ;;
+          esac
+          if ! jq -e --arg s "$script" '.scripts[$s]' package.json > /dev/null; then
+            echo "::error::pnpm $script doesn't exist yet (TASKS.md: Made path, part 2)."
+            exit 1
+          fi
+          cap="${CAP:-$default}"
+          if ! [[ "$cap" =~ ^[0-9]{1,2}(\.[0-9]{1,2})?$ ]] ||
+            ! awk -v c="$cap" 'BEGIN { exit !(c > 0 && c <= 25) }'; then
+            echo "::error::The spend cap must be more than 0 and at most 25."
+            exit 1
+          fi
+          echo "cap=$cap" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium and WebKit (Safari) for Playwright
+        run: pnpm --filter @sparkplay/qa exec playwright install --with-deps chromium webkit
+      - name: Let the build sandbox cut off the network
+        # Ubuntu 24.04 blocks unprivileged namespaces; without them generated code isn't isolated.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          unshare -rn python3 -c pass
+      - name: Run
+        env:
+          RUN: ${{ inputs.run }}
+          SPARKPLAY_SPEND_CAP_USD: ${{ steps.plan.outputs.cap }}
+          SPARKPLAY_ANTHROPIC_API_KEY: ${{ secrets.SPARKPLAY_ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ inputs.run == 'made-5' && secrets.OPENAI_API_KEY || '' }}
+          LUDO_API_KEY: ${{ inputs.run == 'made-5' && secrets.LUDO_API_KEY || '' }}
+        run: |
+          need() {
+            if [ -z "${!1}" ]; then echo "::error::Add the repository secret $1 first."; exit 1; fi
+          }
+          need SPARKPLAY_ANTHROPIC_API_KEY
+          case "$RUN" in
+            caching) pnpm bench:caching ;;
+            looks) pnpm bench:looks --director ;;
+            made-5)
+              need OPENAI_API_KEY
+              need LUDO_API_KEY
+              pnpm bench:made --limit 5
+              ;;
+          esac
+      - name: Collect the new benchmark files
+        # Also after a run that failed or hit the cap: what finished was paid for.
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          {
+            git ls-files -z --modified --others --exclude-standard -- benchmark
+            # The models made-5 paid for: git ignores them, so they're only in the artifact.
+            git ls-files -z --others --ignored --exclude-standard -- 'benchmark/made/*/library/*'
+          } |
+            tar --null --files-from=- -czf "$RUNNER_TEMP/results/benchmark.tar.gz"
+          tar -tzf "$RUNNER_TEMP/results/benchmark.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paid-run-${{ inputs.run }}
+          path: ${{ runner.temp }}/results/benchmark.tar.gz
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # Its own job, so the one that runs generated games can't write to the repository and the one
+  # that can has no API keys.
+  save:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paid-run-${{ inputs.run }}
+          path: ${{ runner.temp }}/results
+      - name: Push the results to their own branch
+        env:
+          RUN: ${{ inputs.run }}
+          BRANCH: paid-run/${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          tar -xzf "$RUNNER_TEMP/results/benchmark.tar.gz"
+          git add -- benchmark
+          if git diff --cached --quiet; then echo "No new results."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -m "Results of the $RUN paid run"
+          git push origin "$BRANCH"
+          echo "Results are on the branch $BRANCH." >> "$GITHUB_STEP_SUMMARY"
