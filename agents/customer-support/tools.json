@@ -1,0 +1,67 @@
+{
+  "agent": "customer-support",
+  "owner": "Matt",
+  "level": "owner approves",
+  "starts": "closed beta",
+  "tools": [
+    {
+      "name": "support inbox",
+      "access": "read",
+      "scope": "parents' messages to Sparkplay support (sender, subject, text); nothing else in the mailbox",
+      "status": "waiting",
+      "waitingFor": "a support address and email provider chosen by the owners (dry runs read a sample inbox file)"
+    },
+    {
+      "name": "parent account lookup",
+      "access": "read",
+      "scope": "the sender's account by email: when they signed up, how many kids, recent builds and failures; never kids' names, voice, profiles or games",
+      "status": "available"
+    },
+    {
+      "name": "Stripe",
+      "access": "read",
+      "scope": "the sender's charges and subscription, to answer billing questions",
+      "status": "waiting",
+      "waitingFor": "billing to exist (plans and billing are not built yet) and a restricted read-only Stripe key"
+    },
+    {
+      "name": "replies to parents",
+      "access": "write",
+      "scope": "email replies to the parent who wrote, built only from the approved answers (answers.json); never to a kid, never a new conversation",
+      "status": "waiting",
+      "waitingFor": "the same support address and provider, and Matt's approval of answers.json"
+    },
+    {
+      "name": "refunds",
+      "access": "write",
+      "scope": "refund one charge to the parent who asked, up to Matt's limit (SPARKPLAY_SUPPORT_REFUND_LIMIT_USD); anything over goes to the approval queue",
+      "status": "waiting",
+      "waitingFor": "billing in Stripe, a refund-only restricted key, and the limit Matt sets (until then every refund waits for him)"
+    },
+    {
+      "name": "bug tasks",
+      "access": "write",
+      "scope": "bug reports for engineering, written as TASKS.md lines in the agent store; the engineer adds them",
+      "status": "available"
+    },
+    {
+      "name": "approval queue",
+      "access": "write",
+      "scope": "refunds over the limit, questions with no approved answer, and handoffs to a person (safety, legal, press, a kid writing, data requests)",
+      "status": "available"
+    },
+    {
+      "name": "the brief",
+      "access": "write",
+      "scope": "the support inbox report and reply drafts in the agent store, for the chief of staff and Matt",
+      "status": "available"
+    },
+    {
+      "name": "email or Slack to Matt",
+      "access": "write",
+      "scope": "tell Matt a handoff (safety, legal, press) is waiting; no one else",
+      "status": "waiting",
+      "waitingFor": "the owners to pick an email or Slack provider"
+    }
+  ]
+}

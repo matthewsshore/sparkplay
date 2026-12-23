@@ -1,0 +1,1 @@
+CRON_TZ=UTC */30 * * * *  # Every 30 minutes (anything for a person is in the approval queue by the next run)

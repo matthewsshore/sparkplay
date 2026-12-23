@@ -121,8 +121,9 @@ Pixel, coder agent, QA agent and moderation. See `PLANNING.md`. All run on their
 - **Starts:** closed beta. **Level:** owner approves.
 - **Job:** Answers parents about billing, accounts and bugs.
 - **Handles on its own:** Answers questions; refunds up to the limit Matt sets; files bugs as tasks for engineering.
-- **Needs sign-off:** Refunds over the limit.
-- **Stops at:** Never talks to kids. Legal threats, press, and any safety concern go straight to a human.
+- **Needs sign-off:** Refunds over the limit (`SPARKPLAY_SUPPORT_REFUND_LIMIT_USD`, $0: Matt chose that every refund waits for him); any question without an answer Matt approved.
+- **Stops at:** Never talks to kids. Legal threats, press, and any safety concern go straight to a human. Replies only with answers Matt approved (`agents/customer-support/answers.json`).
+- **Access:** Support inbox (read) and replies to the parent who wrote; the sender's account by email (counts, never kids' names or games); Stripe (read, and refunds up to the limit); write bug tasks, the approval queue and the agent store.
 
 #### Trust and safety
 - **Starts:** closed beta. **Level:** human decides.

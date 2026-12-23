@@ -42,6 +42,7 @@ describe('agent folders', () => {
     const agents = loadAgents(agentsDir);
     expect(agents.map((a) => a.name)).toEqual([
       'chief-of-staff',
+      'customer-support',
       'finance-analyst',
       'marketing-analyst',
       'social',
@@ -52,10 +53,11 @@ describe('agent folders', () => {
       expect(agent.config.level, agent.name).toBe(entry.level);
       expect(agent.config.starts, agent.name).toBe(entry.starts);
       if (entry.owner) expect(agent.config.owner, agent.name).toBe(entry.owner);
-      // Read-only by default: only the store, the queue and approved posting may write.
+      // Read-only by default: only the store, the queue, approved posting and support's replies,
+      // refunds and bug tasks may write.
       for (const tool of agent.config.tools.filter((t) => t.access === 'write'))
         expect(tool.name, agent.name).toMatch(
-          /brief|approval queue|Meta connector|email or Slack|content removal/,
+          /brief|approval queue|Meta connector|email or Slack|content removal|replies to parents|refunds|bug tasks/,
         );
     }
   });
