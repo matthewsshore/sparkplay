@@ -20,7 +20,7 @@ import { withPet } from './pet.js';
 import { repoRoot } from './manual.js';
 import { withKidLook } from './kid-look.js';
 import { withLandscape, type MadeModel } from './models.js';
-import type { WorldArt } from './world-look.js';
+import { readyWorldLook, type WorldArt } from './world-look.js';
 import { writeGame } from './writer.js';
 
 /** The reference game each kind of game is built from. */
@@ -104,18 +104,19 @@ export async function buildFromTemplate(options: {
   look?: WorldArt;
 }): Promise<TemplateResult> {
   const { template, manifest: base, scripts } = templateGame(options.spec);
-  const land = options.look?.land ? await prepareLand(options.look.land) : undefined;
+  const look = options.look ?? readyWorldLook(options.spec);
+  const land = look?.land ? await prepareLand(look.land) : undefined;
   // The kid's look words win here too: the rescue's game is still the kid's game.
   const manifest = withGround(
     withLandscape(withKidLook(withPet(base, options.spec), options.spec)),
     land,
-    options.look?.scenery,
+    look?.scenery,
   );
   const gameDir = writeGame(manifest, scripts, {
     id: options.id,
     root: options.root,
     ...(options.made && { made: options.made }),
-    ...(options.look && { look: options.look }),
+    ...(look && { look }),
     ...(land && { land: land.file }),
   }).dir;
   saveSpecScenarios(gameDir, []);

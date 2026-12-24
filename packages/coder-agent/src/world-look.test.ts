@@ -1,3 +1,4 @@
+import { OPEN_HILLS } from './world-layout.js';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -483,6 +484,7 @@ describe("a world's look from the kid's picture", () => {
       light: 'night',
       colors: { grass: '#2f4a3a' },
       glowing: ['street lamp', 'crystal'],
+      layout: OPEN_HILLS,
     });
     const manifest = {
       ...reference('meadow-3d'),

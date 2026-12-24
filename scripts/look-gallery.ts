@@ -17,6 +17,13 @@
  * and the snow with their backdrop kits (are the trees a leafy green?), and the walk-around park
  * with a pond, a river and a path the coder drew, on a flat floor and on a shaped ground (are they low
  * patches, not tall boxes?). Saves `dressed-*.png` and `DRESSED.md`.
+ *
+ * `--worlds [--only beach,castle]` puts a walk-around game (pup-park-3d on a flat floor) in each
+ * ready world and saves it beside the world's picture (`world-<place>.jpg`: the picture, the game at
+ * its start, the game after walking ahead) with `WORLDS.md`: does the built world have the
+ * picture's land, water, path and things? Also how far the frame's colors are from the picture's
+ * (`colorDistance`), a free stand-in for part of the paid picture-match judge. `--plain` leaves
+ * the picture's land out, as games were built before 2026-12-24.
  */
 import {
   cpSync,
@@ -36,13 +43,23 @@ import { createRequire } from 'node:module';
 const root = join(import.meta.dirname, '..');
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, land: { type: 'boolean' }, dressed: { type: 'boolean' } },
+  options: {
+    only: { type: 'string' },
+    land: { type: 'boolean' },
+    dressed: { type: 'boolean' },
+    worlds: { type: 'boolean' },
+    plain: { type: 'boolean' },
+  },
 });
 const { LOOK_LIGHTS } = (await import(join(root, 'packages/spec/dist/index.js'))) as {
   LOOK_LIGHTS: readonly string[];
 };
 const lights =
-  values.land || values.dressed ? [] : values.only ? values.only.split(',') : [...LOOK_LIGHTS];
+  values.land || values.dressed || values.worlds
+    ? []
+    : values.only
+      ? values.only.split(',')
+      : [...LOOK_LIGHTS];
 const source = join(root, 'games/reference/hill-3d');
 const work = join(root, 'games/generated');
 const out = join(root, 'benchmark/look-gallery');
@@ -124,8 +141,9 @@ for (const light of lights) {
 }
 if (values.land) await landGallery();
 if (values.dressed) await dressedGallery();
+if (values.worlds) await worldsGallery();
 await browser.close();
-if (!values.land && !values.dressed)
+if (!values.land && !values.dressed && !values.worlds)
   writeFileSync(
     join(out, 'README.md'),
     [
@@ -494,6 +512,157 @@ async function dressedGallery(): Promise<void> {
       'Reference games dressed in the ready worlds the way the builder does it (`pnpm look-gallery --dressed`), drawn as a device with a GPU draws them. In the side-view ones, check that the trees are a leafy green that fits the world; in the walk-around ones, that the pond, the river and the path are low patches on the ground.',
       '',
       ...games.map(({ name }) => `## ${name}\n\n![${name}](dressed-${name}.png)\n`),
+    ].join('\n'),
+  );
+}
+
+type Sharp = (input: Buffer | string | { create: object }) => {
+  resize(width: number, height: number, options?: object): ReturnType<Sharp>;
+  composite(layers: { input: Buffer; left: number; top: number }[]): ReturnType<Sharp>;
+  removeAlpha(): ReturnType<Sharp>;
+  raw(): ReturnType<Sharp>;
+  jpeg(options?: object): ReturnType<Sharp>;
+  toBuffer(): Promise<Buffer>;
+  toFile(path: string): Promise<unknown>;
+};
+
+/**
+ * How far apart two pictures' colors are, 0 (the same) to 1: each is cut into a top, middle and
+ * bottom band, and the bands' color histograms (64 colors) are compared. Where things are within a
+ * band doesn't count.
+ */
+async function colorDistance(
+  sharp: Sharp,
+  a: string | Buffer,
+  b: string | Buffer,
+): Promise<number> {
+  const bands = async (input: string | Buffer) => {
+    const data = await sharp(input).resize(96, 96, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+    const out = [0, 1, 2].map(() => new Array<number>(64).fill(0));
+    for (let i = 0; i < 96 * 96; i++) {
+      const [r, g, bl] = [data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!];
+      out[Math.floor(i / 96 / 32)]![(r >> 6) * 16 + (g >> 6) * 4 + (bl >> 6)]! += 1 / (96 * 32);
+    }
+    return out;
+  };
+  const [one, two] = [await bands(a), await bands(b)];
+  const apart = one.map((band, i) =>
+    band.reduce((sum, share, k) => sum + Math.abs(share - two[i]![k]!) / 2, 0),
+  );
+  return apart.reduce((sum, d) => sum + d, 0) / 3;
+}
+
+/** `--worlds`: a flat walk-around game in each ready world, beside the world's picture. */
+async function worldsGallery(): Promise<void> {
+  execFileSync('pnpm', ['--silent', '--filter', '@sparkplay/coder-agent...', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  const agent = (await import(join(root, 'packages/coder-agent/dist/index.js'))) as {
+    readyWorldLook(spec: unknown): { picture: string; look: { layout?: unknown } };
+    writeGame(
+      manifest: unknown,
+      scripts: string,
+      options: { id: string; root: string; look: unknown },
+    ): { dir: string };
+  };
+  const sharp = createRequire(join(root, 'package.json'))('sharp') as Sharp;
+  const src = join(root, 'games/reference/pup-park-3d/src');
+  const scripts = readFileSync(join(src, 'scripts.ts'), 'utf8');
+  // The space station is a theme's room, not a picture's land.
+  const index = JSON.parse(readFileSync(join(root, 'assets/looks/index.json'), 'utf8')) as {
+    id: string;
+    words: string[];
+    layout?: unknown;
+  }[];
+  const places = index
+    .filter((e) => e.layout && (!values.only || values.only.split(',').includes(e.id)))
+    .map((e) => ({ id: e.id, words: e.words[0]! }));
+  const rows: { id: string; start: number; walked: number }[] = [];
+  const draw = async ({ id: place, words }: { id: string; words: string }) => {
+    const manifest = JSON.parse(
+      readFileSync(join(src, 'manifest.json'), 'utf8'),
+    ) as DressedManifest;
+    delete manifest.display.mood;
+    delete manifest.scenes[0]!.ground;
+    const look = agent.readyWorldLook({ flavor: { setting: { value: words } } });
+    if (values.plain) delete look.look.layout;
+    const { dir } = agent.writeGame(manifest, scripts, {
+      id: `.look-gallery-world-${place}`,
+      root: work,
+      look,
+    });
+    await promisify(execFile)(
+      join(source, 'node_modules/.bin/vite'),
+      ['build', '--mode', 'test', '--outDir', 'dist-test', '--logLevel', 'error'],
+      { cwd: dir },
+    );
+    const { url, stop } = await serve(join(dir, 'dist-test'));
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await page.goto(url);
+    await page.waitForSelector('canvas', { timeout: 60_000 });
+    await page.waitForTimeout(4000);
+    const shoot = async () =>
+      Buffer.from(
+        (await page.evaluate<string>('window.__spark.screenshot({ full: true })'))
+          .split(',')
+          .pop()!,
+        'base64',
+      );
+    const start = await shoot();
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(3000);
+    await page.keyboard.up('ArrowUp');
+    const walked = await shoot();
+    await page.close();
+    stop();
+    rmSync(dir, { recursive: true, force: true });
+    const height = 405;
+    const cell = (input: string | Buffer, width: number) =>
+      sharp(input).resize(width, height).toBuffer();
+    await sharp({
+      create: { width: 405 + 2 * 726, height, channels: 3, background: '#ffffff' },
+    })
+      .composite([
+        { input: await cell(look.picture, 405), left: 0, top: 0 },
+        { input: await cell(start, 720), left: 411, top: 0 },
+        { input: await cell(walked, 720), left: 1137, top: 0 },
+      ])
+      .jpeg({ quality: 82 })
+      .toFile(join(out, `world-${place}${values.plain ? '-plain' : ''}.jpg`));
+    const row = {
+      id: place,
+      start: await colorDistance(sharp, look.picture, start),
+      walked: await colorDistance(sharp, look.picture, walked),
+    };
+    rows.push(row);
+    console.log(
+      `${place}: colors ${row.start.toFixed(2)} from the picture at the start, ${row.walked.toFixed(2)} after walking`,
+    );
+  };
+  // Three at a time: each builds a game and draws without a GPU.
+  const queue = [...places];
+  await Promise.all(
+    [0, 1, 2].map(async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) await draw(next);
+    }),
+  );
+  const mean = (pick: (r: (typeof rows)[number]) => number) =>
+    rows.reduce((sum, r) => sum + pick(r), 0) / rows.length;
+  console.log(
+    `mean: ${mean((r) => r.start).toFixed(3)} at the start, ${mean((r) => r.walked).toFixed(3)} after walking`,
+  );
+  if (values.plain || values.only) return;
+  writeFileSync(
+    join(out, 'WORLDS.md'),
+    [
+      '# Look gallery: walk-around games in the ready worlds',
+      '',
+      "The same flat walk-around game (pup-park-3d) built in each ready world (`pnpm look-gallery --worlds`), drawn as a device with a GPU draws it. Left: the world's picture. Middle: the game at its start. Right: after walking ahead. Check that the land, the water, the path and the picture's things are where the picture has them.",
+      '',
+      'What changed and what is still missing: `benchmark/results/picture-land-2026-12-24/`.',
+      '',
+      ...places.map(({ id }) => `## ${id}\n\n![${id}](world-${id}.jpg)\n`),
     ].join('\n'),
   );
 }

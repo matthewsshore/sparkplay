@@ -738,6 +738,50 @@ export const LOOK_LIGHTS = ['day', 'golden', 'night', 'underwater', 'space', 'in
 export type LookLight = (typeof LOOK_LIGHTS)[number];
 
 /**
+ * What the land does past one side of a walk-around game's play area: rolling `hills`, stepped
+ * `cliffs`, a `river` with cliffs behind it, open `water` to the horizon, or a `drop` to clouds.
+ */
+export const LAYOUT_SIDES = ['hills', 'cliffs', 'river', 'water', 'drop'] as const;
+export type LayoutSide = (typeof LAYOUT_SIDES)[number];
+
+/**
+ * The shape of the world in the picture, drawn around a flat walk-around game in place of plain
+ * walls: what is on each side (the near side stays low, so nothing hides the hero), the path, the
+ * waterfall, and the picture's key things standing where they are in it. Look only: nothing here
+ * touches the rules or the play area.
+ */
+export const WorldLayoutSchema = z.strictObject({
+  far: z.enum(LAYOUT_SIDES),
+  left: z.enum(LAYOUT_SIDES),
+  right: z.enum(LAYOUT_SIDES),
+  /** The land's color when it is grass around a path (without it, the ground's own picture). */
+  land: ColorSchema.optional(),
+  /** A path winding from the hero's start to the far side: the ground's picture, or a color. */
+  path: z.union([z.literal('ground'), ColorSchema]).optional(),
+  water: ColorSchema.optional(),
+  rock: ColorSchema.optional(),
+  /** The side a waterfall comes down (cliffs, or a river's far bank). */
+  waterfall: z.enum(['far', 'left', 'right']).optional(),
+  /** Key things: the asset slot that draws each, how tall (world pixels), and where. */
+  things: z
+    .array(
+      z.strictObject({
+        slot: IdSchema,
+        height: z.int().min(10).max(1200),
+        at: z
+          .array(z.enum(['far', 'left', 'right']))
+          .min(1)
+          .max(3),
+        count: z.int().min(1).max(16),
+        /** Drawn all in this color (a kit's brown rock in a world of grey ones). */
+        color: ColorSchema.optional(),
+      }),
+    )
+    .max(12),
+});
+export type WorldLayout = z.infer<typeof WorldLayoutSchema>;
+
+/**
  * A 3D world's look, set by the platform from the kid's picture (never written by the coder):
  * its kind of light, its own colors, and the things that glow. Every field is optional; the
  * kind of light's recipe fills in the rest.
@@ -764,6 +808,8 @@ export const LookSchema = z.strictObject({
   saturation: z.number().min(0.5).max(1.5).optional(),
   /** Asset slots that glow (lamps, windows, crystals), so they shine at night. */
   glowing: z.array(IdSchema).max(20).optional(),
+  /** Walk-around games on a flat floor: the picture's land and things around the play area. */
+  layout: WorldLayoutSchema.optional(),
 });
 export type Look = z.infer<typeof LookSchema>;
 

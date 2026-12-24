@@ -187,6 +187,7 @@ export {
   type WorldLook,
   type WorldThing,
 } from './world-look.js';
+export { withLayout, type WorldPlan } from './world-layout.js';
 export {
   addToLibrary,
   beforeDeadline,

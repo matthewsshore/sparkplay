@@ -142,6 +142,128 @@
                 "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
               }
+            },
+            "layout": {
+              "type": "object",
+              "properties": {
+                "far": {
+                  "type": "string",
+                  "enum": [
+                    "hills",
+                    "cliffs",
+                    "river",
+                    "water",
+                    "drop"
+                  ]
+                },
+                "left": {
+                  "type": "string",
+                  "enum": [
+                    "hills",
+                    "cliffs",
+                    "river",
+                    "water",
+                    "drop"
+                  ]
+                },
+                "right": {
+                  "type": "string",
+                  "enum": [
+                    "hills",
+                    "cliffs",
+                    "river",
+                    "water",
+                    "drop"
+                  ]
+                },
+                "land": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "path": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "ground"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  ]
+                },
+                "water": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "rock": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "waterfall": {
+                  "type": "string",
+                  "enum": [
+                    "far",
+                    "left",
+                    "right"
+                  ]
+                },
+                "things": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 1200
+                      },
+                      "at": {
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "far",
+                            "left",
+                            "right"
+                          ]
+                        }
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 16
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      }
+                    },
+                    "required": [
+                      "slot",
+                      "height",
+                      "at",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "far",
+                "left",
+                "right",
+                "things"
+              ],
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

@@ -95,7 +95,12 @@ export function makeGlow(root: THREE.Object3D, strength: number): void {
  * Painted grass for a floor drawn without a picture (Tyler's ground: soft lighter and darker
  * patches and a fine mottle), as a repeating canvas texture in the look's grass color.
  */
-export function paintedGrass(look: ResolvedLook, size = 256): THREE.CanvasTexture | null {
+export function paintedGrass(
+  look: ResolvedLook,
+  /** Exactly the look's color, with softer patches (without it, darker and richer). */
+  exact = false,
+  size = 256,
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -104,8 +109,8 @@ export function paintedGrass(look: ResolvedLook, size = 256): THREE.CanvasTextur
   if (!context) return null;
   const image = context.createImageData(size, size);
   const base = new THREE.Color(look.grass);
-  const light = base.clone().offsetHSL(0.02, 0.05, 0.08);
-  const dark = base.clone().offsetHSL(-0.01, 0, -0.08);
+  const light = base.clone().offsetHSL(0.02, 0.05, exact ? 0.03 : 0.08);
+  const dark = base.clone().offsetHSL(-0.01, 0, exact ? -0.03 : -0.08);
   // Seeded value noise that wraps at the edges, so the tile repeats without seams.
   const cells = 8;
   const value = (x: number, y: number) => {
@@ -132,6 +137,7 @@ export function paintedGrass(look: ResolvedLook, size = 256): THREE.CanvasTextur
       const patches = noise(u, v) * 0.65 + noise(u * 2, v * 2) * 0.35;
       color.copy(dark).lerp(base, Math.min(1, Math.max(0, (patches - 0.25) * 4)));
       if (patches > 0.6) color.lerp(light, Math.min(1, (patches - 0.6) * 4));
+      if (exact) color.convertLinearToSRGB();
       const mottle = 1 + (value(x * 7, y * 13) - 0.5) * 0.08;
       const i = (y * size + x) * 4;
       image.data[i] = Math.min(255, color.r * 255 * mottle);

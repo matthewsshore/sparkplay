@@ -15,7 +15,7 @@ import { applyPatch, validatePatch, type PatchOp } from '@sparkplay/spec';
 import { lockedChanges } from './locked.js';
 import { withLandscape, withSpecView, type MadeModel } from './models.js';
 import { withKidLook } from './kid-look.js';
-import type { WorldArt } from './world-look.js';
+import { readyWorldLook, type WorldArt } from './world-look.js';
 
 export { lockedChanges, lockedCore } from './locked.js';
 import { repoRoot } from './manual.js';
@@ -176,6 +176,9 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
   const start = performance.now();
   const { game } = options;
   const system = options.system ?? coderSystemPrompt();
+  // As the launch was dressed: the kid's own world, else the ready world for the plan's place
+  // (without it an edited game lost its world).
+  const look = options.look ?? readyWorldLook(options.spec);
   const qa = options.qa ?? sandboxQaRunner();
   const id = options.id ?? `${gameId(game.manifest.title)}-edit`;
   const root = options.root ?? join(repoRoot, 'games', 'generated');
@@ -247,8 +250,8 @@ export async function editGame(options: EditOptions): Promise<EditResult> {
       id,
       root,
       ...(options.made && { made: options.made }),
-      ...(options.look && { look: options.look }),
-      ...(options.look?.land && { land: options.look.land }),
+      ...(look && { look }),
+      ...(look?.land && { land: look.land }),
     }).dir;
     // The launched game's scenarios re-run; for an edited spec the QA agent rewrites the spec
     // ones (once per edit).
