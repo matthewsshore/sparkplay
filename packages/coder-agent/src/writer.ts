@@ -15,6 +15,7 @@ import {
   type MadeModel,
 } from './models.js';
 import { attachWorldLook, withLook, withWorldLook, type WorldArt } from './world-look.js';
+import { attachLayout } from './world-layout.js';
 import { LAND_FILE, LAND_SLOT } from './ground-layout.js';
 import { attachBackdrop } from './backdrops.js';
 import { attachTheme } from './themes.js';
@@ -91,9 +92,18 @@ export function writeGame(
   const onLand = Boolean(options.land && manifest.assets[LAND_SLOT] && !options.sneakPeek);
   // A 3D game's launch gets real models from the model pack (sneak peeks stay sketches).
   const plainGround = new Set<string>();
+  // The things in the world's picture, standing around the play area, come with their models.
+  const layoutPack =
+    look?.look?.layout && manifest.display?.look?.layout ? attachLayout(look.look.layout, dir) : {};
+  const own = {
+    ...manifest,
+    assets: Object.fromEntries(
+      Object.entries(manifest.assets).filter(([slot]) => !slot.startsWith('scenery-')),
+    ),
+  };
   const models =
     manifest.display?.view === '3d' && !options.sneakPeek
-      ? attachModels(manifest, dir, undefined, options.made, undefined, plainGround, {
+      ? attachModels(own, dir, undefined, options.made, undefined, plainGround, {
           noShapes: onLand,
         })
       : {};
@@ -119,7 +129,14 @@ export function writeGame(
     manifest = withoutShapes(
       manifest,
       new Set(
-        Object.keys({ ...models, ...spritePack, ...lookPack, ...landPack, ...options.assets }),
+        Object.keys({
+          ...models,
+          ...spritePack,
+          ...lookPack,
+          ...layoutPack,
+          ...landPack,
+          ...options.assets,
+        }),
       ),
     );
   writeFileSync(join(dir, 'src', 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -127,7 +144,7 @@ export function writeGame(
   const sounds = options.sneakPeek ? {} : attachSounds(manifest, dir);
   writeFileSync(
     join(dir, 'src', 'asset-pack.json'),
-    `${JSON.stringify({ ...models, ...spritePack, ...lookPack, ...landPack, ...sounds, ...options.assets }, null, 2)}\n`,
+    `${JSON.stringify({ ...models, ...spritePack, ...lookPack, ...layoutPack, ...landPack, ...sounds, ...options.assets }, null, 2)}\n`,
   );
   if (scripts) writeFileSync(join(dir, 'src', 'scripts.ts'), scripts);
   const createOptions = ["parent: 'game'", 'manifest', 'assets'];

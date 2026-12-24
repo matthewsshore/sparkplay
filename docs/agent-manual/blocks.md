@@ -394,7 +394,12 @@ Every game is drawn either flat or as a 3D scene. Set `display.view`:
   whole play area as usual. Scenery you add inside it as `terrain` gets models from the
   theme's kit by name: `console`, `computer`, `screen`, `crate`, `cargo`, `generator`,
   `reactor`, `tank`, `door`, `airlock`, `barrier`, `chair`, `pipe`, `planet`, `pad`.
-- Walk-around games without a theme get rolling hills on the horizon beyond the walls.
+- **The picture's land.** In a world with a picture (a ready place or the kid's own), the platform
+  draws that world's land round a flat walk-around game instead of the low walls: cliffs, hills, a
+  river or the sea on each side, a path across the floor, and its trees, rocks and towers
+  (`display.look.layout`; leave it out). The camera then sits lower and looks further ahead.
+  Nothing out there touches the rules, and the hero still stops at the play area's edge.
+- Walk-around games without a theme or a picture get rolling hills on the horizon beyond the walls.
 - **Water and paths lie flat** in walk-around games: a `terrain` or `hazard` slot whose name ends in
   what it is (`duck-pond`, `river`, `water`, `lava-pool`, `garden-path`, `road`) is drawn as a low
   patch in its placeholder color, not a block, so give it a fitting color and a wide, natural size.

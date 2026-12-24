@@ -44,6 +44,7 @@ import {
   type WorldLibrary,
 } from './made-path.js';
 import { walksAround } from './themes.js';
+import { OPEN_HILLS, withLayout, type WorldPlan } from './world-layout.js';
 import { cutSheet, SHEET_SIZE, sheetPrompt } from './thing-sheet.js';
 import type { SceneryThing } from './ground-layout.js';
 
@@ -716,6 +717,8 @@ export interface LookFromPicture {
   light: LookLight;
   colors: { sky?: string; grass: string };
   glowing: string[];
+  /** The picture's land and where its things stand, for a flat walk-around game. */
+  layout?: WorldPlan;
 }
 
 export function lookFromPicture(
@@ -724,7 +727,14 @@ export function lookFromPicture(
 ): LookFromPicture {
   // Only the ground's color: the sky panorama already carries the picture's own sky, and its
   // averaged color muddied the sky and haze (picture match 6.3 with it, 6.7 without).
-  return { light: look.light, colors: { grass: colors.ground }, glowing: look.glowing };
+  return {
+    light: look.light,
+    colors: { grass: colors.ground },
+    glowing: look.glowing,
+    // Nothing reads where the picture's things stand yet, so open hills in the picture's ground
+    // (used only when the world has no land model of its own); indoors keeps its walls.
+    ...(look.light !== 'indoor' && { layout: OPEN_HILLS }),
+  };
 }
 /**
  * The game drawn with its world's look (3D games): the kind of light and colors, and every
@@ -733,17 +743,20 @@ export function lookFromPicture(
  */
 export function withLook(manifest: GameManifest, look: LookFromPicture | undefined): GameManifest {
   if (!look || manifest.display?.view !== '3d') return manifest;
+  const asked = manifest.display.look;
+  const planned = look.layout && withLayout(manifest, look.layout, asked?.colors?.grass);
+  if (planned) manifest = planned.manifest;
   const words = new Set(look.glowing.flatMap(wordsOf));
   const glowing = Object.keys(manifest.assets).filter((slot) =>
     wordsOf(slot).some((w) => words.has(w)),
   );
-  const asked = manifest.display.look;
   const display: GameManifest['display'] = {
     ...manifest.display,
     look: {
       light: asked?.light ?? look.light,
       colors: { ...look.colors, ...asked?.colors },
       ...(glowing.length > 0 && { glowing: glowing.slice(0, 20) }),
+      ...(planned && { layout: planned.layout }),
     } satisfies Look,
   };
   return { ...manifest, display };
@@ -804,6 +817,7 @@ export function readyWorldLook(
     id: string;
     words: string[];
     look?: LookFromPicture;
+    layout?: WorldPlan;
   }[];
   let best:
     { id: string; score: number; at: number; look?: LookFromPicture | undefined } | undefined;
@@ -813,7 +827,12 @@ export function readyWorldLook(
       if (at < 0) continue;
       const score = phrase.length;
       if (!best || score > best.score || (score === best.score && at < best.at)) {
-        best = { id: look.id, score, at, look: look.look };
+        best = {
+          id: look.id,
+          score,
+          at,
+          look: look.look && { ...look.look, ...(look.layout && { layout: look.layout }) },
+        };
       }
     }
   }

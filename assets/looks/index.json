@@ -19,6 +19,50 @@
         "grass": "#b48b84"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "cliffs",
+      "right": "cliffs",
+      "rock": "#5f7596",
+      "things": [
+        {
+          "name": "coral",
+          "height": 150,
+          "at": ["left", "right", "far"],
+          "count": 12,
+          "model": "generated/coral"
+        },
+        {
+          "name": "giant-clam",
+          "height": 110,
+          "at": ["right"],
+          "count": 1,
+          "model": "generated/giant-clam"
+        },
+        {
+          "name": "rock",
+          "height": 100,
+          "at": ["left", "right", "far"],
+          "count": 6,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#5f7596"
+        },
+        {
+          "name": "starfish",
+          "height": 36,
+          "at": ["left", "right"],
+          "count": 3,
+          "model": "generated/starfish"
+        },
+        {
+          "name": "seaweed",
+          "height": 200,
+          "at": ["left", "far", "right"],
+          "count": 8,
+          "model": "generated/seaweed"
+        }
+      ]
     }
   },
   {
@@ -30,6 +74,61 @@
         "grass": "#a69c65"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "hills",
+      "left": "hills",
+      "right": "river",
+      "land": "#79ad3a",
+      "path": "ground",
+      "water": "#3f9ed0",
+      "rock": "#a59a88",
+      "waterfall": "right",
+      "things": [
+        {
+          "name": "tree",
+          "height": 330,
+          "at": ["left", "far", "right"],
+          "count": 7,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "rock",
+          "height": 80,
+          "at": ["far", "left"],
+          "count": 4,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#a59a88"
+        },
+        {
+          "name": "bush",
+          "height": 90,
+          "at": ["left", "far"],
+          "count": 9,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "fence",
+          "height": 75,
+          "at": ["left", "far"],
+          "count": 5,
+          "model": "kenney-nature/fence-simple"
+        },
+        {
+          "name": "flower",
+          "height": 45,
+          "at": ["left", "far"],
+          "count": 8,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 45,
+          "at": ["far", "left"],
+          "count": 8,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {
@@ -41,6 +140,75 @@
         "grass": "#7e7d43"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "hills",
+      "right": "river",
+      "land": "#6aa236",
+      "path": "#c58a4a",
+      "water": "#3f9cc0",
+      "rock": "#8f8c84",
+      "waterfall": "far",
+      "things": [
+        {
+          "name": "tree",
+          "height": 380,
+          "at": ["left"],
+          "count": 4,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "pine-tree",
+          "height": 320,
+          "at": ["far", "right", "left"],
+          "count": 12,
+          "model": "kenney-nature/tree-pine-default-a"
+        },
+        {
+          "name": "log",
+          "height": 110,
+          "at": ["left"],
+          "count": 2,
+          "model": "kenney-nature/log"
+        },
+        {
+          "name": "rock",
+          "height": 95,
+          "at": ["far", "left"],
+          "count": 6,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#8f8c84"
+        },
+        {
+          "name": "bush",
+          "height": 90,
+          "at": ["left", "far"],
+          "count": 8,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "mushroom",
+          "height": 50,
+          "at": ["left", "far"],
+          "count": 6,
+          "model": "kenney-nature/mushroom-red"
+        },
+        {
+          "name": "flower",
+          "height": 45,
+          "at": ["left", "far"],
+          "count": 6,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 45,
+          "at": ["far", "left"],
+          "count": 6,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {
@@ -52,6 +220,60 @@
         "grass": "#87823e"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "cliffs",
+      "right": "river",
+      "path": "#c98f4e",
+      "water": "#35a9b8",
+      "rock": "#8c8a7c",
+      "waterfall": "far",
+      "things": [
+        {
+          "name": "palm-tree",
+          "height": 360,
+          "at": ["left", "far", "right"],
+          "count": 9,
+          "model": "kenney-nature/tree-palm"
+        },
+        {
+          "name": "tree",
+          "height": 300,
+          "at": ["far", "right"],
+          "count": 4,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "rock",
+          "height": 95,
+          "at": ["far", "left"],
+          "count": 6,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#8c8a7c"
+        },
+        {
+          "name": "bush",
+          "height": 110,
+          "at": ["left", "far"],
+          "count": 10,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "flower",
+          "height": 55,
+          "at": ["left", "far"],
+          "count": 8,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 55,
+          "at": ["far", "left"],
+          "count": 8,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {
@@ -63,6 +285,82 @@
         "grass": "#919250"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "cliffs",
+      "right": "river",
+      "land": "#6fae3c",
+      "path": "ground",
+      "water": "#3a93c4",
+      "rock": "#9a9384",
+      "waterfall": "right",
+      "things": [
+        {
+          "name": "castle-tower",
+          "height": 460,
+          "at": ["far"],
+          "count": 1,
+          "model": "kenney-castle/tower-square"
+        },
+        {
+          "name": "tower",
+          "height": 300,
+          "at": ["far"],
+          "count": 4,
+          "model": "kenney-castle/tower-square"
+        },
+        {
+          "name": "pine-tree",
+          "height": 250,
+          "at": ["far", "right", "left"],
+          "count": 9,
+          "model": "kenney-nature/tree-pine-default-a"
+        },
+        {
+          "name": "tree",
+          "height": 300,
+          "at": ["left"],
+          "count": 3,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "rock",
+          "height": 80,
+          "at": ["far", "left"],
+          "count": 5,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#9a9384"
+        },
+        {
+          "name": "bush",
+          "height": 85,
+          "at": ["left", "far"],
+          "count": 7,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "fence",
+          "height": 70,
+          "at": ["left", "far"],
+          "count": 4,
+          "model": "kenney-nature/fence-simple"
+        },
+        {
+          "name": "flower",
+          "height": 45,
+          "at": ["left", "far"],
+          "count": 8,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 45,
+          "at": ["far", "left"],
+          "count": 8,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {
@@ -74,6 +372,38 @@
         "grass": "#b1b4d3"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "hills",
+      "right": "river",
+      "water": "#3f9fd0",
+      "rock": "#8f9bb0",
+      "waterfall": "far",
+      "things": [
+        {
+          "name": "pine-tree",
+          "height": 320,
+          "at": ["left", "far", "right"],
+          "count": 13,
+          "model": "kenney-nature/tree-pine-default-a"
+        },
+        {
+          "name": "rock",
+          "height": 90,
+          "at": ["far", "left"],
+          "count": 6,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#8f9bb0"
+        },
+        {
+          "name": "fence",
+          "height": 70,
+          "at": ["left"],
+          "count": 3,
+          "model": "kenney-nature/fence-simple"
+        }
+      ]
     }
   },
   {
@@ -85,6 +415,59 @@
         "grass": "#c2a86d"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "cliffs",
+      "right": "water",
+      "water": "#2cc3d8",
+      "rock": "#a39a8c",
+      "waterfall": "far",
+      "things": [
+        {
+          "name": "palm-tree",
+          "height": 330,
+          "at": ["left", "far"],
+          "count": 7,
+          "model": "kenney-nature/tree-palm"
+        },
+        {
+          "name": "rock",
+          "height": 90,
+          "at": ["far", "left"],
+          "count": 7,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#a39a8c"
+        },
+        {
+          "name": "bush",
+          "height": 85,
+          "at": ["left", "far"],
+          "count": 8,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "campfire",
+          "height": 70,
+          "at": ["left"],
+          "count": 1,
+          "model": "kenney-nature/campfire-logs"
+        },
+        {
+          "name": "log",
+          "height": 60,
+          "at": ["left"],
+          "count": 2,
+          "model": "kenney-nature/log"
+        },
+        {
+          "name": "shell",
+          "height": 36,
+          "at": ["left", "far"],
+          "count": 4,
+          "model": "generated/shell"
+        }
+      ]
     }
   },
   {
@@ -96,6 +479,61 @@
         "grass": "#a1994a"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "hills",
+      "left": "hills",
+      "right": "river",
+      "land": "#74ad35",
+      "path": "#d39a58",
+      "water": "#3f9ed0",
+      "rock": "#a09a8c",
+      "waterfall": "right",
+      "things": [
+        {
+          "name": "tree",
+          "height": 320,
+          "at": ["left", "far", "right"],
+          "count": 7,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "rock",
+          "height": 90,
+          "at": ["far", "left", "right"],
+          "count": 7,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#a09a8c"
+        },
+        {
+          "name": "bush",
+          "height": 85,
+          "at": ["left", "far"],
+          "count": 6,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "fence",
+          "height": 70,
+          "at": ["left", "far"],
+          "count": 3,
+          "model": "kenney-nature/fence-simple"
+        },
+        {
+          "name": "flower",
+          "height": 55,
+          "at": ["left", "far"],
+          "count": 16,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 55,
+          "at": ["far", "left"],
+          "count": 16,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {
@@ -107,6 +545,38 @@
         "grass": "#857bac"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "cliffs",
+      "left": "cliffs",
+      "right": "cliffs",
+      "land": "#b98566",
+      "path": "ground",
+      "rock": "#7b6a9c",
+      "things": [
+        {
+          "name": "satellite-dish",
+          "height": 240,
+          "at": ["left"],
+          "count": 1,
+          "model": "kenney-space/satellite-dish"
+        },
+        {
+          "name": "crystal",
+          "height": 170,
+          "at": ["left", "right", "far"],
+          "count": 9,
+          "model": "generated/crystal"
+        },
+        {
+          "name": "meteor",
+          "height": 120,
+          "at": ["left", "right", "far"],
+          "count": 7,
+          "model": "kenney-space/meteor",
+          "color": "#7b6a9c"
+        }
+      ]
     }
   },
   {
@@ -118,6 +588,59 @@
         "grass": "#a7a787"
       },
       "glowing": []
+    },
+    "layout": {
+      "far": "drop",
+      "left": "hills",
+      "right": "drop",
+      "land": "#7fb83a",
+      "path": "#d8a25e",
+      "rock": "#b08d6e",
+      "things": [
+        {
+          "name": "tree",
+          "height": 320,
+          "at": ["left"],
+          "count": 4,
+          "model": "kenney-nature/tree-default"
+        },
+        {
+          "name": "rock",
+          "height": 90,
+          "at": ["left"],
+          "count": 4,
+          "model": "kenney-nature/rock-large-a",
+          "color": "#b08d6e"
+        },
+        {
+          "name": "bush",
+          "height": 90,
+          "at": ["left"],
+          "count": 6,
+          "model": "kenney-nature/plant-bush-large"
+        },
+        {
+          "name": "fence",
+          "height": 70,
+          "at": ["left"],
+          "count": 2,
+          "model": "kenney-nature/fence-simple"
+        },
+        {
+          "name": "flower",
+          "height": 45,
+          "at": ["left"],
+          "count": 5,
+          "model": "kenney-nature/flower-red-a"
+        },
+        {
+          "name": "yellow-flower",
+          "height": 45,
+          "at": ["left"],
+          "count": 5,
+          "model": "kenney-nature/flower-yellow-a"
+        }
+      ]
     }
   },
   {

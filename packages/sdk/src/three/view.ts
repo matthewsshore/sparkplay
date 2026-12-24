@@ -48,6 +48,8 @@ import { depthFor, shapeGeometry, UNIT } from './shapes.js';
 import { THEMES, isThemeId, layoutRoom, themePieces, type Placement } from './themes.js';
 import { BACKDROPS, backdropRefs, layoutBackdrop } from './backdrops.js';
 import { mixColor, moodLook } from './moods.js';
+import { REACH as SURROUND_REACH } from './surround.js';
+import { drawSurround } from './surround-draw.js';
 import {
   canFrame,
   contentTop,
@@ -130,6 +132,16 @@ const TILT = 0.12;
  * didn't ask for "top-down", and a view from high above made the level look like a box.)
  */
 const CHASE_ANGLE = THREE.MathUtils.degToRad(38);
+/**
+ * In a world shaped after its picture (`display.look.layout`) the camera sits lower and looks
+ * further ahead, as the pictures are drawn: the far land and the sky are in view, not only floor.
+ */
+const PICTURE_ANGLE = THREE.MathUtils.degToRad(25);
+const PICTURE_LOOK_AHEAD = 0.75;
+/** A floor in a pale picture (snow, sand) takes less light, so it doesn't glow white. */
+const PICTURE_FLOOR = '#e2e2e2';
+/** Where its haze starts and is full (camera distances): the far land is part of the picture. */
+const PICTURE_HAZE = { near: 1.8, far: 7 } as const;
 /** How far up a sky panorama its horizon is (the prompt keeps the lower third haze). */
 const SKY_HORIZON = 0.38;
 /** How far behind the hero the camera sits, as a share of the stage camera's distance. */
@@ -327,6 +339,11 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
   /** A walk-around game seen from above like a board, not from behind the hero. */
   const above = ground && manifest.display?.camera === 'above';
 
+  /** The picture's land around the play area (flat walk-around games; a land model is its own). */
+  const layout = ground && !options.sketch ? manifest.display?.look?.layout : undefined;
+  const layoutNow = () =>
+    layout && !session.world.scene.ground && !themeReady && pictures.size > 0 ? layout : undefined;
+
   const container = document.createElement('div');
   container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
 
@@ -481,13 +498,17 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     const fog = worldLook.fog;
     return fog ? new THREE.Fog(fog.color, distance * fog.near, distance * fog.far) : null;
   };
+  const GRASS_REPEAT = 320;
   /** A grass floor without a picture: painted grass in the world's grass color, repeated. */
   let grassTile: THREE.CanvasTexture | null | undefined;
   const grassFloor = (sw: number, sh: number): THREE.Texture | null => {
-    grassTile ??= paintedGrass(worldLook);
+    grassTile ??= paintedGrass(
+      layout?.land ? { ...worldLook, grass: layout.land } : worldLook,
+      Boolean(layout?.land),
+    );
     if (!grassTile) return null;
     const copy = grassTile.clone();
-    copy.repeat.set(Math.max(1, sw / 320), Math.max(1, sh / 320));
+    copy.repeat.set(Math.max(1, sw / GRASS_REPEAT), Math.max(1, sh / GRASS_REPEAT));
     copy.needsUpdate = true;
     return copy;
   };
@@ -1188,7 +1209,8 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
     withLand = true,
   ) => {
     // A ring of sky and far scenery around the play area, seen from inside.
-    const radius = Math.max(sw, sh) * UNIT * 1.4 + 20;
+    const radius =
+      Math.max(sw, sh) * UNIT * 1.4 + 20 + (layoutNow() ? SURROUND_REACH * UNIT * 1.3 : 0);
     const ring = (): void => {
       const tall = radius * 0.9;
       const map = picture.clone();
@@ -1513,17 +1535,22 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       // Pictures for the floor and the sky (a world's look drawn from the kid's picture).
       const shown = backgroundPictures(layers, (slot) => pictures.has(slot), true);
       const floorPicture = shown.floor ? pictures.get(shown.floor) : undefined;
+      const around = layoutNow();
+      // Grass with a path across it: the ground's picture is the path's.
+      const grassy = around?.land ? grassFloor(sw, sh) : null;
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(sw * UNIT, sh * UNIT),
         new THREE.MeshStandardMaterial({
-          color: '#ffffff',
+          color: around && !grassy ? PICTURE_FLOOR : '#ffffff',
           roughness: style === 'ice' || style === 'water' ? 0.35 : 0.95,
           metalness: style === 'metal' ? 0.25 : 0,
-          map: floorPicture
-            ? tiled(floorPicture, sw, sh)
-            : film && style === 'grass'
-              ? grassFloor(sw, sh)
-              : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
+          map: grassy
+            ? grassy
+            : floorPicture
+              ? tiled(floorPicture, sw, sh)
+              : film && style === 'grass'
+                ? grassFloor(sw, sh)
+                : floorTexture(style, skyColor, first?.slot ?? 'floor', sw, sh),
         }),
       );
       floor.rotation.x = -Math.PI / 2;
@@ -1535,7 +1562,21 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       if (shape) addLand(shape, sw, sh, floorPicture ?? floor.material.map);
       else {
         backdrop.add(floor);
-        addWalls(sw, sh, wallColor(style, skyColor));
+        if (around)
+          backdrop.add(
+            drawSurround({
+              layout: around,
+              size: { width: sw, height: sh },
+              name: `${manifest.title}:${session.world.scene.id}`,
+              land: grassy ?? floorPicture ?? floor.material.map,
+              shade: grassy ? '#ffffff' : PICTURE_FLOOR,
+              repeat: grassy ? GRASS_REPEAT : PICTURE_REPEAT,
+              ground: floorPicture ?? null,
+              groundRepeat: PICTURE_REPEAT,
+              model: (slot) => models.get(slot)?.root,
+            }),
+          );
+        else addWalls(sw, sh, wallColor(style, skyColor));
       }
       // A land model is the whole world (an island): no endless ground around it.
       const ownLand = shape !== undefined && models.has(shape.slot);
@@ -1551,10 +1592,12 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
         const groundLight = floorPicture && pictureEdge(floorPicture, 'bottom');
         if (groundLight) skyFill.groundColor.lerp(new THREE.Color(groundLight), 0.5);
         scene.background = new THREE.Color(haze);
-        scene.fog = new THREE.Fog(haze, distance * 1.1, distance * 3.2);
+        scene.fog = around
+          ? new THREE.Fog(haze, distance * PICTURE_HAZE.near, distance * PICTURE_HAZE.far)
+          : new THREE.Fog(haze, distance * 1.1, distance * 3.2);
         // Endless ground: a sky ring the size of what can be seen, kept around the hero.
         const view = shape?.endless ? ENDLESS_VIEW : undefined;
-        addPanorama(view ?? sw, view ?? sh, sky, floorPicture, skyColor, !ownLand);
+        addPanorama(view ?? sw, view ?? sh, sky, floorPicture, skyColor, !ownLand && !around);
       } else if (!ownLand) addHorizon(sw, sh, style, skyColor);
       return;
     }
@@ -1695,13 +1738,15 @@ export function createThreeView(options: ThreeViewOptions): ThreeView {
       const back = distance * CHASE_DISTANCE;
       // A lower camera (looking across the land to the sky) was tried for made worlds: it hid
       // the land's shape behind near things and matched the picture less (2026-11-24).
-      const ahead = height * UNIT * CHASE_LOOK_AHEAD;
-      camera.position.set(hx, hy + back * Math.sin(CHASE_ANGLE), hz + back * Math.cos(CHASE_ANGLE));
+      const pictured = layoutNow() !== undefined;
+      const angle = pictured ? PICTURE_ANGLE : CHASE_ANGLE;
+      const ahead = height * UNIT * (pictured ? PICTURE_LOOK_AHEAD : CHASE_LOOK_AHEAD);
+      camera.position.set(hx, hy + back * Math.sin(angle), hz + back * Math.cos(angle));
       // Near the far edge, look at the edge rather than past it, so the field fills the screen
       // instead of empty sky; on a land model the sky beyond is part of the world.
       const shape = world.scene.ground;
       const onLand = shape !== undefined && models.has(shape.slot);
-      camera.lookAt(hx, hy, onLand ? hz - ahead : Math.max(hz - ahead, ahead * 0.25));
+      camera.lookAt(hx, hy, onLand || pictured ? hz - ahead : Math.max(hz - ahead, ahead * 0.25));
       // The sky picture's horizon at the camera's eye height (the ring's middle is the picture's
       // bottom edge).
       if (skyRing) skyRing.mesh.position.y = camera.position.y - SKY_HORIZON * skyRing.tall;
